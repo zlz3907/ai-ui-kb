@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-03 · 精密输入框、自适应文本域与 OTP 套件 — Precision Inputs & Textarea Kit | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: fm-03-tactile-inputs-textarea
+    category: h5-forms
+    name: 精密输入框、自适应文本域与 OTP 套件
+    layout: compact
+    scenarios: 财务金额录入、审批说明/工单备注文本域、二次安全校验 OTP、密码强度实时评估
+    interactions: 千分位自动格式化金额与币种切换、带 SVG 环形字数进度条的自动增高 Textarea、6 位分段 OTP 自动跳格与粘贴填充、密码强度 4 段能量条
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --indigo: #4f46e5;
+      --pos: #10b981;
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 470px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 22px 44px -24px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+
+    .f-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+
+    .f-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 1. Currency Input */
+    .input-shell {
+      display: flex;
+      align-items: center;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      overflow: hidden;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .input-shell:focus-within {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+    }
+
+    .cur-btn {
+      appearance: none;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 11px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .cur-btn:hover { background: #edf0f5; }
+
+    .text-inp {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 10px 12px;
+    }
+
+    .inp-suffix {
+      padding-right: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 2. Auto-Grow Textarea + Circular Ring Counter */
+    .ta-shell {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      padding: 10px 12px 8px;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .ta-shell:focus-within {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+    }
+
+    .ta-inp {
+      width: 100%;
+      min-height: 62px;
+      max-height: 150px;
+      resize: none;
+      border: none;
+      outline: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .ta-foot {
+      margin-top: 6px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .ring-counter {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 3. Password with 4-Segment Strength Bar */
+    .eye-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .eye-btn:hover { color: var(--ink); }
+
+    .strength-bars {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .s-bar {
+      height: 4px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      transition: background 180ms ease;
+    }
+
+    /* 4. 6-Box Segmented OTP */
+    .otp-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .otp-cell {
+      width: 100%;
+      height: 46px;
+      text-align: center;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 800;
+      outline: none;
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .otp-cell:focus {
+      background: var(--surface);
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+    }
+
+    .otp-cell.filled {
+      background: var(--surface);
+      border-color: #0f172a;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (max-width: 360px) {
+      .card { padding: 15px; }
+      .otp-grid { gap: 5px; }
+      .otp-cell { height: 42px; font-size: 16px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="精密输入框、自适应文本域与 OTP 套件">
+      <!-- 1. Formatted Currency Input -->
+      <div class="field">
+        <div class="f-head">
+          <label for="amtInp">合同预算金额（千分位自动格式化）</label>
+          <span class="f-meta" id="amtChinese">¥ 1,280,000</span>
+        </div>
+        <div class="input-shell">
+          <button type="button" class="cur-btn" id="curBtn" title="点击切换币种">CNY ¥</button>
+          <input class="text-inp" id="amtInp" type="text" inputmode="decimal" value="1,280,000" aria-label="合同预算金额" />
+          <span class="inp-suffix">含税</span>
+        </div>
+      </div>
+
+      <!-- 2. Auto-Grow Textarea with Ring Counter -->
+      <div class="field">
+        <div class="f-head">
+          <label for="noteInp">审批说明与风险备注（Textarea）</label>
+          <span class="f-meta">自动增高 · 限 140 字</span>
+        </div>
+        <div class="ta-shell">
+          <textarea class="ta-inp" id="noteInp" maxlength="140" placeholder="输入项目变更或预算追加原因...">二期 GPU 集群扩容涉及 8 卡 H100 节点，预计拉动 Q4 推理毛利提升 2.4pp。</textarea>
+          <div class="ta-foot">
+            <span>支持 Markdown 简写</span>
+            <span class="ring-counter">
+              <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true">
+                <circle cx="9" cy="9" r="7" fill="none" stroke="#e2e8f0" stroke-width="2.2"/>
+                <circle id="ringBar" cx="9" cy="9" r="7" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="44" stroke-dashoffset="30" transform="rotate(-90 9 9)"/>
+              </svg>
+              <span id="charCount">39 / 140</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Password Strength Input -->
+      <div class="field">
+        <div class="f-head">
+          <label for="pwdInp">访问密钥 / 密码（强度实时评估）</label>
+          <span class="f-meta" id="pwdLevel" style="color:var(--pos);">强密钥</span>
+        </div>
+        <div class="input-shell">
+          <input class="text-inp" id="pwdInp" type="password" value="Kb#2026!Pro" style="font-size:14px;" aria-label="访问密钥" />
+          <button type="button" class="eye-btn" id="eyeBtn">显示</button>
+        </div>
+        <div class="strength-bars" id="strBars">
+          <div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div><div class="s-bar"></div>
+        </div>
+      </div>
+
+      <!-- 4. 6-Box OTP Verification -->
+      <div class="field">
+        <div class="f-head">
+          <span>6 位动态安全校验码（OTP）</span>
+          <span class="f-meta" id="otpState">输入或直接粘贴 6 位数字</span>
+        </div>
+        <div class="otp-grid" id="otpGrid">
+          <input class="otp-cell filled" type="text" inputmode="numeric" maxlength="1" value="8" aria-label="验证码第1位" />
+          <input class="otp-cell filled" type="text" inputmode="numeric" maxlength="1" value="4" aria-label="验证码第2位" />
+          <input class="otp-cell filled" type="text" inputmode="numeric" maxlength="1" value="2" aria-label="验证码第3位" />
+          <input class="otp-cell" type="text" inputmode="numeric" maxlength="1" aria-label="验证码第4位" />
+          <input class="otp-cell" type="text" inputmode="numeric" maxlength="1" aria-label="验证码第5位" />
+          <input class="otp-cell" type="text" inputmode="numeric" maxlength="1" aria-label="验证码第6位" />
+        </div>
+      </div>
+    </section>
+
+    <p class="hint">完整高定输入原语套件：币种千分位金额、环形字数自增文本域、4 段密码强度条、自动跳格 6 位 OTP 校验。</p>
+  </main>
+
+  <script>
+    (function () {
+      // 1. Currency formatter
+      const CURS = [{ code: 'CNY ¥', sym: '¥ ' }, { code: 'USD $', sym: '$ ' }, { code: 'EUR €', sym: '€ ' }];
+      let curIdx = 0;
+      const amtInp = document.getElementById('amtInp');
+      const amtChinese = document.getElementById('amtChinese');
+      const syncAmt = () => {
+        const clean = amtInp.value.replace(/[^\d.]/g, '');
+        const parts = clean.split('.');
+        const intStr = parts[0] ? Number(parts[0]).toLocaleString('en-US') : '';
+        const formatted = parts.length > 1 ? intStr + '.' + parts[1].slice(0, 2) : intStr;
+        amtInp.value = formatted;
+        amtChinese.textContent = CURS[curIdx].sym + (formatted || '0');
+      };
+      amtInp.addEventListener('input', syncAmt);
+      document.getElementById('curBtn').addEventListener('click', (e) => {
+        curIdx = (curIdx + 1) % CURS.length;
+        e.currentTarget.textContent = CURS[curIdx].code;
+        syncAmt();
+      });
+
+      // 2. Auto-grow Textarea + Ring
+      const noteInp = document.getElementById('noteInp');
+      const ringBar = document.getElementById('ringBar');
+      const charCount = document.getElementById('charCount');
+      const syncTa = () => {
+        noteInp.style.height = 'auto';
+        noteInp.style.height = Math.min(150, Math.max(62, noteInp.scrollHeight)) + 'px';
+        const len = noteInp.value.length;
+        const pct = len / 140;
+        ringBar.setAttribute('stroke-dashoffset', (44 * (1 - pct)).toFixed(1));
+        ringBar.setAttribute('stroke', pct > 0.9 ? '#ef4444' : pct > 0.75 ? '#f59e0b' : '#4f46e5');
+        charCount.textContent = len + ' / 140';
+      };
+      noteInp.addEventListener('input', syncTa);
+      syncTa();
+
+      // 3. Password Strength
+      const pwdInp = document.getElementById('pwdInp');
+      const pwdLevel = document.getElementById('pwdLevel');
+      const bars = Array.from(document.querySelectorAll('#strBars .s-bar'));
+      const syncPwd = () => {
+        const v = pwdInp.value;
+        let score = 0;
+        if (v.length >= 6) score++;
+        if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+        if (/\d/.test(v)) score++;
+        if (/[^A-Za-z0-9]/.test(v) && v.length >= 10) score++;
+        const meta = [
+          { t: '未输入', c: '#e2e8f0' },
+          { t: '弱', c: '#ef4444' },
+          { t: '中等', c: '#f59e0b' },
+          { t: '良好', c: '#0ea5e9' },
+          { t: '强密钥', c: '#10b981' }
+        ][score];
+        pwdLevel.textContent = meta.t;
+        pwdLevel.style.color = score ? meta.c : 'var(--muted)';
+        bars.forEach((b, i) => { b.style.background = i < score ? meta.c : '#e2e8f0'; });
+      };
+      pwdInp.addEventListener('input', syncPwd);
+      document.getElementById('eyeBtn').addEventListener('click', (e) => {
+        const show = pwdInp.type === 'password';
+        pwdInp.type = show ? 'text' : 'password';
+        e.currentTarget.textContent = show ? '隐藏' : '显示';
+      });
+      syncPwd();
+
+      // 4. 6-Box OTP
+      const cells = Array.from(document.querySelectorAll('#otpGrid .otp-cell'));
+      const otpState = document.getElementById('otpState');
+      const syncOtp = () => {
+        const code = cells.map((c) => c.value).join('');
+        cells.forEach((c) => c.classList.toggle('filled', Boolean(c.value)));
+        otpState.textContent = code.length === 6 ? '✓ 已填满：' + code : '已输入 ' + code.length + ' / 6 位';
+        otpState.style.color = code.length === 6 ? 'var(--pos)' : 'var(--muted)';
+      };
+      cells.forEach((cell, idx) => {
+        cell.addEventListener('input', () => {
+          cell.value = cell.value.replace(/\D/g, '').slice(0, 1);
+          if (cell.value && idx < cells.length - 1) cells[idx + 1].focus();
+          syncOtp();
+        });
+        cell.addEventListener('keydown', (e) => {
+          if (e.key === 'Backspace' && !cell.value && idx > 0) cells[idx - 1].focus();
+        });
+        cell.addEventListener('paste', (e) => {
+          const text = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+          if (!text) return;
+          e.preventDefault();
+          text.split('').forEach((ch, k) => { if (cells[k]) cells[k].value = ch; });
+          cells[Math.min(5, text.length - 1)].focus();
+          syncOtp();
+        });
+      });
+      syncOtp();
+    })();
+  </script>
+</body>
+</html>

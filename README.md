@@ -1,8 +1,8 @@
 # ai-ui-kb · AI 视觉与 UI 知识库
 
 <p align="center">
-  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v2.3 · 38 套全量 CI 质检 · 支持 AI 一句话项目选型）</strong><br/>
-  <em>AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector — W3C DTCG Design Tokens + Curated Icon/Table/Form/Chart Standards + 38 Zero-Dependency Demos + Tailwind / Headless / Vue 3 + Agent Skill &amp; CLI</em>
+  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v2.4 · 40 套全量 CI 质检 · 支持 AI 一句话项目选型）</strong><br/>
+  <em>AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector — W3C DTCG Design Tokens + Curated Icon/Table/Form/Chart Standards + 40 Zero-Dependency Demos (Forms &amp; Date · Tables &amp; Viz · Buttons · Cards · Motion FX · AI · Overlays · Nav · 4 Flagship BI Cockpits)</em>
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 
 ## 核心亮点
 
-- **38 套零依赖单文件精品范本（全量自动化像素质检）**：覆盖 **W3C DTCG Design Tokens** + **图标/表格/表单/图表生态标准推荐** + **流行卡片 7** + **潮流微交互 6** + **AI 协同 4** + **弹层/右键菜单/弹窗 4** + **拓扑/行内编辑表/硬件监控 4** + **特色按钮/Combobox/表单 4** + **导航容器 3** + **6 套完整业务整页模板（ERP、企微 AI、Fey 金融终端、德系工业仪器、瑞士年报 What-If 沙盘、Apple Spatial Bento）**。
+- **40 套零依赖单文件精品范本（全量自动化像素质检）**：覆盖 **W3C DTCG Design Tokens** + **生态标准推荐** + **独立表单与日期体系 5（FM-1~5）** + **表格与可视化系列 5（DV-1~5）** + **流行卡片 7** + **潮流微交互 6** + **AI 协同 4** + **手势弹层与菜单 4** + **导航容器 3** + **高质感按钮与微控件 2** + **4 套旗舰 BI/驾驶舱整页（Fey 金融终端、德系工业仪器、瑞士年报 What-If 沙盘、Apple Spatial Bento）**。
 - **一句话生成项目专属组件库**：`registry.json` 内置每套组件的 `aesthetic / bestFor / avoidWhen / pairsWith / reusableParts` 结构化选型描述，配合全局 Agent Skill 与 `cli recommend` 命令，一句话即可为任意新/老项目自动挑出配套组件清单并一键初始化底座。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
@@ -39,21 +39,20 @@ ai-ui-kb/
 │   └── anti-patterns.md                 # 8 大 Do / Don't 正反对照规范
 ├── interactions/                        # 02 Interactions：移动端 H5 工程规范
 │   └── mobile-h5-patterns.md            # 防滚动误触按压、rAF 3D 扫光、Safari 毛玻璃兜底
-├── components/                          # 03 Components：28 套零依赖单文件基准件
+├── components/                          # 03 Components：36 套零依赖单文件基准件
 │   ├── h5-cards/                        # 7 套 H5 流行风格卡片 + 场景选型指南
 │   ├── motion-fx/                       # 6 套潮流微交互（聚光灯 Bento、⌘K 命令面板、滚轮数字、液态玻璃 2.0、BlurText 流、3D 堆叠切卡）
+│   ├── h5-forms/                        # 5 套完整表单与日期体系（呼吸验证表单、多选 Combobox、金额/Textarea/OTP、Radio/Checkbox/Select/上传、日期范围选择器）
+│   ├── data-viz/                        # 5 套表格与可视化（部署拓扑、智能数据表、GPU 监控、行内编辑透视表、ERP 批处理审批表）
+│   ├── h5-controls/                     # 2 套高质感按钮与物理控件（流光/变形/分段按钮、长按防误触/步进器/Split/LED 开关）
 │   ├── h5-ai/                           # 4 套 AI 组件（流式思考、多模态输入/声波、流光骨架屏、AI 员工协同看板）
-│   ├── h5-overlays/                     # 3 套 H5 手势与弹层（阻尼抽屉、毛玻璃 ActionSheet、灵动岛 Toast）
-│   ├── data-viz/                        # 3 套宽幅可视化（软件部署拓扑图、智能数据表、硬件/GPU 资源监控面板）
-│   ├── h5-controls/                     # 2 套特色动效控件（旋转流光/磁吸/变形按钮组、浮动标签微交互表单）
+│   ├── h5-overlays/                     # 4 套手势与弹层（阻尼抽屉、毛玻璃 ActionSheet、灵动岛 Toast、玻璃右键菜单/Popover/弹窗）
 │   └── h5-navigation/                   # 3 套导航与容器（安全区悬浮 Dock、滚动折叠磨砂顶栏、弹簧胶囊 TabBar）
-├── templates/                           # 04 Templates：6 套高辨识度真实业务整页样板
-│   ├── erp-project-workspace.html       # ERP 高密度 Master-Detail 项目工作台
-│   ├── wecom-ai-ops-console.html        # 企微自建应用 AI 协同与硬件资源监控整页工作台
-│   ├── fey-financial-cockpit.html       # Fey 精密暗夜金融终端驾驶舱（非对称主曲线 + 游标）
-│   ├── industrial-telemetry-cockpit.html# 德系工业精密仪器驾驶舱（Dieter Rams × Teenage Engineering）
-│   ├── swiss-editorial-bi-sandbox.html  # 瑞士金融年报 · What-If 经营沙盘（去盒子 + 瀑布图）
-│   └── spatial-bento-cockpit.html       # 苹果空间非对称 Bento 驾驶舱（同心三环 + 84 日热力阵）
+├── templates/                           # 04 Templates：4 套旗舰 BI 与高管驾驶舱整页
+│   ├── fey-financial-cockpit.html       # TPL-1 Fey 精密暗夜金融终端驾驶舱
+│   ├── industrial-telemetry-cockpit.html# TPL-2 德系工业精密仪器驾驶舱（Dieter Rams × Teenage Engineering）
+│   ├── swiss-editorial-bi-sandbox.html  # TPL-3 瑞士金融年报 · What-If 经营沙盘
+│   └── spatial-bento-cockpit.html       # TPL-4 苹果空间非对称 Bento 驾驶舱
 ├── scripts/audit.mjs                    # 自动化语法、链接与无头 Chrome 多断点溢出/对齐质检脚本
 ├── .github/workflows/ci.yml             # GitHub Actions 自动质检 CI
 ├── adapters/                            # 05 Engineering：主流前端框架适配层

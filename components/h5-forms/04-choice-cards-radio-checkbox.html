@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-04 · 单选卡片、全选复选组、Select 与拖拽上传 — Choice Cards, Select & File Dropzone | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: fm-04-choice-cards-radio-checkbox
+    category: h5-forms
+    name: 单选卡片、全选复选组、Select 与拖拽上传
+    layout: compact
+    scenarios: 部署规格 Radio 卡片选择、权限多选树（含全选/半选）、定制下拉 Select、合同与报表拖拽上传区
+    interactions: 卡片式 Radio 物理聚焦边框、三态 Checkbox（全选/半选/取消）、自定义高定下拉 Select、文件拖拽高亮 + 一键模拟上传进度条与移除
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.08);
+      --pos: #10b981;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 490px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 22px 44px -24px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .sec-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 750;
+      margin-bottom: 8px;
+    }
+
+    .sec-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 1. Tactile Radio Choice Cards */
+    .radio-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .radio-card {
+      appearance: none;
+      font: inherit;
+      color: inherit;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      gap: 4px;
+      padding: 12px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      cursor: pointer;
+      min-width: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .radio-card.active {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.12);
+    }
+
+    .rc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .rc-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 1.8px solid #cbd5e1;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .radio-card.active .rc-dot { border-color: var(--indigo); }
+    .radio-card.active .rc-dot::after {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--indigo);
+    }
+
+    /* 2. Custom Select Dropdown */
+    .sel-wrap { position: relative; }
+
+    .sel-trigger {
+      width: 100%;
+      border: 1.5px solid var(--border);
+      border-radius: 11px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      padding: 10px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .sel-trigger:hover { border-color: rgba(15, 23, 42, 0.24); }
+
+    .sel-pop {
+      margin-top: 6px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      padding: 5px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 16px 32px -14px rgba(15, 23, 42, 0.18);
+    }
+
+    .sel-pop.open { display: flex; }
+
+    .sel-opt {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .sel-opt:hover { background: var(--subtle); }
+    .sel-opt.active { background: var(--indigo-soft); color: var(--indigo); font-weight: 700; }
+
+    /* 3. Tri-State Checkbox Group */
+    .chk-box-group {
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      overflow: hidden;
+    }
+
+    .chk-row {
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      padding: 9px 12px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .chk-row:last-child { border-bottom: none; }
+    .chk-row.master { background: var(--subtle); font-weight: 700; }
+
+    .chk-l { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+
+    .chk-sq {
+      width: 17px;
+      height: 17px;
+      border-radius: 5px;
+      border: 1.6px solid #cbd5e1;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 900;
+      color: #ffffff;
+      flex-shrink: 0;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .chk-sq.on { background: var(--indigo); border-color: var(--indigo); }
+
+    /* 4. Interactive File Dropzone */
+    .dropzone {
+      border: 1.5px dashed rgba(79, 70, 229, 0.35);
+      border-radius: 14px;
+      padding: 15px 14px;
+      background: #fafbff;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .dropzone.over {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+    }
+
+    .dz-btns {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .dz-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dz-btn.primary { background: var(--ink); color: #ffffff; border-color: transparent; }
+
+    .file-list {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .file-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      text-align: left;
+    }
+
+    .f-badge {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .f-prog {
+      height: 3px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      margin-top: 4px;
+      overflow: hidden;
+    }
+
+    .f-prog-fill {
+      height: 100%;
+      background: var(--pos);
+      transition: width 360ms ease;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (max-width: 420px) {
+      .card { padding: 15px; }
+      .radio-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="单选卡片、复选组、Select 与拖拽上传">
+      <!-- 1. Radio Choice Cards -->
+      <div>
+        <div class="sec-hd"><span>1. 单选规格卡片（Radio Cards）</span><span class="sec-tag" id="radioState">私有化集群</span></div>
+        <div class="radio-grid" id="radioGrid" role="radiogroup">
+          <button type="button" class="radio-card active" data-rad="私有化集群">
+            <div class="rc-top"><strong style="font-size:13px;">私有化集群</strong><span class="rc-dot"></span></div>
+            <span style="font-size:11.5px;color:var(--muted);">数据本地闭环 · 独享算力</span>
+          </button>
+          <button type="button" class="radio-card" data-rad="云端标准 SaaS">
+            <div class="rc-top"><strong style="font-size:13px;">云端标准 SaaS</strong><span class="rc-dot"></span></div>
+            <span style="font-size:11.5px;color:var(--muted);">分钟级开通 · 弹性按量计费</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Custom Select -->
+      <div class="sel-wrap">
+        <div class="sec-hd"><span>2. 定制下拉选择器（Custom Select）</span><span class="sec-tag">零原生丑弹窗</span></div>
+        <button type="button" class="sel-trigger" id="selTrigger">
+          <span id="selLabel">华东一区 · 上海金融可用区</span>
+          <span style="opacity:.6;">▾</span>
+        </button>
+        <div class="sel-pop" id="selPop" role="listbox">
+          <button type="button" class="sel-opt active" data-opt="华东一区 · 上海金融可用区"><span>华东一区 · 上海金融可用区</span><span style="font-family:var(--font-mono);font-size:10.5px;">12ms</span></button>
+          <button type="button" class="sel-opt" data-opt="华南一区 · 深圳核心算力区"><span>华南一区 · 深圳核心算力区</span><span style="font-family:var(--font-mono);font-size:10.5px;">18ms</span></button>
+          <button type="button" class="sel-opt" data-opt="海外节点 · 新加坡主备区"><span>海外节点 · 新加坡主备区</span><span style="font-family:var(--font-mono);font-size:10.5px;">46ms</span></button>
+        </div>
+      </div>
+
+      <!-- 3. Tri-State Checkbox Group -->
+      <div>
+        <div class="sec-hd"><span>3. 三态权限复选组（Checkbox）</span><span class="sec-tag" id="chkCount">已选 2 / 3</span></div>
+        <div class="chk-box-group" id="chkGroup"></div>
+      </div>
+
+      <!-- 4. File Dropzone -->
+      <div>
+        <div class="sec-hd"><span>4. 拖拽文件上传区（File Dropzone）</span><span class="sec-tag">PDF / XLSX / CSV</span></div>
+        <div class="dropzone" id="dropzone">
+          <div style="font-size:12.5px;font-weight:700;">拖拽合同或报表文件到此处</div>
+          <div class="dz-btns">
+            <button type="button" class="dz-btn primary" id="pickFileBtn">选择本地文件</button>
+            <button type="button" class="dz-btn" id="simFileBtn">+ 模拟上传财报 PDF</button>
+          </div>
+          <input type="file" id="hiddenFile" style="display:none;" multiple />
+        </div>
+        <div class="file-list" id="fileList"></div>
+      </div>
+    </section>
+
+    <p class="hint">补齐高质感表单选择与上传原语：Radio 规格卡 + 定制 Select + 全选/半选 Checkbox + 拖拽上传进度区。</p>
+  </main>
+
+  <script>
+    (function () {
+      // 1. Radio Cards
+      document.getElementById('radioGrid').addEventListener('click', (e) => {
+        const c = e.target.closest('[data-rad]');
+        if (!c) return;
+        document.querySelectorAll('#radioGrid .radio-card').forEach((x) => x.classList.toggle('active', x === c));
+        document.getElementById('radioState').textContent = c.dataset.rad;
+      });
+
+      // 2. Custom Select
+      const selPop = document.getElementById('selPop');
+      document.getElementById('selTrigger').addEventListener('click', () => selPop.classList.toggle('open'));
+      selPop.addEventListener('click', (e) => {
+        const o = e.target.closest('[data-opt]');
+        if (!o) return;
+        document.getElementById('selLabel').textContent = o.dataset.opt;
+        selPop.querySelectorAll('.sel-opt').forEach((x) => x.classList.toggle('active', x === o));
+        selPop.classList.remove('open');
+      });
+
+      // 3. Tri-state Checkboxes
+      const perms = [
+        { id: 'p1', label: '查看经营驾驶舱与利润明细', on: true },
+        { id: 'p2', label: '行内修改项目预算与审批放行', on: true },
+        { id: 'p3', label: '导出原始财务台账 CSV', on: false }
+      ];
+
+      function renderChks() {
+        const cnt = perms.filter((p) => p.on).length;
+        const all = cnt === perms.length;
+        const some = cnt > 0 && !all;
+        document.getElementById('chkCount').textContent = '已选 ' + cnt + ' / ' + perms.length;
+        document.getElementById('chkGroup').innerHTML =
+          '<button type="button" class="chk-row master" data-chk="all">' +
+            '<span class="chk-l"><span class="chk-sq ' + (all || some ? 'on' : '') + '">' + (all ? '✓' : some ? '−' : '') + '</span><span>全选全部数据权限</span></span>' +
+            '<span class="sec-tag">' + (all ? 'ALL' : some ? 'PARTIAL' : 'NONE') + '</span>' +
+          '</button>' +
+          perms.map((p) =>
+            '<button type="button" class="chk-row" data-chk="' + p.id + '">' +
+              '<span class="chk-l"><span class="chk-sq ' + (p.on ? 'on' : '') + '">' + (p.on ? '✓' : '') + '</span><span>' + p.label + '</span></span>' +
+            '</button>'
+          ).join('');
+      }
+
+      document.getElementById('chkGroup').addEventListener('click', (e) => {
+        const r = e.target.closest('[data-chk]');
+        if (!r) return;
+        if (r.dataset.chk === 'all') {
+          const next = perms.some((p) => !p.on);
+          perms.forEach((p) => { p.on = next; });
+        } else {
+          const hit = perms.find((p) => p.id === r.dataset.chk);
+          if (hit) hit.on = !hit.on;
+        }
+        renderChks();
+      });
+      renderChks();
+
+      // 4. File Dropzone
+      const files = [{ id: 'f0', name: '2026-Q4-经营预算明细.xlsx', ext: 'XLSX', size: '1.4 MB', pct: 100 }];
+      function renderFiles() {
+        document.getElementById('fileList').innerHTML = files.map((f) =>
+          '<div class="file-item">' +
+            '<span class="f-badge">' + f.ext + '</span>' +
+            '<div style="flex:1;min-width:0;">' +
+              '<div style="font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + f.name + '</div>' +
+              '<div style="font-family:var(--font-mono);font-size:10.5px;color:var(--muted);">' + f.size + ' · ' + (f.pct >= 100 ? '已上传' : f.pct + '%') + '</div>' +
+              (f.pct < 100 ? '<div class="f-prog"><div class="f-prog-fill" style="width:' + f.pct + '%;"></div></div>' : '') +
+            '</div>' +
+            '<button type="button" class="dz-btn" data-rmf="' + f.id + '" style="padding:3px 7px;">×</button>' +
+          '</div>'
+        ).join('');
+      }
+
+      function addFileItem(name, sizeStr) {
+        const ext = (name.split('.').pop() || 'FILE').toUpperCase().slice(0, 4);
+        const item = { id: 'f' + Date.now() + Math.random(), name, ext, size: sizeStr, pct: 25 };
+        files.unshift(item);
+        renderFiles();
+        setTimeout(() => { item.pct = 75; renderFiles(); }, 180);
+        setTimeout(() => { item.pct = 100; renderFiles(); }, 460);
+      }
+
+      const dz = document.getElementById('dropzone');
+      const hiddenFile = document.getElementById('hiddenFile');
+      document.getElementById('pickFileBtn').addEventListener('click', () => hiddenFile.click());
+      hiddenFile.addEventListener('change', () => {
+        Array.from(hiddenFile.files || []).forEach((fl) => addFileItem(fl.name, Math.max(1, Math.round(fl.size / 1024)) + ' KB'));
+        hiddenFile.value = '';
+      });
+      document.getElementById('simFileBtn').addEventListener('click', () => {
+        addFileItem('华东大区-Q4-复盘报告.pdf', '2.8 MB');
+      });
+      dz.addEventListener('dragover', (e) => { e.preventDefault(); dz.classList.add('over'); });
+      dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('over');
+        Array.from(e.dataTransfer.files || []).forEach((fl) => addFileItem(fl.name, Math.max(1, Math.round(fl.size / 1024)) + ' KB'));
+      });
+      document.getElementById('fileList').addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-rmf]');
+        if (!rm) return;
+        const idx = files.findIndex((x) => x.id === rm.dataset.rmf);
+        if (idx >= 0) files.splice(idx, 1);
+        renderFiles();
+      });
+      renderFiles();
+    })();
+  </script>
+</body>
+</html>

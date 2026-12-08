@@ -235,12 +235,13 @@ async function main() {
       }
       // Bonus for explicit domain keywords
       const pairs = [
-        [['bi', '看板', '驾驶舱', '营收', '资金', '财务', 'ceo', 'cfo'], ['tpl-03', 'tpl-05', 'tpl-06']],
-        [['工业', '硬件', 'gpu', '算力', '运维', '工厂', 'iot', '监控'], ['tpl-04', 'dv-03', 'dv-01', 'ct-04']],
-        [['erp', '台账', '审批', '预算', '表格', '中后台'], ['tpl-01', 'dv-04', 'ct-03', 'ov-04', 'fx-02']],
-        [['企微', '企业微信', '手机', 'h5', '移动'], ['tpl-02', 'nv-01', 'ov-01', 'ov-03']],
-        [['ai', '智能', 'agent', '对话', '思考'], ['ai-01', 'ai-02', 'ai-04', 'tpl-02']],
-        [['表单', '筛选', '标签', '按钮', '确认', '菜单'], ['ct-02', 'ct-03', 'ct-04', 'ov-04']]
+        [['bi', '看板', '驾驶舱', '营收', '资金', '财务', 'ceo', 'cfo'], ['tpl-01', 'tpl-03', 'tpl-04', 'fm-05']],
+        [['工业', '硬件', 'gpu', '算力', '运维', '工厂', 'iot', '监控'], ['tpl-02', 'dv-03', 'dv-01', 'ct-02']],
+        [['erp', '台账', '审批', '预算', '表格', '中后台'], ['dv-05', 'dv-04', 'fm-02', 'fm-05', 'ov-04', 'fx-02']],
+        [['企微', '企业微信', '手机', 'h5', '移动'], ['ai-04', 'dv-03', 'nv-01', 'ov-01', 'ov-03']],
+        [['ai', '智能', 'agent', '对话', '思考'], ['ai-01', 'ai-02', 'ai-04', 'fx-05']],
+        [['表单', 'input', 'radio', 'checkbox', '上传', '日期', '日历', '筛选', '标签'], ['fm-01', 'fm-02', 'fm-03', 'fm-04', 'fm-05']],
+        [['按钮', '确认', '菜单', '弹窗'], ['ct-01', 'ct-02', 'ov-04']]
       ];
       for (const [kws, ids] of pairs) {
         if (kws.some((k) => qLower.includes(k)) && ids.some((prefix) => it.id.startsWith(prefix))) {
@@ -252,7 +253,7 @@ async function main() {
 
     scored.sort((a, b) => b.score - a.score);
     const picked = scored.filter((s) => s.score > 0).slice(0, 6).map((s) => s.it);
-    const finalKit = picked.length ? picked : [resolveItem(items, 'TPL-6'), resolveItem(items, 'DV-4'), resolveItem(items, 'CT-3'), resolveItem(items, 'FX-2'), resolveItem(items, 'OV-3')].filter(Boolean);
+    const finalKit = picked.length ? picked : [resolveItem(items, 'TPL-4'), resolveItem(items, 'DV-4'), resolveItem(items, 'FM-5'), resolveItem(items, 'FM-2'), resolveItem(items, 'FX-2'), resolveItem(items, 'OV-3')].filter(Boolean);
 
     console.log(`\n✦ ai-ui-kb 项目专属组件库选型建议（需求：「${reqText}」）\n`);
     for (const it of finalKit) {
