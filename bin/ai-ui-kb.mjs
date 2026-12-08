@@ -3,6 +3,7 @@
  * ai-ui-kb Zero-Dependency CLI (Node 18+)
  * Commands:
  *   ai-ui-kb list
+ *   ai-ui-kb recommend "<project requirements>" [--stack vue3-tw4|react-tw|vanilla]
  *   ai-ui-kb init [--stack vue3-tw4|react-tw|vanilla] [--dir ./src/ai-ui-kb] [--no-cursor-rule]
  *   ai-ui-kb add <id-or-code...> [--dir ./src/ai-ui-kb] [--snippet] [--with-tokens] [--vue]
  *   ai-ui-kb prompt <id-or-code...> [--stack vue3-tw4|react-tw|vanilla]
@@ -169,18 +170,19 @@ function buildStackLabel(stack) {
 
 function printHelp() {
   console.log(`
-ai-ui-kb CLI v2.2 (Zero-Dependency)
+ai-ui-kb CLI v2.3 (Zero-Dependency)
 
 Usage:
   npx github:zlz3907/ai-ui-kb list
+  npx github:zlz3907/ai-ui-kb recommend "<需求描述>" [--stack vue3-tw4|react-tw|vanilla]
   npx github:zlz3907/ai-ui-kb init [--stack vue3-tw4|react-tw|vanilla] [--dir ./src/ai-ui-kb]
   npx github:zlz3907/ai-ui-kb add <id-or-code...> [--dir ./src/ai-ui-kb] [--snippet] [--with-tokens] [--vue]
   npx github:zlz3907/ai-ui-kb prompt <id-or-code...> [--stack vue3-tw4|react-tw|vanilla]
 
 Examples:
+  npx github:zlz3907/ai-ui-kb recommend "高管资金 BI 看板 + 预算行内编辑表格 + 快捷键搜索"
   npx github:zlz3907/ai-ui-kb init --stack vue3-tw4
-  npx github:zlz3907/ai-ui-kb add TPL-3 FX-2 OV-3 --snippet --with-tokens
-  npx github:zlz3907/ai-ui-kb prompt TPL-5 FX-2 --stack vue3-tw4
+  npx github:zlz3907/ai-ui-kb add TPL-3 DV-4 CT-3 FX-2 --snippet --with-tokens
 `);
 }
 
@@ -213,6 +215,60 @@ async function main() {
   }
 
   const { positional, flags } = parseFlags(rest);
+
+  if (cmd === 'recommend') {
+    const reqText = positional.join(' ').trim();
+    if (!reqText) {
+      console.error('Error: please pass a brief project description, e.g. recommend "企微 AI 协同 + GPU 监控"');
+      process.exit(1);
+    }
+    const qLower = reqText.toLowerCase();
+    const tokens = qLower.split(/[\s,，、+/|]+/).filter((t) => t.length >= 2);
+    const scored = items.map((it) => {
+      const hay = [
+        it.name, it.en, it.aesthetic || '', it.bestFor || '',
+        ...(it.scenarios || []), ...(it.interactions || []), ...(it.reusableParts || [])
+      ].join(' ').toLowerCase();
+      let score = 0;
+      for (const tk of tokens) {
+        if (hay.includes(tk)) score += 3;
+      }
+      // Bonus for explicit domain keywords
+      const pairs = [
+        [['bi', '看板', '驾驶舱', '营收', '资金', '财务', 'ceo', 'cfo'], ['tpl-03', 'tpl-05', 'tpl-06']],
+        [['工业', '硬件', 'gpu', '算力', '运维', '工厂', 'iot', '监控'], ['tpl-04', 'dv-03', 'dv-01', 'ct-04']],
+        [['erp', '台账', '审批', '预算', '表格', '中后台'], ['tpl-01', 'dv-04', 'ct-03', 'ov-04', 'fx-02']],
+        [['企微', '企业微信', '手机', 'h5', '移动'], ['tpl-02', 'nv-01', 'ov-01', 'ov-03']],
+        [['ai', '智能', 'agent', '对话', '思考'], ['ai-01', 'ai-02', 'ai-04', 'tpl-02']],
+        [['表单', '筛选', '标签', '按钮', '确认', '菜单'], ['ct-02', 'ct-03', 'ct-04', 'ov-04']]
+      ];
+      for (const [kws, ids] of pairs) {
+        if (kws.some((k) => qLower.includes(k)) && ids.some((prefix) => it.id.startsWith(prefix))) {
+          score += 5;
+        }
+      }
+      return { it, score };
+    });
+
+    scored.sort((a, b) => b.score - a.score);
+    const picked = scored.filter((s) => s.score > 0).slice(0, 6).map((s) => s.it);
+    const finalKit = picked.length ? picked : [resolveItem(items, 'TPL-6'), resolveItem(items, 'DV-4'), resolveItem(items, 'CT-3'), resolveItem(items, 'FX-2'), resolveItem(items, 'OV-3')].filter(Boolean);
+
+    console.log(`\n✦ ai-ui-kb 项目专属组件库选型建议（需求：「${reqText}」）\n`);
+    for (const it of finalKit) {
+      console.log(`  [${String(it.num).padEnd(5)}] ${it.name} (${it.aesthetic || 'universal'})`);
+      if (it.bestFor) console.log(`          适用：${it.bestFor}`);
+      if (it.reusableParts?.length) console.log(`          可拆模块：${it.reusableParts.join(' · ')}`);
+    }
+    const codes = finalKit.map((x) => x.num).join(' ');
+    console.log('\n推荐配套生态（见 guidelines/ecosystem-standards.md）：');
+    console.log('  • 图标库：Tabler Icons（ERP/运维/工业）或 Lucide（金融/极简）或 Phosphor（Bento/AI）');
+    console.log('  • 表格/弹层逻辑内核：TanStack Table v8 + Reka UI / Radix + Zod');
+    console.log('\n一键落地命令：');
+    console.log(`  npx github:zlz3907/ai-ui-kb init --stack ${flags.stack}`);
+    console.log(`  npx github:zlz3907/ai-ui-kb add ${codes} --snippet --with-tokens${flags.stack === 'vue3-tw4' ? ' --vue' : ''}\n`);
+    return;
+  }
 
   if (cmd === 'init') {
     const outDir = path.resolve(process.cwd(), flags.dir);

@@ -1433,7 +1433,7 @@
         <a class="brand" href="#overview">
           <span class="brand-mark">KB</span>
           <span>ai-ui-kb</span>
-          <span class="ver-pill">v2.2</span>
+          <span class="ver-pill">v2.3</span>
         </a>
         <button class="icon-btn" id="themeBtn" type="button" aria-label="切换明暗主题" title="切换明暗主题">🌙</button>
       </div>
@@ -1849,6 +1849,7 @@
             '<div class="nav-list">' +
               itemBtn('tokens', 'Design Tokens 变量') +
               itemBtn('anti-patterns', 'Do / Don\'t 反面教材 (10)') +
+              itemBtn('standards', '生态标准推荐 (图标/表格/表单)') +
               itemBtn('interactions', 'H5 交互与兼容规范') +
             '</div>' +
           '</div>' +
@@ -1909,7 +1910,7 @@
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
-              '<p class="breadcrumb">AI-UI-KB v2.2 / ' + ALL_ITEMS.length + ' ZERO-DEPENDENCY DEMOS · W3C DTCG TOKENS · CI VERIFIED</p>' +
+              '<p class="breadcrumb">AI-UI-KB v2.3 / ' + ALL_ITEMS.length + ' ZERO-DEPENDENCY DEMOS · W3C DTCG TOKENS · AI KIT SELECTOR</p>' +
               '<h1 class="view-title">AI 视觉与 UI 知识库</h1>' +
               '<p class="view-sub">高审美共识驱动的个人与项目视觉知识库：收录 <strong>' + ALL_ITEMS.length + ' 套零依赖精品范本</strong>，覆盖 W3C DTCG 行业标准 Design Tokens、BI 经营看板与高管驾驶舱、ERP 工作台、企微 AI 协同及移动端 H5 动效组件。</p>' +
             '</div>' +
@@ -2048,16 +2049,31 @@
 
           '<section class="spec-strip">' +
             '<div class="spec-col">' +
-              '<p class="spec-label">最佳适用场景</p>' +
+              '<p class="spec-label">适用场景与选型边界</p>' +
               '<div class="spec-pills">' + card.scenarios.map((s) => '<span class="pill">' + s + '</span>').join('') + '</div>' +
+              (card.bestFor ? '<p style="margin-top:10px;font-size:12px;color:var(--wb-text-2);line-height:1.5;"><strong>推荐：</strong>' + escapeHtml(card.bestFor) + '</p>' : '') +
+              (card.avoidWhen ? '<p style="margin-top:4px;font-size:12px;color:#dc2626;line-height:1.5;"><strong>慎用：</strong>' + escapeHtml(card.avoidWhen) + '</p>' : '') +
             '</div>' +
             '<div class="spec-col">' +
-              '<p class="spec-label">核心 Design Tokens（点击复制）</p>' +
+              '<p class="spec-label">核心 Tokens &amp; 可拆解子模块</p>' +
               '<div class="spec-pills">' + card.tokens.map((t) => '<button type="button" class="pill pill-mono" data-copy-var="' + t + '">' + t + '</button>').join('') + '</div>' +
+              (card.reusableParts && card.reusableParts.length
+                ? '<p class="spec-label" style="margin-top:12px;">可拆解复用部件</p><div class="spec-pills">' + card.reusableParts.map((p) => '<span class="pill">' + escapeHtml(p) + '</span>').join('') + '</div>'
+                : '') +
             '</div>' +
             '<div class="spec-col">' +
-              '<p class="spec-label">交互与视觉要点</p>' +
+              '<p class="spec-label">交互要点 &amp; 推荐搭配（点击跳转）</p>' +
               '<div class="spec-pills">' + card.interactions.map((t) => '<span class="pill">' + t + '</span>').join('') + '</div>' +
+              (card.pairsWith && card.pairsWith.length
+                ? '<p class="spec-label" style="margin-top:12px;">同流派推荐搭配</p><div class="spec-pills">' +
+                    card.pairsWith.map((code) => {
+                      const hit = ALL_ITEMS.find((x) => String(x.num).toLowerCase() === String(code).toLowerCase());
+                      return hit
+                        ? '<button type="button" class="pill pill-mono" data-route="card:' + hit.id + '">' + hit.num + ' ' + hit.name + ' →</button>'
+                        : '<span class="pill pill-mono">' + escapeHtml(code) + '</span>';
+                    }).join('') +
+                  '</div>'
+                : '') +
             '</div>' +
           '</section>' +
 
@@ -2636,11 +2652,70 @@
           '</div>';
       }
 
+      // ======================================================================
+      // View 3c: Curated Ecosystem & Craft Standards (Icons / Tables / Forms / Charts)
+      // ======================================================================
+      function renderStandards() {
+        const ICONS = [
+          ['Tabler Icons', '@tabler/icons-vue', '首选主力 · 5,800+ 工业精准线框（推荐 stroke=1.5）', 'ERP (TPL-1) · 企微 (TPL-2) · 德系工业 (TPL-4)'],
+          ['Lucide', 'lucide-vue-next / lucide-react', '极简克制 · Linear / Vercel / shadcn 同款几何线框', 'Fey 终端 (TPL-3) · ⌘K (FX-2) · 瑞士年报 (TPL-5)'],
+          ['Phosphor Icons', '@phosphor-icons/vue', '独家 duotone 双色半透明字重 · 空间层次感拉满', 'Apple Spatial Bento (TPL-6) · AI 协同 · 毛玻璃'],
+          ['Iconify', 'unplugin-icons', '编译期按需内联 SVG · 零运行时包体积', '多项目统一图标工程底座']
+        ];
+
+        const ENGINES = [
+          ['表格内核', 'TanStack Table v8 + Virtual', '完全无样式 Headless 排序/分组/虚拟滚动 → 套用 TPL-1 / DV-2 / DV-4 视觉皮肤'],
+          ['无障碍弹层与检索', 'Reka UI (Vue 3) / Radix (React)', '托管焦点陷阱、键盘导航、防溢出定位 → 套用 CT-3 / OV-4 玻璃与弹簧皮肤'],
+          ['表单校验', 'VeeValidate + Zod / React Hook Form', 'Schema 级类型安全校验 → 套用 CT-2 浮动标签抖动/绿勾动效皮肤'],
+          ['数据可视化', '内联 SVG（微图）+ ECharts 5（复杂 BI）', '微图/瀑布/同心环优先零依赖 SVG；ECharts 强制注入 --kb-chart-1..6 禁用默认花哨配色'],
+          ['微动效与字体', 'CSS 弹簧 + motion-v / Geist + JetBrains Mono', '常规微交互零依赖 CSS；列表重排用 motion-v；数据统一开启 tabular-nums']
+        ];
+
+        mainPane.innerHTML =
+          '<header class="view-head">' +
+            '<div>' +
+              '<p class="breadcrumb">01 FOUNDATIONS / ECOSYSTEM &amp; CRAFT STANDARDS</p>' +
+              '<h1 class="view-title">生态选型与高质感标准推荐</h1>' +
+              '<p class="view-sub">不重复造轮子，也不妥协审美：推荐 <strong>Headless 逻辑内核 + ai-ui-kb 视觉皮肤</strong> 的黄金组合，AI 一句话选型时会自动读取本标准。</p>' +
+            '</div>' +
+            '<div class="action-group">' +
+              '<a class="btn btn-primary" href="./guidelines/ecosystem-standards.md" target="_blank" rel="noopener">阅读完整标准 MD ↗</a>' +
+            '</div>' +
+          '</header>' +
+
+          '<div class="doc-body">' +
+            '<section>' +
+              '<h2 class="doc-block-title">1. 图标库标准推荐（严禁混用线宽，严禁 Emoji 替代业务图标）</h2>' +
+              '<table class="spec-table">' +
+                '<thead><tr><th>图标库</th><th>安装 / 包名</th><th>视觉气质</th><th>最佳搭配流派</th></tr></thead>' +
+                '<tbody>' +
+                  ICONS.map(([n, pkg, vibe, pair]) =>
+                    '<tr><td><strong>' + n + '</strong></td><td><code>' + pkg + '</code></td><td>' + vibe + '</td><td>' + pair + '</td></tr>'
+                  ).join('') +
+                '</tbody>' +
+              '</table>' +
+            '</section>' +
+
+            '<section>' +
+              '<h2 class="doc-block-title">2. 表格 / 表单 / 弹层 / 图表工程内核推荐</h2>' +
+              '<table class="spec-table">' +
+                '<thead><tr><th>能力域</th><th>推荐工程内核</th><th>与 ai-ui-kb 视觉皮肤的结合方式</th></tr></thead>' +
+                '<tbody>' +
+                  ENGINES.map(([area, lib, how]) =>
+                    '<tr><td><strong>' + area + '</strong></td><td><code>' + lib + '</code></td><td>' + how + '</td></tr>'
+                  ).join('') +
+                '</tbody>' +
+              '</table>' +
+            '</section>' +
+          '</div>';
+      }
+
       function renderMain() {
         const r = state.route;
         if (r === 'overview') return renderOverview();
         if (r === 'tokens') return renderTokens();
         if (r === 'anti-patterns') return renderAntiPatterns();
+        if (r === 'standards') return renderStandards();
         if (r === 'interactions') return renderInteractions();
         if (r === 'adapters') return renderAdapters();
         if (r === 'ai') return renderAiView();

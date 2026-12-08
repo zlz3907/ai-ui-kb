@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CT-03 · 多选标签检索器与结构化筛选条 — Smart Filter Combobox | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: ct-03-smart-combobox-tags
+    category: h5-controls
+    name: 多选标签检索器与结构化筛选条
+    layout: compact
+    scenarios: ERP 高级条件筛选、BI 看板维度组合、标签多选与行内即时新建（Linear × Notion 风格）
+    interactions: 多选彩色圆点标签胶囊、实时模糊搜索、键盘 ↑/↓/Enter/Backspace 全程操控、无匹配时一键新建标签、结构化条件胶囊增删
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.1);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.1);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 480px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .title { font-size: 15px; font-weight: 750; letter-spacing: -0.01em; }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Multi-select Tag Combobox */
+    .combo-box {
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 8px 10px;
+      background: var(--surface);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .combo-box:focus-within {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+    }
+
+    .tag-chip {
+      appearance: none;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      padding: 4px 8px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      animation: popIn 200ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: scale(0.88); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .tag-chip:hover { border-color: rgba(239, 68, 68, 0.4); background: rgba(239, 68, 68, 0.06); }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .combo-input {
+      flex: 1 1 110px;
+      min-width: 80px;
+      border: none;
+      outline: none;
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--ink);
+      padding: 4px 2px;
+      background: transparent;
+    }
+
+    /* Inline Suggestion Popover List */
+    .menu {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--surface);
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      box-shadow: 0 12px 26px -12px rgba(15, 23, 42, 0.14);
+    }
+
+    .opt-row {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .opt-row:hover, .opt-row.hi { background: #f1f4f9; }
+
+    .opt-l {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .opt-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Structured Query Filter Strip */
+    .filter-sec {
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .sub-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .query-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .q-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 650;
+      padding: 5px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .q-pill.on {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .summary {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--subtle);
+      padding: 8px 10px;
+      border-radius: 8px;
+      word-break: break-word;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="多选标签检索器与结构化筛选条">
+      <div class="hd">
+        <span class="title">标签多选 &amp; 维度筛选器</span>
+        <span class="kbd-hint">↑↓ Enter / Backspace</span>
+      </div>
+
+      <div class="combo-box" id="comboBox">
+        <div id="chipList" style="display:contents;"></div>
+        <input class="combo-input" id="comboInput" type="text" placeholder="输入检索或回车新建标签..." aria-label="搜索或新建标签" />
+      </div>
+
+      <div class="menu" id="optMenu" role="listbox" aria-label="可选标签列表"></div>
+
+      <div class="filter-sec">
+        <div class="sub-label">STRUCTURED FILTER TOKENS · 结构化快筛</div>
+        <div class="query-row" id="queryRow"></div>
+        <div class="summary" id="queryOut"></div>
+      </div>
+    </section>
+
+    <p class="hint">借鉴 Linear × Notion 多选检索器：支持键盘全控、输入即建新标签与结构化筛选胶囊（工程推荐搭配 Reka UI / Radix Combobox）。</p>
+  </main>
+
+  <script>
+    (function () {
+      const OPTIONS = [
+        { id: 'erp', label: '政企 ERP', color: '#4f46e5', count: 14 },
+        { id: 'ai', label: 'AI 协同', color: '#0ea5e9', count: 9 },
+        { id: 'bi', label: '高管驾驶舱', color: '#10b981', count: 6 },
+        { id: 'gpu', label: 'GPU 算力', color: '#f59e0b', count: 8 },
+        { id: 'vip', label: '重点续费大客', color: '#e11d48', count: 5 }
+      ];
+
+      const FILTERS = [
+        { key: 'status:pending', label: '状态: 待审批', on: true },
+        { key: 'margin:>70%', label: '毛利: >70%', on: true },
+        { key: 'region:east', label: '大区: 华东', on: false },
+        { key: 'risk:high', label: '偏差预警', on: false }
+      ];
+
+      const selected = new Set(['erp', 'bi']);
+      let query = '';
+      let hiIdx = 0;
+
+      const input = document.getElementById('comboInput');
+
+      function getFiltered() {
+        const q = query.trim().toLowerCase();
+        const avail = OPTIONS.filter((o) => !selected.has(o.id) && (!q || o.label.toLowerCase().includes(q)));
+        if (q && !OPTIONS.some((o) => o.label.toLowerCase() === q)) {
+          avail.push({ id: '__create__', label: query.trim(), color: '#8b5cf6', count: '新建' });
+        }
+        return avail;
+      }
+
+      function render() {
+        const selItems = OPTIONS.filter((o) => selected.has(o.id));
+        document.getElementById('chipList').innerHTML = selItems.map((o) =>
+          '<button type="button" class="tag-chip" data-rm="' + o.id + '" title="点击移除">' +
+            '<span class="dot" style="background:' + o.color + ';"></span>' +
+            '<span>' + o.label + '</span><span style="opacity:.5;">×</span>' +
+          '</button>'
+        ).join('');
+
+        const list = getFiltered();
+        hiIdx = Math.max(0, Math.min(hiIdx, Math.max(0, list.length - 1)));
+        document.getElementById('optMenu').innerHTML = list.length
+          ? list.map((o, i) =>
+              '<button type="button" class="opt-row' + (i === hiIdx ? ' hi' : '') + '" data-pick="' + o.id + '">' +
+                '<span class="opt-l"><span class="dot" style="background:' + o.color + ';"></span><span>' + (o.id === '__create__' ? '+ 新建标签「' + o.label + '」' : o.label) + '</span></span>' +
+                '<span class="opt-meta">' + o.count + '</span>' +
+              '</button>'
+            ).join('')
+          : '<div style="padding:10px;text-align:center;font-size:12px;color:var(--muted);">已全部选中</div>';
+
+        document.getElementById('queryRow').innerHTML = FILTERS.map((f, i) =>
+          '<button type="button" class="q-pill' + (f.on ? ' on' : '') + '" data-qf="' + i + '">' + f.label + '</button>'
+        ).join('');
+
+        const activeTags = selItems.map((o) => o.label).join(', ') || '无';
+        const activeQs = FILTERS.filter((f) => f.on).map((f) => f.key).join(' AND ') || 'ALL';
+        document.getElementById('queryOut').textContent = 'TAGS=[' + activeTags + '] · QUERY=' + activeQs;
+      }
+
+      function pickOption(opt) {
+        if (!opt) return;
+        if (opt.id === '__create__') {
+          const newId = 'tag-' + Date.now();
+          OPTIONS.push({ id: newId, label: opt.label, color: '#8b5cf6', count: 1 });
+          selected.add(newId);
+        } else {
+          selected.add(opt.id);
+        }
+        query = '';
+        input.value = '';
+        hiIdx = 0;
+        render();
+      }
+
+      input.addEventListener('input', () => {
+        query = input.value;
+        hiIdx = 0;
+        render();
+      });
+
+      input.addEventListener('keydown', (e) => {
+        const list = getFiltered();
+        if (e.key === 'ArrowDown') { e.preventDefault(); hiIdx = (hiIdx + 1) % Math.max(1, list.length); render(); }
+        else if (e.key === 'ArrowUp') { e.preventDefault(); hiIdx = (hiIdx - 1 + Math.max(1, list.length)) % Math.max(1, list.length); render(); }
+        else if (e.key === 'Enter' && list.length) { e.preventDefault(); pickOption(list[hiIdx]); }
+        else if (e.key === 'Backspace' && !input.value && selected.size) {
+          const last = Array.from(selected).pop();
+          selected.delete(last);
+          render();
+        }
+      });
+
+      document.getElementById('comboBox').addEventListener('click', (e) => {
+        const rm = e.target.closest('[data-rm]');
+        if (rm) { selected.delete(rm.dataset.rm); render(); return; }
+        input.focus();
+      });
+
+      document.getElementById('optMenu').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-pick]');
+        if (!row) return;
+        const list = getFiltered();
+        pickOption(list.find((x) => x.id === row.dataset.pick));
+      });
+
+      document.getElementById('queryRow').addEventListener('click', (e) => {
+        const q = e.target.closest('[data-qf]');
+        if (!q) return;
+        const f = FILTERS[Number(q.dataset.qf)];
+        if (f) f.on = !f.on;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

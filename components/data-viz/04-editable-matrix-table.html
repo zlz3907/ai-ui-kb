@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-04 · 行内编辑与分组透视数据表 — Inline-Editable Matrix Table | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: dv-04-editable-matrix-table
+    category: data-viz
+    name: 行内编辑与分组透视数据表
+    layout: wide
+    scenarios: ERP 预算明细表、财务报价单、项目管理多维表、Airtable/Linear 风格零弹窗行内编辑表格
+    interactions: 点击金额/进度直接行内编辑并实时重算底部合计、状态胶囊循环切换、按状态/大区分组折叠、动态列显隐控制
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.1);
+      --pos: #059669;
+      --pos-bg: rgba(16, 185, 129, 0.12);
+      --warn: #d97706;
+      --warn-bg: rgba(245, 158, 11, 0.12);
+      --danger: #e11d48;
+      --danger-bg: rgba(225, 29, 72, 0.11);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 960px;
+    }
+
+    .sheet {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.16);
+    }
+
+    /* Toolbar */
+    .bar {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--subtle);
+    }
+
+    .bar-l {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .sheet-title {
+      font-size: 14px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    .seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      padding: 2px;
+      border-radius: 8px;
+      background: #e9edf3;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.1);
+    }
+
+    .col-toggles {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .col-chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 650;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .col-chip.on {
+      border-color: var(--indigo);
+      color: var(--indigo);
+      background: var(--indigo-soft);
+    }
+
+    /* Sheet Table */
+    .tbl-wrap { width: 100%; overflow-x: auto; }
+
+    table.mx {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    table.mx th {
+      text-align: left;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: #fbfcfd;
+      white-space: nowrap;
+    }
+
+    table.mx td {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    table.mx tbody tr:hover { background: #fafbfd; }
+
+    .grp-row td {
+      background: #f1f4f9 !important;
+      padding: 7px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 750;
+      color: var(--ink-2);
+    }
+
+    .num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    table.mx th.num { text-align: right; }
+
+    /* Inline Editable Cell */
+    .edit-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 7px;
+      border-radius: 6px;
+      cursor: text;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+
+    .edit-btn:hover {
+      background: var(--indigo-soft);
+      border-color: rgba(79, 70, 229, 0.28);
+    }
+
+    .inline-input {
+      width: 92px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      border: 1.5px solid var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-align: right;
+      outline: none;
+      background: #ffffff;
+      color: var(--ink);
+    }
+
+    .st-pill {
+      appearance: none;
+      border: none;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .st-pill.done { background: var(--pos-bg); color: var(--pos); }
+    .st-pill.run { background: var(--indigo-soft); color: var(--indigo); }
+    .st-pill.risk { background: var(--danger-bg); color: var(--danger); }
+
+    .prog-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prog-track {
+      width: 58px;
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .prog-fill { height: 100%; border-radius: 999px; background: var(--indigo); }
+
+    /* Sticky Summary Footer */
+    .sum-bar {
+      padding: 11px 16px;
+      border-top: 1.5px solid var(--border);
+      background: #f8fafc;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sum-items {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .sum-items strong { color: var(--ink); }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (max-width: 600px) {
+      .bar, .sum-bar { padding-left: 12px; padding-right: 12px; }
+      table.mx thead { display: none; }
+      table.mx, table.mx tbody, table.mx tr, table.mx td { display: block; width: 100%; }
+      table.mx tr:not(.grp-row) { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+      table.mx tr:not(.grp-row) td {
+        border: none;
+        padding: 3px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      table.mx tr:not(.grp-row) td::before {
+        content: attr(data-label);
+        font-family: var(--font-mono);
+        font-size: 10.5px;
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="sheet" aria-label="行内编辑与分组透视数据表">
+      <header class="bar">
+        <div class="bar-l">
+          <span class="sheet-title">预算执行多维表</span>
+          <div class="seg" role="tablist" aria-label="分组视图" id="grpSeg">
+            <button type="button" class="seg-btn active" data-grp="none">平铺</button>
+            <button type="button" class="seg-btn" data-grp="status">按状态分组</button>
+            <button type="button" class="seg-btn" data-grp="region">按大区分组</button>
+          </div>
+        </div>
+        <div class="col-toggles" id="colToggles">
+          <button type="button" class="col-chip on" data-col="region">大区</button>
+          <button type="button" class="col-chip on" data-col="margin">毛利率</button>
+          <button type="button" class="col-chip on" data-col="prog">履约进度</button>
+        </div>
+      </header>
+
+      <div class="tbl-wrap">
+        <table class="mx">
+          <thead id="mxHead"></thead>
+          <tbody id="mxBody"></tbody>
+        </table>
+      </div>
+
+      <footer class="sum-bar">
+        <span style="color:var(--muted);">点击金额直接行内修改 · 点击状态胶囊切换</span>
+        <div class="sum-items" id="sumItems"></div>
+      </footer>
+    </section>
+
+    <p class="hint">借鉴 Airtable × Linear Sheet：零弹窗行内编辑 + 实时底部聚合汇总 + 按字段透视分组 + 动态列显隐（完美搭配 TanStack Table v8）。</p>
+  </main>
+
+  <script>
+    (function () {
+      const STATUS_CYCLE = ['run', 'done', 'risk'];
+      const STATUS_META = {
+        done: { label: '已结项', cls: 'done' },
+        run:  { label: '推进中', cls: 'run' },
+        risk: { label: '偏差预警', cls: 'risk' }
+      };
+
+      const rows = [
+        { id: 'r1', name: '华东智造 ERP 二期', region: '华东', status: 'done', budget: 286, actual: 268, margin: 71.2, prog: 100 },
+        { id: 'r2', name: '星澜企微 AI 协同平台', region: '华东', status: 'run',  budget: 214, actual: 162, margin: 76.8, prog: 78 },
+        { id: 'r3', name: '华南跨境数据中台', region: '华南', status: 'run',  budget: 168, actual: 134, margin: 79.4, prog: 82 },
+        { id: 'r4', name: '西南能源调度驾驶舱', region: '西南', status: 'risk', budget: 145, actual: 158, margin: 61.5, prog: 64 },
+        { id: 'r5', name: '华北算力巡检系统', region: '华北', status: 'done', budget: 192, actual: 184, margin: 74.0, prog: 100 }
+      ];
+
+      let groupBy = 'none';
+      const cols = { region: true, margin: true, prog: true };
+      let editing = null; // { id, field }
+
+      function renderRow(r) {
+        const st = STATUS_META[r.status];
+        const cellEdit = (field, prefix) => {
+          if (editing && editing.id === r.id && editing.field === field) {
+            return '<input class="inline-input" id="activeEdit" type="number" min="0" step="1" value="' + r[field] + '" />';
+          }
+          return '<button type="button" class="edit-btn" data-edit="' + r.id + ':' + field + '" title="点击行内编辑">' + prefix + r[field] + ' 万</button>';
+        };
+
+        return (
+          '<tr>' +
+            '<td data-label="项目单元"><strong>' + r.name + '</strong></td>' +
+            (cols.region ? '<td data-label="大区">' + r.region + '</td>' : '') +
+            '<td data-label="状态"><button type="button" class="st-pill ' + st.cls + '" data-cycle="' + r.id + '" title="点击切换状态">' + st.label + '</button></td>' +
+            '<td data-label="预算额" class="num">' + cellEdit('budget', '¥ ') + '</td>' +
+            '<td data-label="已发生" class="num">' + cellEdit('actual', '¥ ') + '</td>' +
+            (cols.margin ? '<td data-label="毛利率" class="num">' + r.margin.toFixed(1) + '%</td>' : '') +
+            (cols.prog
+              ? '<td data-label="履约进度" class="num"><span class="prog-wrap"><span class="prog-track"><span class="prog-fill" style="width:' + r.prog + '%;"></span></span>' + r.prog + '%</span></td>'
+              : '') +
+          '</tr>'
+        );
+      }
+
+      function render() {
+        const colSpan = 4 + (cols.region ? 1 : 0) + (cols.margin ? 1 : 0) + (cols.prog ? 1 : 0);
+        document.getElementById('mxHead').innerHTML =
+          '<tr>' +
+            '<th>项目单元</th>' +
+            (cols.region ? '<th>大区</th>' : '') +
+            '<th>状态（点选切换）</th>' +
+            '<th class="num">预算额（可编辑）</th>' +
+            '<th class="num">已发生（可编辑）</th>' +
+            (cols.margin ? '<th class="num">毛利率</th>' : '') +
+            (cols.prog ? '<th class="num">履约进度</th>' : '') +
+          '</tr>';
+
+        const body = document.getElementById('mxBody');
+        if (groupBy === 'none') {
+          body.innerHTML = rows.map(renderRow).join('');
+        } else {
+          const map = new Map();
+          for (const r of rows) {
+            const key = groupBy === 'status' ? STATUS_META[r.status].label : r.region + '大区';
+            if (!map.has(key)) map.set(key, []);
+            map.get(key).push(r);
+          }
+          let html = '';
+          for (const [k, list] of map) {
+            const subBudget = list.reduce((s, x) => s + x.budget, 0);
+            html += '<tr class="grp-row"><td colspan="' + colSpan + '">' + k + ' · ' + list.length + ' 项 · 预算小计 ¥ ' + subBudget + ' 万</td></tr>';
+            html += list.map(renderRow).join('');
+          }
+          body.innerHTML = html;
+        }
+
+        const sumBudget = rows.reduce((s, x) => s + x.budget, 0);
+        const sumActual = rows.reduce((s, x) => s + x.actual, 0);
+        const avgMargin = (rows.reduce((s, x) => s + x.margin, 0) / rows.length).toFixed(1);
+        document.getElementById('sumItems').innerHTML =
+          '<span>SUM 预算 <strong>¥ ' + sumBudget + ' 万</strong></span>' +
+          '<span>SUM 已发生 <strong>¥ ' + sumActual + ' 万</strong></span>' +
+          '<span>AVG 毛利 <strong>' + avgMargin + '%</strong></span>';
+
+        if (editing) {
+          const inp = document.getElementById('activeEdit');
+          if (inp) {
+            inp.focus();
+            inp.select();
+            const commit = () => {
+              const target = rows.find((x) => x.id === editing.id);
+              const val = Number(inp.value);
+              if (target && !Number.isNaN(val) && val >= 0) target[editing.field] = Math.round(val);
+              editing = null;
+              render();
+            };
+            inp.addEventListener('blur', commit);
+            inp.addEventListener('keydown', (ev) => {
+              if (ev.key === 'Enter') commit();
+              if (ev.key === 'Escape') { editing = null; render(); }
+            });
+          }
+        }
+      }
+
+      document.getElementById('grpSeg').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-grp]');
+        if (!b) return;
+        groupBy = b.dataset.grp;
+        document.querySelectorAll('#grpSeg .seg-btn').forEach((x) => x.classList.toggle('active', x === b));
+        render();
+      });
+
+      document.getElementById('colToggles').addEventListener('click', (e) => {
+        const c = e.target.closest('[data-col]');
+        if (!c) return;
+        const k = c.dataset.col;
+        cols[k] = !cols[k];
+        c.classList.toggle('on', cols[k]);
+        render();
+      });
+
+      document.getElementById('mxBody').addEventListener('click', (e) => {
+        const cyc = e.target.closest('[data-cycle]');
+        if (cyc) {
+          const r = rows.find((x) => x.id === cyc.dataset.cycle);
+          if (r) r.status = STATUS_CYCLE[(STATUS_CYCLE.indexOf(r.status) + 1) % STATUS_CYCLE.length];
+          render();
+          return;
+        }
+        const ed = e.target.closest('[data-edit]');
+        if (ed) {
+          const [id, field] = ed.dataset.edit.split(':');
+          editing = { id, field };
+          render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

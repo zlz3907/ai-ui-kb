@@ -1,8 +1,8 @@
 # ai-ui-kb · AI 视觉与 UI 知识库
 
 <p align="center">
-  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v2.2 · 34 套全量 CI 质检）</strong><br/>
-  <em>AI-Native Visual &amp; UI Knowledge Base — W3C DTCG Design Tokens + 34 Zero-Dependency Demos (Cards · Trending Motion FX · AI Collab · Overlays · Navigation · Topology &amp; Hardware Monitor · 4 Signature BI/Cockpit Archetypes + ERP &amp; WeCom) + Tailwind / Headless / Vue 3 + Agent Skill &amp; CLI</em>
+  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v2.3 · 38 套全量 CI 质检 · 支持 AI 一句话项目选型）</strong><br/>
+  <em>AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector — W3C DTCG Design Tokens + Curated Icon/Table/Form/Chart Standards + 38 Zero-Dependency Demos + Tailwind / Headless / Vue 3 + Agent Skill &amp; CLI</em>
 </p>
 
 <p align="center">
@@ -17,7 +17,8 @@
 
 ## 核心亮点
 
-- **34 套零依赖单文件高动效范本（全量自动化像素质检）**：覆盖 **W3C DTCG 行业标准 Design Tokens** + **7 套流行卡片** + **6 套潮流微交互** + **4 套 AI 协同与对话** + **3 套手势弹层** + **3 套拓扑/表格/GPU 硬件监控** + **2 套动效按钮与表单** + **3 套导航容器** + **6 套完整业务整页模板（ERP、企微 AI、Fey 暗夜金融终端、德系工业精密仪器、瑞士年报 What-If 沙盘、Apple Spatial Bento）**。
+- **38 套零依赖单文件精品范本（全量自动化像素质检）**：覆盖 **W3C DTCG Design Tokens** + **图标/表格/表单/图表生态标准推荐** + **流行卡片 7** + **潮流微交互 6** + **AI 协同 4** + **弹层/右键菜单/弹窗 4** + **拓扑/行内编辑表/硬件监控 4** + **特色按钮/Combobox/表单 4** + **导航容器 3** + **6 套完整业务整页模板（ERP、企微 AI、Fey 金融终端、德系工业仪器、瑞士年报 What-If 沙盘、Apple Spatial Bento）**。
+- **一句话生成项目专属组件库**：`registry.json` 内置每套组件的 `aesthetic / bestFor / avoidWhen / pairsWith / reusableParts` 结构化选型描述，配合全局 Agent Skill 与 `cli recommend` 命令，一句话即可为任意新/老项目自动挑出配套组件清单并一键初始化底座。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
 - **开箱即用的 AI 集成**：内置 [`llms.txt`](./llms.txt)、[`guidelines/anti-patterns.md`](./guidelines/anti-patterns.md)（8 大反面教材红线）、可安装 [`skills/ai-ui-kb/SKILL.md`](./skills/ai-ui-kb/SKILL.md) 与零依赖 CLI [`bin/ai-ui-kb.mjs`](./bin/ai-ui-kb.mjs)。
