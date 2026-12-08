@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-16 · 矩形树图与资源占比色块阵 — Proportional Treemap | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-16-treemap-proportional-blocks",
+    "num": "DV-16",
+    "category": "data-viz",
+    "name": "矩形树图与资源占比色块阵（Treemap）",
+    "en": "Proportional Treemap Blocks",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-editorial",
+    "scenarios": ["云资源 FinOps 成本结构分析", "区域/行业营收占比全景", "存储磁盘空间占用分布", "投资组合持仓权重热力块"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-teal", "--kb-font-mono", "--kb-surface"],
+    "interactions": ["云成本与区域营收双数据集切换重排比例矩形", "点击任意色块展示右侧精细子项拆解与环比", "支持点击下钻进入所选分类内部矩形全景并返回上级", "数学二分切分算法确保面积与真实占比严格一致"],
+    "bestFor": "在有限空间内直观对比 5–10 个分类的绝对体量占比，并支持逐层下钻查看子资源明细",
+    "avoidWhen": "需要精确比较微小差值的排序榜单（应改用水平柱状图）或包含负值的数据",
+    "pairsWith": ["DV-12", "DV-6"],
+    "reusableParts": ["等面积二分 Treemap 布局引擎", "可下钻面包屑顶栏", "子项明细拆解侧板", "克制金融色系色块矩阵"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --indigo: #4f46e5;
+      --emerald: #059669;
+      --rose: #e11d48;
+      --track: rgba(15, 23, 42, 0.07);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #171c29;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --rose: #fb7185;
+      --track: rgba(255, 255, 255, 0.09);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 960px;
+    }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .seg .btn {
+      border-color: transparent;
+      background: transparent;
+      border-radius: 7px;
+    }
+
+    .seg .btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    html[data-theme="dark"] .seg .btn.active {
+      background: #232a3c;
+      color: #ffffff;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+    }
+
+    .map-pane {
+      padding: 16px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .crumb-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .crumb-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 600;
+    }
+
+    .crumb-total {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .treemap-box {
+      position: relative;
+      width: 100%;
+      height: 316px;
+      border-radius: 10px;
+      overflow: hidden;
+      background: var(--subtle);
+    }
+
+    .tm-tile {
+      position: absolute;
+      appearance: none;
+      border: 2px solid var(--surface);
+      border-radius: 8px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      color: #ffffff;
+      cursor: pointer;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: filter 140ms ease, transform 140ms ease, box-shadow 140ms ease;
+    }
+
+    .tm-tile:hover {
+      filter: brightness(1.07);
+      z-index: 2;
+    }
+
+    .tm-tile.active {
+      box-shadow: inset 0 0 0 2px #ffffff;
+      z-index: 3;
+    }
+
+    .tm-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .tm-name {
+      font-size: 13px;
+      font-weight: 700;
+      line-height: 1.25;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tm-pct {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      opacity: 0.9;
+      flex-shrink: 0;
+    }
+
+    .tm-bot {
+      margin-top: auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tm-val {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .tm-delta {
+      font-size: 10.5px;
+      opacity: 0.88;
+    }
+
+    .tm-tile.compact-tile .tm-val { font-size: 12.5px; }
+    .tm-tile.compact-tile .tm-delta { display: none; }
+
+    /* Side breakdown panel */
+    .side-pane {
+      padding: 16px 18px;
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .side-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .side-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .side-sub {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sub-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .sub-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sub-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .sub-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .sub-val {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .sub-bar {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .sub-fill {
+      height: 100%;
+      border-radius: 999px;
+    }
+
+    .sub-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .up { color: var(--rose); font-weight: 600; }
+    .down { color: var(--emerald); font-weight: 600; }
+
+    .drill-btn {
+      margin-top: auto;
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 8px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      align-self: flex-start;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .drill-btn:hover { border-color: var(--indigo); color: var(--indigo); }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 720px) {
+      .main-grid { grid-template-columns: minmax(0, 1fr); }
+      .map-pane { border-right: none; border-bottom: 1px solid var(--border); padding: 14px; }
+      .treemap-box { height: 270px; }
+      .side-pane { padding: 14px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="矩形树图与资源占比色块阵">
+      <div class="head">
+        <div>
+          <div class="eyebrow">PROPORTIONAL TREEMAP · DRILLDOWN</div>
+          <h1 class="title">资源占比矩形树图与下钻拆解</h1>
+        </div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="维度切换">
+            <button type="button" class="btn active" data-ds="cloud">云资源成本</button>
+            <button type="button" class="btn" data-ds="rev">区域营收</button>
+          </div>
+          <button type="button" class="btn" id="btnBack" style="display:none;">← 返回全景</button>
+        </div>
+      </div>
+
+      <div class="main-grid">
+        <div class="map-pane">
+          <div class="crumb-bar">
+            <span class="crumb-left" id="crumbText">全部分类全景</span>
+            <span class="crumb-total" id="crumbTotal"></span>
+          </div>
+          <div class="treemap-box" id="treemapBox"></div>
+        </div>
+        <aside class="side-pane" id="sidePane" aria-live="polite"></aside>
+      </div>
+    </section>
+    <p class="hint">Proportional Treemap · 点击任意色块查看子项明细，支持一键下钻当前分类全景</p>
+  </main>
+
+  <script>
+    (function () {
+      var DATASETS = {
+        cloud: {
+          rootTitle: '2026-06 云资源月度账单',
+          unit: '万',
+          invertDelta: true,
+          items: [
+            {
+              id: 'gpu', name: 'GPU 推理集群', val: 58.4, delta: '+6.2%', color: '#3730a3',
+              children: [
+                { name: 'H100 在线推理池', val: 34.2, delta: '+8.1%', color: '#4338ca' },
+                { name: 'A100 批处理微调', val: 15.6, delta: '+3.4%', color: '#4f46e5' },
+                { name: '显存快照与冷备', val: 8.6, delta: '−1.2%', color: '#6366f1' }
+              ]
+            },
+            {
+              id: 'db', name: '分布式数据库', val: 32.8, delta: '+2.4%', color: '#0f766e',
+              children: [
+                { name: 'PostgreSQL 主从簇', val: 16.4, delta: '+1.8%', color: '#0d9488' },
+                { name: '向量索引集群', val: 11.2, delta: '+4.6%', color: '#14b8a6' },
+                { name: 'Redis 高可用缓存', val: 5.2, delta: '−0.8%', color: '#0f766e' }
+              ]
+            },
+            {
+              id: 'k8s', name: 'K8s 通用计算', val: 24.6, delta: '−3.5%', color: '#0369a1',
+              children: [
+                { name: 'API 网关与边缘节点', val: 13.8, delta: '−2.1%', color: '#0284c7' },
+                { name: '异步任务 Worker', val: 10.8, delta: '−5.2%', color: '#0ea5e9' }
+              ]
+            },
+            {
+              id: 'storage', name: '对象存储与 CDN', val: 16.2, delta: '+1.1%', color: '#475569',
+              children: [
+                { name: '多地域对象存储', val: 9.8, delta: '+1.5%', color: '#334155' },
+                { name: '全球加速带宽', val: 6.4, delta: '+0.4%', color: '#64748b' }
+              ]
+            },
+            {
+              id: 'obs', name: '可观测与安全', val: 10.8, delta: '−0.9%', color: '#b45309',
+              children: [
+                { name: '日志索引与 APM', val: 6.8, delta: '−1.4%', color: '#d97706' },
+                { name: 'WAF 与 DDoS 防护', val: 4.0, delta: '+0.2%', color: '#b45309' }
+              ]
+            }
+          ]
+        },
+        rev: {
+          rootTitle: '2026 Q2 区域签约营收',
+          unit: '万',
+          invertDelta: false,
+          items: [
+            {
+              id: 'east', name: '华东核心大区', val: 342.0, delta: '+18.4%', color: '#3730a3',
+              children: [
+                { name: '上海金融与制造', val: 196.0, delta: '+21.2%', color: '#4338ca' },
+                { name: '杭州互联网与跨境', val: 98.0, delta: '+15.6%', color: '#4f46e5' },
+                { name: '苏州工业软件', val: 48.0, delta: '+12.0%', color: '#6366f1' }
+              ]
+            },
+            {
+              id: 'north', name: '华北政企大区', val: 228.0, delta: '+11.2%', color: '#0f766e',
+              children: [
+                { name: '北京央国企数科', val: 158.0, delta: '+13.5%', color: '#0d9488' },
+                { name: '天津与雄安新区', val: 70.0, delta: '+6.4%', color: '#14b8a6' }
+              ]
+            },
+            {
+              id: 'south', name: '华南大湾区', val: 164.0, delta: '+14.8%', color: '#0369a1',
+              children: [
+                { name: '深圳科技与硬件', val: 112.0, delta: '+16.2%', color: '#0284c7' },
+                { name: '广州消费与物流', val: 52.0, delta: '+11.8%', color: '#0ea5e9' }
+              ]
+            },
+            {
+              id: 'apac', name: '新加坡与亚太', val: 84.0, delta: '+28.6%', color: '#b45309',
+              children: [
+                { name: '新加坡金融枢纽', val: 54.0, delta: '+31.0%', color: '#d97706' },
+                { name: '日本与东南亚', val: 30.0, delta: '+24.2%', color: '#b45309' }
+              ]
+            },
+            {
+              id: 'west', name: '西南新增长区', val: 42.0, delta: '+9.5%', color: '#475569',
+              children: [
+                { name: '成都研发中心客群', val: 28.0, delta: '+10.8%', color: '#334155' },
+                { name: '重庆智能网联', val: 14.0, delta: '+6.9%', color: '#64748b' }
+              ]
+            }
+          ]
+        }
+      };
+
+      var currentDs = 'cloud';
+      var selectedId = 'gpu';
+      var drilledId = null;
+
+      var treemapBox = document.getElementById('treemapBox');
+      var sidePane = document.getElementById('sidePane');
+      var crumbText = document.getElementById('crumbText');
+      var crumbTotal = document.getElementById('crumbTotal');
+      var btnBack = document.getElementById('btnBack');
+      var dsBtns = Array.prototype.slice.call(document.querySelectorAll('[data-ds]'));
+
+      // Proportional binary-partition layout (percentages 0..100)
+      function partition(items, x, y, w, h, out) {
+        if (!items.length) return;
+        if (items.length === 1) {
+          out.push({ item: items[0], x: x, y: y, w: w, h: h });
+          return;
+        }
+        var total = items.reduce(function (acc, it) { return acc + it.val; }, 0);
+        var half = total / 2;
+        var sum = 0;
+        var splitIdx = 1;
+        for (var i = 0; i < items.length - 1; i++) {
+          sum += items[i].val;
+          splitIdx = i + 1;
+          if (sum >= half) break;
+        }
+        var left = items.slice(0, splitIdx);
+        var right = items.slice(splitIdx);
+        var leftSum = left.reduce(function (acc, it) { return acc + it.val; }, 0);
+        var ratio = leftSum / total;
+
+        if (w >= h) {
+          var lw = w * ratio;
+          partition(left, x, y, lw, h, out);
+          partition(right, x + lw, y, w - lw, h, out);
+        } else {
+          var lh = h * ratio;
+          partition(left, x, y, w, lh, out);
+          partition(right, x, y + lh, w, h - lh, out);
+        }
+      }
+
+      function render() {
+        var ds = DATASETS[currentDs];
+        var drilledParent = drilledId ? ds.items.find(function (x) { return x.id === drilledId; }) : null;
+        var activeList = drilledParent ? drilledParent.children : ds.items;
+        var total = activeList.reduce(function (acc, it) { return acc + it.val; }, 0);
+
+        btnBack.style.display = drilledParent ? 'inline-flex' : 'none';
+        crumbText.textContent = drilledParent
+          ? (ds.rootTitle + ' / ' + drilledParent.name)
+          : ds.rootTitle;
+        crumbTotal.textContent = '合计 ¥' + total.toFixed(1) + ' ' + ds.unit;
+
+        var sorted = activeList.slice().sort(function (a, b) { return b.val - a.val; });
+        var rects = [];
+        partition(sorted, 0, 0, 100, 100, rects);
+
+        if (!drilledParent && !ds.items.some(function (x) { return x.id === selectedId; })) {
+          selectedId = ds.items[0].id;
+        }
+
+        var tHtml = '';
+        for (var i = 0; i < rects.length; i++) {
+          var r = rects[i];
+          var it = r.item;
+          var pct = ((it.val / total) * 100).toFixed(1);
+          var isCompact = r.w < 28 || r.h < 32;
+          var isAct = !drilledParent && it.id === selectedId;
+          var tileId = it.id || ('sub-' + i);
+
+          tHtml += '<button type="button" class="tm-tile' + (isCompact ? ' compact-tile' : '') + (isAct ? ' active' : '') + '" data-tile="' + tileId + '" style="left:' + r.x.toFixed(2) + '%;top:' + r.y.toFixed(2) + '%;width:' + r.w.toFixed(2) + '%;height:' + r.h.toFixed(2) + '%;background:' + it.color + ';">' +
+            '<span class="tm-top"><span class="tm-name">' + it.name + '</span><span class="tm-pct">' + pct + '%</span></span>' +
+            '<span class="tm-bot"><span class="tm-val">¥' + it.val.toFixed(1) + ds.unit + '</span><span class="tm-delta">' + it.delta + '</span></span>' +
+          '</button>';
+        }
+        treemapBox.innerHTML = tHtml;
+
+        // Side breakdown panel
+        var focusCat = drilledParent || ds.items.find(function (x) { return x.id === selectedId; }) || ds.items[0];
+        var rootTotal = ds.items.reduce(function (acc, x) { return acc + x.val; }, 0);
+        var catShare = ((focusCat.val / rootTotal) * 100).toFixed(1);
+
+        var sHtml =
+          '<div class="side-head">' +
+            '<div><div class="side-title">' + focusCat.name + '</div><div class="side-sub">¥' + focusCat.val.toFixed(1) + ' ' + ds.unit + ' · 占总盘 ' + catShare + '% · 环比 ' + focusCat.delta + '</div></div>' +
+          '</div>' +
+          '<div class="sub-list">';
+
+        for (var k = 0; k < focusCat.children.length; k++) {
+          var ch = focusCat.children[k];
+          var subPct = ((ch.val / focusCat.val) * 100).toFixed(1);
+          var isPlus = ch.delta.indexOf('+') === 0;
+          var deltaCls = ds.invertDelta ? (isPlus ? 'up' : 'down') : (isPlus ? 'down' : 'up');
+          sHtml += '<div class="sub-item">' +
+            '<div class="sub-row"><span class="sub-name">' + ch.name + '</span><span class="sub-val">¥' + ch.val.toFixed(1) + ds.unit + '</span></div>' +
+            '<div class="sub-bar"><div class="sub-fill" style="width:' + subPct + '%;background:' + ch.color + '"></div></div>' +
+            '<div class="sub-meta"><span>类内占比 ' + subPct + '%</span><span class="' + deltaCls + '">环比 ' + ch.delta + '</span></div>' +
+          '</div>';
+        }
+        sHtml += '</div>';
+
+        if (!drilledParent) {
+          sHtml += '<button type="button" class="drill-btn" id="btnDrill">下钻此分类 →</button>';
+        } else {
+          sHtml += '<button type="button" class="drill-btn" id="btnExitDrill">← 返回全景</button>';
+        }
+        sidePane.innerHTML = sHtml;
+
+        var btnDrill = document.getElementById('btnDrill');
+        if (btnDrill) {
+          btnDrill.addEventListener('click', function () {
+            drilledId = focusCat.id;
+            render();
+          });
+        }
+        var btnExit = document.getElementById('btnExitDrill');
+        if (btnExit) {
+          btnExit.addEventListener('click', function () {
+            drilledId = null;
+            render();
+          });
+        }
+      }
+
+      treemapBox.addEventListener('click', function (ev) {
+        if (drilledId) return;
+        var tile = ev.target.closest('[data-tile]');
+        if (!tile) return;
+        var id = tile.getAttribute('data-tile');
+        if (id === selectedId) {
+          drilledId = id;
+        } else {
+          selectedId = id;
+        }
+        render();
+      });
+
+      btnBack.addEventListener('click', function () {
+        drilledId = null;
+        render();
+      });
+
+      dsBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentDs = btn.getAttribute('data-ds');
+          drilledId = null;
+          selectedId = DATASETS[currentDs].items[0].id;
+          dsBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

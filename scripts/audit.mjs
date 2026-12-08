@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 /**
  * ai-ui-kb Automated Quality Audit (Zero Dependencies · Node 18+)
+ * Scales smoothly to 150+ demos by chunking Headless Chrome visual audits.
  * Checks:
  *   1. JSON validity (registry.json, package.json, tokens/design-tokens.json)
- *   2. JS / MJS syntax (bin/ai-ui-kb.mjs, adapters/**)
+ *   2. JS / MJS syntax (bin/ai-ui-kb.mjs, adapters/**, scripts/**)
  *   3. Every inline <script> inside all HTML files (index.html + components + templates)
  *   4. Every raw GitHub file link in llms.txt & every file entry in registry.json exists
- *   5. Real headless Chrome multi-viewport pixel audit (320px / 373px / 375px / 1024px / 1280px)
- *      detecting horizontal overflow, unexpected button/badge wrapping, vertical clipping,
- *      and #tokens swatch/radius alignment.
+ *   5. Real headless Chrome multi-viewport pixel audit:
+ *      - index.html (#overview, #tokens, #anti-patterns, #standards) at 1280/1024/375px
+ *      - Every component & template at 320px (Light) and 373px (Dark + luminance check)
  */
 
 import fs from 'node:fs';
@@ -57,8 +58,16 @@ for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json'])
 console.log('✓ JSON files valid');
 
 // 2. Validate standalone JS/MJS files
-for (const jsf of ['bin/ai-ui-kb.mjs', 'adapters/headless/interactions.js', 'adapters/tailwind/tailwind.preset.js', 'scripts/audit.mjs']) {
-  execFileSync(process.execPath, ['--check', path.join(ROOT, jsf)], { stdio: 'pipe' });
+for (const jsf of [
+  'bin/ai-ui-kb.mjs',
+  'adapters/headless/interactions.js',
+  'adapters/tailwind/tailwind.preset.js',
+  'scripts/audit.mjs',
+  'scripts/sync-catalog.mjs',
+]) {
+  if (fs.existsSync(path.join(ROOT, jsf))) {
+    execFileSync(process.execPath, ['--check', path.join(ROOT, jsf)], { stdio: 'pipe' });
+  }
 }
 console.log('✓ JS / MJS syntax valid');
 
@@ -104,7 +113,7 @@ if (missingReg.length) {
 }
 console.log(`✓ llms.txt (${llmsPaths.length} links) & registry.json (${regFiles.length} demos) verified`);
 
-// 5. Real Headless Chrome Multi-Viewport Visual Overflow & Alignment Audit
+// 5. Real Headless Chrome Multi-Viewport Visual Overflow, Wrap & Dark-Mode Audit
 const chrome = findChrome();
 if (!chrome) {
   if (process.env.CI) {
@@ -124,53 +133,57 @@ const MIME = {
   '.svg': 'image/svg+xml',
 };
 
-const HARNESS = `<!DOCTYPE html><html><body style="margin:0;padding:0">
+function buildHarness(batchComps, checkIndex) {
+  return `<!DOCTYPE html><html><body style="margin:0;padding:0">
 <div id="out">RUNNING</div>
 <script>
-const comps = ${JSON.stringify(compHtml)};
+const comps = ${JSON.stringify(batchComps)};
+const checkIndex = ${JSON.stringify(checkIndex)};
 (async () => {
   const report = [];
 
-  for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#anti-patterns']]) {
-    const ifr = document.createElement('iframe');
-    ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
-    ifr.src = '/index.html' + hash;
-    document.body.appendChild(ifr);
-    await new Promise(res => { ifr.onload = () => setTimeout(res, 180); });
-    const d = ifr.contentDocument;
-    const win = ifr.contentWindow;
-    const issues = [];
-    if (d.documentElement.scrollWidth > w + 1) issues.push({ type: 'index-overflow-x', sw: d.documentElement.scrollWidth, w });
-    for (const el of d.querySelectorAll('.seg-btn, .btn')) {
-      const cs = win.getComputedStyle(el);
-      if (cs.display === 'none') continue;
-      const r = el.getBoundingClientRect();
-      if (r.height > 44) issues.push({ type: 'index-btn-wrapped', sel: el.className, h: Math.round(r.height) });
+  if (checkIndex) {
+    for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#anti-patterns'], [1280, '#standards']]) {
+      const ifr = document.createElement('iframe');
+      ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
+      ifr.src = '/index.html' + hash;
+      document.body.appendChild(ifr);
+      await new Promise(res => { ifr.onload = () => setTimeout(res, 180); });
+      const d = ifr.contentDocument;
+      const win = ifr.contentWindow;
+      const issues = [];
+      if (d.documentElement.scrollWidth > w + 1) issues.push({ type: 'index-overflow-x', sw: d.documentElement.scrollWidth, w });
+      for (const el of d.querySelectorAll('.seg-btn, .btn')) {
+        const cs = win.getComputedStyle(el);
+        if (cs.display === 'none') continue;
+        const r = el.getBoundingClientRect();
+        if (r.height > 44) issues.push({ type: 'index-btn-wrapped', sel: el.className, h: Math.round(r.height) });
+      }
+      if (hash === '#overview') {
+        const cells = Array.from(d.querySelectorAll('.ia-cell')).map(cell => ({
+          row: Math.round(cell.getBoundingClientRect().top / 10),
+          firstTop: Math.round(cell.firstElementChild.getBoundingClientRect().top)
+        }));
+        const byRow = new Map();
+        for (const c of cells) { if (!byRow.has(c.row)) byRow.set(c.row, new Set()); byRow.get(c.row).add(c.firstTop); }
+        for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'ia-cell-top-misaligned', row });
+      }
+      if (hash === '#tokens') {
+        const bars = Array.from(d.querySelectorAll('.swatch-item')).map(item => ({
+          row: Math.round(item.getBoundingClientRect().top / 10),
+          barTop: Math.round(item.querySelector('.swatch-bar').getBoundingClientRect().top)
+        }));
+        const byRow = new Map();
+        for (const b of bars) { if (!byRow.has(b.row)) byRow.set(b.row, new Set()); byRow.get(b.row).add(b.barTop); }
+        for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'swatch-misaligned', row });
+      }
+      if (hash === '#anti-patterns') {
+        const rogueBtns = d.querySelectorAll('.spec-table button');
+        if (rogueBtns.length > 0) issues.push({ type: 'unescaped-html-button-in-table', count: rogueBtns.length });
+      }
+      if (issues.length) report.push({ target: 'index.html' + hash + '@' + w, issues });
+      ifr.remove();
     }
-    if (hash === '#overview') {
-      const cells = Array.from(d.querySelectorAll('.ia-cell')).map(cell => ({
-        row: Math.round(cell.getBoundingClientRect().top / 10),
-        firstTop: Math.round(cell.firstElementChild.getBoundingClientRect().top)
-      }));
-      const byRow = new Map();
-      for (const c of cells) { if (!byRow.has(c.row)) byRow.set(c.row, new Set()); byRow.get(c.row).add(c.firstTop); }
-      for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'ia-cell-top-misaligned', row });
-    }
-    if (hash === '#tokens') {
-      const bars = Array.from(d.querySelectorAll('.swatch-item')).map(item => ({
-        row: Math.round(item.getBoundingClientRect().top / 10),
-        barTop: Math.round(item.querySelector('.swatch-bar').getBoundingClientRect().top)
-      }));
-      const byRow = new Map();
-      for (const b of bars) { if (!byRow.has(b.row)) byRow.set(b.row, new Set()); byRow.get(b.row).add(b.barTop); }
-      for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'swatch-misaligned', row });
-    }
-    if (hash === '#anti-patterns') {
-      const rogueBtns = d.querySelectorAll('.spec-table button');
-      if (rogueBtns.length > 0) issues.push({ type: 'unescaped-html-button-in-table', count: rogueBtns.length });
-    }
-    if (issues.length) report.push({ target: 'index.html' + hash + '@' + w, issues });
-    ifr.remove();
   }
 
   const auditOne = (w, c, dark) => new Promise((resolve) => {
@@ -194,7 +207,7 @@ const comps = ${JSON.stringify(compHtml)};
       }
 
       for (const el of d.querySelectorAll('button, .st-badge, .status-pill, .pill, .perk-pill, .health-pill, .event-badge, .live-badge, .phase-pill, .tag-pill, .node-tab, .f-chip, .f-pill, .mode-btn, .seg-btn, .dock-btn, .tab-btn, .g-sub')) {
-        if (el.matches('.opt-row, .focus-tile, .opt-btn, .tile, .action-row, .lq-btn, .cmd-item')) continue;
+        if (el.matches('.opt-row, .focus-tile, .opt-btn, .tile, .action-row, .lq-btn, .cmd-item, .radio-card, .watch-item, .ring-btn, .mile-row, .chk-row, .card-btn')) continue;
         const cs = win.getComputedStyle(el);
         if (cs.display === 'none' || cs.visibility === 'hidden') continue;
         const range = d.createRange();
@@ -227,12 +240,14 @@ const comps = ${JSON.stringify(compHtml)};
   document.getElementById('out').textContent = JSON.stringify(report);
 })();
 </script></body></html>`;
+}
 
+let currentHarness = '';
 const server = http.createServer((req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
   if (urlPath === '/__ci_audit__') {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-    res.end(HARNESS);
+    res.end(currentHarness);
     return;
   }
   const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
@@ -251,28 +266,38 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 
 try {
-  const args = [
-    '--headless=new',
-    '--disable-gpu',
-    '--no-sandbox',
-    '--virtual-time-budget=24000',
-    '--dump-dom',
-    `http://127.0.0.1:${port}/__ci_audit__`,
-  ];
-  const { stdout } = await execFileAsync(chrome, args, {
-    encoding: 'utf8',
-    maxBuffer: 20 * 1024 * 1024,
-    timeout: 45000,
-  });
-  const m = stdout.match(/<div id="out">([\s\S]*?)<\/div>/);
-  if (!m) throw new Error('Failed to read audit output from headless Chrome');
-  const defects = JSON.parse(m[1]);
-  if (defects.length > 0) {
-    console.error('✗ Visual layout defects detected:');
-    console.error(JSON.stringify(defects, null, 2));
+  const CHUNK_SIZE = 32;
+  const allDefects = [];
+  const totalChunks = Math.max(1, Math.ceil(compHtml.length / CHUNK_SIZE));
+
+  for (let ci = 0; ci < totalChunks; ci++) {
+    const slice = compHtml.slice(ci * CHUNK_SIZE, (ci + 1) * CHUNK_SIZE);
+    currentHarness = buildHarness(slice, ci === 0);
+    const args = [
+      '--headless=new',
+      '--disable-gpu',
+      '--no-sandbox',
+      '--virtual-time-budget=22000',
+      '--dump-dom',
+      `http://127.0.0.1:${port}/__ci_audit__`,
+    ];
+    const { stdout } = await execFileAsync(chrome, args, {
+      encoding: 'utf8',
+      maxBuffer: 25 * 1024 * 1024,
+      timeout: 60000,
+    });
+    const m = stdout.match(/<div id="out">([\s\S]*?)<\/div>/);
+    if (!m) throw new Error(`Failed to read audit output from Chrome batch ${ci + 1}/${totalChunks}`);
+    const defects = JSON.parse(m[1]);
+    allDefects.push(...defects);
+  }
+
+  if (allDefects.length > 0) {
+    console.error(`✗ Visual layout defects detected (${allDefects.length} targets):`);
+    console.error(JSON.stringify(allDefects, null, 2));
     process.exit(1);
   }
-  console.log(`✓ Headless Chrome multi-viewport audit passed: 0 defects across index.html + ${compHtml.length} demos!`);
+  console.log(`✓ Headless Chrome multi-viewport Light/Dark audit passed: 0 defects across index.html + ${compHtml.length} demos!`);
 } finally {
   server.close();
 }

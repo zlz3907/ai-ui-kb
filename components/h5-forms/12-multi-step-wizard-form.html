@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-12 · 多步骤分步引导表单（Wizard） — Multi-step Wizard Form | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-12-multi-step-wizard-form",
+    "num": "FM-12",
+    "category": "h5-forms",
+    "name": "多步骤分步引导表单（Wizard）",
+    "en": "Multi-step Wizard Form",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "vercel-clean",
+    "scenarios": ["云资源/项目初始化向导", "企业入驻与开户审核流程", "复杂 SaaS 工作空间配置", "移动端长表单减负拆分"],
+    "tokens": ["--kb-accent-indigo", "--kb-focus-ring", "--kb-status-ok", "--kb-surface"],
+    "interactions": ["顶部平滑进度条与可回溯步骤状态指示", "每步独立字段校验与错误轻提示", "卡片式算力规格单选与弹性切换开关", "终步实时汇总清单核对与一键创建反馈"],
+    "bestFor": "超过 6 个字段、具备明显前后依赖关系的配置与开户流程，显著降低首屏认知负荷",
+    "avoidWhen": "仅需 2-3 个字段的轻量弹窗，拆步骤反而增加点击成本",
+    "pairsWith": ["FM-1", "FM-4", "OV-3"],
+    "reusableParts": ["AnimatedStepProgress", "PerStepValidator", "ReviewSummaryCard"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --subtle-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --rose: #e11d48;
+      --shadow: 0 22px 46px -26px rgba(15, 23, 42, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --subtle-hover: #21293a;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.18);
+      --rose: #fb7185;
+      --shadow: 0 26px 52px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 490px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Progress Header */
+    .wiz-head {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .step-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .step-pill {
+      appearance: none;
+      border: none;
+      background: transparent;
+      padding: 2px 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .step-pill.active { color: var(--ink); }
+    .step-pill.done { color: var(--emerald); }
+
+    .step-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1.5px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      transition: all 160ms ease;
+    }
+
+    .step-pill.active .step-num {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .step-pill.done .step-num {
+      background: var(--emerald-soft);
+      border-color: transparent;
+      color: var(--emerald);
+    }
+
+    .prog-track {
+      height: 4px;
+      border-radius: 999px;
+      background: var(--subtle);
+      overflow: hidden;
+    }
+
+    .prog-fill {
+      height: 100%;
+      width: 33.3%;
+      border-radius: 999px;
+      background: var(--indigo);
+      transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Step Panels */
+    .step-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      animation: fadeUp 200ms ease;
+    }
+
+    .step-panel[hidden] { display: none; }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .step-title {
+      font-size: 16px;
+      font-weight: 760;
+      letter-spacing: -0.015em;
+    }
+
+    .step-desc {
+      margin-top: 2px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .lbl {
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--ink-2);
+    }
+
+    .inp {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .inp:focus {
+      background: var(--surface);
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .inp.err { border-color: var(--rose); }
+
+    .err-msg {
+      font-size: 11.5px;
+      color: var(--rose);
+      font-weight: 600;
+      min-height: 15px;
+    }
+
+    .region-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .r-pill {
+      appearance: none;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .r-pill.active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    /* Tier Choice Cards (Multi-line buttons following contract) */
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .tier-card {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      padding: 12px;
+      border-radius: 13px;
+      border: 1.5px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      cursor: pointer;
+      gap: 4px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .tier-card.active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+    }
+
+    .tier-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tier-name { font-size: 13.5px; font-weight: 750; }
+    .tier-price { font-family: var(--font-mono); font-size: 12px; font-weight: 750; color: var(--indigo); font-variant-numeric: tabular-nums; }
+    .tier-spec { font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+
+    /* Toggle Row */
+    .toggle-row {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .tog-info { min-width: 0; }
+    .tog-t { font-size: 13px; font-weight: 650; }
+    .tog-s { font-size: 11.5px; color: var(--muted); margin-top: 1px; }
+
+    .switch {
+      appearance: none;
+      width: 40px;
+      height: 24px;
+      border-radius: 999px;
+      border: none;
+      background: var(--border-strong);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 160ms ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 160ms ease;
+    }
+
+    .switch[aria-checked="true"] { background: var(--indigo); }
+    .switch[aria-checked="true"]::after { transform: translateX(16px); }
+
+    /* Review Summary */
+    .summary-card {
+      padding: 13px;
+      border-radius: 14px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .sum-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+
+    .sum-k { color: var(--muted); flex-shrink: 0; }
+    .sum-v { font-weight: 700; color: var(--ink); text-align: right; min-width: 0; word-break: break-word; font-variant-numeric: tabular-nums; }
+
+    /* Done Banner */
+    .done-box {
+      padding: 18px 14px;
+      border-radius: 16px;
+      background: var(--emerald-soft);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .done-ico {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--emerald);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .done-title { font-size: 15.5px; font-weight: 760; color: var(--ink); }
+    .done-sub { font-size: 12.5px; color: var(--ink-2); }
+
+    /* Footer Actions */
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      height: 38px;
+      padding: 0 15px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 680;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--subtle-hover); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn.primary {
+      background: var(--indigo);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn.primary:hover { filter: brightness(1.06); }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 360px) {
+      .tier-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="多步骤分步引导表单">
+      <div class="wiz-head">
+        <div class="step-row" id="stepRow">
+          <button type="button" class="step-pill active" data-goto="1">
+            <span class="step-num">1</span><span>项目信息</span>
+          </button>
+          <button type="button" class="step-pill" data-goto="2">
+            <span class="step-num">2</span><span>算力规格</span>
+          </button>
+          <button type="button" class="step-pill" data-goto="3">
+            <span class="step-num">3</span><span>核对创建</span>
+          </button>
+        </div>
+        <div class="prog-track" aria-hidden="true">
+          <div class="prog-fill" id="progFill"></div>
+        </div>
+      </div>
+
+      <!-- Step 1 -->
+      <div class="step-panel" id="panel1">
+        <div>
+          <h2 class="step-title">基础项目标识</h2>
+          <p class="step-desc">设定工作空间名称与主节点部署区域</p>
+        </div>
+        <div class="field">
+          <label class="lbl" for="projName">项目名称 *</label>
+          <input type="text" id="projName" class="inp" value="apollo-analytics-prod" placeholder="例如：billing-core-api" maxlength="36" />
+          <div class="err-msg" id="errName"></div>
+        </div>
+        <div class="field">
+          <span class="lbl">部署区域</span>
+          <div class="region-pills" id="regionPills">
+            <button type="button" class="r-pill active" data-region="上海 · cn-east-2">上海</button>
+            <button type="button" class="r-pill" data-region="北京 · cn-north-1">北京</button>
+            <button type="button" class="r-pill" data-region="新加坡 · ap-sg-1">新加坡</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div class="step-panel" id="panel2" hidden>
+        <div>
+          <h2 class="step-title">选择计算配额</h2>
+          <p class="step-desc">支持随时按需弹性升降配，无停机迁移</p>
+        </div>
+        <div class="tier-grid" id="tierGrid">
+          <button type="button" class="tier-card active" data-tier="标准生产型" data-price="¥320/月">
+            <span class="tier-top">
+              <span class="tier-name">标准生产型</span>
+              <span class="tier-price">¥320/月</span>
+            </span>
+            <span class="tier-spec">4 vCPU · 8 GB 内存 · 自动容灾</span>
+          </button>
+          <button type="button" class="tier-card" data-tier="高并发集群" data-price="¥890/月">
+            <span class="tier-top">
+              <span class="tier-name">高并发集群</span>
+              <span class="tier-price">¥890/月</span>
+            </span>
+            <span class="tier-spec">16 vCPU · 32 GB · 双活多区</span>
+          </button>
+        </div>
+        <div class="toggle-row">
+          <div class="tog-info">
+            <div class="tog-t">开启每日凌晨自动快照</div>
+            <div class="tog-s">保留近 14 天可回滚镜像（免费赠送）</div>
+          </div>
+          <button type="button" class="switch" id="backupSwitch" role="switch" aria-checked="true" aria-label="开启每日自动快照"></button>
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div class="step-panel" id="panel3" hidden>
+        <div>
+          <h2 class="step-title">核对配置清单</h2>
+          <p class="step-desc">确认无误后预计 15 秒内完成实例初始化</p>
+        </div>
+        <div class="summary-card">
+          <div class="sum-row"><span class="sum-k">项目标识</span><span class="sum-v" id="sumName">-</span></div>
+          <div class="sum-row"><span class="sum-k">部署区域</span><span class="sum-v" id="sumRegion">-</span></div>
+          <div class="sum-row"><span class="sum-k">算力规格</span><span class="sum-v" id="sumTier">-</span></div>
+          <div class="sum-row"><span class="sum-k">自动快照</span><span class="sum-v" id="sumBackup">-</span></div>
+          <div class="sum-row"><span class="sum-k">预估月费</span><span class="sum-v" id="sumPrice" style="color:var(--indigo);">-</span></div>
+        </div>
+      </div>
+
+      <!-- Done Panel -->
+      <div class="step-panel" id="panelDone" hidden>
+        <div class="done-box">
+          <span class="done-ico" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+            </svg>
+          </span>
+          <div class="done-title">工作空间已创建成功</div>
+          <div class="done-sub" id="doneSub">实例正在上海节点启动并挂载快照策略</div>
+        </div>
+      </div>
+
+      <div class="foot" id="footBar">
+        <button type="button" class="btn" id="prevBtn" disabled>上一步</button>
+        <button type="button" class="btn primary" id="nextBtn">下一步</button>
+      </div>
+    </section>
+    <p class="hint">分步校验与实时汇总核对，支持点击顶部已完成步骤快速回退</p>
+  </main>
+
+  <script>
+    (function () {
+      var step = 1;
+      var data = {
+        name: 'apollo-analytics-prod',
+        region: '上海 · cn-east-2',
+        tier: '标准生产型',
+        price: '¥320/月',
+        backup: true
+      };
+
+      var progFill = document.getElementById('progFill');
+      var stepPills = document.querySelectorAll('.step-pill');
+      var panels = {
+        1: document.getElementById('panel1'),
+        2: document.getElementById('panel2'),
+        3: document.getElementById('panel3'),
+        4: document.getElementById('panelDone')
+      };
+
+      var projName = document.getElementById('projName');
+      var errName = document.getElementById('errName');
+      var regionPills = document.getElementById('regionPills');
+      var tierGrid = document.getElementById('tierGrid');
+      var backupSwitch = document.getElementById('backupSwitch');
+      var prevBtn = document.getElementById('prevBtn');
+      var nextBtn = document.getElementById('nextBtn');
+
+      var sumName = document.getElementById('sumName');
+      var sumRegion = document.getElementById('sumRegion');
+      var sumTier = document.getElementById('sumTier');
+      var sumBackup = document.getElementById('sumBackup');
+      var sumPrice = document.getElementById('sumPrice');
+      var doneSub = document.getElementById('doneSub');
+
+      function validateStep1() {
+        var v = projName.value.trim();
+        if (v.length < 3) {
+          projName.classList.add('err');
+          errName.textContent = '项目名称至少需要 3 个字符';
+          return false;
+        }
+        if (!/^[a-zA-Z0-9\u4e00-\u9fa5_-]+$/.test(v)) {
+          projName.classList.add('err');
+          errName.textContent = '仅支持中英文、数字、横杠与下划线';
+          return false;
+        }
+        projName.classList.remove('err');
+        errName.textContent = '';
+        data.name = v;
+        return true;
+      }
+
+      function render() {
+        var pct = step >= 4 ? 100 : (step / 3) * 100;
+        progFill.style.width = pct + '%';
+
+        stepPills.forEach(function (pill) {
+          var s = parseInt(pill.dataset.goto, 10);
+          pill.classList.toggle('active', s === step);
+          pill.classList.toggle('done', s < step);
+          var numEl = pill.querySelector('.step-num');
+          numEl.textContent = s < step ? '✓' : String(s);
+        });
+
+        [1, 2, 3, 4].forEach(function (k) {
+          panels[k].hidden = k !== step;
+        });
+
+        if (step === 3) {
+          sumName.textContent = data.name;
+          sumRegion.textContent = data.region;
+          sumTier.textContent = data.tier;
+          sumBackup.textContent = data.backup ? '已开启（保留14天）' : '未开启';
+          sumPrice.textContent = data.price;
+        }
+
+        if (step === 4) {
+          doneSub.textContent = '「' + data.name + '」已提交至 ' + data.region + ' · ' + data.tier;
+          prevBtn.disabled = false;
+          prevBtn.textContent = '返回修改';
+          nextBtn.textContent = '新建项目';
+        } else {
+          prevBtn.disabled = step === 1;
+          prevBtn.textContent = '上一步';
+          nextBtn.textContent = step === 3 ? '确认创建' : '下一步';
+        }
+      }
+
+      projName.addEventListener('input', function () {
+        if (projName.classList.contains('err')) validateStep1();
+      });
+
+      regionPills.addEventListener('click', function (e) {
+        var btn = e.target.closest('.r-pill');
+        if (!btn) return;
+        data.region = btn.dataset.region;
+        regionPills.querySelectorAll('.r-pill').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+      });
+
+      tierGrid.addEventListener('click', function (e) {
+        var card = e.target.closest('.tier-card');
+        if (!card) return;
+        data.tier = card.dataset.tier;
+        data.price = card.dataset.price;
+        tierGrid.querySelectorAll('.tier-card').forEach(function (c) {
+          c.classList.toggle('active', c === card);
+        });
+      });
+
+      backupSwitch.addEventListener('click', function () {
+        data.backup = !data.backup;
+        backupSwitch.setAttribute('aria-checked', data.backup ? 'true' : 'false');
+      });
+
+      stepPills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var target = parseInt(pill.dataset.goto, 10);
+          if (target < step || (target === 2 && validateStep1())) {
+            step = target;
+            render();
+          }
+        });
+      });
+
+      prevBtn.addEventListener('click', function () {
+        if (step === 4) step = 3;
+        else if (step > 1) step--;
+        render();
+      });
+
+      nextBtn.addEventListener('click', function () {
+        if (step === 1) {
+          if (!validateStep1()) return;
+          step = 2;
+        } else if (step === 2) {
+          step = 3;
+        } else if (step === 3) {
+          step = 4;
+        } else {
+          step = 1;
+        }
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-05 · Sonner 风格可堆叠展开通知栈 — Stacked Sonner Toasts | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-05-stacked-sonner-toasts",
+    "num": "OV-5",
+    "category": "h5-overlays",
+    "name": "Sonner 风格可堆叠展开通知栈",
+    "en": "Stacked Sonner Toasts",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["连续操作非阻断式通知反馈", "删除/归档带撤销动作的轻量 Toast 栈", "多任务后台完成状态依次入栈"],
+    "tokens": ["--kb-surface", "--kb-success", "--kb-warning", "--kb-radius-md"],
+    "interactions": ["点击不同状态按钮实时压入新通知卡片", "悬停或点击堆叠区平滑扇形展开全部通知", "支持单条撤销回调与关闭移除"],
+    "bestFor": "高频操作会产生多条连续反馈、需要既不遮挡视野又可展开回溯的通知栈场景",
+    "avoidWhen": "必须阻塞用户并要求明确二选一确认的高危破坏性操作",
+    "pairsWith": ["OV-3", "OV-12", "AI-5"],
+    "reusableParts": ["景深缩放堆叠算法", "撤销动作 Toast 卡片", "状态语义图标徽章"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --green: #059669;
+      --green-soft: rgba(16, 185, 129, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #e11d48;
+      --red-soft: rgba(225, 29, 72, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --red: #fb7185;
+      --red-soft: rgba(251, 113, 133, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 480px;
+    }
+
+    .canvas {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 16px;
+      min-height: 368px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.22);
+      overflow: hidden;
+    }
+
+    html[data-theme="dark"] .canvas {
+      box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.68);
+    }
+
+    .top-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .title { font-size: 14px; font-weight: 750; }
+
+    .count-pill {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .triggers {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 10px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 6px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+
+    .btn:hover { background: var(--surface); border-color: var(--border-strong); }
+    .btn:active { transform: scale(0.96); }
+    .btn.primary { background: var(--ink); color: var(--surface); border-color: transparent; }
+
+    .log-line {
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+      min-height: 18px;
+    }
+
+    /* Sonner Stack Region */
+    .stack-dock {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .stack-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .expand-toggle {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 650;
+      padding: 3px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .stack-viewport {
+      position: relative;
+      width: 100%;
+      min-height: 108px;
+      transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .toast {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 11px 12px;
+      box-shadow: 0 12px 28px -12px rgba(15, 23, 42, 0.24);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transform-origin: bottom center;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+    }
+
+    html[data-theme="dark"] .toast {
+      background: #171c28;
+      box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.72);
+    }
+
+    .t-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .t-ic {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .t-ic.success { background: var(--green-soft); color: var(--green); }
+    .t-ic.warn { background: var(--amber-soft); color: var(--amber); }
+    .t-ic.info { background: rgba(79, 70, 229, 0.12); color: var(--indigo); }
+
+    .t-copy { min-width: 0; }
+    .t-title { font-size: 12.5px; font-weight: 700; color: var(--ink); line-height: 1.3; }
+    .t-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.35; }
+
+    .t-ops {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .t-undo {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 650;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .t-close {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .t-close:hover { background: var(--subtle); color: var(--ink); }
+
+    .empty-stack {
+      height: 84px;
+      border: 1px dashed var(--border-strong);
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="canvas" aria-label="Sonner 可堆叠通知栈演示">
+      <div>
+        <div class="top-head">
+          <h1 class="title">Sonner 堆叠通知栈</h1>
+          <span id="stackCount" class="count-pill">队列 3 条</span>
+        </div>
+        <div class="triggers">
+          <button type="button" class="btn primary" data-spawn="success">+ 发布成功</button>
+          <button type="button" class="btn" data-spawn="archive">+ 归档单据</button>
+          <button type="button" class="btn" data-spawn="warn">+ 限流预警</button>
+          <button type="button" class="btn" id="clearAllBtn">清空</button>
+        </div>
+        <p id="logLine" class="log-line">悬停或点击下方通知栈可平滑展开全部卡片</p>
+      </div>
+
+      <div class="stack-dock">
+        <div class="stack-bar">
+          <span id="modeHint">当前：景深堆叠态</span>
+          <button type="button" id="expandToggle" class="expand-toggle">展开全部</button>
+        </div>
+        <div id="stackViewport" class="stack-viewport" aria-live="polite"></div>
+      </div>
+    </section>
+    <p class="hint">点击顶部按钮压入新通知；鼠标悬停通知栈或点击「展开全部」可平滑扇形展开，支持单条撤销</p>
+  </main>
+
+  <script>
+    (function () {
+      var seq = 4;
+      var expanded = false;
+      var pinnedExpand = false;
+      var toasts = [
+        { id: 1, tone: 'info', sym: 'i', title: '周报数据已同步至 BI 看板', desc: '共刷新 14 张指标表 · 09:41', undo: false },
+        { id: 2, tone: 'warn', sym: '!', title: '华东仓接口耗时偏高', desc: 'P95 延迟 412ms，已自动启用缓存兜底', undo: false },
+        { id: 3, tone: 'success', sym: '✓', title: '已归档 4 份历史合同', desc: '可在 30 天内随时恢复至原目录', undo: true }
+      ];
+
+      var TEMPLATES = {
+        success: function () {
+          return { id: seq++, tone: 'success', sym: '✓', title: '配置版本 v2.' + seq + ' 已发布', desc: '全量节点灰度生效，耗时 1.2s', undo: false };
+        },
+        archive: function () {
+          return { id: seq++, tone: 'info', sym: '↺', title: '已将单据 #PO-8' + seq + ' 移入归档', desc: '点击右侧按钮可立即撤回本次操作', undo: true };
+        },
+        warn: function () {
+          return { id: seq++, tone: 'warn', sym: '!', title: 'API 配额已使用 88%', desc: '建议提前扩容或开启低峰队列限流', undo: false };
+        }
+      };
+
+      var viewport = document.getElementById('stackViewport');
+      var stackCount = document.getElementById('stackCount');
+      var expandToggle = document.getElementById('expandToggle');
+      var modeHint = document.getElementById('modeHint');
+      var logLine = document.getElementById('logLine');
+
+      function render() {
+        stackCount.textContent = '队列 ' + toasts.length + ' 条';
+        var isOpen = expanded || pinnedExpand;
+        modeHint.textContent = isOpen ? '当前：已展开查看' : '当前：景深堆叠态';
+        expandToggle.textContent = pinnedExpand ? '收起堆叠' : '展开全部';
+        expandToggle.hidden = toasts.length <= 1;
+
+        if (toasts.length === 0) {
+          viewport.style.height = '84px';
+          viewport.innerHTML = '<div class="empty-stack">暂无通知，点击上方按钮触发新卡片</div>';
+          return;
+        }
+
+        var visible = toasts.slice(-4);
+        var cardH = 66;
+        var gap = 9;
+        var totalH = isOpen ? (visible.length * (cardH + gap) - gap) : (cardH + Math.min(visible.length - 1, 2) * 14);
+        viewport.style.height = Math.max(88, totalH) + 'px';
+
+        viewport.innerHTML = visible.map(function (t, i) {
+          var depth = visible.length - 1 - i; // 0 = front
+          var y = isOpen ? -(depth * (cardH + gap)) : -(Math.min(depth, 2) * 12);
+          var scale = isOpen ? 1 : (1 - Math.min(depth, 2) * 0.055);
+          var opacity = isOpen ? 1 : (depth > 2 ? 0 : (1 - depth * 0.16));
+          var z = 10 + i;
+
+          return '<div class="toast" data-tid="' + t.id + '" style="z-index:' + z + ';opacity:' + opacity + ';transform:translateY(' + y + 'px) scale(' + scale + ');">' +
+            '<div class="t-left">' +
+              '<span class="t-ic ' + t.tone + '">' + t.sym + '</span>' +
+              '<div class="t-copy"><div class="t-title">' + t.title + '</div><div class="t-desc">' + t.desc + '</div></div>' +
+            '</div>' +
+            '<div class="t-ops">' +
+              (t.undo ? '<button type="button" class="t-undo" data-undo="' + t.id + '">撤销</button>' : '') +
+              '<button type="button" class="t-close" data-dismiss="' + t.id + '" aria-label="关闭通知">×</button>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      document.querySelectorAll('[data-spawn]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var kind = btn.getAttribute('data-spawn');
+          toasts.push(TEMPLATES[kind]());
+          if (toasts.length > 5) toasts.shift();
+          logLine.textContent = '已压入新通知：「' + toasts[toasts.length - 1].title + '」';
+          render();
+        });
+      });
+
+      document.getElementById('clearAllBtn').addEventListener('click', function () {
+        toasts = [];
+        pinnedExpand = false;
+        logLine.textContent = '已清空全部通知队列';
+        render();
+      });
+
+      expandToggle.addEventListener('click', function () {
+        pinnedExpand = !pinnedExpand;
+        render();
+      });
+
+      viewport.addEventListener('mouseenter', function () {
+        expanded = true;
+        render();
+      });
+
+      viewport.addEventListener('mouseleave', function () {
+        expanded = false;
+        render();
+      });
+
+      viewport.addEventListener('click', function (e) {
+        var undoBtn = e.target.closest('[data-undo]');
+        if (undoBtn) {
+          var uid = parseInt(undoBtn.getAttribute('data-undo'), 10);
+          var target = toasts.find(function (t) { return t.id === uid; });
+          toasts = toasts.filter(function (t) { return t.id !== uid; });
+          logLine.textContent = '已撤销动作：' + (target ? target.title : '');
+          render();
+          return;
+        }
+        var closeBtn = e.target.closest('[data-dismiss]');
+        if (closeBtn) {
+          var cid = parseInt(closeBtn.getAttribute('data-dismiss'), 10);
+          toasts = toasts.filter(function (t) { return t.id !== cid; });
+          render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

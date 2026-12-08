@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ST-4 · 极简企业 SSO / Passkey 无密码登录卡 — Enterprise SSO & Passkey Auth Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "st-04-passkey-sso-auth-card",
+    "num": "ST-4",
+    "category": "h5-states",
+    "name": "极简企业 SSO / Passkey 无密码登录卡",
+    "en": "Enterprise SSO & Passkey Auth Card",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["B 端 SaaS 无密码登录门户", "企业微信 SSO 与 SAML 统一身份入口", "WebAuthn Passkey 生物识别认证"],
+    "tokens": ["--kb-surface", "--kb-border", "--kb-accent-indigo", "--kb-emerald"],
+    "interactions": ["Passkey 生物识别两步模拟鉴权与登录成功态", "企业微信 SSO 一键握手反馈", "工作邮箱 Magic Link 发送与倒计时重发闭环"],
+    "bestFor": "强调高安全合规与零密码心智负担的现代企业级工作台登录页",
+    "avoidWhen": "仅面向 C 端游客的手机号短信验证码营销落地页",
+    "pairsWith": ["NV-9", "ST-6", "FM-1"],
+    "reusableParts": ["Passkey / SSO 主认证按钮组", "Magic Link 邮箱验证与回执态", "认证成功欢迎态切换卡"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f7f9fc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.11);
+      --rose: #e11d48;
+      --hover: rgba(15, 23, 42, 0.04);
+      --shadow: 0 24px 52px -24px rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 416px;
+    }
+
+    .auth-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 26px 22px 22px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .logo {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--surface);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .sec-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .subtitle {
+      margin-top: 5px;
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .btn-stack {
+      margin-top: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .auth-btn {
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, border-color 140ms ease, transform 120ms ease;
+    }
+
+    .auth-btn:hover:not(:disabled) {
+      background: var(--hover);
+      border-color: var(--border-strong);
+    }
+
+    .auth-btn:active:not(:disabled) { transform: scale(0.99); }
+
+    .auth-btn.primary {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: transparent;
+    }
+
+    .auth-btn.primary:hover:not(:disabled) { opacity: 0.92; background: var(--ink); }
+
+    .auth-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .divider {
+      margin: 18px 0 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 11.5px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 6px;
+    }
+
+    .email-input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease, background 140ms ease;
+    }
+
+    .email-input:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+      background: var(--surface);
+    }
+
+    .err-msg {
+      margin-top: 6px;
+      min-height: 16px;
+      font-size: 11.5px;
+      color: var(--rose);
+    }
+
+    .submit-btn {
+      margin-top: 8px;
+      width: 100%;
+      height: 40px;
+      border-radius: 10px;
+      border: 1px solid rgba(79, 70, 229, 0.28);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease;
+    }
+
+    .submit-btn:hover { background: rgba(79, 70, 229, 0.16); }
+
+    /* Feedback / Verified State View */
+    .state-view {
+      margin-top: 16px;
+      padding: 18px 14px;
+      border-radius: 14px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      animation: fadeUp 200ms ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .state-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      display: grid;
+      place-items: center;
+    }
+
+    .state-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .state-desc { font-size: 12.5px; color: var(--muted); line-height: 1.55; }
+
+    .state-actions {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .small-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .small-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .foot-note {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #181e2c;
+      --ink: #f3f4f6;
+      --ink-2: #b4bccb;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --rose: #fb7185;
+      --hover: rgba(255, 255, 255, 0.05);
+      --shadow: 0 24px 56px -22px rgba(0, 0, 0, 0.78);
+    }
+
+    html[data-theme="dark"] .logo,
+    html[data-theme="dark"] .auth-btn.primary {
+      background: #f3f4f6;
+      color: #090b10;
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="auth-card" aria-label="无密码企业登录卡">
+      <div class="brand-row">
+        <span class="logo">LN</span>
+        <span class="sec-badge">FIDO2 · SAML 2.0</span>
+      </div>
+      <h1 class="title">登录 Lumina 工作台</h1>
+      <p class="subtitle">零密码企业认证：推荐使用通行密钥或企业微信单点登录。</p>
+
+      <div id="authMount"></div>
+
+      <p class="foot-note">登录即受企业零信任会话策略保护 · 设备指纹已加密</p>
+    </section>
+    <p class="hint">可点击 Passkey / 企业微信 SSO，或输入邮箱发送 Magic Link 体验完整登录流</p>
+  </main>
+
+  <script>
+    (function () {
+      var mount = document.getElementById('authMount');
+      var countdownTimer = null;
+
+      function clearTimer() {
+        if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+      }
+
+      function renderDefault() {
+        clearTimer();
+        mount.innerHTML =
+          '<div class="btn-stack">' +
+            '<button class="auth-btn primary" id="passkeyBtn" type="button">' +
+              '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.2" cy="5.5" r="2.6"/><path d="M2.2 13a4 4 0 0 1 8 0"/><circle cx="11.8" cy="7.5" r="1.8"/><path d="M11.8 9.3v4.2M11.8 11.8h1.8"/></svg>' +
+              '<span>使用 Passkey 通行密钥</span>' +
+            '</button>' +
+            '<button class="auth-btn" id="wecomBtn" type="button">' +
+              '<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="2.8" width="11.6" height="9.4" rx="2.4"/><path d="M5.4 7.4h5.2M5.4 9.7h3.2"/></svg>' +
+              '<span>企业微信 SSO 一键登录</span>' +
+            '</button>' +
+          '</div>' +
+          '<div class="divider">或使用工作邮箱 Magic Link</div>' +
+          '<form id="magicForm" novalidate>' +
+            '<label class="field-label" for="emailInput">工作邮箱</label>' +
+            '<input class="email-input" id="emailInput" type="email" placeholder="name@company.com" value="linzhiyao@lumina.cn" autocomplete="email" />' +
+            '<div class="err-msg" id="errMsg"></div>' +
+            '<button class="submit-btn" type="submit">发送一次性登录链接</button>' +
+          '</form>';
+
+        var passkeyBtn = document.getElementById('passkeyBtn');
+        var wecomBtn = document.getElementById('wecomBtn');
+        var magicForm = document.getElementById('magicForm');
+        var emailInput = document.getElementById('emailInput');
+        var errMsg = document.getElementById('errMsg');
+
+        passkeyBtn.addEventListener('click', function () {
+          passkeyBtn.disabled = true;
+          passkeyBtn.lastElementChild.textContent = '等待 Touch ID / Face ID 确认…';
+          setTimeout(function () {
+            renderSuccess('Passkey 生物认证已通过', '凭证 ID cred_9f2a…4c1e 校验成功，正在建立加密会话。');
+          }, 850);
+        });
+
+        wecomBtn.addEventListener('click', function () {
+          wecomBtn.disabled = true;
+          wecomBtn.lastElementChild.textContent = '正在校验企微组织身份…';
+          setTimeout(function () {
+            renderSuccess('企业微信 SSO 授权成功', '已识别成员「钟理智 · Aether Cloud CN」，权限组：Owner。');
+          }, 750);
+        });
+
+        magicForm.addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var email = emailInput.value.trim();
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            errMsg.textContent = '请输入有效的企业工作邮箱地址';
+            emailInput.focus();
+            return;
+          }
+          errMsg.textContent = '';
+          renderMagicSent(email);
+        });
+      }
+
+      function renderMagicSent(email) {
+        clearTimer();
+        var secs = 45;
+        mount.innerHTML =
+          '<div class="state-view">' +
+            '<span class="state-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5l7 5 7-5"/><rect x="2.5" y="4.5" width="15" height="11" rx="2.2"/></svg></span>' +
+            '<div class="state-title">一次性登录链接已发送</div>' +
+            '<div class="state-desc">请查收 <strong style="color:var(--ink);">' + email + '</strong> 收件箱，链接 10 分钟内有效。</div>' +
+            '<div class="state-actions">' +
+              '<button class="small-btn" id="resendBtn" type="button" disabled style="font-variant-numeric:tabular-nums;">重新发送 (45s)</button>' +
+              '<button class="small-btn" id="backBtn" type="button">返回修改方式</button>' +
+            '</div>' +
+          '</div>';
+
+        var resendBtn = document.getElementById('resendBtn');
+        var backBtn = document.getElementById('backBtn');
+
+        countdownTimer = setInterval(function () {
+          secs -= 1;
+          if (secs <= 0) {
+            clearTimer();
+            resendBtn.disabled = false;
+            resendBtn.textContent = '重新发送链接';
+          } else {
+            resendBtn.textContent = '重新发送 (' + secs + 's)';
+          }
+        }, 1000);
+
+        resendBtn.addEventListener('click', function () { renderMagicSent(email); });
+        backBtn.addEventListener('click', renderDefault);
+      }
+
+      function renderSuccess(title, desc) {
+        clearTimer();
+        mount.innerHTML =
+          '<div class="state-view">' +
+            '<span class="state-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span>' +
+            '<div class="state-title">' + title + '</div>' +
+            '<div class="state-desc">' + desc + '</div>' +
+            '<div class="state-actions">' +
+              '<button class="small-btn" id="resetAuthBtn" type="button">重新演示登录</button>' +
+            '</div>' +
+          '</div>';
+        document.getElementById('resetAuthBtn').addEventListener('click', renderDefault);
+      }
+
+      renderDefault();
+    })();
+  </script>
+</body>
+</html>

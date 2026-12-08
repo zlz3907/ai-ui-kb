@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-12 · 资金与流量流向桑基图 — Sankey Flow Allocation | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-12-sankey-flow-allocation",
+    "num": "DV-12",
+    "category": "data-viz",
+    "name": "资金与流量流向桑基图（Sankey SVG）",
+    "en": "Sankey Flow Allocation Diagram",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-editorial",
+    "scenarios": ["财报营收-成本-利润流向拆解", "预算跨部门资金划拨", "能源/算力分配拓扑", "多渠道流量归因去向"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-emerald", "--kb-font-mono", "--kb-surface"],
+    "interactions": ["三列动态 Bézier 缎带 SVG 自动等比布局", "点击或悬停任意节点高亮上下游连通流向并弱化无关路径", "Q2 实际与 Q3 预算双场景切换重算流向", "底部精确金额与占比检视条"],
+    "bestFor": "直观展示总额守恒的多阶段资金、营收或流量从源头经中间业务单元流向最终去向的结构",
+    "avoidWhen": "节点数量过多或存在循环回流的有向图（应改用拓扑网络图）",
+    "pairsWith": ["DV-9", "DV-16"],
+    "reusableParts": ["守恒三层桑基坐标布局器", "平滑三次贝塞尔缎带路径", "连通分量高亮交互", "流向占比检视栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --indigo: #4f46e5;
+      --emerald: #059669;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #171c29;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --indigo: #818cf8;
+      --emerald: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 960px;
+    }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .seg .btn {
+      border-color: transparent;
+      background: transparent;
+      border-radius: 7px;
+    }
+
+    .seg .btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    html[data-theme="dark"] .seg .btn.active {
+      background: #232a3c;
+      color: #ffffff;
+    }
+
+    .canvas-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px 10px;
+    }
+
+    .col-headers {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      min-width: 660px;
+      margin-bottom: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .col-headers span:nth-child(2) { text-align: center; }
+    .col-headers span:nth-child(3) { text-align: right; }
+
+    svg.sankey {
+      width: 100%;
+      min-width: 660px;
+      height: auto;
+      display: block;
+    }
+
+    .sk-link {
+      fill-opacity: 0.28;
+      cursor: pointer;
+      transition: fill-opacity 160ms ease;
+    }
+
+    .sk-link.hl { fill-opacity: 0.62; }
+    .sk-link.dim { fill-opacity: 0.07; }
+
+    .sk-node {
+      cursor: pointer;
+      transition: opacity 160ms ease;
+    }
+
+    .sk-node.dim { opacity: 0.32; }
+
+    .sk-lbl {
+      font-size: 12px;
+      font-weight: 700;
+      fill: var(--ink);
+      pointer-events: none;
+    }
+
+    .sk-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      fill: var(--muted);
+      pointer-events: none;
+    }
+
+    .inspector {
+      padding: 13px 18px;
+      background: var(--subtle);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+    }
+
+    .ins-main {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .ins-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .ins-title {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ins-num {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--indigo);
+    }
+
+    .ins-detail {
+      color: var(--ink-2);
+      font-size: 12px;
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="资金流向桑基图">
+      <div class="head">
+        <div>
+          <div class="eyebrow">REVENUE &amp; MARGIN FLOW · SANKEY</div>
+          <h1 class="title">营收来源 → 业务单元 → 成本与利润池流向</h1>
+        </div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="财务周期">
+            <button type="button" class="btn active" data-sc="q2">2026 Q2 实际</button>
+            <button type="button" class="btn" data-sc="q3">2026 Q3 预算</button>
+          </div>
+          <button type="button" class="btn" id="btnClear">重置聚焦</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <div class="col-headers">
+          <span>01 · 收入来源 (万)</span>
+          <span>02 · 业务单元</span>
+          <span>03 · 成本与利润池</span>
+        </div>
+        <svg class="sankey" id="sankeySvg" viewBox="0 0 860 324" role="img" aria-label="资金流向桑基图"></svg>
+      </div>
+
+      <div class="inspector" id="inspector" aria-live="polite"></div>
+    </section>
+    <p class="hint">Sankey Flow Allocation · 点击或悬停任意节点/流向缎带高亮全链路上下游占比</p>
+  </main>
+
+  <script>
+    (function () {
+      var NODES = [
+        // Col 0: Revenue Sources
+        { id: 'src-saas', col: 0, name: 'SaaS 订阅收入', color: '#4f46e5' },
+        { id: 'src-ent', col: 0, name: '企业私有化部署', color: '#0284c7' },
+        { id: 'src-api', col: 0, name: 'API 算力按量', color: '#0d9488' },
+        // Col 1: Business Units
+        { id: 'bu-cloud', col: 1, name: '核心云平台', color: '#6366f1' },
+        { id: 'bu-ai', col: 1, name: 'AI 推理引擎', color: '#0ea5e9' },
+        { id: 'bu-data', col: 1, name: '数据中台套件', color: '#14b8a6' },
+        // Col 2: Cost & Profit Pools
+        { id: 'pool-infra', col: 2, name: '算力与云成本', color: '#d97706' },
+        { id: 'pool-rd', col: 2, name: '研发工程投入', color: '#64748b' },
+        { id: 'pool-gtm', col: 2, name: '销售与市场费用', color: '#e11d48' },
+        { id: 'pool-profit', col: 2, name: '营业净利润', color: '#059669' }
+      ];
+
+      var SCENARIOS = {
+        q2: {
+          label: '2026 Q2 实际',
+          links: [
+            { s: 'src-saas', t: 'bu-cloud', v: 360 },
+            { s: 'src-saas', t: 'bu-ai', v: 180 },
+            { s: 'src-ent', t: 'bu-cloud', v: 140 },
+            { s: 'src-ent', t: 'bu-data', v: 170 },
+            { s: 'src-api', t: 'bu-ai', v: 150 },
+            { s: 'bu-cloud', t: 'pool-infra', v: 110 },
+            { s: 'bu-cloud', t: 'pool-rd', v: 130 },
+            { s: 'bu-cloud', t: 'pool-gtm', v: 105 },
+            { s: 'bu-cloud', t: 'pool-profit', v: 155 },
+            { s: 'bu-ai', t: 'pool-infra', v: 120 },
+            { s: 'bu-ai', t: 'pool-rd', v: 95 },
+            { s: 'bu-ai', t: 'pool-gtm', v: 45 },
+            { s: 'bu-ai', t: 'pool-profit', v: 70 },
+            { s: 'bu-data', t: 'pool-rd', v: 55 },
+            { s: 'bu-data', t: 'pool-gtm', v: 40 },
+            { s: 'bu-data', t: 'pool-profit', v: 75 }
+          ]
+        },
+        q3: {
+          label: '2026 Q3 预算',
+          links: [
+            { s: 'src-saas', t: 'bu-cloud', v: 420 },
+            { s: 'src-saas', t: 'bu-ai', v: 240 },
+            { s: 'src-ent', t: 'bu-cloud', v: 150 },
+            { s: 'src-ent', t: 'bu-data', v: 190 },
+            { s: 'src-api', t: 'bu-ai', v: 220 },
+            { s: 'bu-cloud', t: 'pool-infra', v: 115 },
+            { s: 'bu-cloud', t: 'pool-rd', v: 145 },
+            { s: 'bu-cloud', t: 'pool-gtm', v: 110 },
+            { s: 'bu-cloud', t: 'pool-profit', v: 200 },
+            { s: 'bu-ai', t: 'pool-infra', v: 145 },
+            { s: 'bu-ai', t: 'pool-rd', v: 120 },
+            { s: 'bu-ai', t: 'pool-gtm', v: 65 },
+            { s: 'bu-ai', t: 'pool-profit', v: 130 },
+            { s: 'bu-data', t: 'pool-rd', v: 55 },
+            { s: 'bu-data', t: 'pool-gtm', v: 45 },
+            { s: 'bu-data', t: 'pool-profit', v: 90 }
+          ]
+        }
+      };
+
+      var currentSc = 'q2';
+      var focusNode = 'pool-profit';
+      var focusLink = null;
+
+      var svg = document.getElementById('sankeySvg');
+      var inspector = document.getElementById('inspector');
+      var scBtns = Array.prototype.slice.call(document.querySelectorAll('[data-sc]'));
+      var btnClear = document.getElementById('btnClear');
+
+      function layout(links) {
+        var W = 860;
+        var H = 310;
+        var PAD_Y = 12;
+        var GAP = 16;
+        var NODE_W = 14;
+        var COL_X = [12, 422, W - 26];
+
+        var nodeMap = {};
+        NODES.forEach(function (n) {
+          nodeMap[n.id] = {
+            id: n.id, col: n.col, name: n.name, color: n.color,
+            inVal: 0, outVal: 0, val: 0, x: COL_X[n.col], y: 0, h: 0,
+            outOff: 0, inOff: 0
+          };
+        });
+
+        links.forEach(function (lk) {
+          nodeMap[lk.s].outVal += lk.v;
+          nodeMap[lk.t].inVal += lk.v;
+        });
+
+        var totalFlow = 0;
+        [0, 1, 2].forEach(function (col) {
+          var colNodes = NODES.filter(function (n) { return n.col === col; }).map(function (n) { return nodeMap[n.id]; });
+          var colSum = 0;
+          colNodes.forEach(function (n) {
+            n.val = Math.max(n.inVal, n.outVal);
+            colSum += n.val;
+          });
+          if (col === 0) totalFlow = colSum;
+          var availH = H - PAD_Y * 2 - GAP * (colNodes.length - 1);
+          var scale = availH / colSum;
+          var cursor = PAD_Y;
+          colNodes.forEach(function (n) {
+            n.y = cursor;
+            n.h = n.val * scale;
+            cursor += n.h + GAP;
+          });
+        });
+
+        var layoutLinks = links.map(function (lk, idx) {
+          var sn = nodeMap[lk.s];
+          var tn = nodeMap[lk.t];
+          var sh = (lk.v / sn.val) * sn.h;
+          var th = (lk.v / tn.val) * tn.h;
+          var sy0 = sn.y + sn.outOff;
+          var ty0 = tn.y + tn.inOff;
+          sn.outOff += sh;
+          tn.inOff += th;
+
+          var x0 = sn.x + NODE_W;
+          var x1 = tn.x;
+          var mx = (x0 + x1) / 2;
+          var d = [
+            'M', x0, sy0.toFixed(1),
+            'C', mx, sy0.toFixed(1), mx, ty0.toFixed(1), x1, ty0.toFixed(1),
+            'L', x1, (ty0 + th).toFixed(1),
+            'C', mx, (ty0 + th).toFixed(1), mx, (sy0 + sh).toFixed(1), x0, (sy0 + sh).toFixed(1),
+            'Z'
+          ].join(' ');
+
+          return {
+            idx: idx, s: lk.s, t: lk.t, v: lk.v,
+            d: d, color: sn.color, sName: sn.name, tName: tn.name
+          };
+        });
+
+        return { nodeMap: nodeMap, links: layoutLinks, totalFlow: totalFlow, NODE_W: NODE_W };
+      }
+
+      function getConnectedSet(nodeId, links) {
+        var nodes = {};
+        var linkIdxs = {};
+        nodes[nodeId] = true;
+
+        // Upstream
+        links.forEach(function (lk) {
+          if (lk.t === nodeId) {
+            nodes[lk.s] = true;
+            linkIdxs[lk.idx] = true;
+          }
+        });
+        links.forEach(function (lk) {
+          if (nodes[lk.t] && lk.t !== nodeId) {
+            nodes[lk.s] = true;
+            linkIdxs[lk.idx] = true;
+          }
+        });
+        // Downstream
+        links.forEach(function (lk) {
+          if (lk.s === nodeId) {
+            nodes[lk.t] = true;
+            linkIdxs[lk.idx] = true;
+          }
+        });
+        links.forEach(function (lk) {
+          if (nodes[lk.s] && lk.s !== nodeId) {
+            nodes[lk.t] = true;
+            linkIdxs[lk.idx] = true;
+          }
+        });
+
+        return { nodes: nodes, linkIdxs: linkIdxs };
+      }
+
+      function render() {
+        var sc = SCENARIOS[currentSc];
+        var geo = layout(sc.links);
+        var hasFocus = Boolean(focusNode || focusLink !== null);
+        var conn = focusNode ? getConnectedSet(focusNode, geo.links) : null;
+
+        var out = '';
+
+        // Links
+        for (var i = 0; i < geo.links.length; i++) {
+          var lk = geo.links[i];
+          var cls = 'sk-link';
+          if (focusLink !== null) {
+            cls += lk.idx === focusLink ? ' hl' : ' dim';
+          } else if (conn) {
+            cls += conn.linkIdxs[lk.idx] ? ' hl' : ' dim';
+          }
+          out += '<path class="' + cls + '" data-link="' + lk.idx + '" d="' + lk.d + '" fill="' + lk.color + '"/>';
+        }
+
+        // Nodes
+        NODES.forEach(function (def) {
+          var n = geo.nodeMap[def.id];
+          var dim = false;
+          if (focusLink !== null) {
+            var fl = geo.links[focusLink];
+            dim = fl.s !== n.id && fl.t !== n.id;
+          } else if (conn) {
+            dim = !conn.nodes[n.id];
+          }
+          var pct = ((n.val / geo.totalFlow) * 100).toFixed(1);
+          out += '<g class="sk-node' + (dim ? ' dim' : '') + '" data-node="' + n.id + '">';
+          out += '<rect x="' + n.x + '" y="' + n.y.toFixed(1) + '" width="' + geo.NODE_W + '" height="' + n.h.toFixed(1) + '" rx="3" fill="' + n.color + '"/>';
+
+          var lx, anchor;
+          if (n.col === 0) { lx = n.x + geo.NODE_W + 9; anchor = 'start'; }
+          else if (n.col === 2) { lx = n.x - 9; anchor = 'end'; }
+          else { lx = n.x + geo.NODE_W + 9; anchor = 'start'; }
+
+          var midY = n.y + n.h / 2;
+          out += '<text class="sk-lbl" x="' + lx + '" y="' + (midY - 2).toFixed(1) + '" text-anchor="' + anchor + '">' + n.name + '</text>';
+          out += '<text class="sk-val" x="' + lx + '" y="' + (midY + 13).toFixed(1) + '" text-anchor="' + anchor + '">¥' + n.val + '万 · ' + pct + '%</text>';
+          out += '</g>';
+        });
+
+        svg.innerHTML = out;
+
+        // Inspector
+        if (focusLink !== null) {
+          var l = geo.links[focusLink];
+          var share = ((l.v / geo.totalFlow) * 100).toFixed(1);
+          inspector.innerHTML =
+            '<div class="ins-main">' +
+              '<span class="ins-dot" style="background:' + l.color + '"></span>' +
+              '<span class="ins-title">' + l.sName + ' → ' + l.tName + '</span>' +
+              '<span class="ins-num">¥' + l.v + ' 万（占总营收 ' + share + '%）</span>' +
+            '</div>' +
+            '<span class="ins-detail">' + sc.label + ' · 总资金池 ¥' + geo.totalFlow + ' 万</span>';
+        } else if (focusNode) {
+          var nd = geo.nodeMap[focusNode];
+          var shareN = ((nd.val / geo.totalFlow) * 100).toFixed(1);
+          var parts = geo.links.filter(function (x) { return x.s === nd.id || x.t === nd.id; })
+            .map(function (x) {
+              return (x.s === nd.id ? '→' + x.tName : '←' + x.sName) + ' ¥' + x.v + '万';
+            }).slice(0, 3).join(' · ');
+          inspector.innerHTML =
+            '<div class="ins-main">' +
+              '<span class="ins-dot" style="background:' + nd.color + '"></span>' +
+              '<span class="ins-title">' + nd.name + '</span>' +
+              '<span class="ins-num">¥' + nd.val + ' 万（' + shareN + '%）</span>' +
+            '</div>' +
+            '<span class="ins-detail">' + parts + '</span>';
+        } else {
+          inspector.innerHTML =
+            '<div class="ins-main"><span class="ins-title">' + sc.label + ' 资金全景</span><span class="ins-num">总流转规模 ¥' + geo.totalFlow + ' 万</span></div>' +
+            '<span class="ins-detail">点击或悬停任意节点/缎带查看精细拆分</span>';
+        }
+      }
+
+      svg.addEventListener('click', function (ev) {
+        var nodeEl = ev.target.closest('[data-node]');
+        if (nodeEl) {
+          var id = nodeEl.getAttribute('data-node');
+          focusLink = null;
+          focusNode = focusNode === id ? null : id;
+          render();
+          return;
+        }
+        var linkEl = ev.target.closest('[data-link]');
+        if (linkEl) {
+          var idx = Number(linkEl.getAttribute('data-link'));
+          focusNode = null;
+          focusLink = focusLink === idx ? null : idx;
+          render();
+        }
+      });
+
+      scBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentSc = btn.getAttribute('data-sc');
+          scBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          render();
+        });
+      });
+
+      btnClear.addEventListener('click', function () {
+        focusNode = null;
+        focusLink = null;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

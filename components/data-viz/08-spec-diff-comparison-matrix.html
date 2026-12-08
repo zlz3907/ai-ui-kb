@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-8 · 多方案差异高亮对比矩阵 — Spec Diff Comparison Matrix | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-08-spec-diff-comparison-matrix",
+    "num": "DV-8",
+    "category": "data-viz",
+    "name": "多方案差异高亮对比矩阵",
+    "en": "Spec Diff Comparison Matrix",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "vercel-precision",
+    "scenarios": ["SaaS 版本与价格权益对比", "AI 模型规格参数评测表", "硬件配置单横评", "供应商招投标方案比选"],
+    "tokens": ["--kb-accent-indigo", "--kb-surface", "--kb-border-hairline", "--kb-font-mono"],
+    "interactions": ["仅看差异项开关动态过滤相同参数并高亮差异行", "按月/按年计费周期实时切换价格", "推荐方案列视觉聚焦高亮", "点击方案按钮实时确认选型反馈"],
+    "bestFor": "帮助决策者在 2–4 个版本或产品型号之间快速识别关键差异与升级价值",
+    "avoidWhen": "方案超过 6 列导致横向跨度过大，或指标非结构化的纯文本对比",
+    "pairsWith": ["DV-11", "CD-3"],
+    "reusableParts": ["差异项过滤开关", "推荐列高亮边界", "SVG 勾选/缺失状态符号", "分组参数表头"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --group-bg: #f1f5f9;
+      --diff-bg: rgba(79, 70, 229, 0.045);
+      --rec-bg: rgba(79, 70, 229, 0.04);
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --emerald: #059669;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #171d2b;
+      --group-bg: #181f2f;
+      --diff-bg: rgba(129, 140, 248, 0.09);
+      --rec-bg: rgba(129, 140, 248, 0.07);
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --emerald: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 960px;
+    }
+
+    .matrix-card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .matrix-card {
+      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .toolbar {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .head-info { min-width: 0; }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .tool-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .billing-seg {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    html[data-theme="dark"] .seg-btn.active {
+      background: #232a3c;
+      color: #ffffff;
+    }
+
+    .diff-switch-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px 5px 8px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .diff-switch-btn[aria-checked="true"] {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+    }
+
+    .sw-track {
+      width: 30px;
+      height: 17px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      position: relative;
+      transition: background 160ms ease;
+      flex-shrink: 0;
+    }
+
+    .diff-switch-btn[aria-checked="true"] .sw-track {
+      background: var(--indigo);
+    }
+
+    .sw-thumb {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #ffffff;
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      transition: transform 160ms ease;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .diff-switch-btn[aria-checked="true"] .sw-thumb {
+      transform: translateX(13px);
+    }
+
+    .diff-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .tbl-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 13px;
+    }
+
+    col.col-spec { width: 31%; }
+    col.col-plan { width: 23%; }
+
+    thead th {
+      padding: 16px 14px;
+      text-align: left;
+      vertical-align: top;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    thead th.rec-col, tbody td.rec-col {
+      background: var(--rec-bg);
+      border-left: 1px solid rgba(79, 70, 229, 0.22);
+      border-right: 1px solid rgba(79, 70, 229, 0.22);
+    }
+
+    thead th.rec-col {
+      box-shadow: inset 0 3px 0 0 var(--indigo);
+    }
+
+    .plan-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .plan-name-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .plan-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .rec-badge {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--indigo);
+      color: #ffffff;
+    }
+
+    .plan-price {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .plan-unit {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 2px;
+    }
+
+    .plan-cta {
+      margin-top: 4px;
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      align-self: flex-start;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .plan-cta:hover { border-color: var(--indigo); color: var(--indigo); }
+
+    .plan-cta.primary {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .plan-cta.selected {
+      background: var(--emerald);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    tr.group-row td {
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--group-bg);
+      border-bottom: 1px solid var(--border);
+    }
+
+    tr.spec-row td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tr.spec-row.is-diff-highlight td:first-child {
+      box-shadow: inset 3px 0 0 0 var(--indigo);
+    }
+
+    tr.spec-row.is-diff-highlight td:not(.rec-col) {
+      background: var(--diff-bg);
+    }
+
+    tr.spec-row.is-hidden {
+      display: none;
+    }
+
+    .spec-label {
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .diff-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--indigo);
+      flex-shrink: 0;
+    }
+
+    .spec-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .val-cell {
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .val-cell.strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .icon-yes { color: var(--emerald); flex-shrink: 0; }
+    .icon-no { color: var(--muted); opacity: 0.5; flex-shrink: 0; }
+
+    .status-foot {
+      padding: 11px 18px;
+      background: var(--subtle);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .selected-banner {
+      font-weight: 600;
+      color: var(--indigo);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="matrix-card" aria-label="多方案规格差异对比矩阵">
+      <div class="toolbar">
+        <div class="head-info">
+          <div class="eyebrow">SPEC DIFF MATRIX · 3 TIERS</div>
+          <h1 class="title">企业 AI 算力平台版本对比</h1>
+        </div>
+        <div class="tool-right">
+          <div class="billing-seg" role="group" aria-label="计费周期">
+            <button type="button" class="seg-btn" data-cycle="monthly">按月付费</button>
+            <button type="button" class="seg-btn active" data-cycle="annual">按年省20%</button>
+          </div>
+          <button type="button" class="diff-switch-btn" id="diffToggle" role="switch" aria-checked="false">
+            <span class="sw-track"><span class="sw-thumb"></span></span>
+            <span>仅看差异项</span>
+            <span class="diff-count" id="diffCount"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <colgroup>
+            <col class="col-spec" />
+            <col class="col-plan" />
+            <col class="col-plan" />
+            <col class="col-plan" />
+          </colgroup>
+          <thead>
+            <tr>
+              <th>
+                <div style="font-size:12px;color:var(--muted);font-weight:600;">能力维度与参数项</div>
+                <div style="font-size:11.5px;color:var(--muted);margin-top:6px;line-height:1.45;">开启“仅看差异项”可瞬间收起三档完全一致的基础能力。</div>
+              </th>
+              <th data-plan-col="pro">
+                <div class="plan-head">
+                  <div class="plan-name-row"><span class="plan-name">Pro 专业版</span></div>
+                  <div class="plan-price" id="price-pro">¥2,390<span class="plan-unit">/月</span></div>
+                  <button type="button" class="plan-cta" data-select="Pro 专业版">选择此方案</button>
+                </div>
+              </th>
+              <th class="rec-col" data-plan-col="ent">
+                <div class="plan-head">
+                  <div class="plan-name-row"><span class="plan-name">Enterprise 企业版</span><span class="rec-badge">推荐</span></div>
+                  <div class="plan-price" id="price-ent">¥7,920<span class="plan-unit">/月</span></div>
+                  <button type="button" class="plan-cta primary" data-select="Enterprise 企业版">选择推荐版</button>
+                </div>
+              </th>
+              <th data-plan-col="ded">
+                <div class="plan-head">
+                  <div class="plan-name-row"><span class="plan-name">Dedicated 专属云</span></div>
+                  <div class="plan-price" id="price-ded">¥24,800<span class="plan-unit">/月</span></div>
+                  <button type="button" class="plan-cta" data-select="Dedicated 专属云">联系架构师</button>
+                </div>
+              </th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+
+      <div class="status-foot">
+        <span id="rowSummary">共 12 项参数 · 其中 8 项存在版本差异</span>
+        <span class="selected-banner" id="selectedBanner">当前预选：Enterprise 企业版（年付）</span>
+      </div>
+    </section>
+    <p class="hint">Spec Diff Comparison Matrix · 切换「仅看差异项」实时收起相同规格并高亮差异点</p>
+  </main>
+
+  <script>
+    (function () {
+      var PRICES = {
+        monthly: { pro: '¥2,990', ent: '¥9,900', ded: '¥31,000' },
+        annual: { pro: '¥2,390', ent: '¥7,920', ded: '¥24,800' }
+      };
+
+      var GROUPS = [
+        {
+          title: '核心算力与配额',
+          rows: [
+            { name: 'API 并发速率上限', sub: '峰值突发支持弹性排队', vals: ['60 RPM', '600 RPM', '独享不限流'] },
+            { name: '上下文窗口长度', sub: '全系列推理模型统一支持', vals: ['200K Tokens', '200K Tokens', '200K Tokens'] },
+            { name: '私有知识库向量容量', sub: '支持增量实时索引', vals: ['50 GB', '500 GB', '无限集群扩展'] },
+            { name: '专属微调作业队列', sub: 'LoRA / 全量微调隔离执行', vals: [false, '2 个并行节点', '独享多卡集群'] }
+          ]
+        },
+        {
+          title: '安全与企业合规',
+          rows: [
+            { name: 'TLS 1.3 与静态加密', sub: 'AES-256 全链路落盘加密', vals: [true, true, true] },
+            { name: 'SSO / SAML 2.0 单点登录', sub: '对接企微、飞书与 Okta', vals: [false, true, true] },
+            { name: '零数据留存协议 (ZDR)', sub: '输入输出不参与任何模型训练', vals: [true, true, true] },
+            { name: 'VPC 专线与独立密钥 KMS', sub: '客户自管根密钥 BYOK', vals: [false, false, true] }
+          ]
+        },
+        {
+          title: 'SLA 交付与支持',
+          rows: [
+            { name: '可用性服务 SLA 保障', sub: '月度违约自动抵扣账单', vals: ['99.5%', '99.95%', '99.99%'] },
+            { name: '审计日志保留周期', sub: '支持 SIEM 实时导出', vals: ['30 天', '365 天', '自定义（最长7年）'] },
+            { name: 'OpenAI 兼容 SDK 协议', sub: '零改造平滑切换接入', vals: [true, true, true] },
+            { name: '专属架构师响应时效', sub: '7×24 企微专属群工单', vals: ['邮件 24h', '企微 2h 内', '15 分钟紧急响应'] }
+          ]
+        }
+      ];
+
+      var onlyDiff = false;
+      var cycle = 'annual';
+      var selectedPlan = 'Enterprise 企业版';
+
+      var tbody = document.getElementById('matrixBody');
+      var diffToggle = document.getElementById('diffToggle');
+      var diffCountEl = document.getElementById('diffCount');
+      var rowSummaryEl = document.getElementById('rowSummary');
+      var selectedBanner = document.getElementById('selectedBanner');
+      var cycleBtns = Array.prototype.slice.call(document.querySelectorAll('[data-cycle]'));
+      var ctaBtns = Array.prototype.slice.call(document.querySelectorAll('[data-select]'));
+
+      var CHECK_SVG = '<svg class="icon-yes" width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" fill="currentColor" fill-opacity="0.14"/><path d="M5 8.2L7 10.2L11.2 5.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      var DASH_SVG = '<svg class="icon-no" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4.5 8H11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>';
+
+      function isDifferent(vals) {
+        return !(vals[0] === vals[1] && vals[1] === vals[2]);
+      }
+
+      function renderVal(v, isRec) {
+        if (v === true) return '<span class="val-cell">' + CHECK_SVG + '<span>支持</span></span>';
+        if (v === false) return '<span class="val-cell">' + DASH_SVG + '<span>不支持</span></span>';
+        return '<span class="val-cell' + (isRec ? ' strong' : '') + '">' + v + '</span>';
+      }
+
+      function renderTable() {
+        var total = 0;
+        var diffTotal = 0;
+        var visible = 0;
+        var html = '';
+
+        for (var g = 0; g < GROUPS.length; g++) {
+          var grp = GROUPS[g];
+          html += '<tr class="group-row"><td colspan="4">' + grp.title + '</td></tr>';
+          for (var r = 0; r < grp.rows.length; r++) {
+            var row = grp.rows[r];
+            var diff = isDifferent(row.vals);
+            total++;
+            if (diff) diffTotal++;
+            var hidden = onlyDiff && !diff;
+            if (!hidden) visible++;
+
+            var cls = 'spec-row' + (diff && onlyDiff ? ' is-diff-highlight' : '') + (hidden ? ' is-hidden' : '');
+            html += '<tr class="' + cls + '">';
+            html += '<td><div class="spec-label">' + (diff ? '<span class="diff-dot" title="版本间存在差异"></span>' : '') + '<span>' + row.name + '</span></div><div class="spec-sub">' + row.sub + '</div></td>';
+            html += '<td>' + renderVal(row.vals[0], false) + '</td>';
+            html += '<td class="rec-col">' + renderVal(row.vals[1], true) + '</td>';
+            html += '<td>' + renderVal(row.vals[2], false) + '</td>';
+            html += '</tr>';
+          }
+        }
+
+        tbody.innerHTML = html;
+        diffCountEl.textContent = diffTotal + '/' + total;
+        rowSummaryEl.textContent = onlyDiff
+          ? '已过滤相同项 · 聚焦显示 ' + visible + ' 项核心差异'
+          : '共 ' + total + ' 项参数 · 其中 ' + diffTotal + ' 项存在版本差异';
+      }
+
+      function renderPrices() {
+        var p = PRICES[cycle];
+        document.getElementById('price-pro').innerHTML = p.pro + '<span class="plan-unit">/月</span>';
+        document.getElementById('price-ent').innerHTML = p.ent + '<span class="plan-unit">/月</span>';
+        document.getElementById('price-ded').innerHTML = p.ded + '<span class="plan-unit">/月</span>';
+        selectedBanner.textContent = '当前预选：' + selectedPlan + '（' + (cycle === 'annual' ? '年付省20%' : '月付') + '）';
+      }
+
+      diffToggle.addEventListener('click', function () {
+        onlyDiff = !onlyDiff;
+        diffToggle.setAttribute('aria-checked', String(onlyDiff));
+        renderTable();
+      });
+
+      cycleBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          cycle = btn.getAttribute('data-cycle');
+          cycleBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          renderPrices();
+        });
+      });
+
+      ctaBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          selectedPlan = btn.getAttribute('data-select');
+          ctaBtns.forEach(function (b) {
+            var isMe = b === btn;
+            b.classList.toggle('selected', isMe);
+            if (isMe) {
+              b.textContent = '已选定 ✓';
+            } else if (b.getAttribute('data-select') === 'Enterprise 企业版') {
+              b.textContent = '选择推荐版';
+            } else if (b.getAttribute('data-select') === 'Dedicated 专属云') {
+              b.textContent = '联系架构师';
+            } else {
+              b.textContent = '选择此方案';
+            }
+          });
+          renderPrices();
+        });
+      });
+
+      renderTable();
+      renderPrices();
+    })();
+  </script>
+</body>
+</html>

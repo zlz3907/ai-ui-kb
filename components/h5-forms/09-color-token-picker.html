@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-9 · 设计变量色彩与透明滑块选择器 — Color Token Picker | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-09-color-token-picker",
+    "num": "FM-9",
+    "category": "h5-forms",
+    "name": "设计变量色彩与透明滑块选择器",
+    "en": "Design Color Token Picker",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-editorial",
+    "scenarios": ["设计系统主题色配置面板", "低代码/BI 图表系列配色器", "企业品牌定制与白标后台", "无障碍对比度实时校验工具"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-surface", "--kb-border"],
+    "interactions": ["精选 W3C 语义色板一键切换", "HSL 色相、饱和度/明度与透明度三轴平滑滑块", "HEX / RGB / HSL 格式无缝切换与一键复制", "实时计算白底与深底 WCAG 2.1 对比度及 AA/AAA 合规徽章"],
+    "bestFor": "主题定制、BI 图表调色、品牌配置等需要兼顾视觉美感与无障碍对比度的场景",
+    "avoidWhen": "仅需 2-3 个固定标签色的简单状态选择（直接用小圆点芯片即可）",
+    "pairsWith": ["FM-2", "FM-16", "DV-5"],
+    "reusableParts": ["SemanticSwatchGrid", "HueAlphaSliders", "WCAGContrastBadge", "ColorFormatCopyBar"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --indigo: #4f46e5;
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.13);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --checker-a: #e2e8f0;
+      --checker-b: #ffffff;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.68);
+      --checker-a: #263042;
+      --checker-b: #161c28;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 470px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hd-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .swatch-hero {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--border-strong);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+      background-image:
+        linear-gradient(45deg, var(--checker-a) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--checker-a) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--checker-a) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--checker-a) 75%);
+      background-size: 10px 10px;
+      background-position: 0 0, 0 5px, 5px -5px, -5px 0;
+      background-color: var(--checker-b);
+    }
+
+    .swatch-hero-fill {
+      position: absolute;
+      inset: 0;
+    }
+
+    .token-name {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .token-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .fmt-tabs {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .fmt-btn {
+      appearance: none;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .fmt-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.14);
+    }
+
+    /* Curated Token Swatches */
+    .sec-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 7px;
+    }
+
+    .swatches {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .sw-btn {
+      appearance: none;
+      aspect-ratio: 1 / 1;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      position: relative;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 130ms ease, box-shadow 130ms ease;
+    }
+
+    .sw-btn:hover { transform: translateY(-1px); }
+
+    .sw-btn.active {
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
+    }
+
+    /* Sliders */
+    .sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .sl-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .sl-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+    }
+
+    .sl-name { color: var(--ink-2); font-weight: 600; }
+    .sl-val { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+    .range-wrap {
+      position: relative;
+      height: 16px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--border);
+    }
+
+    .range-wrap.hue {
+      background: linear-gradient(90deg, #ff3b30 0%, #ffcc00 17%, #34c759 33%, #00c7be 50%, #007aff 67%, #af52de 83%, #ff2d55 100%);
+    }
+
+    .range-wrap.alpha {
+      background-image:
+        linear-gradient(45deg, var(--checker-a) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--checker-a) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--checker-a) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--checker-a) 75%);
+      background-size: 8px 8px;
+      background-position: 0 0, 0 4px, 4px -4px, -4px 0;
+      background-color: var(--checker-b);
+      overflow: hidden;
+    }
+
+    .alpha-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .sl-input {
+      position: relative;
+      z-index: 2;
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 16px;
+      background: transparent;
+      cursor: pointer;
+      outline: none;
+      margin: 0;
+    }
+
+    .sl-input::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    }
+
+    .sl-input::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2px solid #0f172a;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.28);
+    }
+
+    /* Readout + Copy */
+    .readout-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+
+    .code-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .copy-btn {
+      appearance: none;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    /* WCAG Contrast Grid */
+    .wcag-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .wcag-card {
+      padding: 10px 11px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .wcag-card.on-light { background: #ffffff; color: #0f172a; }
+    .wcag-card.on-dark { background: #0f172a; color: #f8fafc; border-color: rgba(255,255,255,0.12); }
+
+    .wcag-sample {
+      font-size: 13px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    .wcag-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ratio-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grade-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .grade-badge.pass { background: rgba(16, 185, 129, 0.18); color: #059669; }
+    .wcag-card.on-dark .grade-badge.pass { color: #34d399; }
+    .grade-badge.fail { background: rgba(225, 29, 72, 0.16); color: #e11d48; }
+    .wcag-card.on-dark .grade-badge.fail { color: #fb7185; }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 350px) {
+      .wcag-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="设计变量色彩与透明滑块选择器">
+      <div class="hd">
+        <div class="hd-left">
+          <div class="swatch-hero" aria-hidden="true">
+            <div class="swatch-hero-fill" id="heroFill"></div>
+          </div>
+          <div>
+            <div class="token-name" id="tokenName">--kb-accent-indigo</div>
+            <div class="token-sub" id="tokenSub">W3C 品牌主强调色</div>
+          </div>
+        </div>
+        <div class="fmt-tabs" role="tablist" aria-label="色值格式">
+          <button type="button" class="fmt-btn active" data-fmt="hex" role="tab" aria-selected="true">HEX</button>
+          <button type="button" class="fmt-btn" data-fmt="rgb" role="tab" aria-selected="false">RGB</button>
+          <button type="button" class="fmt-btn" data-fmt="hsl" role="tab" aria-selected="false">HSL</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="sec-lbl">精选设计语义色板</div>
+        <div class="swatches" id="swatchGrid"></div>
+      </div>
+
+      <div class="sliders">
+        <div class="sl-row">
+          <div class="sl-head">
+            <span class="sl-name">色相 Hue</span>
+            <span class="sl-val" id="hVal">243°</span>
+          </div>
+          <div class="range-wrap hue">
+            <input type="range" class="sl-input" id="hSlider" min="0" max="360" value="243" aria-label="色相" />
+          </div>
+        </div>
+
+        <div class="sl-row">
+          <div class="sl-head">
+            <span class="sl-name">明度 Lightness</span>
+            <span class="sl-val" id="lVal">59%</span>
+          </div>
+          <div class="range-wrap" id="lWrap">
+            <input type="range" class="sl-input" id="lSlider" min="15" max="85" value="59" aria-label="明度" />
+          </div>
+        </div>
+
+        <div class="sl-row">
+          <div class="sl-head">
+            <span class="sl-name">不透明度 Alpha</span>
+            <span class="sl-val" id="aVal">100%</span>
+          </div>
+          <div class="range-wrap alpha">
+            <div class="alpha-overlay" id="aOverlay"></div>
+            <input type="range" class="sl-input" id="aSlider" min="10" max="100" value="100" aria-label="不透明度" />
+          </div>
+        </div>
+      </div>
+
+      <div class="readout-bar">
+        <input type="text" class="code-input" id="codeOut" readonly aria-label="当前色值输出" />
+        <button type="button" class="copy-btn" id="copyBtn">复制色值</button>
+      </div>
+
+      <div class="wcag-grid" aria-label="WCAG 对比度实时校验">
+        <div class="wcag-card on-light">
+          <div class="wcag-sample" id="sampleLight">Aa 浅底文字对比</div>
+          <div class="wcag-row">
+            <span class="ratio-val" id="ratioLight">6.29:1</span>
+            <span class="grade-badge pass" id="gradeLight">AA</span>
+          </div>
+        </div>
+        <div class="wcag-card on-dark">
+          <div class="wcag-sample" id="sampleDark">Aa 深底文字对比</div>
+          <div class="wcag-row">
+            <span class="ratio-val" id="ratioDark">3.34:1</span>
+            <span class="grade-badge fail" id="gradeDark">AA Large</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <p class="hint">切换语义色板或拖动色相/明度/透明滑块，实时校验 WCAG 对比度</p>
+  </main>
+
+  <script>
+    (function () {
+      var TOKENS = [
+        { token: '--kb-accent-indigo', desc: 'W3C 品牌主强调色', h: 243, s: 75, l: 59 },
+        { token: '--kb-accent-blue', desc: '信息与交互链接色', h: 217, s: 91, l: 54 },
+        { token: '--kb-status-ok', desc: '正向状态与达成色', h: 160, s: 84, l: 36 },
+        { token: '--kb-status-warn', desc: '预警与待处理色', h: 32, s: 95, l: 44 },
+        { token: '--kb-status-err', desc: '危险操作与告警色', h: 347, s: 77, l: 50 },
+        { token: '--kb-accent-teal', desc: '数据图表辅助青色', h: 186, s: 82, l: 38 },
+        { token: '--kb-ink-slate', desc: '中性石墨主色', h: 222, s: 47, l: 24 }
+      ];
+
+      var state = { h: 243, s: 75, l: 59, a: 1, fmt: 'hex', activeIdx: 0 };
+
+      var swatchGrid = document.getElementById('swatchGrid');
+      var heroFill = document.getElementById('heroFill');
+      var tokenName = document.getElementById('tokenName');
+      var tokenSub = document.getElementById('tokenSub');
+      var hSlider = document.getElementById('hSlider');
+      var lSlider = document.getElementById('lSlider');
+      var aSlider = document.getElementById('aSlider');
+      var hVal = document.getElementById('hVal');
+      var lVal = document.getElementById('lVal');
+      var aVal = document.getElementById('aVal');
+      var lWrap = document.getElementById('lWrap');
+      var aOverlay = document.getElementById('aOverlay');
+      var codeOut = document.getElementById('codeOut');
+      var copyBtn = document.getElementById('copyBtn');
+      var sampleLight = document.getElementById('sampleLight');
+      var sampleDark = document.getElementById('sampleDark');
+      var ratioLight = document.getElementById('ratioLight');
+      var ratioDark = document.getElementById('ratioDark');
+      var gradeLight = document.getElementById('gradeLight');
+      var gradeDark = document.getElementById('gradeDark');
+
+      function hslToRgb(h, s, l) {
+        s /= 100; l /= 100;
+        var k = function (n) { return (n + h / 30) % 12; };
+        var a = s * Math.min(l, 1 - l);
+        var f = function (n) { return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); };
+        return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+      }
+
+      function toHex(n) {
+        return n.toString(16).padStart(2, '0');
+      }
+
+      function blendRgb(fg, bg, alpha) {
+        return [
+          Math.round(fg[0] * alpha + bg[0] * (1 - alpha)),
+          Math.round(fg[1] * alpha + bg[1] * (1 - alpha)),
+          Math.round(fg[2] * alpha + bg[2] * (1 - alpha))
+        ];
+      }
+
+      function relLum(rgb) {
+        var c = rgb.map(function (v) {
+          v /= 255;
+          return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+        });
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+      }
+
+      function contrastRatio(rgb1, rgb2) {
+        var l1 = relLum(rgb1);
+        var l2 = relLum(rgb2);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function applyGrade(el, r) {
+        if (r >= 7) {
+          el.textContent = 'AAA';
+          el.className = 'grade-badge pass';
+        } else if (r >= 4.5) {
+          el.textContent = 'AA';
+          el.className = 'grade-badge pass';
+        } else if (r >= 3) {
+          el.textContent = 'AA 大字';
+          el.className = 'grade-badge fail';
+        } else {
+          el.textContent = '不通过';
+          el.className = 'grade-badge fail';
+        }
+      }
+
+      function renderSwatches() {
+        swatchGrid.innerHTML = '';
+        TOKENS.forEach(function (t, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'sw-btn' + (idx === state.activeIdx ? ' active' : '');
+          btn.style.background = 'hsl(' + t.h + ', ' + t.s + '%, ' + t.l + '%)';
+          btn.title = t.token;
+          btn.setAttribute('aria-label', t.desc);
+          btn.addEventListener('click', function () {
+            state.activeIdx = idx;
+            state.h = t.h;
+            state.s = t.s;
+            state.l = t.l;
+            state.a = 1;
+            hSlider.value = t.h;
+            lSlider.value = t.l;
+            aSlider.value = 100;
+            tokenName.textContent = t.token;
+            tokenSub.textContent = t.desc;
+            renderSwatches();
+            updateColor();
+          });
+          swatchGrid.appendChild(btn);
+        });
+      }
+
+      function updateColor() {
+        var rgb = hslToRgb(state.h, state.s, state.l);
+        var alphaPct = Math.round(state.a * 100);
+        var rgbaCss = 'rgba(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ', ' + state.a.toFixed(2).replace(/\.00$/, '') + ')';
+
+        heroFill.style.background = rgbaCss;
+        hVal.textContent = state.h + '°';
+        lVal.textContent = state.l + '%';
+        aVal.textContent = alphaPct + '%';
+
+        lWrap.style.background =
+          'linear-gradient(90deg, hsl(' + state.h + ',' + state.s + '%,15%), hsl(' + state.h + ',' + state.s + '%,50%), hsl(' + state.h + ',' + state.s + '%,85%))';
+        aOverlay.style.background =
+          'linear-gradient(90deg, rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0), rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + '))';
+
+        var hex = '#' + toHex(rgb[0]) + toHex(rgb[1]) + toHex(rgb[2]);
+        if (state.a < 1) hex += toHex(Math.round(state.a * 255));
+
+        if (state.fmt === 'hex') {
+          codeOut.value = hex.toUpperCase();
+        } else if (state.fmt === 'rgb') {
+          codeOut.value = state.a < 1
+            ? 'rgba(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ', ' + state.a.toFixed(2) + ')'
+            : 'rgb(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ')';
+        } else {
+          codeOut.value = state.a < 1
+            ? 'hsla(' + state.h + ', ' + state.s + '%, ' + state.l + '%, ' + state.a.toFixed(2) + ')'
+            : 'hsl(' + state.h + ', ' + state.s + '%, ' + state.l + '%)';
+        }
+
+        // WCAG on white (#ffffff) and slate dark (#0f172a)
+        var onLight = blendRgb(rgb, [255, 255, 255], state.a);
+        var onDark = blendRgb(rgb, [15, 23, 42], state.a);
+        var rL = contrastRatio(onLight, [255, 255, 255]);
+        var rD = contrastRatio(onDark, [15, 23, 42]);
+
+        sampleLight.style.color = rgbaCss;
+        sampleDark.style.color = rgbaCss;
+        ratioLight.textContent = rL.toFixed(2) + ':1';
+        ratioDark.textContent = rD.toFixed(2) + ':1';
+        applyGrade(gradeLight, rL);
+        applyGrade(gradeDark, rD);
+      }
+
+      function markCustom() {
+        if (state.activeIdx !== -1) {
+          state.activeIdx = -1;
+          tokenName.textContent = '--kb-custom-color';
+          tokenSub.textContent = '自定义调整变量';
+          renderSwatches();
+        }
+      }
+
+      hSlider.addEventListener('input', function () {
+        state.h = parseInt(hSlider.value, 10);
+        markCustom();
+        updateColor();
+      });
+
+      lSlider.addEventListener('input', function () {
+        state.l = parseInt(lSlider.value, 10);
+        markCustom();
+        updateColor();
+      });
+
+      aSlider.addEventListener('input', function () {
+        state.a = parseInt(aSlider.value, 10) / 100;
+        updateColor();
+      });
+
+      document.querySelectorAll('.fmt-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.fmt = btn.dataset.fmt;
+          document.querySelectorAll('.fmt-btn').forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          updateColor();
+        });
+      });
+
+      copyBtn.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(codeOut.value).catch(function () {});
+        }
+        copyBtn.textContent = '已复制';
+        setTimeout(function () { copyBtn.textContent = '复制色值'; }, 1200);
+      });
+
+      renderSwatches();
+      updateColor();
+    })();
+  </script>
+</body>
+</html>

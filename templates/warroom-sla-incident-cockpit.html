@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-9 · 故障应急与 SLA 战情指挥室 — Incident War Room Cockpit | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-09-warroom-sla-incident-cockpit",
+    "num": "TPL-9",
+    "category": "templates",
+    "name": "故障应急与 SLA 战情指挥室（Incident War Room）",
+    "en": "Incident War Room Cockpit",
+    "layout": "wide",
+    "stageBg": "#07090d",
+    "stageBgDark": "#07090d",
+    "stageTone": "dark",
+    "themeSupport": "dark-only",
+    "aesthetic": "telemetry-dark",
+    "scenarios": ["P1/SEV-1 线上生产故障应急指挥", "核心链路依赖健康度与 SLA 错误预算监控", "SRE 值班 Runbook 止损执行与战情时间线留痕"],
+    "tokens": ["--kb-rose", "--kb-amber", "--kb-emerald", "--kb-font-mono"],
+    "interactions": ["实时跳动的 P1 故障持续时长计时器（精确至秒）", "勾选指挥官 Runbook 止损步骤实时压低模拟 HTTP 5xx 错误率并重绘 SVG 尖峰恢复曲线", "止损进度联动更新受影响服务依赖链节点状态（异常→降级→恢复）", "时间顺序战情播报流支持指挥官实时录入新战情日志"],
+    "bestFor": "SRE 故障指挥室、高可用金融/支付核心值班大屏、云基础设施 SLA 应急响应中台",
+    "avoidWhen": "日间轻办公审批流或浅色纸张风格的数据分析报表场景",
+    "pairsWith": ["DV-1", "DV-2", "OV-4"],
+    "reusableParts": ["实时 P1 应急计时与 SLA 错误预算横幅", "服务依赖链健康度拓扑条", "Runbook 联动实时降错 SVG 遥测图", "战情时间线与快速播报条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #07090d;
+      --surface: #0e1219;
+      --surface-2: #131823;
+      --subtle: #1a2130;
+      --ink: #f3f5f8;
+      --ink-2: #a5b0c4;
+      --muted: #6f7c94;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --crit: #ef4444;
+      --crit-soft: rgba(239, 68, 68, 0.14);
+      --crit-line: rgba(239, 68, 68, 0.42);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.15);
+      --info: #38bdf8;
+      --info-soft: rgba(56, 189, 248, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 1020px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .warroom {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      overflow: hidden;
+      box-shadow: 0 28px 64px -26px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    /* Incident Header Banner */
+    .inc-banner {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: linear-gradient(90deg, rgba(239, 68, 68, 0.11) 0%, rgba(14, 18, 25, 0) 58%);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background 260ms ease;
+    }
+
+    .inc-banner.is-mitigated {
+      background: linear-gradient(90deg, rgba(16, 185, 129, 0.13) 0%, rgba(14, 18, 25, 0) 58%);
+    }
+
+    .inc-left {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .inc-badges {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .sev-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      background: var(--crit-soft);
+      border: 1px solid var(--crit-line);
+      color: var(--crit);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sev-pill.is-ok {
+      background: var(--ok-soft);
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--ok);
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: currentColor;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .inc-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .inc-title {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .inc-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .inc-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .timer-box {
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 1px;
+    }
+
+    .timer-k {
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .timer-v {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      letter-spacing: 0.02em;
+    }
+
+    .sla-box {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 7px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .sla-v {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--warn);
+    }
+
+    /* Affected Service Dependency Strip */
+    .dep-strip {
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .strip-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .dep-chain {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .svc-node {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      transition: border-color 220ms ease;
+    }
+
+    .svc-node.st-crit { border-color: var(--crit-line); }
+    .svc-node.st-warn { border-color: rgba(245, 158, 11, 0.4); }
+    .svc-node.st-ok { border-color: rgba(16, 185, 129, 0.35); }
+
+    .svc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .svc-name {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .svc-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-crit { background: var(--crit-soft); color: var(--crit); }
+    .tag-warn { background: var(--warn-soft); color: var(--warn); }
+    .tag-ok { background: var(--ok-soft); color: var(--ok); }
+
+    .svc-metric {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Telemetry Chart + Commander Runbook Split */
+    .ops-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .chart-col {
+      min-width: 0;
+      padding: 15px 18px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .col-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .col-title {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .err-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .err-big {
+      font-size: 22px;
+      font-weight: 700;
+      color: var(--crit);
+      transition: color 220ms ease;
+    }
+
+    .err-big.is-warn { color: var(--warn); }
+    .err-big.is-ok { color: var(--ok); }
+
+    .err-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .chart-frame {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: #090c11;
+      padding: 10px 10px 6px;
+    }
+
+    .chart-frame svg {
+      display: block;
+      width: 100%;
+      height: 152px;
+      overflow: visible;
+    }
+
+    .chart-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Commander Runbook */
+    .runbook-col {
+      min-width: 0;
+      padding: 15px 18px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rb-progress {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--info);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rb-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .rb-item {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 9px 10px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .rb-item:hover { border-color: var(--border-strong); background: var(--subtle); }
+
+    .rb-item.is-done {
+      border-color: rgba(16, 185, 129, 0.36);
+      background: rgba(16, 185, 129, 0.06);
+    }
+
+    .rb-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .rb-check {
+      width: 16px;
+      height: 16px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+      color: transparent;
+      transition: all 140ms ease;
+    }
+
+    .rb-item.is-done .rb-check {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #06140e;
+    }
+
+    .rb-text {
+      min-width: 0;
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .rb-title {
+      font-size: 12.5px;
+      font-weight: 550;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .rb-item.is-done .rb-title {
+      text-decoration: line-through;
+      color: var(--ink-2);
+    }
+
+    .rb-impact {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--ok);
+    }
+
+    /* Chronological War-Room Timeline */
+    .timeline-sec {
+      padding: 14px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tl-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tl-input {
+      flex: 1 1 200px;
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 7px;
+      outline: none;
+    }
+
+    .tl-input:focus { border-color: var(--info); }
+    .tl-input::placeholder { color: var(--muted); }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      padding: 7px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn:hover { background: #242d40; }
+
+    .tl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 156px;
+      overflow-y: auto;
+    }
+
+    .tl-item {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      font-size: 12px;
+      padding: 6px 9px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+    }
+
+    .tl-ts {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tl-kind {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .kind-alert { background: var(--crit-soft); color: var(--crit); }
+    .kind-act { background: var(--ok-soft); color: var(--ok); }
+    .kind-note { background: var(--info-soft); color: var(--info); }
+
+    .tl-msg {
+      color: var(--ink-2);
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 860px) {
+      .dep-chain { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ops-grid { grid-template-columns: minmax(0, 1fr); }
+      .chart-col { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    @media (max-width: 520px) {
+      .inc-banner, .dep-strip, .chart-col, .runbook-col, .timeline-sec {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .dep-chain { grid-template-columns: minmax(0, 1fr); }
+      .timer-v { font-size: 17px; }
+      .tl-item { gap: 6px; font-size: 11.5px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="warroom" aria-label="故障应急与 SLA 战情指挥室">
+      <!-- Active P1 Banner -->
+      <header class="inc-banner" id="incBanner">
+        <div class="inc-left">
+          <div class="inc-badges">
+            <span class="sev-pill" id="sevPill"><i class="pulse-dot"></i><span id="sevText">SEV-1 · ACTIVE</span></span>
+            <span class="inc-id">INC-2026-0842</span>
+            <span class="inc-id">指挥官: 周明哲 (SRE Lead)</span>
+          </div>
+          <h1 class="inc-title">华东核心支付网关 504 写超时尖峰与主库锁等待</h1>
+          <p class="inc-meta">影响范围：商户收单与对公结算回调 · 触发源：Prometheus Alertmanager #pay-5xx-burn</p>
+        </div>
+
+        <div class="inc-right">
+          <div class="sla-box">
+            <span class="timer-k">99.95% 月度 SLA 预算</span>
+            <span class="sla-v" id="slaBudget">剩余 62.4%</span>
+          </div>
+          <div class="timer-box">
+            <span class="timer-k">故障持续耗时</span>
+            <span class="timer-v" id="incTimer">00:18:42</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Affected Service Dependency Strip -->
+      <section class="dep-strip" aria-label="受影响服务依赖拓扑">
+        <div class="strip-head">
+          <span>受影响服务依赖链（随止损执行实时刷新健康度）</span>
+          <span id="depSummary" style="font-family:var(--font-mono);color:var(--crit);">2 异常 · 2 降级 · 1 正常</span>
+        </div>
+        <div class="dep-chain" id="depChain"></div>
+      </section>
+
+      <!-- Telemetry Chart + Commander Runbook -->
+      <section class="ops-grid">
+        <div class="chart-col">
+          <div class="col-head">
+            <h2 class="col-title">HTTP 5xx 错误率尖峰与止损回归曲线</h2>
+            <div class="err-readout">
+              <span class="err-big" id="errBig">14.80%</span>
+              <span class="err-sub" id="errBaseline">基线 &lt; 0.30%</span>
+            </div>
+          </div>
+
+          <div class="chart-frame">
+            <svg id="errSvg" viewBox="0 0 460 152" preserveAspectRatio="none" role="img" aria-label="错误率实时曲线"></svg>
+          </div>
+
+          <div class="chart-foot">
+            <span id="p99Text">支付链路 P99: 2,840 ms</span>
+            <span id="qpsText">受影响请求: ~640 req/s</span>
+            <span>止损阈值: 0.50%</span>
+          </div>
+        </div>
+
+        <div class="runbook-col">
+          <div class="col-head">
+            <h2 class="col-title">指挥官止损手册 (Runbook)</h2>
+            <span class="rb-progress" id="rbProgress">0 / 5 已执行</span>
+          </div>
+          <div class="rb-list" id="rbList"></div>
+        </div>
+      </section>
+
+      <!-- War-Room Timeline -->
+      <section class="timeline-sec" aria-label="战情时间线">
+        <div class="col-head">
+          <h2 class="col-title">战情指挥时间线（按时间倒序）</h2>
+          <button type="button" class="btn" id="resetSimBtn">重置演练状态</button>
+        </div>
+        <form class="tl-form" id="tlForm">
+          <input class="tl-input" id="tlInput" type="text" placeholder="记录战情播报（如：已同步客服团队开启商户公告页）..." autocomplete="off" />
+          <button type="submit" class="btn">播报入链</button>
+        </form>
+        <div class="tl-list" id="tlList"></div>
+      </section>
+    </section>
+    <p class="hint">勾选右侧 Runbook 止损步骤，观察错误率曲线实时回落、依赖节点自动转绿并写入战情时间线。</p>
+  </main>
+
+  <script>
+    (function () {
+      var BASE_ERROR = 14.8;
+      var elapsedSeconds = 18 * 60 + 42;
+
+      var STEPS = [
+        { id: 's1', title: '开启支付网关热点商户限流熔断策略', drop: 4.4, svcIdx: 0, done: false },
+        { id: 's2', title: '终止主库阻塞 DDL 事务并释放行锁池', drop: 4.1, svcIdx: 2, done: false },
+        { id: 's3', title: '切换华东-B 只读备库承载对账读流量', drop: 3.2, svcIdx: 1, done: false },
+        { id: 's4', title: '刷新 Redis 集群热点商户费率缓存', drop: 1.9, svcIdx: 4, done: false },
+        { id: 's5', title: '放量 25% 灰度验证异步回调队列无积压', drop: 1.02, svcIdx: 3, done: false }
+      ];
+
+      var INITIAL_LOGS = [
+        { ts: '14:18:10', kind: 'ALERT', cls: 'kind-alert', msg: 'Alertmanager 触发 SEV-1：pay-gateway HTTP 504 占比突破 14.8%' },
+        { ts: '14:19:45', kind: 'NOTE', cls: 'kind-note', msg: '周明哲 接管 Incident Commander，拉起核心支付与 DBA 战情室' },
+        { ts: '14:22:08', kind: 'NOTE', cls: 'kind-note', msg: '定位根因：大促商户回调并发触发主库索引锁等待，导致连接池耗尽' }
+      ];
+
+      var timeline = INITIAL_LOGS.slice();
+
+      function nowTs() {
+        var d = new Date();
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+      }
+
+      function fmtDur(sec) {
+        var h = Math.floor(sec / 3600);
+        var m = Math.floor((sec % 3600) / 60);
+        var s = sec % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+      }
+
+      function calcErrorRate() {
+        var drop = STEPS.reduce(function (s, st) { return s + (st.done ? st.drop : 0); }, 0);
+        return Math.max(0.18, Number((BASE_ERROR - drop).toFixed(2)));
+      }
+
+      function renderBannerAndDeps() {
+        var err = calcErrorRate();
+        var doneCnt = STEPS.filter(function (s) { return s.done; }).length;
+        var mitigated = err <= 0.5;
+
+        document.getElementById('incBanner').classList.toggle('is-mitigated', mitigated);
+        var pill = document.getElementById('sevPill');
+        pill.classList.toggle('is-ok', mitigated);
+        document.getElementById('sevText').textContent = mitigated ? 'MITIGATED · 已止损观测' : 'SEV-1 · ACTIVE';
+
+        var slaRem = Math.min(82, (62.4 + doneCnt * 2.4)).toFixed(1);
+        var slaEl = document.getElementById('slaBudget');
+        slaEl.textContent = '剩余 ' + slaRem + '%';
+        slaEl.style.color = mitigated ? 'var(--ok)' : 'var(--warn)';
+
+        var services = [
+          { name: 'API 边缘网关', base: 'warn', step: 's1', latBad: '1,420ms', latOk: '28ms' },
+          { name: '核心支付引擎', base: 'crit', step: 's3', latBad: '2,840ms', latOk: '64ms' },
+          { name: '账务总账主库', base: 'crit', step: 's2', latBad: '3,110ms', latOk: '19ms' },
+          { name: '异步回调风控', base: 'warn', step: 's5', latBad: '980ms', latOk: '42ms' },
+          { name: 'Redis 费率缓存', base: 'ok', step: 's4', latBad: '320ms', latOk: '3ms' }
+        ];
+
+        var cntCrit = 0, cntWarn = 0, cntOk = 0;
+        document.getElementById('depChain').innerHTML = services.map(function (svc) {
+          var stObj = STEPS.find(function (x) { return x.id === svc.step; });
+          var curStatus = (stObj && stObj.done) || mitigated ? 'ok' : svc.base;
+          if (curStatus === 'crit') cntCrit++;
+          else if (curStatus === 'warn') cntWarn++;
+          else cntOk++;
+
+          var tagTxt = curStatus === 'crit' ? '异常' : curStatus === 'warn' ? '降级' : '正常';
+          var lat = curStatus === 'ok' ? svc.latOk : svc.latBad;
+          return '<div class="svc-node st-' + curStatus + '">' +
+            '<div class="svc-top">' +
+              '<span class="svc-name">' + svc.name + '</span>' +
+              '<span class="svc-tag tag-' + curStatus + '">' + tagTxt + '</span>' +
+            '</div>' +
+            '<span class="svc-metric">P99 ' + lat + '</span>' +
+          '</div>';
+        }).join('');
+
+        var depSum = document.getElementById('depSummary');
+        depSum.textContent = cntCrit + ' 异常 · ' + cntWarn + ' 降级 · ' + cntOk + ' 正常';
+        depSum.style.color = cntCrit ? 'var(--crit)' : cntWarn ? 'var(--warn)' : 'var(--ok)';
+      }
+
+      function renderChart() {
+        var err = calcErrorRate();
+        var doneCnt = STEPS.filter(function (s) { return s.done; }).length;
+        var errBig = document.getElementById('errBig');
+        errBig.textContent = err.toFixed(2) + '%';
+        errBig.className = 'err-big' + (err <= 0.5 ? ' is-ok' : err <= 6 ? ' is-warn' : '');
+
+        var p99 = Math.round(64 + (err / BASE_ERROR) * 2776);
+        var affected = Math.round((err / BASE_ERROR) * 640);
+        document.getElementById('p99Text').textContent = '支付链路 P99: ' + p99.toLocaleString('zh-CN') + ' ms';
+        document.getElementById('qpsText').textContent = '受影响请求: ~' + affected + ' req/s';
+
+        // Construct 14-point telemetry series showing normal baseline -> P1 spike -> live mitigation slope
+        var tail1 = Number((BASE_ERROR - (BASE_ERROR - err) * 0.35).toFixed(2));
+        var tail2 = Number((BASE_ERROR - (BASE_ERROR - err) * 0.72).toFixed(2));
+        var series = [0.22, 0.25, 0.28, 1.4, 8.9, 13.6, 15.2, 14.9, 14.8, doneCnt > 0 ? tail1 : 14.7, doneCnt > 0 ? tail2 : 14.9, err, err];
+
+        var W = 460, H = 152, padL = 10, padR = 10, padT = 16, padB = 22;
+        var maxY = 17.5;
+        var stepX = (W - padL - padR) / (series.length - 1);
+        function xOf(i) { return padL + i * stepX; }
+        function yOf(v) { return H - padB - (v / maxY) * (H - padT - padB); }
+
+        var pts = series.map(function (v, i) { return xOf(i).toFixed(1) + ',' + yOf(v).toFixed(1); }).join(' ');
+        var area = xOf(0).toFixed(1) + ',' + yOf(0).toFixed(1) + ' ' + pts + ' ' + xOf(series.length - 1).toFixed(1) + ',' + yOf(0).toFixed(1);
+        var strokeCol = err <= 0.5 ? 'var(--ok)' : err <= 6 ? 'var(--warn)' : 'var(--crit)';
+
+        var grid = [5, 10, 15].map(function (v) {
+          var y = yOf(v).toFixed(1);
+          return '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="rgba(255,255,255,0.07)" stroke-width="1" />' +
+            '<text x="' + (W - padR) + '" y="' + (Number(y) - 3) + '" fill="var(--muted)" font-size="9" font-family="var(--font-mono)" text-anchor="end">' + v + '%</text>';
+        }).join('');
+
+        var slaY = yOf(0.5).toFixed(1);
+        document.getElementById('errSvg').innerHTML =
+          '<defs><linearGradient id="errGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + strokeCol + '" stop-opacity="0.34"/><stop offset="100%" stop-color="' + strokeCol + '" stop-opacity="0.02"/></linearGradient></defs>' +
+          grid +
+          '<line x1="' + padL + '" y1="' + slaY + '" x2="' + (W - padR) + '" y2="' + slaY + '" stroke="var(--ok)" stroke-width="1" stroke-dasharray="3 3" opacity="0.7" />' +
+          '<line x1="' + xOf(4).toFixed(1) + '" y1="' + padT + '" x2="' + xOf(4).toFixed(1) + '" y2="' + (H - padB) + '" stroke="var(--crit)" stroke-width="1" stroke-dasharray="2 2" opacity="0.65" />' +
+          '<text x="' + (xOf(4) + 4).toFixed(1) + '" y="' + (padT + 8) + '" fill="var(--crit)" font-size="9" font-family="var(--font-mono)">T+00m 告警触发</text>' +
+          '<polygon points="' + area + '" fill="url(#errGrad)" />' +
+          '<polyline points="' + pts + '" fill="none" stroke="' + strokeCol + '" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />' +
+          '<circle cx="' + xOf(series.length - 1).toFixed(1) + '" cy="' + yOf(err).toFixed(1) + '" r="4" fill="' + strokeCol + '" />' +
+          '<text x="' + padL + '" y="' + (H - 5) + '" fill="var(--muted)" font-size="9.5" font-family="var(--font-mono)">14:10</text>' +
+          '<text x="' + xOf(6).toFixed(1) + '" y="' + (H - 5) + '" fill="var(--muted)" font-size="9.5" font-family="var(--font-mono)" text-anchor="middle">14:22</text>' +
+          '<text x="' + (W - padR) + '" y="' + (H - 5) + '" fill="' + strokeCol + '" font-size="9.5" font-family="var(--font-mono)" text-anchor="end">LIVE</text>';
+      }
+
+      function renderRunbook() {
+        var doneCnt = STEPS.filter(function (s) { return s.done; }).length;
+        document.getElementById('rbProgress').textContent = doneCnt + ' / ' + STEPS.length + ' 已执行';
+
+        document.getElementById('rbList').innerHTML = STEPS.map(function (st, idx) {
+          return '<button type="button" class="rb-item' + (st.done ? ' is-done' : '') + '" data-step="' + st.id + '">' +
+            '<span class="rb-row">' +
+              '<span class="rb-check" aria-hidden="true">' + (st.done ? '✓' : '') + '</span>' +
+              '<span class="rb-text">' +
+                '<span class="rb-title">' + (idx + 1) + '. ' + st.title + '</span>' +
+                '<span class="rb-impact">预计压降错误率 -' + st.drop.toFixed(2) + '%</span>' +
+              '</span>' +
+            '</span>' +
+          '</button>';
+        }).join('');
+      }
+
+      function renderTimeline() {
+        document.getElementById('tlList').innerHTML = timeline.map(function (item) {
+          return '<div class="tl-item">' +
+            '<span class="tl-ts">' + item.ts + '</span>' +
+            '<span class="tl-kind ' + item.cls + '">' + item.kind + '</span>' +
+            '<span class="tl-msg">' + item.msg + '</span>' +
+          '</div>';
+        }).join('');
+      }
+
+      function renderAll() {
+        renderBannerAndDeps();
+        renderChart();
+        renderRunbook();
+        renderTimeline();
+      }
+
+      document.getElementById('rbList').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-step]');
+        if (!btn) return;
+        var id = btn.getAttribute('data-step');
+        var st = STEPS.find(function (x) { return x.id === id; });
+        if (!st) return;
+        st.done = !st.done;
+        var errAfter = calcErrorRate();
+        timeline.unshift({
+          ts: nowTs(),
+          kind: st.done ? 'MITIGATE' : 'REVERT',
+          cls: st.done ? 'kind-act' : 'kind-alert',
+          msg: (st.done ? '已执行：' : '已撤销：') + st.title + '（当前 5xx: ' + errAfter.toFixed(2) + '%）'
+        });
+        renderAll();
+      });
+
+      document.getElementById('tlForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var inp = document.getElementById('tlInput');
+        var msg = inp.value.trim();
+        if (!msg) return;
+        timeline.unshift({ ts: nowTs(), kind: 'NOTE', cls: 'kind-note', msg: '指挥官播报：' + msg });
+        inp.value = '';
+        renderTimeline();
+      });
+
+      document.getElementById('resetSimBtn').addEventListener('click', function () {
+        STEPS.forEach(function (s) { s.done = false; });
+        timeline = INITIAL_LOGS.slice();
+        renderAll();
+      });
+
+      // Live ticking incident duration timer
+      var timerEl = document.getElementById('incTimer');
+      timerEl.textContent = fmtDur(elapsedSeconds);
+      setInterval(function () {
+        elapsedSeconds += 1;
+        timerEl.textContent = fmtDur(elapsedSeconds);
+      }, 1000);
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

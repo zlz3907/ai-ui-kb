@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CT-4 · 双滑块区间范围调节器（带分布柱图） — Dual-Range Price Slider | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ct-04-dual-range-price-slider",
+    "num": "CT-4",
+    "category": "h5-controls",
+    "name": "双滑块区间范围调节器（带分布柱图）",
+    "en": "Dual-Range Price Slider with Histogram",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-stripe",
+    "scenarios": ["电商/酒店价格区间筛选", "SaaS 套餐预算与算力配额调节", "数据面板数值分布过滤", "金融风控阈值上下限设置"],
+    "tokens": ["--kb-accent-indigo", "--kb-surface-subtle", "--kb-font-mono", "--kb-border-subtle"],
+    "interactions": ["双拇指指针拖拽与轨道点击就近吸附", "顶部 24 柱数据分布直方图实时高亮与区外灰隐", "下限/上限数字输入框与滑块双向实时联动", "快捷价格档位胶囊与键盘方向键微调"],
+    "bestFor": "需要同时传达数据分布密度与精确上下限过滤的筛选抽屉与搜索面板",
+    "avoidWhen": "仅需单值调节或离散 2–3 档枚举选择的简单表单项",
+    "pairsWith": ["CT-12", "DV-4", "FM-1"],
+    "reusableParts": ["直方图柱列 (.hist-bars)", "双滑块指针轨道 (.range-track)", "双向数值框 (.bound-box)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --bar-active: #0f172a;
+      --bar-dim: #e2e8f0;
+      --track-bg: #e2e8f0;
+      --thumb-bg: #ffffff;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --bar-active: #818cf8;
+      --bar-dim: rgba(255, 255, 255, 0.10);
+      --track-bg: rgba(255, 255, 255, 0.12);
+      --thumb-bg: #f3f4f6;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    html[data-theme="dark"] .panel {
+      box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.62);
+    }
+
+    .head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .head-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-top: 2px;
+    }
+
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .match-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Histogram + Dual Slider Combined Canvas */
+    .viz-box {
+      padding: 12px 6px 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .hist-bars {
+      height: 76px;
+      display: grid;
+      grid-template-columns: repeat(24, minmax(0, 1fr));
+      align-items: end;
+      gap: 3px;
+      padding: 0 11px;
+    }
+
+    .hist-bar {
+      width: 100%;
+      border-radius: 3px 3px 1px 1px;
+      background: var(--bar-active);
+      transition: background-color 160ms ease, opacity 160ms ease, transform 160ms ease;
+    }
+
+    .hist-bar.is-out {
+      background: var(--bar-dim);
+      opacity: 0.7;
+    }
+
+    /* Dual Slider Track */
+    .slider-wrap {
+      position: relative;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      padding: 0 11px;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .track-base {
+      position: relative;
+      width: 100%;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--track-bg);
+    }
+
+    .track-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: var(--indigo);
+      border-radius: 999px;
+    }
+
+    .thumb {
+      position: absolute;
+      top: 50%;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--thumb-bg);
+      border: 2px solid var(--indigo);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.22);
+      transform: translate(-50%, -50%);
+      cursor: grab;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      touch-action: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: box-shadow 150ms ease, transform 120ms ease;
+    }
+
+    .thumb::after {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--indigo);
+    }
+
+    .thumb:hover {
+      box-shadow: 0 0 0 5px var(--indigo-soft), 0 2px 8px rgba(15, 23, 42, 0.22);
+    }
+
+    .thumb.is-dragging,
+    .thumb:focus-visible {
+      outline: none;
+      cursor: grabbing;
+      z-index: 4;
+      transform: translate(-50%, -50%) scale(1.1);
+      box-shadow: 0 0 0 6px var(--indigo-soft), 0 4px 12px rgba(15, 23, 42, 0.28);
+    }
+
+    .axis-ticks {
+      display: flex;
+      justify-content: space-between;
+      padding: 2px 11px 0;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Numeric Input Pair */
+    .bounds-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+    }
+
+    .bound-dash {
+      width: 10px;
+      height: 1.5px;
+      background: var(--border-strong);
+      border-radius: 2px;
+    }
+
+    .bound-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      padding: 8px 11px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      min-width: 0;
+      transition: border-color 160ms ease, box-shadow 160ms ease;
+    }
+
+    .bound-box:focus-within {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .bound-lbl {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .bound-in-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .currency {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .bound-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    /* Presets & Footer */
+    .presets {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+    }
+
+    .chip:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .chip:active { transform: scale(0.96); }
+
+    .chip.is-active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .avg-readout {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .avg-readout strong {
+      color: var(--ink);
+      font-family: var(--font-mono);
+    }
+
+    .reset-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .reset-btn:hover {
+      background: var(--subtle);
+      color: var(--ink);
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 360px) {
+      .panel { padding: 15px; border-radius: 18px; }
+      .hist-bars { gap: 2px; height: 64px; }
+      .bound-box { padding: 7px 9px; }
+      .bound-input { font-size: 14px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="panel" aria-label="双滑块价格区间调节器">
+      <header class="head">
+        <div class="head-main">
+          <div class="kicker">CT-4 · HISTOGRAM RANGE</div>
+          <h1 class="title">每晚价格区间</h1>
+          <p class="sub">区间分布共 24 档 · 步进 ¥50</p>
+        </div>
+        <span class="match-badge" id="matchBadge">符合 156 项</span>
+      </header>
+
+      <div class="viz-box">
+        <div class="hist-bars" id="histBars" aria-hidden="true"></div>
+        <div class="slider-wrap" id="sliderWrap">
+          <div class="track-base" id="trackBase">
+            <div class="track-fill" id="trackFill"></div>
+            <button type="button" class="thumb" id="thumbMin" role="slider" aria-label="最低价格" aria-valuemin="0" aria-valuemax="2400" aria-valuenow="350"></button>
+            <button type="button" class="thumb" id="thumbMax" role="slider" aria-label="最高价格" aria-valuemin="0" aria-valuemax="2400" aria-valuenow="1450"></button>
+          </div>
+        </div>
+        <div class="axis-ticks" aria-hidden="true">
+          <span>¥0</span>
+          <span>¥600</span>
+          <span>¥1,200</span>
+          <span>¥1,800</span>
+          <span>¥2,400</span>
+        </div>
+      </div>
+
+      <div class="bounds-grid">
+        <label class="bound-box">
+          <span class="bound-lbl">最低价格</span>
+          <span class="bound-in-row">
+            <span class="currency">¥</span>
+            <input type="number" class="bound-input" id="inputMin" min="0" max="2300" step="50" value="350" />
+          </span>
+        </label>
+        <span class="bound-dash" aria-hidden="true"></span>
+        <label class="bound-box">
+          <span class="bound-lbl">最高价格</span>
+          <span class="bound-in-row">
+            <span class="currency">¥</span>
+            <input type="number" class="bound-input" id="inputMax" min="100" max="2400" step="50" value="1450" />
+          </span>
+        </label>
+      </div>
+
+      <div class="presets" role="group" aria-label="快捷价格档位">
+        <button type="button" class="chip" data-range="0,2400">全部</button>
+        <button type="button" class="chip" data-range="200,600">¥200–600</button>
+        <button type="button" class="chip" data-range="600,1200">¥600–1200</button>
+        <button type="button" class="chip" data-range="1200,2400">¥1200+</button>
+      </div>
+
+      <footer class="foot">
+        <span class="avg-readout">当前均价 <strong id="avgPrice">¥842</strong> / 晚</span>
+        <button type="button" class="reset-btn" id="resetBtn">重置区间</button>
+      </footer>
+    </section>
+
+    <p class="hint">拖拽双滑块、点击轨道、直接输入数值或按键盘左右键精准调节</p>
+  </main>
+
+  <script>
+    (function () {
+      var MIN_LIMIT = 0;
+      var MAX_LIMIT = 2400;
+      var STEP = 50;
+      var MIN_GAP = 100;
+      // 24 bins spanning 0..2400 (100 per bin)
+      var BIN_COUNTS = [4, 7, 11, 16, 22, 27, 31, 29, 25, 21, 18, 16, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 2];
+      var MAX_BIN = Math.max.apply(null, BIN_COUNTS);
+
+      var state = { min: 350, max: 1450 };
+      var activeDrag = null;
+
+      var histEl = document.getElementById('histBars');
+      var sliderWrap = document.getElementById('sliderWrap');
+      var trackBase = document.getElementById('trackBase');
+      var trackFill = document.getElementById('trackFill');
+      var thumbMin = document.getElementById('thumbMin');
+      var thumbMax = document.getElementById('thumbMax');
+      var inputMin = document.getElementById('inputMin');
+      var inputMax = document.getElementById('inputMax');
+      var matchBadge = document.getElementById('matchBadge');
+      var avgPriceEl = document.getElementById('avgPrice');
+      var resetBtn = document.getElementById('resetBtn');
+      var presetChips = Array.prototype.slice.call(document.querySelectorAll('.chip[data-range]'));
+
+      // Build histogram bars
+      var barEls = BIN_COUNTS.map(function (count, idx) {
+        var bar = document.createElement('div');
+        bar.className = 'hist-bar';
+        var pct = Math.max(10, Math.round((count / MAX_BIN) * 100));
+        bar.style.height = pct + '%';
+        bar.dataset.binStart = String(idx * 100);
+        bar.dataset.binEnd = String((idx + 1) * 100);
+        histEl.appendChild(bar);
+        return bar;
+      });
+
+      function snap(val) {
+        return Math.round(val / STEP) * STEP;
+      }
+
+      function clamp(val, lo, hi) {
+        return Math.max(lo, Math.min(hi, val));
+      }
+
+      function render() {
+        var minPct = ((state.min - MIN_LIMIT) / (MAX_LIMIT - MIN_LIMIT)) * 100;
+        var maxPct = ((state.max - MIN_LIMIT) / (MAX_LIMIT - MIN_LIMIT)) * 100;
+
+        trackFill.style.left = minPct + '%';
+        trackFill.style.width = (maxPct - minPct) + '%';
+        thumbMin.style.left = minPct + '%';
+        thumbMax.style.left = maxPct + '%';
+
+        thumbMin.setAttribute('aria-valuenow', String(state.min));
+        thumbMax.setAttribute('aria-valuenow', String(state.max));
+
+        if (document.activeElement !== inputMin) inputMin.value = String(state.min);
+        if (document.activeElement !== inputMax) inputMax.value = String(state.max);
+
+        var totalItems = 0;
+        var weightedSum = 0;
+        barEls.forEach(function (bar, idx) {
+          var bMid = idx * 100 + 50;
+          var inside = bMid >= state.min && bMid <= state.max;
+          bar.classList.toggle('is-out', !inside);
+          if (inside) {
+            totalItems += BIN_COUNTS[idx];
+            weightedSum += BIN_COUNTS[idx] * bMid;
+          }
+        });
+
+        matchBadge.textContent = '符合 ' + totalItems + ' 项';
+        var avg = totalItems > 0 ? Math.round(weightedSum / totalItems) : 0;
+        avgPriceEl.textContent = avg > 0 ? ('¥' + avg.toLocaleString('en-US')) : '--';
+
+        presetChips.forEach(function (chip) {
+          var parts = chip.dataset.range.split(',').map(Number);
+          chip.classList.toggle('is-active', state.min === parts[0] && state.max === parts[1]);
+        });
+      }
+
+      function valueFromClientX(clientX) {
+        var rect = trackBase.getBoundingClientRect();
+        var ratio = clamp((clientX - rect.left) / rect.width, 0, 1);
+        return snap(MIN_LIMIT + ratio * (MAX_LIMIT - MIN_LIMIT));
+      }
+
+      function updateFromPointer(clientX) {
+        var val = valueFromClientX(clientX);
+        if (activeDrag === 'min') {
+          state.min = clamp(val, MIN_LIMIT, state.max - MIN_GAP);
+        } else if (activeDrag === 'max') {
+          state.max = clamp(val, state.min + MIN_GAP, MAX_LIMIT);
+        }
+        render();
+      }
+
+      function startDrag(which, ev) {
+        ev.preventDefault();
+        activeDrag = which;
+        var el = which === 'min' ? thumbMin : thumbMax;
+        el.classList.add('is-dragging');
+        if (el.setPointerCapture && ev.pointerId !== undefined) {
+          try { el.setPointerCapture(ev.pointerId); } catch (e) {}
+        }
+        updateFromPointer(ev.clientX);
+      }
+
+      thumbMin.addEventListener('pointerdown', function (ev) { startDrag('min', ev); });
+      thumbMax.addEventListener('pointerdown', function (ev) { startDrag('max', ev); });
+
+      sliderWrap.addEventListener('pointerdown', function (ev) {
+        if (ev.target === thumbMin || ev.target === thumbMax) return;
+        var clickedVal = valueFromClientX(ev.clientX);
+        var distMin = Math.abs(clickedVal - state.min);
+        var distMax = Math.abs(clickedVal - state.max);
+        startDrag(distMin <= distMax ? 'min' : 'max', ev);
+      });
+
+      window.addEventListener('pointermove', function (ev) {
+        if (!activeDrag) return;
+        updateFromPointer(ev.clientX);
+      });
+
+      function endDrag() {
+        if (!activeDrag) return;
+        thumbMin.classList.remove('is-dragging');
+        thumbMax.classList.remove('is-dragging');
+        activeDrag = null;
+      }
+
+      window.addEventListener('pointerup', endDrag);
+      window.addEventListener('pointercancel', endDrag);
+
+      // Keyboard precision
+      function handleKey(which, ev) {
+        var delta = 0;
+        if (ev.key === 'ArrowRight' || ev.key === 'ArrowUp') delta = STEP;
+        else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowDown') delta = -STEP;
+        else if (ev.key === 'Home') delta = -MAX_LIMIT;
+        else if (ev.key === 'End') delta = MAX_LIMIT;
+        else return;
+        ev.preventDefault();
+        if (which === 'min') {
+          state.min = clamp(state.min + delta, MIN_LIMIT, state.max - MIN_GAP);
+        } else {
+          state.max = clamp(state.max + delta, state.min + MIN_GAP, MAX_LIMIT);
+        }
+        render();
+      }
+
+      thumbMin.addEventListener('keydown', function (ev) { handleKey('min', ev); });
+      thumbMax.addEventListener('keydown', function (ev) { handleKey('max', ev); });
+
+      // Inputs
+      function syncFromInput(which) {
+        var raw = Number(which === 'min' ? inputMin.value : inputMax.value);
+        if (isNaN(raw)) return;
+        var v = snap(raw);
+        if (which === 'min') {
+          state.min = clamp(v, MIN_LIMIT, state.max - MIN_GAP);
+        } else {
+          state.max = clamp(v, state.min + MIN_GAP, MAX_LIMIT);
+        }
+        render();
+      }
+
+      inputMin.addEventListener('change', function () { syncFromInput('min'); });
+      inputMax.addEventListener('change', function () { syncFromInput('max'); });
+
+      presetChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var parts = chip.dataset.range.split(',').map(Number);
+          state.min = parts[0];
+          state.max = parts[1];
+          render();
+        });
+      });
+
+      resetBtn.addEventListener('click', function () {
+        state.min = 350;
+        state.max = 1450;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

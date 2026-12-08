@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-11 · 系统公告、灰度维护与弱网横幅套件 — Announcement &amp; Status Banners | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-11-announcement-status-banners",
+    "num": "OV-11",
+    "category": "h5-overlays",
+    "name": "系统公告、灰度维护与弱网横幅套件",
+    "en": "System Announcement & Status Banners",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["SaaS 顶栏发版公告与灰度能力推介", "计划停机维护实时倒计时预警横幅", "弱网断联降级提示与自动重连状态条"],
+    "tokens": ["--kb-accent-indigo", "--kb-warning", "--kb-danger", "--kb-success"],
+    "interactions": ["实时跳动的维护倒计时与单条关闭控制", "点击弱网横幅立即重试模拟重连并平滑切换为已恢复态", "一键恢复全部已关闭横幅并可切换离线模拟"],
+    "bestFor": "全站级系统状态通告、发版引导、停机维护倒计时与网络降级兜底横幅",
+    "avoidWhen": "仅针对单个表单字段的局部校验报错",
+    "pairsWith": ["OV-5", "OV-9", "TPL-1"],
+    "reusableParts": ["三语义系统横幅套件", "维护窗口实时倒计时器", "弱网重连状态机"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.10);
+      --indigo: #4f46e5;
+      --indigo-bg: #eef2ff;
+      --indigo-border: rgba(79, 70, 229, 0.24);
+      --amber: #b45309;
+      --amber-bg: #fffbeb;
+      --amber-border: rgba(217, 119, 6, 0.28);
+      --red: #be123c;
+      --red-bg: #fff1f2;
+      --red-border: rgba(225, 29, 72, 0.26);
+      --green: #047857;
+      --green-bg: #ecfdf5;
+      --green-border: rgba(16, 185, 129, 0.28);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --indigo: #a5b4fc;
+      --indigo-bg: rgba(79, 70, 229, 0.18);
+      --indigo-border: rgba(129, 140, 248, 0.34);
+      --amber: #fcd34d;
+      --amber-bg: rgba(217, 119, 6, 0.18);
+      --amber-border: rgba(251, 191, 36, 0.34);
+      --red: #fda4af;
+      --red-bg: rgba(225, 29, 72, 0.18);
+      --red-border: rgba(251, 113, 133, 0.34);
+      --green: #6ee7b7;
+      --green-bg: rgba(16, 185, 129, 0.16);
+      --green-border: rgba(52, 211, 153, 0.34);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 920px;
+    }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.20);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    html[data-theme="dark"] .shell {
+      box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.68);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title { font-size: 14.5px; font-weight: 750; }
+
+    .tool-ops {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn:hover { background: var(--surface); }
+
+    .banners {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .banner {
+      border-radius: 13px;
+      padding: 11px 13px;
+      border: 1px solid transparent;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      transition: opacity 180ms ease;
+    }
+
+    .banner.info { background: var(--indigo-bg); border-color: var(--indigo-border); color: var(--indigo); }
+    .banner.warn { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+    .banner.danger { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+    .banner.ok { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+
+    .b-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .b-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      color: inherit;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .b-copy {
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.45;
+      color: var(--ink);
+    }
+
+    .b-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+      flex-shrink: 0;
+    }
+
+    .b-act {
+      appearance: none;
+      border: 1px solid currentColor;
+      background: var(--surface);
+      color: inherit;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .b-close {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: inherit;
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .b-close:hover { background: rgba(128, 128, 128, 0.16); }
+
+    .empty-tip {
+      padding: 22px 12px;
+      text-align: center;
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="系统公告与状态横幅套件">
+      <header class="toolbar">
+        <h1 class="title">系统公告与状态横幅套件</h1>
+        <div class="tool-ops">
+          <button type="button" class="btn" id="toggleOfflineBtn">模拟断网态</button>
+          <button type="button" class="btn" id="restoreAllBtn">恢复全部横幅</button>
+        </div>
+      </header>
+
+      <div id="bannersRoot" class="banners">
+        <div id="b-release" class="banner info" role="status">
+          <div class="b-left">
+            <span class="b-pill">v3.8 NEW</span>
+            <span class="b-copy">AI 经营归因看板已向华东与华南大区开启灰度，支持一键导出高管周报。</span>
+          </div>
+          <div class="b-right">
+            <button type="button" class="b-act" id="changelogBtn">查看更新</button>
+            <button type="button" class="b-close" data-close="b-release" aria-label="关闭公告">×</button>
+          </div>
+        </div>
+
+        <div id="b-maint" class="banner warn" role="alert">
+          <div class="b-left">
+            <span class="b-pill" id="countdownPill">距维护 01:42:18</span>
+            <span class="b-copy">今晚 23:00–23:30 将进行财务主库只读切换，期间请暂停提交大额审批单。</span>
+          </div>
+          <div class="b-right">
+            <button type="button" class="b-act" id="ackMaintBtn">我已知晓</button>
+            <button type="button" class="b-close" data-close="b-maint" aria-label="关闭维护提醒">×</button>
+          </div>
+        </div>
+
+        <div id="b-net" class="banner danger" role="alert">
+          <div class="b-left">
+            <span class="b-pill" id="netPill">弱网降级</span>
+            <span class="b-copy" id="netCopy">实时推送通道暂时断开，未保存草稿已自动暂存至本地浏览器。</span>
+          </div>
+          <div class="b-right">
+            <button type="button" class="b-act" id="retryNetBtn">立即重连</button>
+            <button type="button" class="b-close" data-close="b-net" aria-label="关闭网络横幅">×</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="emptyTip" class="empty-tip" hidden>全部系统横幅已收起，点击右上角「恢复全部横幅」重新预览</div>
+    </section>
+    <p class="hint">可逐条关闭横幅、观察维护倒计时跳动，点击弱网横幅「立即重连」体验状态切换</p>
+  </main>
+
+  <script>
+    (function () {
+      var remainSec = 1 * 3600 + 42 * 60 + 18;
+      var countdownPill = document.getElementById('countdownPill');
+      var bNet = document.getElementById('b-net');
+      var netPill = document.getElementById('netPill');
+      var netCopy = document.getElementById('netCopy');
+      var retryNetBtn = document.getElementById('retryNetBtn');
+      var emptyTip = document.getElementById('emptyTip');
+      var netState = 'offline'; // offline | reconnecting | online
+
+      function pad(n) { return String(n).padStart(2, '0'); }
+
+      function tickCountdown() {
+        var h = Math.floor(remainSec / 3600);
+        var m = Math.floor((remainSec % 3600) / 60);
+        var s = remainSec % 60;
+        countdownPill.textContent = '距维护 ' + pad(h) + ':' + pad(m) + ':' + pad(s);
+        if (remainSec > 0) remainSec--;
+      }
+
+      function checkEmpty() {
+        var visible = ['b-release', 'b-maint', 'b-net'].some(function (id) {
+          return !document.getElementById(id).hidden;
+        });
+        emptyTip.hidden = visible;
+      }
+
+      function syncNetBanner() {
+        if (netState === 'offline') {
+          bNet.className = 'banner danger';
+          netPill.textContent = '弱网降级';
+          netCopy.textContent = '实时推送通道暂时断开，未保存草稿已自动暂存至本地浏览器。';
+          retryNetBtn.textContent = '立即重连';
+          retryNetBtn.disabled = false;
+        } else if (netState === 'reconnecting') {
+          bNet.className = 'banner warn';
+          netPill.textContent = '重连中...';
+          netCopy.textContent = '正在握手主备 WebSocket 节点并校验本地草稿版本号...';
+          retryNetBtn.textContent = '重连中';
+          retryNetBtn.disabled = true;
+        } else {
+          bNet.className = 'banner ok';
+          netPill.textContent = '连接已恢复';
+          netCopy.textContent = '网络已恢复稳定（RTT 24ms），本地暂存的 2 条修改已同步上云。';
+          retryNetBtn.textContent = '刷新视图';
+          retryNetBtn.disabled = false;
+        }
+      }
+
+      document.querySelectorAll('[data-close]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = document.getElementById(btn.getAttribute('data-close'));
+          if (target) target.hidden = true;
+          checkEmpty();
+        });
+      });
+
+      document.getElementById('changelogBtn').addEventListener('click', function (e) {
+        e.target.textContent = '已展开日志 ✓';
+        setTimeout(function () { e.target.textContent = '查看更新'; }, 1200);
+      });
+
+      document.getElementById('ackMaintBtn').addEventListener('click', function () {
+        document.getElementById('b-maint').hidden = true;
+        checkEmpty();
+      });
+
+      retryNetBtn.addEventListener('click', function () {
+        if (netState === 'online') {
+          retryNetBtn.textContent = '已同步 ✓';
+          setTimeout(function () { retryNetBtn.textContent = '刷新视图'; }, 1000);
+          return;
+        }
+        netState = 'reconnecting';
+        syncNetBanner();
+        setTimeout(function () {
+          netState = 'online';
+          syncNetBanner();
+        }, 720);
+      });
+
+      document.getElementById('toggleOfflineBtn').addEventListener('click', function () {
+        bNet.hidden = false;
+        netState = 'offline';
+        syncNetBanner();
+        checkEmpty();
+      });
+
+      document.getElementById('restoreAllBtn').addEventListener('click', function () {
+        ['b-release', 'b-maint', 'b-net'].forEach(function (id) {
+          document.getElementById(id).hidden = false;
+        });
+        netState = 'offline';
+        syncNetBanner();
+        checkEmpty();
+      });
+
+      tickCountdown();
+      setInterval(tickCountdown, 1000);
+      syncNetBanner();
+    })();
+  </script>
+</body>
+</html>

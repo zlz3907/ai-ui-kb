@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-10 · 留存同期群热力矩阵表 — Cohort Retention Heatmap | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-10-cohort-retention-heatmap",
+    "num": "DV-10",
+    "category": "data-viz",
+    "name": "留存同期群热力矩阵表（Cohort Retention）",
+    "en": "Cohort Retention Heatmap",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["SaaS 月度用户留存追踪", "净金额留存 NDR / 扩张分析", "付费会员复购同期群", "渠道获客长期 LTV 诊断"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-emerald", "--kb-font-mono", "--kb-surface"],
+    "interactions": ["留存率与金额 NDR 双指标切换重着色", "悬停或点击热力格高亮行列并联动底部检视栏", "NDR 超 100% 净扩张单元格翠绿高亮", "底部加权均值基准行自动对照"],
+    "bestFor": "追踪不同获客月份批次在 M0–M5 生命周期内的留存衰减或金额扩张趋势",
+    "avoidWhen": "仅关注单日 DAU 波动而无需按注册批次分组的时间序列",
+    "pairsWith": ["DV-9", "DV-15"],
+    "reusableParts": ["上三角同期群热力表", "连续色阶图例尺", "行列十字聚焦态", "单元格基准差值检视条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --emerald: #059669;
+      --empty-cell: rgba(15, 23, 42, 0.03);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #171c29;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --empty-cell: rgba(255, 255, 255, 0.025);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 940px;
+    }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .head-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    html[data-theme="dark"] .seg-btn.active {
+      background: #232a3c;
+      color: #ffffff;
+    }
+
+    .legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .legend-swatches {
+      display: inline-flex;
+      gap: 2px;
+    }
+
+    .sw {
+      width: 12px;
+      height: 10px;
+      border-radius: 2px;
+    }
+
+    .tbl-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 16px;
+    }
+
+    table {
+      width: 100%;
+      min-width: 640px;
+      border-collapse: separate;
+      border-spacing: 4px;
+      font-size: 12.5px;
+    }
+
+    thead th {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 6px 8px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    thead th.left { text-align: left; }
+    thead th.col-hl { color: var(--indigo); font-weight: 800; }
+
+    tbody td, tfoot td {
+      padding: 0;
+      text-align: center;
+      vertical-align: middle;
+    }
+
+    .cohort-lbl {
+      text-align: left;
+      padding: 8px 10px 8px 6px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      border-radius: 7px;
+      transition: background 120ms ease;
+    }
+
+    tr.row-hl .cohort-lbl {
+      background: rgba(79, 70, 229, 0.09);
+      color: var(--indigo);
+    }
+
+    .size-cell {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--ink-2);
+      padding: 8px 10px;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .heat-btn {
+      appearance: none;
+      width: 100%;
+      height: 38px;
+      border: 1.5px solid transparent;
+      border-radius: 7px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
+    }
+
+    .heat-btn:hover {
+      transform: translateY(-1px);
+      border-color: var(--ink);
+    }
+
+    .heat-btn.is-selected {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25);
+    }
+
+    html[data-theme="dark"] .heat-btn:hover,
+    html[data-theme="dark"] .heat-btn.is-selected {
+      border-color: #ffffff;
+    }
+
+    .empty-box {
+      height: 38px;
+      border-radius: 7px;
+      background: var(--empty-cell);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      opacity: 0.35;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    tfoot td {
+      padding-top: 6px;
+    }
+
+    .avg-cell {
+      height: 34px;
+      border-radius: 7px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .inspector {
+      padding: 13px 18px;
+      background: var(--subtle);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ins-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .ins-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ins-lbl {
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .ins-val {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .ins-val.up { color: var(--emerald); }
+    .ins-val.down { color: #e11d48; }
+    html[data-theme="dark"] .ins-val.down { color: #fb7185; }
+
+    .ins-tag {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="留存同期群热力矩阵表">
+      <div class="head">
+        <div>
+          <div class="eyebrow">COHORT ANALYSIS · M0–M5</div>
+          <h1 class="title">月度付费客户留存与 NDR 热力矩阵</h1>
+        </div>
+        <div class="head-right">
+          <div class="legend" id="legendBox"></div>
+          <div class="seg" role="group" aria-label="指标切换">
+            <button type="button" class="seg-btn active" data-metric="ret">用户留存率</button>
+            <button type="button" class="seg-btn" data-metric="ndr">金额 NDR</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table id="cohortTable">
+          <thead>
+            <tr>
+              <th class="left">同期群批次</th>
+              <th style="text-align:right;" id="sizeColHead">新增客户</th>
+              <th data-col="0">M0</th>
+              <th data-col="1">M1</th>
+              <th data-col="2">M2</th>
+              <th data-col="3">M3</th>
+              <th data-col="4">M4</th>
+              <th data-col="5">M5</th>
+            </tr>
+          </thead>
+          <tbody id="cohortBody"></tbody>
+          <tfoot id="cohortFoot"></tfoot>
+        </table>
+      </div>
+
+      <div class="inspector" id="inspectorBar" aria-live="polite"></div>
+    </section>
+    <p class="hint">Cohort Retention Heatmap · 悬停或点击任意热力格检视明细，切换「金额 NDR」查看净扩张批次</p>
+  </main>
+
+  <script>
+    (function () {
+      var DATASETS = {
+        ret: {
+          sizeHeader: '新增客户',
+          unit: '户',
+          cohorts: [
+            { label: '2026-01', size: 420, vals: [100.0, 81.4, 72.1, 66.8, 63.2, 61.5] },
+            { label: '2026-02', size: 468, vals: [100.0, 83.2, 74.6, 69.1, 65.8, null] },
+            { label: '2026-03', size: 512, vals: [100.0, 85.0, 77.3, 72.4, null, null] },
+            { label: '2026-04', size: 590, vals: [100.0, 86.4, 79.2, null, null, null] },
+            { label: '2026-05', size: 645, vals: [100.0, 88.1, null, null, null, null] },
+            { label: '2026-06', size: 710, vals: [100.0, null, null, null, null, null] }
+          ]
+        },
+        ndr: {
+          sizeHeader: '初始 MRR',
+          unit: '万',
+          cohorts: [
+            { label: '2026-01', size: 168.0, vals: [100.0, 96.4, 98.2, 103.5, 108.4, 112.6] },
+            { label: '2026-02', size: 192.5, vals: [100.0, 97.8, 101.2, 106.8, 111.0, null] },
+            { label: '2026-03', size: 214.0, vals: [100.0, 98.5, 104.0, 109.2, null, null] },
+            { label: '2026-04', size: 248.0, vals: [100.0, 99.4, 105.6, null, null, null] },
+            { label: '2026-05', size: 276.0, vals: [100.0, 102.1, null, null, null, null] },
+            { label: '2026-06', size: 305.0, vals: [100.0, null, null, null, null, null] }
+          ]
+        }
+      };
+
+      var metric = 'ret';
+      var selected = { r: 1, c: 3 }; // default focus cell
+      var tbody = document.getElementById('cohortBody');
+      var tfoot = document.getElementById('cohortFoot');
+      var sizeColHead = document.getElementById('sizeColHead');
+      var inspectorBar = document.getElementById('inspectorBar');
+      var legendBox = document.getElementById('legendBox');
+      var metricBtns = Array.prototype.slice.call(document.querySelectorAll('[data-metric]'));
+      var colHeads = Array.prototype.slice.call(document.querySelectorAll('thead th[data-col]'));
+
+      function isDark() {
+        return document.documentElement.getAttribute('data-theme') === 'dark';
+      }
+
+      function cellStyle(val) {
+        var dark = isDark();
+        if (metric === 'ndr' && val > 100) {
+          var boost = Math.min((val - 100) / 14, 1);
+          var alpha = (0.28 + boost * 0.58).toFixed(2);
+          var textColor = boost > 0.42 ? '#ffffff' : (dark ? '#d1fae5' : '#064e3b');
+          return 'background:rgba(5,150,105,' + alpha + ');color:' + textColor + ';';
+        }
+        var norm = metric === 'ret'
+          ? Math.max(0, Math.min((val - 50) / 50, 1))
+          : Math.max(0, Math.min((val - 88) / 14, 1));
+        var a = (dark ? (0.18 + norm * 0.68) : (0.10 + norm * 0.78)).toFixed(2);
+        var fg = norm > 0.58 ? '#ffffff' : (dark ? '#e0e7ff' : '#1e1b4b');
+        return 'background:rgba(79,70,229,' + a + ');color:' + fg + ';';
+      }
+
+      function computeColAvgs(cohorts) {
+        var avgs = [];
+        for (var c = 0; c < 6; c++) {
+          var num = 0;
+          var den = 0;
+          for (var r = 0; r < cohorts.length; r++) {
+            var v = cohorts[r].vals[c];
+            if (v !== null) {
+              num += v * cohorts[r].size;
+              den += cohorts[r].size;
+            }
+          }
+          avgs.push(den > 0 ? num / den : null);
+        }
+        return avgs;
+      }
+
+      function renderLegend() {
+        if (metric === 'ret') {
+          legendBox.innerHTML =
+            '<span>60%</span><span class="legend-swatches">' +
+            '<span class="sw" style="background:rgba(79,70,229,0.18)"></span>' +
+            '<span class="sw" style="background:rgba(79,70,229,0.38)"></span>' +
+            '<span class="sw" style="background:rgba(79,70,229,0.62)"></span>' +
+            '<span class="sw" style="background:rgba(79,70,229,0.88)"></span>' +
+            '</span><span>100%</span>';
+        } else {
+          legendBox.innerHTML =
+            '<span>&lt;100%</span><span class="legend-swatches">' +
+            '<span class="sw" style="background:rgba(79,70,229,0.45)"></span>' +
+            '<span class="sw" style="background:rgba(79,70,229,0.75)"></span>' +
+            '<span class="sw" style="background:rgba(5,150,105,0.48)"></span>' +
+            '<span class="sw" style="background:rgba(5,150,105,0.85)"></span>' +
+            '</span><span>净扩张 &gt;110%</span>';
+        }
+      }
+
+      function render() {
+        var ds = DATASETS[metric];
+        var cohorts = ds.cohorts;
+        var avgs = computeColAvgs(cohorts);
+
+        sizeColHead.textContent = ds.sizeHeader;
+        renderLegend();
+
+        colHeads.forEach(function (th) {
+          th.classList.toggle('col-hl', Number(th.getAttribute('data-col')) === selected.c);
+        });
+
+        var html = '';
+        for (var r = 0; r < cohorts.length; r++) {
+          var row = cohorts[r];
+          var isRowSel = r === selected.r;
+          html += '<tr class="' + (isRowSel ? 'row-hl' : '') + '">';
+          html += '<td class="cohort-lbl">' + row.label + '</td>';
+          html += '<td class="size-cell">' + (metric === 'ndr' ? '¥' + row.size.toFixed(1) + '万' : row.size + ' 户') + '</td>';
+          for (var c = 0; c < 6; c++) {
+            var v = row.vals[c];
+            if (v === null) {
+              html += '<td><div class="empty-box">—</div></td>';
+            } else {
+              var isSel = r === selected.r && c === selected.c;
+              html += '<td><button type="button" class="heat-btn' + (isSel ? ' is-selected' : '') + '" data-r="' + r + '" data-c="' + c + '" style="' + cellStyle(v) + '">' + v.toFixed(1) + '%</button></td>';
+            }
+          }
+          html += '</tr>';
+        }
+        tbody.innerHTML = html;
+
+        var totalSize = cohorts.reduce(function (acc, x) { return acc + x.size; }, 0);
+        var footHtml = '<tr><td class="cohort-lbl" style="color:var(--muted);">加权均值</td>' +
+          '<td class="size-cell" style="font-weight:700;color:var(--ink);">' + (metric === 'ndr' ? '¥' + totalSize.toFixed(0) + '万' : totalSize + ' 户') + '</td>';
+        for (var k = 0; k < 6; k++) {
+          footHtml += '<td><div class="avg-cell">' + avgs[k].toFixed(1) + '%</div></td>';
+        }
+        footHtml += '</tr>';
+        tfoot.innerHTML = footHtml;
+
+        // Inspector readout
+        var selRow = cohorts[selected.r];
+        var selVal = selRow.vals[selected.c];
+        if (selVal === null) {
+          selected = { r: 0, c: 2 };
+          selRow = cohorts[0];
+          selVal = selRow.vals[2];
+        }
+        var avgVal = avgs[selected.c];
+        var diffAvg = selVal - avgVal;
+        var prevVal = selected.c > 0 ? selRow.vals[selected.c - 1] : null;
+        var momDelta = prevVal !== null ? selVal - prevVal : 0;
+        var absRetained = metric === 'ndr'
+          ? '¥' + ((selRow.size * selVal) / 100).toFixed(1) + ' 万'
+          : Math.round((selRow.size * selVal) / 100) + ' 户';
+
+        inspectorBar.innerHTML =
+          '<div class="ins-group">' +
+            '<div class="ins-item"><span class="ins-lbl">检视单元格</span><span class="ins-val">' + selRow.label + ' · M' + selected.c + '</span></div>' +
+            '<div class="ins-item"><span class="ins-lbl">' + (metric === 'ndr' ? '当月留存 MRR' : '当月活跃客户') + '</span><span class="ins-val">' + absRetained + ' (' + selVal.toFixed(1) + '%)</span></div>' +
+            '<div class="ins-item"><span class="ins-lbl">较 M' + selected.c + ' 均值</span><span class="ins-val ' + (diffAvg >= 0 ? 'up' : 'down') + '">' + (diffAvg >= 0 ? '+' : '') + diffAvg.toFixed(1) + ' pp</span></div>' +
+            '<div class="ins-item"><span class="ins-lbl">较上月环比</span><span class="ins-val">' + (prevVal === null ? '基准月' : (momDelta >= 0 ? '+' : '') + momDelta.toFixed(1) + ' pp') + '</span></div>' +
+          '</div>' +
+          '<span class="ins-tag">' + (metric === 'ndr' && selVal > 100 ? '净金额扩张批次' : (diffAvg >= 0 ? '高于同期均值' : '低于同期均值')) + '</span>';
+      }
+
+      tbody.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.heat-btn');
+        if (!btn) return;
+        selected = { r: Number(btn.getAttribute('data-r')), c: Number(btn.getAttribute('data-c')) };
+        render();
+      });
+
+      tbody.addEventListener('mouseover', function (ev) {
+        var btn = ev.target.closest('.heat-btn');
+        if (!btn) return;
+        var nr = Number(btn.getAttribute('data-r'));
+        var nc = Number(btn.getAttribute('data-c'));
+        if (nr !== selected.r || nc !== selected.c) {
+          selected = { r: nr, c: nc };
+          render();
+        }
+      });
+
+      metricBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          metric = btn.getAttribute('data-metric');
+          metricBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          render();
+        });
+      });
+
+      // Re-render color polarity if parent switches theme
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          setTimeout(render, 10);
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

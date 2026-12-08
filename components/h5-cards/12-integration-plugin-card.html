@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>12 · 插件市场与三方集成配置卡 — Integration Marketplace &amp; Sync Cards | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "12-integration-plugin-card",
+    "num": "12",
+    "category": "h5-cards",
+    "name": "插件市场与三方集成配置卡",
+    "en": "Integration Marketplace & Sync Cards",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["SaaS 应用市场与连接器目录", "企业微信/GitHub/Slack 集成中心", "数据管道数据源接入开关", "Webhook 与同步频率配置面板"],
+    "tokens": ["--kb-surface", "--kb-accent-indigo", "--kb-accent-emerald", "--kb-font-mono"],
+    "interactions": ["实时关键词搜索过滤与状态筛选（全部/已连接/未接入）", "一键连接/断开与同步状态灯实时联动", "点击配置展开内联同步参数抽屉", "立即同步触发脉冲反馈"],
+    "bestFor": "B2B SaaS 集成中心、自动化连接器市场与数据源管理",
+    "avoidWhen": "需要多步骤 OAuth 权限矩阵向导（宜采用分步弹窗流程）",
+    "pairsWith": ["FX-7", "FX-14", "11-changelog-release-card"],
+    "reusableParts": ["2x2 连接器状态卡网格", "实时检索与状态筛选条", "内联同步参数配置面板"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --shadow: 0 20px 44px -22px rgba(15, 23, 42, 0.15);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --shadow: 0 24px 48px -22px rgba(0, 0, 0, 0.58);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 530px;
+    }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 750;
+      letter-spacing: -0.015em;
+    }
+
+    .count-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .search-box {
+      flex: 1 1 160px;
+      min-width: 0;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 10px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      padding: 7px 10px 7px 31px;
+      border-radius: 10px;
+      outline: none;
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+
+    .search-input:focus {
+      border-color: var(--indigo);
+      background: var(--surface);
+    }
+
+    .tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 9px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .plugin {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+      transition: border-color 160ms ease, background 160ms ease;
+    }
+
+    .plugin.is-connected {
+      background: var(--surface);
+      border-color: var(--border-strong);
+    }
+
+    .plugin.is-hidden { display: none; }
+
+    .p-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .p-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      flex-shrink: 0;
+    }
+
+    html[data-theme="dark"] .p-icon {
+      background: #121620;
+    }
+
+    .sync-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sync-dot i {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      opacity: 0.45;
+    }
+
+    .plugin.is-connected .sync-dot {
+      color: var(--emerald);
+    }
+
+    .plugin.is-connected .sync-dot i {
+      background: var(--emerald);
+      opacity: 1;
+    }
+
+    .p-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .p-desc {
+      margin-top: 3px;
+      font-size: 11.8px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .p-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .p-btn {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .p-btn.primary {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .p-btn.ghost {
+      border-color: var(--border);
+      background: transparent;
+      color: var(--ink-2);
+    }
+
+    /* Inline Config Drawer */
+    .drawer {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 14px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer.is-open { display: flex; }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .drawer-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .drawer-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      word-break: break-all;
+    }
+
+    .drawer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .empty {
+      display: none;
+      text-align: center;
+      padding: 24px 12px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .empty.is-show { display: block; }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 440px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="三方集成插件市场">
+      <header class="head">
+        <h1 class="title">生态集成与数据源</h1>
+        <span class="count-pill" id="connCount">已连接 2 / 4</span>
+      </header>
+
+      <div class="toolbar">
+        <label class="search-box">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input type="search" class="search-input" id="searchInput" placeholder="筛选插件名称或能力…" aria-label="搜索插件" />
+        </label>
+        <div class="tabs" role="group" aria-label="连接状态筛选">
+          <button type="button" class="tab-btn active" data-tab="all">全部</button>
+          <button type="button" class="tab-btn" data-tab="connected">已连接</button>
+          <button type="button" class="tab-btn" data-tab="available">可接入</button>
+        </div>
+      </div>
+
+      <div class="grid" id="pluginGrid"></div>
+      <div class="empty" id="emptyState">未找到匹配的集成插件</div>
+
+      <div class="drawer" id="configDrawer" aria-live="polite">
+        <div class="drawer-head">
+          <span class="drawer-title" id="drawerTitle">配置连接器</span>
+          <button type="button" class="p-btn ghost" id="closeDrawer">关闭</button>
+        </div>
+        <div class="drawer-meta" id="drawerMeta">Webhook: https://hooks.ai-ui-kb.dev/v1/sync</div>
+        <div class="drawer-row">
+          <span class="drawer-meta" id="drawerSyncTime">上次同步：刚刚</span>
+          <button type="button" class="p-btn primary" id="syncNowBtn">立即同步</button>
+        </div>
+      </div>
+    </section>
+    <p class="hint">支持搜索过滤、一键连接/断开与内联同步配置抽屉</p>
+  </main>
+
+  <script>
+    (function () {
+      var PLUGINS = [
+        { id: 'wecom', name: '企业微信', desc: '审批卡片推送与组织架构同步', connected: true, endpoint: 'wecom://corp-8821/bot-sync', svg: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>' },
+        { id: 'github', name: 'GitHub', desc: 'PR 变更自动关联发布日志与工单', connected: true, endpoint: 'https://api.github.com/repos/org/ui-kit', svg: '<circle cx="12" cy="12" r="9"/><path d="M9 17v-3a3 3 0 0 1 6 0v3"/><circle cx="12" cy="9" r="2"/>' },
+        { id: 'slack', name: 'Slack', desc: '生产告警路由与日报摘要播报', connected: false, endpoint: 'https://hooks.slack.com/services/T00/B00', svg: '<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>' },
+        { id: 'pg', name: 'PostgreSQL', desc: '只读副本直连与秒级指标查询', connected: false, endpoint: 'postgres://ro-replica.internal:5432/bi', svg: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5"/><path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3"/>' }
+      ];
+
+      var grid = document.getElementById('pluginGrid');
+      var connCount = document.getElementById('connCount');
+      var searchInput = document.getElementById('searchInput');
+      var tabBtns = document.querySelectorAll('.tab-btn');
+      var emptyState = document.getElementById('emptyState');
+      var drawer = document.getElementById('configDrawer');
+      var drawerTitle = document.getElementById('drawerTitle');
+      var drawerMeta = document.getElementById('drawerMeta');
+      var drawerSyncTime = document.getElementById('drawerSyncTime');
+      var closeDrawer = document.getElementById('closeDrawer');
+      var syncNowBtn = document.getElementById('syncNowBtn');
+
+      var activeTab = 'all';
+      var activeConfigId = null;
+
+      function render() {
+        var q = searchInput.value.trim().toLowerCase();
+        var connectedTotal = PLUGINS.filter(function (p) { return p.connected; }).length;
+        connCount.textContent = '已连接 ' + connectedTotal + ' / ' + PLUGINS.length;
+
+        grid.innerHTML = '';
+        var visible = 0;
+
+        PLUGINS.forEach(function (pl) {
+          var matchTab = activeTab === 'all' || (activeTab === 'connected' ? pl.connected : !pl.connected);
+          var matchQuery = !q || pl.name.toLowerCase().indexOf(q) !== -1 || pl.desc.toLowerCase().indexOf(q) !== -1;
+          var card = document.createElement('article');
+          card.className = 'plugin' + (pl.connected ? ' is-connected' : '') + (!matchTab || !matchQuery ? ' is-hidden' : '');
+          if (matchTab && matchQuery) visible++;
+
+          card.innerHTML =
+            '<div>' +
+              '<div class="p-top">' +
+                '<span class="p-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">' + pl.svg + '</svg></span>' +
+                '<span class="sync-dot"><i></i>' + (pl.connected ? '已同步' : '未接入') + '</span>' +
+              '</div>' +
+              '<div style="margin-top:10px">' +
+                '<div class="p-name">' + pl.name + '</div>' +
+                '<p class="p-desc">' + pl.desc + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<div class="p-actions">' +
+              '<button type="button" class="p-btn ' + (pl.connected ? 'ghost' : 'primary') + '" data-toggle="' + pl.id + '">' + (pl.connected ? '断开' : '连接') + '</button>' +
+              (pl.connected ? '<button type="button" class="p-btn" data-config="' + pl.id + '">配置</button>' : '') +
+            '</div>';
+
+          grid.appendChild(card);
+        });
+
+        emptyState.classList.toggle('is-show', visible === 0);
+
+        grid.querySelectorAll('[data-toggle]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-toggle');
+            var target = PLUGINS.find(function (p) { return p.id === id; });
+            if (!target) return;
+            target.connected = !target.connected;
+            if (!target.connected && activeConfigId === id) {
+              drawer.classList.remove('is-open');
+              activeConfigId = null;
+            }
+            render();
+          });
+        });
+
+        grid.querySelectorAll('[data-config]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var id = btn.getAttribute('data-config');
+            var target = PLUGINS.find(function (p) { return p.id === id; });
+            if (!target) return;
+            activeConfigId = id;
+            drawerTitle.textContent = target.name + ' · 同步配置';
+            drawerMeta.textContent = 'Endpoint: ' + target.endpoint;
+            drawerSyncTime.textContent = '上次同步：2 分钟前 · 0 异常';
+            drawer.classList.add('is-open');
+          });
+        });
+      }
+
+      searchInput.addEventListener('input', render);
+
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeTab = btn.getAttribute('data-tab');
+          tabBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          render();
+        });
+      });
+
+      closeDrawer.addEventListener('click', function () {
+        drawer.classList.remove('is-open');
+        activeConfigId = null;
+      });
+
+      syncNowBtn.addEventListener('click', function () {
+        syncNowBtn.textContent = '同步中…';
+        setTimeout(function () {
+          syncNowBtn.textContent = '✓ 已同步';
+          drawerSyncTime.textContent = '上次同步：刚刚 · 延迟 14ms';
+          setTimeout(function () { syncNowBtn.textContent = '立即同步'; }, 1200);
+        }, 420);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

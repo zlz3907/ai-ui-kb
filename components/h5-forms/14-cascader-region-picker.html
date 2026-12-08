@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-14 · 多级联级行政/组织架构选择器 — Cascader Region &amp; Org Picker | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-14-cascader-region-picker",
+    "num": "FM-14",
+    "category": "h5-forms",
+    "name": "多级联级行政/组织架构选择器",
+    "en": "Cascader Region & Org Picker",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["ERP 门店与大区归属选择", "企微组织架构部门下钻", "省市区三级行政地址联动", "数据权限范围精细勾选"],
+    "tokens": ["--kb-accent-indigo", "--kb-focus-ring", "--kb-surface", "--kb-border"],
+    "interactions": ["大区→城市→部门三级级联选择（宽屏三列联动，窄屏自动切为面包屑层级下钻）", "全局路径模糊搜索并一键跳转定位", "已选完整路径面包屑胶囊展示与逐级回溯", "支持清空与一键复制路径编码"],
+    "bestFor": "具备清晰树状层级（3-4 层）的地区、组织部门或商品类目归属选择",
+    "avoidWhen": "扁平无层级或层级深度不固定且超 5 层的复杂图结构（建议用树形检索弹窗）",
+    "pairsWith": ["FM-2", "FM-6", "DV-4"],
+    "reusableParts": ["ResponsiveCascaderColumns", "BreadcrumbPathChips", "FullPathSearchJump"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --subtle-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --subtle-hover: #21293a;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.18);
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 540px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 15.5px;
+      font-weight: 760;
+      letter-spacing: -0.015em;
+    }
+
+    .org-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Search Jump Bar */
+    .search-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      height: 40px;
+      padding: 0 11px;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--subtle);
+      color: var(--muted);
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .search-shell:focus-within {
+      background: var(--surface);
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .search-inp {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-results {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      padding: 5px;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+      max-height: 170px;
+      overflow-y: auto;
+    }
+
+    .search-results.open { display: flex; }
+
+    .sr-item {
+      appearance: none;
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .sr-item:hover { background: var(--surface); color: var(--indigo); }
+    .sr-path { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sr-code { font-family: var(--font-mono); font-size: 11px; color: var(--muted); flex-shrink: 0; }
+
+    /* Breadcrumb Tabs (Always interactive, powers narrow screen drill-down) */
+    .crumb-bar {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .crumb-btn {
+      appearance: none;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .crumb-btn.active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .crumb-sep {
+      font-size: 11px;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    /* 3-Column Cascader on Desktop, Drill-Down Column on Narrow */
+    .cols-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--subtle);
+    }
+
+    .col {
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .col:last-child { border-right: none; }
+
+    .col-hd {
+      padding: 7px 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .col-list {
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 186px;
+      overflow-y: auto;
+    }
+
+    .opt {
+      appearance: none;
+      width: 100%;
+      padding: 7px 8px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .opt:hover { background: var(--subtle-hover); }
+    .opt.active {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .opt-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .opt-arrow {
+      font-size: 11px;
+      opacity: 0.55;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 460px) {
+      .cols-grid { grid-template-columns: minmax(0, 1fr); }
+      .col { border-right: none; display: none; }
+      .col.mobile-show { display: flex; }
+    }
+
+    /* Footer Path Bar */
+    .foot-bar {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .path-txt {
+      font-size: 12.5px;
+      font-weight: 680;
+      color: var(--ink);
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .foot-btns {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      appearance: none;
+      height: 27px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="多级联级行政与组织架构选择器">
+      <div class="hd">
+        <h1 class="title">组织归属级联选择</h1>
+        <span class="org-code" id="orgCode">EC-SH-RD01</span>
+      </div>
+
+      <div class="search-shell">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+          <circle cx="7" cy="7" r="4.5" />
+          <path d="m10.5 10.5 3 3" />
+        </svg>
+        <input type="text" class="search-inp" id="searchInp" placeholder="搜索大区、城市或部门（如 研发 / 深圳 / 财务）" aria-label="搜索组织路径" />
+      </div>
+
+      <div class="search-results" id="searchResults" role="listbox" aria-label="搜索结果"></div>
+
+      <div class="crumb-bar" id="crumbBar" aria-label="已选路径面包屑"></div>
+
+      <div class="cols-grid" id="colsGrid">
+        <div class="col" id="col0">
+          <div class="col-hd">1 · 大区</div>
+          <div class="col-list" id="list0" role="listbox" aria-label="大区列表"></div>
+        </div>
+        <div class="col" id="col1">
+          <div class="col-hd">2 · 城市</div>
+          <div class="col-list" id="list1" role="listbox" aria-label="城市列表"></div>
+        </div>
+        <div class="col" id="col2">
+          <div class="col-hd">3 · 部门</div>
+          <div class="col-list" id="list2" role="listbox" aria-label="部门列表"></div>
+        </div>
+      </div>
+
+      <div class="foot-bar">
+        <span class="path-txt" id="pathTxt">华东大区 / 上海 / 浦东研发中心</span>
+        <div class="foot-btns">
+          <button type="button" class="mini-btn" id="copyBtn">复制路径</button>
+          <button type="button" class="mini-btn" id="resetBtn">重置</button>
+        </div>
+      </div>
+    </section>
+    <p class="hint">宽屏三列同步联动，窄屏自动切为面包屑逐级下钻，支持关键词直达</p>
+  </main>
+
+  <script>
+    (function () {
+      var TREE = [
+        {
+          id: 'ec', name: '华东大区', children: [
+            {
+              id: 'sh', name: '上海', children: [
+                { id: 'rd01', name: '浦东研发中心', code: 'EC-SH-RD01' },
+                { id: 'bi02', name: '数据智能部', code: 'EC-SH-BI02' },
+                { id: 'fin03', name: '财务共享中心', code: 'EC-SH-FN03' }
+              ]
+            },
+            {
+              id: 'hz', name: '杭州', children: [
+                { id: 'ec01', name: '电商增长组', code: 'EC-HZ-GR01' },
+                { id: 'ux02', name: '体验设计部', code: 'EC-HZ-UX02' }
+              ]
+            },
+            {
+              id: 'nj', name: '南京', children: [
+                { id: 'qa01', name: '质量保障中心', code: 'EC-NJ-QA01' },
+                { id: 'ops02', name: '华东交付部', code: 'EC-NJ-OP02' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'sc', name: '华南大区', children: [
+            {
+              id: 'sz', name: '深圳', children: [
+                { id: 'qw01', name: '企微生态研发', code: 'SC-SZ-QW01' },
+                { id: 'hw02', name: '硬件供应链部', code: 'SC-SZ-SC02' }
+              ]
+            },
+            {
+              id: 'gz', name: '广州', children: [
+                { id: 'mkt01', name: '华南品牌运营', code: 'SC-GZ-MK01' },
+                { id: 'cs02', name: '大客户成功部', code: 'SC-GZ-CS02' }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'nc', name: '华北大区', children: [
+            {
+              id: 'bj', name: '北京', children: [
+                { id: 'ai01', name: '基础模型实验室', code: 'NC-BJ-AI01' },
+                { id: 'gov02', name: '政企解决方案部', code: 'NC-BJ-GV02' }
+              ]
+            },
+            {
+              id: 'tj', name: '天津', children: [
+                { id: 'log01', name: '北方仓储调度', code: 'NC-TJ-LG01' }
+              ]
+            }
+          ]
+        }
+      ];
+
+      // Flatten for quick search
+      var FLAT = [];
+      TREE.forEach(function (r, ri) {
+        r.children.forEach(function (c, ci) {
+          c.children.forEach(function (u, ui) {
+            FLAT.push({
+              ri: ri, ci: ci, ui: ui,
+              path: r.name + ' / ' + c.name + ' / ' + u.name,
+              code: u.code
+            });
+          });
+        });
+      });
+
+      var sel = { ri: 0, ci: 0, ui: 0 };
+      var mobileLevel = 2; // 0, 1, 2
+
+      var searchInp = document.getElementById('searchInp');
+      var searchResults = document.getElementById('searchResults');
+      var crumbBar = document.getElementById('crumbBar');
+      var cols = [document.getElementById('col0'), document.getElementById('col1'), document.getElementById('col2')];
+      var lists = [document.getElementById('list0'), document.getElementById('list1'), document.getElementById('list2')];
+      var orgCode = document.getElementById('orgCode');
+      var pathTxt = document.getElementById('pathTxt');
+      var copyBtn = document.getElementById('copyBtn');
+      var resetBtn = document.getElementById('resetBtn');
+
+      function render() {
+        var region = TREE[sel.ri];
+        var city = region.children[sel.ci] || region.children[0];
+        var unit = city.children[sel.ui] || city.children[0];
+
+        // Breadcrumbs
+        crumbBar.innerHTML = '';
+        [region.name, city.name, unit.name].forEach(function (label, idx) {
+          if (idx > 0) {
+            var sep = document.createElement('span');
+            sep.className = 'crumb-sep';
+            sep.textContent = '/';
+            crumbBar.appendChild(sep);
+          }
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'crumb-btn' + (mobileLevel === idx ? ' active' : '');
+          b.textContent = label;
+          b.addEventListener('click', function () {
+            mobileLevel = idx;
+            render();
+          });
+          crumbBar.appendChild(b);
+        });
+
+        // Mobile active column visibility
+        cols.forEach(function (col, idx) {
+          col.classList.toggle('mobile-show', idx === mobileLevel);
+        });
+
+        // Col 0: Regions
+        lists[0].innerHTML = '';
+        TREE.forEach(function (r, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt' + (idx === sel.ri ? ' active' : '');
+          btn.innerHTML = '<span class="opt-name">' + r.name + '</span><span class="opt-arrow">›</span>';
+          btn.addEventListener('click', function () {
+            sel = { ri: idx, ci: 0, ui: 0 };
+            mobileLevel = 1;
+            render();
+          });
+          lists[0].appendChild(btn);
+        });
+
+        // Col 1: Cities
+        lists[1].innerHTML = '';
+        region.children.forEach(function (c, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt' + (idx === sel.ci ? ' active' : '');
+          btn.innerHTML = '<span class="opt-name">' + c.name + '</span><span class="opt-arrow">›</span>';
+          btn.addEventListener('click', function () {
+            sel.ci = idx;
+            sel.ui = 0;
+            mobileLevel = 2;
+            render();
+          });
+          lists[1].appendChild(btn);
+        });
+
+        // Col 2: Org Units
+        lists[2].innerHTML = '';
+        city.children.forEach(function (u, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt' + (idx === sel.ui ? ' active' : '');
+          btn.innerHTML = '<span class="opt-name">' + u.name + '</span>' + (idx === sel.ui ? '<span class="opt-arrow">✓</span>' : '');
+          btn.addEventListener('click', function () {
+            sel.ui = idx;
+            render();
+          });
+          lists[2].appendChild(btn);
+        });
+
+        orgCode.textContent = unit.code;
+        pathTxt.textContent = region.name + ' / ' + city.name + ' / ' + unit.name;
+      }
+
+      searchInp.addEventListener('input', function () {
+        var q = searchInp.value.trim().toLowerCase();
+        if (!q) {
+          searchResults.classList.remove('open');
+          return;
+        }
+        var matches = FLAT.filter(function (item) {
+          return item.path.toLowerCase().indexOf(q) > -1 || item.code.toLowerCase().indexOf(q) > -1;
+        });
+        searchResults.innerHTML = '';
+        if (!matches.length) {
+          searchResults.innerHTML = '<div style="padding:10px;text-align:center;font-size:12px;color:var(--muted);">未找到匹配的组织路径</div>';
+        } else {
+          matches.forEach(function (m) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'sr-item';
+            btn.innerHTML = '<span class="sr-path">' + m.path + '</span><span class="sr-code">' + m.code + '</span>';
+            btn.addEventListener('click', function () {
+              sel = { ri: m.ri, ci: m.ci, ui: m.ui };
+              mobileLevel = 2;
+              searchInp.value = '';
+              searchResults.classList.remove('open');
+              render();
+            });
+            searchResults.appendChild(btn);
+          });
+        }
+        searchResults.classList.add('open');
+      });
+
+      copyBtn.addEventListener('click', function () {
+        var full = pathTxt.textContent + ' (' + orgCode.textContent + ')';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(full).catch(function () {});
+        }
+        copyBtn.textContent = '已复制';
+        setTimeout(function () { copyBtn.textContent = '复制路径'; }, 1200);
+      });
+
+      resetBtn.addEventListener('click', function () {
+        sel = { ri: 0, ci: 0, ui: 0 };
+        mobileLevel = 0;
+        searchInp.value = '';
+        searchResults.classList.remove('open');
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

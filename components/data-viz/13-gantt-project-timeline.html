@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-13 · 高质感项目里程碑甘特排期图 — Gantt Project Timeline | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-13-gantt-project-timeline",
+    "num": "DV-13",
+    "category": "data-viz",
+    "name": "高质感项目里程碑甘特排期图（Gantt）",
+    "en": "Gantt Project Milestone Timeline",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["研发版本迭代排期", "大型客户交付里程碑追踪", "市场活动倒排计划", "跨部门关键路径风险监控"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-rose", "--kb-accent-emerald", "--kb-font-mono"],
+    "interactions": ["全部/进行中/风险状态胶囊实时过滤", "TODAY 今日垂直红线与菱形里程碑标记", "点击任意任务条展开底部详情卡并可实时拖动滑块调整完成进度", "窄屏横向滚动零页面溢出"],
+    "bestFor": "跨周并行推进、包含明确交付里程碑与风险预警的项目路线图与排期看板",
+    "avoidWhen": "无明确起止日期的纯待办事项清单（应改用看板或列表）",
+    "pairsWith": ["DV-6", "DV-2"],
+    "reusableParts": ["8 周栅格与今日标尺线", "内置完成度填充条", "SVG 菱形里程碑节点", "排期进度实时微调器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --grid-alt: rgba(15, 23, 42, 0.022);
+      --row-hover: #f3f6fb;
+      --row-active: rgba(79, 70, 229, 0.06);
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.16);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.18);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.18);
+      --amber: #d97706;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #171c29;
+      --grid-alt: rgba(255, 255, 255, 0.025);
+      --row-hover: #1b2232;
+      --row-active: rgba(129, 140, 248, 0.12);
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.24);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.24);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.26);
+      --amber: #fbbf24;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 980px;
+    }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .f-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .f-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: transparent;
+    }
+
+    .gantt-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .gantt-inner {
+      min-width: 760px;
+      position: relative;
+    }
+
+    .g-row {
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .g-row.g-head {
+      background: var(--subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .g-left {
+      padding: 10px 14px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .g-task-row {
+      cursor: pointer;
+      transition: background 120ms ease;
+    }
+
+    .g-task-row:hover { background: var(--row-hover); }
+    .g-task-row.selected { background: var(--row-active); }
+
+    .t-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .t-owner {
+      font-size: 11px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .weeks-head {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      position: relative;
+    }
+
+    .wk-col {
+      padding: 10px 6px;
+      text-align: center;
+      border-right: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wk-col:last-child { border-right: none; }
+
+    .track-area {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      min-height: 44px;
+      align-items: center;
+    }
+
+    .track-cell {
+      height: 100%;
+      border-right: 1px solid var(--border);
+    }
+
+    .track-cell:nth-child(even) { background: var(--grid-alt); }
+    .track-cell:last-child { border-right: none; }
+
+    /* Today marker line */
+    .today-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 1.5px;
+      background: var(--rose);
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .today-pill {
+      position: absolute;
+      top: 3px;
+      transform: translateX(-50%);
+      background: var(--rose);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      z-index: 4;
+      pointer-events: none;
+      letter-spacing: 0.04em;
+    }
+
+    .g-bar {
+      position: absolute;
+      top: 9px;
+      height: 26px;
+      border-radius: 7px;
+      overflow: hidden;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      border: 1px solid transparent;
+      transition: transform 140ms ease, box-shadow 140ms ease;
+    }
+
+    .g-task-row:hover .g-bar {
+      transform: translateY(-1px);
+    }
+
+    .g-bar.active { background: var(--indigo-soft); border-color: rgba(79, 70, 229, 0.35); }
+    .g-bar.done { background: var(--emerald-soft); border-color: rgba(5, 150, 105, 0.35); }
+    .g-bar.risk { background: var(--rose-soft); border-color: rgba(225, 29, 72, 0.42); }
+
+    .g-bar-fill {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      border-radius: 6px;
+      opacity: 0.92;
+      transition: width 160ms ease;
+    }
+
+    .g-bar.active .g-bar-fill { background: var(--indigo); }
+    .g-bar.done .g-bar-fill { background: var(--emerald); }
+    .g-bar.risk .g-bar-fill { background: var(--rose); }
+
+    .g-bar-lbl {
+      position: relative;
+      z-index: 1;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(15, 23, 42, 0.35);
+      white-space: nowrap;
+    }
+
+    .milestone-diamond {
+      position: absolute;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .ms-lbl {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--amber);
+      white-space: nowrap;
+    }
+
+    /* Inspector panel */
+    .detail-bar {
+      padding: 14px 18px;
+      background: var(--subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .det-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .det-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .det-badge.active { background: var(--indigo-soft); color: var(--indigo); }
+    .det-badge.done { background: var(--emerald-soft); color: var(--emerald); }
+    .det-badge.risk { background: var(--rose-soft); color: var(--rose); }
+
+    .det-kv {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .det-k { font-size: 10.5px; color: var(--muted); }
+    .det-v { font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    .prog-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .prog-slider {
+      width: 130px;
+      accent-color: var(--indigo);
+      cursor: pointer;
+    }
+
+    .prog-num {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-width: 40px;
+      text-align: right;
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="项目里程碑甘特排期图">
+      <div class="head">
+        <div>
+          <div class="eyebrow">RELEASE 4.2 ROADMAP · W1–W8</div>
+          <h1 class="title">核心系统升级里程碑甘特图</h1>
+        </div>
+        <div class="filters" role="tablist" aria-label="状态筛选">
+          <button type="button" class="f-btn active" data-st="all">全部任务</button>
+          <button type="button" class="f-btn" data-st="active">进行中</button>
+          <button type="button" class="f-btn" data-st="risk">存在风险</button>
+          <button type="button" class="f-btn" data-st="done">已完成</button>
+        </div>
+      </div>
+
+      <div class="gantt-scroll">
+        <div class="gantt-inner" id="ganttInner"></div>
+      </div>
+
+      <div class="detail-bar" id="detailBar" aria-live="polite"></div>
+    </section>
+    <p class="hint">Gantt Project Timeline · 点击任意排期条查看负责人与交付依赖，拖动滑块实时更新进度</p>
+  </main>
+
+  <script>
+    (function () {
+      var TODAY_POS = 46.5; // W4 late (% of 8 weeks)
+      var WEEKS = ['W1 · 6/01', 'W2 · 6/08', 'W3 · 6/15', 'W4 · 6/22', 'W5 · 6/29', 'W6 · 7/06', 'W7 · 7/13', 'W8 · 7/20'];
+
+      var tasks = [
+        { id: 't1', name: '技术架构评审与接口冻结', owner: '周明远', start: 0, span: 1.6, progress: 100, status: 'done', note: 'OpenAPI v4 契约已签字确认' },
+        { id: 't2', name: '多租户隔离存储引擎改造', owner: '林致远', start: 1.2, span: 2.8, progress: 84, status: 'active', note: '主库双写校验中，性能损耗 <2%' },
+        { id: 't3', name: '实时风控规则编译器迁移', owner: '韩磊', start: 2.2, span: 2.6, progress: 42, status: 'risk', note: '旧版正则回溯兼容存在 3 天延期风险' },
+        { id: 'm1', name: 'M1 · 内测封版里程碑', owner: '陈浩', start: 4.5, span: 0, progress: 100, status: 'active', isMilestone: true, note: 'QA 准入测试冻结节点' },
+        { id: 't4', name: '全链路压测与容灾演练', owner: '许嘉宁', start: 4.6, span: 2.0, progress: 35, status: 'active', note: '目标峰值 12,000 QPS 零错误' },
+        { id: 't5', name: '金融大客户灰度切换上线', owner: '沈若曦', start: 6.2, span: 1.5, progress: 15, status: 'risk', note: '待客户运维窗口最终排期确认' },
+        { id: 'm2', name: 'M2 · 正式全量 GA 发布', owner: '周明远', start: 7.6, span: 0, progress: 0, status: 'active', isMilestone: true, note: '对外发布 v4.2 正式版与迁移指南' }
+      ];
+
+      var currentFilter = 'all';
+      var selectedId = 't3';
+
+      var ganttInner = document.getElementById('ganttInner');
+      var detailBar = document.getElementById('detailBar');
+      var filterBtns = Array.prototype.slice.call(document.querySelectorAll('.f-btn'));
+
+      var STATUS_TXT = { active: '进行中', done: '已完成', risk: '存在风险' };
+
+      function getFiltered() {
+        return tasks.filter(function (t) {
+          return currentFilter === 'all' || t.status === currentFilter;
+        });
+      }
+
+      function render() {
+        var list = getFiltered();
+        if (!list.some(function (x) { return x.id === selectedId; }) && list.length) {
+          selectedId = list[0].id;
+        }
+
+        var html = '<div class="g-row g-head"><div class="g-left"><span>工作项 / 里程碑</span><span>负责人</span></div><div class="weeks-head">';
+        for (var w = 0; w < 8; w++) {
+          html += '<div class="wk-col">' + WEEKS[w] + '</div>';
+        }
+        html += '<div class="today-pill" style="left:' + TODAY_POS + '%">TODAY</div></div></div>';
+
+        for (var i = 0; i < list.length; i++) {
+          var t = list[i];
+          var isSel = t.id === selectedId;
+          html += '<div class="g-row g-task-row' + (isSel ? ' selected' : '') + '" data-task="' + t.id + '">';
+          html += '<div class="g-left"><span class="t-title">' + (t.isMilestone ? '◆ ' : '') + t.name + '</span><span class="t-owner">' + t.owner + '</span></div>';
+          html += '<div class="track-area">';
+          for (var c = 0; c < 8; c++) html += '<div class="track-cell"></div>';
+          html += '<div class="today-line" style="left:' + TODAY_POS + '%"></div>';
+
+          if (t.isMilestone) {
+            var leftPct = (t.start / 8) * 100;
+            html += '<div class="milestone-diamond" style="left:' + leftPct.toFixed(2) + '%">' +
+              '<svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M8 1.2L14.8 8L8 14.8L1.2 8L8 1.2Z" fill="var(--amber)" stroke="var(--surface)" stroke-width="1.5"/></svg>' +
+              '</div>';
+          } else {
+            var lPct = (t.start / 8) * 100;
+            var wPct = (t.span / 8) * 100;
+            html += '<div class="g-bar ' + t.status + '" style="left:' + lPct.toFixed(2) + '%;width:' + wPct.toFixed(2) + '%">' +
+              '<div class="g-bar-fill" style="width:' + t.progress + '%"></div>' +
+              '<span class="g-bar-lbl">' + t.progress + '%</span>' +
+              '</div>';
+          }
+          html += '</div></div>';
+        }
+
+        ganttInner.innerHTML = html;
+
+        // Detail panel
+        var cur = tasks.find(function (x) { return x.id === selectedId; });
+        if (!cur) return;
+        var wStart = 'W' + (Math.floor(cur.start) + 1);
+        var wEnd = cur.isMilestone ? wStart : 'W' + Math.min(8, Math.ceil(cur.start + cur.span));
+
+        detailBar.innerHTML =
+          '<div class="det-info">' +
+            '<span class="det-badge ' + cur.status + '">' + (cur.isMilestone ? '里程碑节点' : STATUS_TXT[cur.status]) + '</span>' +
+            '<div class="det-kv"><span class="det-k">当前选中工作项</span><span class="det-v">' + cur.name + '</span></div>' +
+            '<div class="det-kv"><span class="det-k">排期窗口 · 负责人</span><span class="det-v">' + wStart + (wEnd !== wStart ? ' – ' + wEnd : '') + ' · ' + cur.owner + '</span></div>' +
+            '<div class="det-kv"><span class="det-k">交付备注</span><span class="det-v" style="font-weight:500;color:var(--ink-2);">' + cur.note + '</span></div>' +
+          '</div>' +
+          (cur.isMilestone ? '' :
+            '<div class="prog-ctrl">' +
+              '<span style="font-size:11.5px;color:var(--muted);font-weight:600;">调整进度</span>' +
+              '<input type="range" class="prog-slider" id="progSlider" min="0" max="100" step="5" value="' + cur.progress + '" aria-label="调整任务进度" />' +
+              '<span class="prog-num" id="progNum">' + cur.progress + '%</span>' +
+            '</div>');
+
+        var slider = document.getElementById('progSlider');
+        if (slider) {
+          slider.addEventListener('input', function () {
+            cur.progress = Number(slider.value);
+            if (cur.progress === 100) cur.status = 'done';
+            else if (cur.status === 'done') cur.status = 'active';
+            render();
+          });
+        }
+      }
+
+      ganttInner.addEventListener('click', function (ev) {
+        var row = ev.target.closest('[data-task]');
+        if (!row) return;
+        selectedId = row.getAttribute('data-task');
+        render();
+      });
+
+      filterBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentFilter = btn.getAttribute('data-st');
+          filterBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

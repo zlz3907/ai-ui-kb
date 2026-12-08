@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>09 · 高信噪比 KPI 指标与迷你趋势卡组 — High-Signal KPI Primitive Card Set | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "09-kpi-delta-spark-card",
+    "num": "09",
+    "category": "h5-cards",
+    "name": "高信噪比 KPI 指标与迷你趋势卡组",
+    "en": "High-Signal KPI Primitive Card Set",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "fey-stripe-bi",
+    "scenarios": ["高管驾驶舱顶部指标栏", "BI 经营健康度摘要", "财务与云成本监控台", "SaaS 增长分析首屏"],
+    "tokens": ["--kb-surface", "--kb-accent-indigo", "--kb-accent-emerald", "--kb-font-mono"],
+    "interactions": ["7 天 / 30 天 / 本季度统计周期联动切换", "迷你折线 Sparkline 路径动态重绘", "目标环形进度条平滑描边动画", "预算子弹图与同比对比柱实时刷新"],
+    "bestFor": "紧凑型 BI 仪表盘与多维度核心经营指标组合呈现",
+    "avoidWhen": "需要逐小时精细交互钻取的完整分析图表（应使用全幅折线图）",
+    "pairsWith": ["DV-1", "DV-4", "FX-3"],
+    "reusableParts": ["Sparkline KPI 原语", "Goal Ring KPI 原语", "Budget Bullet KPI 原语", "YoY Bar KPI 原语"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --shadow: 0 18px 36px -20px rgba(15, 23, 42, 0.13);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.15);
+      --shadow: 0 22px 44px -22px rgba(0, 0, 0, 0.56);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 530px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .seg-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 15px 16px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .k-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .k-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .delta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .delta.up { background: var(--emerald-soft); color: var(--emerald); }
+    .delta.warn { background: var(--amber-soft); color: var(--amber); }
+
+    .k-val {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.1;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .k-sub {
+      margin-top: 3px;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 1. Sparkline */
+    .spark-svg {
+      width: 100%;
+      height: 36px;
+      display: block;
+      overflow: visible;
+    }
+
+    /* 2. Progress Ring */
+    .ring-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ring-svg {
+      width: 52px;
+      height: 52px;
+      flex-shrink: 0;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: var(--border);
+      stroke-width: 5;
+    }
+
+    .ring-fg {
+      fill: none;
+      stroke: var(--indigo);
+      stroke-width: 5;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 3. Budget Bullet */
+    .bullet-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bullet-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      overflow: visible;
+    }
+
+    .bullet-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--amber);
+      transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .bullet-target {
+      position: absolute;
+      top: -3px;
+      bottom: -3px;
+      width: 2px;
+      background: var(--ink);
+      border-radius: 2px;
+      left: 80%;
+    }
+
+    .bullet-legend {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 4. YoY Dual Bar */
+    .yoy-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .yoy-row {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) 36px;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .yoy-rail {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--subtle);
+      overflow: hidden;
+    }
+
+    .yoy-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 380ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .yoy-fill.now { background: var(--indigo); }
+    .yoy-fill.prev { background: var(--muted); opacity: 0.45; }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 420px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <header class="topbar">
+      <h1 class="title">经营核心指标原语</h1>
+      <div class="seg" role="group" aria-label="统计周期">
+        <button type="button" class="seg-btn" data-range="7d">近 7 天</button>
+        <button type="button" class="seg-btn active" data-range="30d">近 30 天</button>
+        <button type="button" class="seg-btn" data-range="qtr">本季度</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="KPI 卡片组">
+      <!-- 1. Sparkline KPI -->
+      <article class="kpi-card">
+        <div class="k-head">
+          <span class="k-label">经常性收入 MRR</span>
+          <span class="delta up" id="mrrDelta">+14.2%</span>
+        </div>
+        <div>
+          <div class="k-val" id="mrrVal">¥428k</div>
+          <div class="k-sub" id="mrrSub">净增 ¥53.2k</div>
+        </div>
+        <svg class="spark-svg" viewBox="0 0 180 36" preserveAspectRatio="none" aria-hidden="true">
+          <defs>
+            <linearGradient id="spFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#4f46e5" stop-opacity="0.22" />
+              <stop offset="100%" stop-color="#4f46e5" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <path id="sparkArea" fill="url(#spFill)" d="" />
+          <path id="sparkLine" fill="none" stroke="var(--indigo)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="" />
+          <circle id="sparkEnd" r="3.2" fill="var(--indigo)" cx="176" cy="8" />
+        </svg>
+      </article>
+
+      <!-- 2. Goal Progress Ring KPI -->
+      <article class="kpi-card">
+        <div class="k-head">
+          <span class="k-label">签约目标达成</span>
+          <span class="delta up" id="goalDelta">超前 6%</span>
+        </div>
+        <div class="ring-row">
+          <div>
+            <div class="k-val" id="goalVal">86%</div>
+            <div class="k-sub" id="goalSub">¥1.72M / ¥2.0M</div>
+          </div>
+          <svg class="ring-svg" viewBox="0 0 52 52" aria-hidden="true">
+            <circle class="ring-bg" cx="26" cy="26" r="20" />
+            <circle class="ring-fg" id="ringFg" cx="26" cy="26" r="20" stroke-dasharray="125.66" stroke-dashoffset="17.6" />
+          </svg>
+        </div>
+      </article>
+
+      <!-- 3. Budget Variance Bullet KPI -->
+      <article class="kpi-card">
+        <div class="k-head">
+          <span class="k-label">算力预算消耗</span>
+          <span class="delta warn" id="budDelta">-4.8% 结余</span>
+        </div>
+        <div>
+          <div class="k-val" id="budVal">¥68.4k</div>
+          <div class="k-sub" id="budSub">警戒线 ¥80.0k</div>
+        </div>
+        <div class="bullet-wrap">
+          <div class="bullet-track">
+            <div class="bullet-fill" id="budFill" style="width:74%"></div>
+            <div class="bullet-target" title="目标阈值 80%"></div>
+          </div>
+          <div class="bullet-legend">
+            <span>已用 <strong id="budPct">74%</strong></span>
+            <span>阈值 80%</span>
+          </div>
+        </div>
+      </article>
+
+      <!-- 4. YoY Comparison KPI -->
+      <article class="kpi-card">
+        <div class="k-head">
+          <span class="k-label">活跃企业租户</span>
+          <span class="delta up" id="yoyDelta">+28.5%</span>
+        </div>
+        <div>
+          <div class="k-val" id="yoyVal">1,284</div>
+          <div class="k-sub">同比去年同期</div>
+        </div>
+        <div class="yoy-bars">
+          <div class="yoy-row">
+            <span>本期</span>
+            <div class="yoy-rail"><div class="yoy-fill now" id="yoyNow" style="width:88%"></div></div>
+            <span id="yoyNowNum">1284</span>
+          </div>
+          <div class="yoy-row">
+            <span>同期</span>
+            <div class="yoy-rail"><div class="yoy-fill prev" id="yoyPrev" style="width:68%"></div></div>
+            <span id="yoyPrevNum">999</span>
+          </div>
+        </div>
+      </article>
+    </section>
+    <p class="hint">切换「近 7 天 / 近 30 天 / 本季度」观察四类 KPI 原语同步刷新</p>
+  </main>
+
+  <script>
+    (function () {
+      var DATA = {
+        '7d': {
+          mrr: '¥104k', mrrDelta: '+6.1%', mrrSub: '净增 ¥6.0k', pts: [26, 22, 24, 18, 15, 16, 10],
+          goal: 72, goalDelta: '按期推进', goalSub: '¥1.44M / ¥2.0M',
+          bud: '¥16.8k', budDelta: '-8.2% 结余', budSub: '周预算 ¥20.0k', budPct: 68,
+          yoy: '1,196', yoyDelta: '+21.4%', yoyNow: 82, yoyPrev: 67, yoyNowNum: '1196', yoyPrevNum: '985'
+        },
+        '30d': {
+          mrr: '¥428k', mrrDelta: '+14.2%', mrrSub: '净增 ¥53.2k', pts: [30, 27, 25, 21, 19, 12, 8],
+          goal: 86, goalDelta: '超前 6%', goalSub: '¥1.72M / ¥2.0M',
+          bud: '¥68.4k', budDelta: '-4.8% 结余', budSub: '警戒线 ¥80.0k', budPct: 74,
+          yoy: '1,284', yoyDelta: '+28.5%', yoyNow: 88, yoyPrev: 68, yoyNowNum: '1284', yoyPrevNum: '999'
+        },
+        'qtr': {
+          mrr: '¥1.29M', mrrDelta: '+22.8%', mrrSub: '净增 ¥240k', pts: [32, 28, 22, 20, 14, 10, 5],
+          goal: 94, goalDelta: '即将达标', goalSub: '¥5.64M / ¥6.0M',
+          bud: '¥208k', budDelta: '+2.1% 略超', budSub: '季预算 ¥240k', budPct: 84,
+          yoy: '1,412', yoyDelta: '+34.0%', yoyNow: 94, yoyPrev: 70, yoyNowNum: '1412', yoyPrevNum: '1054'
+        }
+      };
+
+      var CIRC = 2 * Math.PI * 20;
+
+      function renderSpark(pts) {
+        var step = 172 / (pts.length - 1);
+        var coords = pts.map(function (y, i) { return [4 + i * step, y]; });
+        var d = coords.map(function (c, i) { return (i === 0 ? 'M' : 'L') + c[0].toFixed(1) + ' ' + c[1].toFixed(1); }).join(' ');
+        var area = d + ' L' + coords[coords.length - 1][0].toFixed(1) + ' 36 L4 36 Z';
+        document.getElementById('sparkLine').setAttribute('d', d);
+        document.getElementById('sparkArea').setAttribute('d', area);
+        var last = coords[coords.length - 1];
+        document.getElementById('sparkEnd').setAttribute('cx', last[0].toFixed(1));
+        document.getElementById('sparkEnd').setAttribute('cy', last[1].toFixed(1));
+      }
+
+      function apply(range) {
+        var d = DATA[range];
+        document.getElementById('mrrVal').textContent = d.mrr;
+        document.getElementById('mrrDelta').textContent = d.mrrDelta;
+        document.getElementById('mrrSub').textContent = d.mrrSub;
+        renderSpark(d.pts);
+
+        document.getElementById('goalVal').textContent = d.goal + '%';
+        document.getElementById('goalDelta').textContent = d.goalDelta;
+        document.getElementById('goalSub').textContent = d.goalSub;
+        document.getElementById('ringFg').style.strokeDashoffset = (CIRC * (1 - d.goal / 100)).toFixed(2);
+
+        document.getElementById('budVal').textContent = d.bud;
+        document.getElementById('budDelta').textContent = d.budDelta;
+        document.getElementById('budSub').textContent = d.budSub;
+        document.getElementById('budPct').textContent = d.budPct + '%';
+        document.getElementById('budFill').style.width = d.budPct + '%';
+
+        document.getElementById('yoyVal').textContent = d.yoy;
+        document.getElementById('yoyDelta').textContent = d.yoyDelta;
+        document.getElementById('yoyNow').style.width = d.yoyNow + '%';
+        document.getElementById('yoyPrev').style.width = d.yoyPrev + '%';
+        document.getElementById('yoyNowNum').textContent = d.yoyNowNum;
+        document.getElementById('yoyPrevNum').textContent = d.yoyPrevNum;
+      }
+
+      var btns = document.querySelectorAll('.seg-btn');
+      btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          btns.forEach(function (b) { b.classList.remove('active'); });
+          btn.classList.add('active');
+          apply(btn.getAttribute('data-range'));
+        });
+      });
+
+      apply('30d');
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-10 · 弹簧平滑展开手风琴与单/多选切换 — Elastic Grid Morph Accordion | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fx-10-elastic-morph-accordion",
+    "num": "FX-10",
+    "category": "motion-fx",
+    "name": "弹簧平滑展开手风琴与单/多选切换",
+    "en": "Elastic Grid Morph Accordion",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["定价页 FAQ 常见问题", "企业权限与配置分组折叠", "帮助中心条款说明", "移动端 H5 详情折叠抽屉"],
+    "tokens": ["--kb-surface", "--kb-accent-indigo", "--kb-border-subtle", "--kb-radius-lg"],
+    "interactions": ["CSS Grid 0fr 到 1fr 无卡顿动态高度展开", "加号图标 45 度阻尼旋转", "单选/多选模式即时切换", "多选模式支持一键全部展开或收起", "方向键无障碍键盘导航"],
+    "bestFor": "FAQ、设置项分组与渐进式信息披露场景",
+    "avoidWhen": "用户需要同时对比所有字段值的强数据表格",
+    "pairsWith": ["08-pricing-tier-switch-card", "11-changelog-release-card"],
+    "reusableParts": ["grid-template-rows 展开引擎", "左侧高亮状态指示条", "单选/多选模式控制器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.15);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.09);
+      --shadow: 0 20px 44px -22px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.15);
+      --shadow: 0 24px 48px -22px rgba(0, 0, 0, 0.56);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 510px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 14px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 150ms ease, color 150ms ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.10);
+    }
+
+    html[data-theme="dark"] .seg-btn.active {
+      background: #232b3e;
+      color: #f8fafc;
+    }
+
+    .action-btn {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 150ms ease, color 150ms ease;
+    }
+
+    .action-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .acc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .acc-item {
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--subtle);
+      overflow: hidden;
+      transition: border-color 200ms ease, background 200ms ease;
+    }
+
+    .acc-item::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--indigo);
+      transform: scaleY(0);
+      opacity: 0;
+      transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
+    }
+
+    .acc-item.is-open {
+      background: var(--surface);
+      border-color: rgba(79, 70, 229, 0.28);
+    }
+
+    html[data-theme="dark"] .acc-item.is-open {
+      border-color: rgba(129, 140, 248, 0.34);
+    }
+
+    .acc-item.is-open::before {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+
+    .acc-trigger {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      padding: 13px 14px 13px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .acc-trigger-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+    }
+
+    .acc-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .acc-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .acc-item.is-open .acc-num {
+      color: var(--indigo);
+    }
+
+    .acc-title {
+      font-size: 13.5px;
+      font-weight: 650;
+      line-height: 1.4;
+      color: var(--ink);
+      min-width: 0;
+    }
+
+    .acc-plus {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease, background 180ms ease;
+    }
+
+    html[data-theme="dark"] .acc-plus {
+      background: #121620;
+    }
+
+    .acc-item.is-open .acc-plus {
+      transform: rotate(45deg);
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      border-color: transparent;
+    }
+
+    .acc-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .acc-item.is-open .acc-panel {
+      grid-template-rows: 1fr;
+    }
+
+    .acc-inner {
+      overflow: hidden;
+    }
+
+    .acc-content {
+      padding: 0 16px 14px 39px;
+      font-size: 12.8px;
+      line-height: 1.65;
+      color: var(--ink-2);
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 220ms ease, transform 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .acc-item.is-open .acc-content {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .acc-meta {
+      margin-top: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 400px) {
+      .acc-content { padding: 0 14px 14px 16px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="弹簧展开手风琴">
+      <div class="toolbar">
+        <div class="seg" role="group" aria-label="展开模式">
+          <button type="button" class="seg-btn active" data-mode="single">单选模式</button>
+          <button type="button" class="seg-btn" data-mode="multi">多选模式</button>
+        </div>
+        <button type="button" class="action-btn" id="toggleAllBtn">全部展开</button>
+      </div>
+
+      <div class="acc-list" id="accList">
+        <article class="acc-item is-open">
+          <button type="button" class="acc-trigger" aria-expanded="true">
+            <span class="acc-trigger-row">
+              <span class="acc-title-wrap">
+                <span class="acc-num">01</span>
+                <span class="acc-title">为什么用 Grid 0fr→1fr 替代 max-height？</span>
+              </span>
+              <span class="acc-plus" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </span>
+            </span>
+          </button>
+          <div class="acc-panel">
+            <div class="acc-inner">
+              <div class="acc-content">
+                无需硬编码估算高度，浏览器会根据真实内容自动插值计算轨道高度，收起时不再出现延迟停顿，在任意字号与折行下都能保持完全一致的弹性曲线。
+                <div><span class="acc-meta">cubic-bezier(0.22, 1, 0.36, 1)</span></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="acc-item">
+          <button type="button" class="acc-trigger" aria-expanded="false">
+            <span class="acc-trigger-row">
+              <span class="acc-title-wrap">
+                <span class="acc-num">02</span>
+                <span class="acc-title">单选与多选模式应该如何取舍？</span>
+              </span>
+              <span class="acc-plus" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </span>
+            </span>
+          </button>
+          <div class="acc-panel">
+            <div class="acc-inner">
+              <div class="acc-content">
+                高频 FAQ 推荐单选模式以保持视口紧凑；若用户需要同时对照多条配置项或审批条款，则切换到多选模式并配合「全部展开」快捷按钮。
+                <div><span class="acc-meta">aria-expanded · 键盘方向键支持</span></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="acc-item">
+          <button type="button" class="acc-trigger" aria-expanded="false">
+            <span class="acc-trigger-row">
+              <span class="acc-title-wrap">
+                <span class="acc-num">03</span>
+                <span class="acc-title">如何避免展开时的内容闪烁或截断？</span>
+              </span>
+              <span class="acc-plus" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </span>
+            </span>
+          </button>
+          <div class="acc-panel">
+            <div class="acc-inner">
+              <div class="acc-content">
+                将内边距放在 `.acc-inner` 的子元素中而非外层面板容器，确保 `0fr` 折叠态高度严格归零，同时叠加 4px 轻微位移与透明度过渡增强呼吸感。
+                <div><span class="acc-meta">zero layout shift</span></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <article class="acc-item">
+          <button type="button" class="acc-trigger" aria-expanded="false">
+            <span class="acc-trigger-row">
+              <span class="acc-title-wrap">
+                <span class="acc-num">04</span>
+                <span class="acc-title">是否支持深色主题与窄屏手机适配？</span>
+              </span>
+              <span class="acc-plus" aria-hidden="true">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </span>
+            </span>
+          </button>
+          <div class="acc-panel">
+            <div class="acc-inner">
+              <div class="acc-content">
+                所有边框、激活指示条与加号容器均通过语义变量驱动；在 320px 窄屏下自动收缩左侧内容缩进，保证零横向溢出与清晰的触控热区。
+                <div><span class="acc-meta">320px audited · dual theme</span></div>
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+    <p class="hint">支持单/多选切换与 ↑↓ 键盘焦点移动</p>
+  </main>
+
+  <script>
+    (function () {
+      var list = document.getElementById('accList');
+      var items = Array.prototype.slice.call(list.querySelectorAll('.acc-item'));
+      var triggers = items.map(function (it) { return it.querySelector('.acc-trigger'); });
+      var modeBtns = document.querySelectorAll('.seg-btn');
+      var toggleAllBtn = document.getElementById('toggleAllBtn');
+
+      var mode = 'single';
+
+      function setOpen(item, open) {
+        item.classList.toggle('is-open', open);
+        item.querySelector('.acc-trigger').setAttribute('aria-expanded', String(open));
+      }
+
+      function syncToggleAllLabel() {
+        var openCount = items.filter(function (it) { return it.classList.contains('is-open'); }).length;
+        toggleAllBtn.textContent = openCount === items.length ? '全部收起' : '全部展开';
+      }
+
+      items.forEach(function (item, idx) {
+        var btn = triggers[idx];
+        btn.addEventListener('click', function () {
+          var willOpen = !item.classList.contains('is-open');
+          if (mode === 'single' && willOpen) {
+            items.forEach(function (other) {
+              if (other !== item) setOpen(other, false);
+            });
+          }
+          setOpen(item, willOpen);
+          syncToggleAllLabel();
+        });
+
+        btn.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            triggers[(idx + 1) % triggers.length].focus();
+          } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            triggers[(idx - 1 + triggers.length) % triggers.length].focus();
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            triggers[0].focus();
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            triggers[triggers.length - 1].focus();
+          }
+        });
+      });
+
+      modeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          mode = btn.getAttribute('data-mode');
+          modeBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          if (mode === 'single') {
+            var kept = false;
+            items.forEach(function (it) {
+              if (it.classList.contains('is-open')) {
+                if (!kept) kept = true;
+                else setOpen(it, false);
+              }
+            });
+          }
+          syncToggleAllLabel();
+        });
+      });
+
+      toggleAllBtn.addEventListener('click', function () {
+        var allOpen = items.every(function (it) { return it.classList.contains('is-open'); });
+        if (!allOpen && mode === 'single') {
+          mode = 'multi';
+          modeBtns.forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-mode') === 'multi'); });
+        }
+        items.forEach(function (it) { setOpen(it, !allOpen); });
+        syncToggleAllLabel();
+      });
+
+      syncToggleAllLabel();
+    })();
+  </script>
+</body>
+</html>

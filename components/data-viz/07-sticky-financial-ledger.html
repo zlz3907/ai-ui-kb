@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-7 · 固定首列高密度财务对账单 — Financial Ledger | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-07-sticky-financial-ledger",
+    "num": "DV-7",
+    "category": "data-viz",
+    "name": "固定首列高密度财务对账单（Financial Ledger）",
+    "en": "Sticky Financial Ledger",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-editorial",
+    "scenarios": ["企业财资流水对账", "银行回单核销台", "清结算借贷明细账", "SaaS 发票收付款台账"],
+    "tokens": ["--kb-font-mono", "--kb-accent-emerald", "--kb-border-hairline", "--kb-surface"],
+    "interactions": ["首列凭证号横向滚动粘滞固定", "逐笔勾稽核销与全选待核销", "借贷发生额与净现金流底部实时汇总", "按核销状态与大额流水快速筛选"],
+    "bestFor": "字段多、精度要求高、需要横向滚动对照凭证号逐笔勾稽的金融/ERP 财资系统",
+    "avoidWhen": "面向普通消费者的极简消费记录或无需对账勾选的只读摘要列表",
+    "pairsWith": ["DV-6", "DV-2"],
+    "reusableParts": ["Sticky 首列阴影过渡", "借贷双栏等宽对齐", "实时核销汇总底栏", "核销状态胶囊"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --row-hover: #f3f6fb;
+      --row-checked: rgba(79, 70, 229, 0.05);
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.11);
+      --amber: #b45309;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #be123c;
+      --sticky-shadow: 6px 0 12px -6px rgba(15, 23, 42, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #171c29;
+      --row-hover: #1b2232;
+      --row-checked: rgba(129, 140, 248, 0.11);
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --sticky-shadow: 8px 0 14px -6px rgba(0, 0, 0, 0.55);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 980px;
+    }
+
+    .ledger-shell {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .ledger-shell {
+      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .topbar {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .acct-meta {
+      min-width: 0;
+    }
+
+    .acct-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .acct-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .filter-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .chip:hover { color: var(--ink); border-color: var(--border-strong); }
+
+    .chip.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: transparent;
+    }
+
+    .tbl-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      position: relative;
+    }
+
+    table {
+      width: 100%;
+      min-width: 860px;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 12.5px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    thead th.num, tbody td.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    tbody td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      vertical-align: middle;
+      background: var(--surface);
+      transition: background 120ms ease;
+    }
+
+    tbody tr:hover td { background: var(--row-hover); }
+    tbody tr.is-reconciled td { background: var(--row-checked); }
+
+    /* Sticky first column */
+    .col-sticky {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      border-right: 1px solid var(--border);
+      min-width: 158px;
+    }
+
+    thead th.col-sticky {
+      z-index: 3;
+      background: var(--subtle);
+    }
+
+    .tbl-wrap.is-scrolled .col-sticky {
+      box-shadow: var(--sticky-shadow);
+    }
+
+    .voucher-cell {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .chk {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--indigo);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .v-id {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .date-mono {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cp-name {
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .acct-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .debit { color: var(--rose); font-weight: 600; }
+    .credit { color: var(--emerald); font-weight: 600; }
+    .zero { color: var(--muted); opacity: 0.45; }
+    .bal { color: var(--ink); font-weight: 700; }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .status-pill::before {
+      content: "";
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+    }
+
+    .status-pill.done {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .status-pill.done::before { background: var(--emerald); }
+
+    .status-pill.pending {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .status-pill.pending::before { background: var(--amber); }
+
+    /* Live Reconciliation Bar */
+    .recon-bar {
+      padding: 13px 18px;
+      background: var(--subtle);
+      border-top: 1px solid var(--border-strong);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .recon-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .stat-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .stat-lbl {
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .stat-val {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .stat-val.credit { color: var(--emerald); }
+    .stat-val.debit { color: var(--rose); }
+
+    .recon-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .act-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .act-btn:hover { border-color: var(--border-strong); background: var(--row-hover); }
+
+    .act-btn.primary {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .act-btn.primary:hover { filter: brightness(1.06); }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .topbar, .recon-bar { padding: 12px 14px; }
+      .col-sticky { min-width: 138px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="ledger-shell" aria-label="财务对账流水台账">
+      <div class="topbar">
+        <div class="acct-meta">
+          <div class="acct-code">CNY GENERAL LEDGER · CMB-7559 · 2026-06</div>
+          <h1 class="acct-title">基本户银企直连对账单</h1>
+        </div>
+        <div class="filter-row" role="tablist" aria-label="流水筛选">
+          <button type="button" class="chip active" data-filter="all">全部流水</button>
+          <button type="button" class="chip" data-filter="pending">待对账</button>
+          <button type="button" class="chip" data-filter="reconciled">已核销</button>
+          <button type="button" class="chip" data-filter="large">大额 ≥5万</button>
+        </div>
+      </div>
+
+      <div class="tbl-wrap" id="tblWrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-sticky">
+                <span class="voucher-cell">
+                  <input type="checkbox" class="chk" id="chkAll" aria-label="全选当前列表" />
+                  <span>凭证编号</span>
+                </span>
+              </th>
+              <th>记账日期</th>
+              <th>对方户名 / 摘要</th>
+              <th>会计科目</th>
+              <th class="num">借方支出 (CNY)</th>
+              <th class="num">贷方收入 (CNY)</th>
+              <th class="num">实时余额 (CNY)</th>
+              <th>勾稽状态</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody"></tbody>
+        </table>
+      </div>
+
+      <div class="recon-bar">
+        <div class="recon-stats" id="reconStats"></div>
+        <div class="recon-actions">
+          <button type="button" class="act-btn" id="btnTogglePending">全选待对账</button>
+          <button type="button" class="act-btn primary" id="btnAutoMatch">一键核销全部</button>
+        </div>
+      </div>
+    </section>
+    <p class="hint">Sticky Financial Ledger · 窄屏横向滑动时首列凭证号自动粘滞并显示阴影</p>
+  </main>
+
+  <script>
+    (function () {
+      var OPENING_BALANCE = 1842500.00;
+      var entries = [
+        { id: 'TX-2606-081', date: '2026-06-02', cp: '阿里云计算有限公司', memo: 'Q2 算力集群包月结算', acct: '6401·算力成本', debit: 148200.00, credit: 0, reconciled: true },
+        { id: 'TX-2606-082', date: '2026-06-04', cp: '星辰智造科技（上海）', memo: 'Enterprise 年度订阅回款', acct: '1122·应收账款', debit: 0, credit: 320000.00, reconciled: true },
+        { id: 'TX-2606-083', date: '2026-06-05', cp: '中汇会计师事务所', memo: '半年度财务内控审计费', acct: '6602·专业服务', debit: 42500.00, credit: 0, reconciled: false },
+        { id: 'TX-2606-084', date: '2026-06-07', cp: '招商银行企业网银', memo: '跨境汇款手续费', acct: '6603·财务费用', debit: 380.50, credit: 0, reconciled: true },
+        { id: 'TX-2606-085', date: '2026-06-09', cp: '华泰证券信息技术部', memo: '私有化部署里程碑二期款', acct: '1122·应收账款', debit: 0, credit: 485000.00, reconciled: false },
+        { id: 'TX-2606-086', date: '2026-06-11', cp: '北京市朝阳区税务局', memo: '5 月增值税及附加扣缴', acct: '2221·应交税费', debit: 96420.80, credit: 0, reconciled: true },
+        { id: 'TX-2606-087', date: '2026-06-12', cp: 'Stripe Singapore Pte', memo: '海外 SaaS 结算入账', acct: '1002·外汇归集', debit: 0, credit: 164800.00, reconciled: false },
+        { id: 'TX-2606-088', date: '2026-06-14', cp: '顺丰企业采购专户', memo: '测试硬件与终端物流费', acct: '6601·运营支出', debit: 8940.00, credit: 0, reconciled: false }
+      ];
+
+      // Precompute running balance
+      var running = OPENING_BALANCE;
+      for (var i = 0; i < entries.length; i++) {
+        running = running - entries[i].debit + entries[i].credit;
+        entries[i].balance = running;
+      }
+
+      var currentFilter = 'all';
+      var tbody = document.getElementById('ledgerBody');
+      var statsEl = document.getElementById('reconStats');
+      var chkAll = document.getElementById('chkAll');
+      var tblWrap = document.getElementById('tblWrap');
+      var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+      var btnTogglePending = document.getElementById('btnTogglePending');
+      var btnAutoMatch = document.getElementById('btnAutoMatch');
+
+      function fmtMoney(v) {
+        return v.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function getFiltered() {
+        return entries.filter(function (e) {
+          if (currentFilter === 'pending') return !e.reconciled;
+          if (currentFilter === 'reconciled') return e.reconciled;
+          if (currentFilter === 'large') return Math.max(e.debit, e.credit) >= 50000;
+          return true;
+        });
+      }
+
+      function render() {
+        var list = getFiltered();
+        var html = '';
+        for (var i = 0; i < list.length; i++) {
+          var e = list[i];
+          html += '<tr class="' + (e.reconciled ? 'is-reconciled' : '') + '">';
+          html += '<td class="col-sticky"><label class="voucher-cell">' +
+            '<input type="checkbox" class="chk" data-id="' + e.id + '"' + (e.reconciled ? ' checked' : '') + ' />' +
+            '<span class="v-id">' + e.id + '</span></label></td>';
+          html += '<td class="date-mono">' + e.date + '</td>';
+          html += '<td><div class="cp-name">' + e.cp + '</div><div style="font-size:11.5px;color:var(--muted);">' + e.memo + '</div></td>';
+          html += '<td><span class="acct-badge">' + e.acct + '</span></td>';
+          html += '<td class="num ' + (e.debit > 0 ? 'debit' : 'zero') + '">' + (e.debit > 0 ? '−' + fmtMoney(e.debit) : '—') + '</td>';
+          html += '<td class="num ' + (e.credit > 0 ? 'credit' : 'zero') + '">' + (e.credit > 0 ? '+' + fmtMoney(e.credit) : '—') + '</td>';
+          html += '<td class="num bal">¥' + fmtMoney(e.balance) + '</td>';
+          html += '<td><span class="status-pill ' + (e.reconciled ? 'done' : 'pending') + '">' + (e.reconciled ? '已核销' : '待对账') + '</span></td>';
+          html += '</tr>';
+        }
+        if (!list.length) {
+          html = '<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted);">当前筛选条件下暂无流水记录</td></tr>';
+        }
+        tbody.innerHTML = html;
+
+        // Update header checkbox
+        var allChecked = list.length > 0 && list.every(function (e) { return e.reconciled; });
+        var someChecked = list.some(function (e) { return e.reconciled; });
+        chkAll.checked = allChecked;
+        chkAll.indeterminate = someChecked && !allChecked;
+
+        // Reconciled totals across entire ledger
+        var recCount = 0;
+        var recDebit = 0;
+        var recCredit = 0;
+        for (var j = 0; j < entries.length; j++) {
+          if (entries[j].reconciled) {
+            recCount++;
+            recDebit += entries[j].debit;
+            recCredit += entries[j].credit;
+          }
+        }
+        var net = recCredit - recDebit;
+        var closing = entries[entries.length - 1].balance;
+
+        statsEl.innerHTML =
+          '<div class="stat-item"><span class="stat-lbl">已核销笔数</span><span class="stat-val">' + recCount + ' / ' + entries.length + ' 笔</span></div>' +
+          '<div class="stat-item"><span class="stat-lbl">核销借方</span><span class="stat-val debit">−¥' + fmtMoney(recDebit) + '</span></div>' +
+          '<div class="stat-item"><span class="stat-lbl">核销贷方</span><span class="stat-val credit">+¥' + fmtMoney(recCredit) + '</span></div>' +
+          '<div class="stat-item"><span class="stat-lbl">已核销净额</span><span class="stat-val">' + (net >= 0 ? '+¥' : '−¥') + fmtMoney(Math.abs(net)) + '</span></div>' +
+          '<div class="stat-item"><span class="stat-lbl">期末余额</span><span class="stat-val">¥' + fmtMoney(closing) + '</span></div>';
+
+        var allDone = recCount === entries.length;
+        btnAutoMatch.textContent = allDone ? '撤销全部核销' : '一键核销全部';
+      }
+
+      tbody.addEventListener('change', function (ev) {
+        var box = ev.target;
+        if (!box || !box.matches('input[data-id]')) return;
+        var id = box.getAttribute('data-id');
+        for (var i = 0; i < entries.length; i++) {
+          if (entries[i].id === id) {
+            entries[i].reconciled = box.checked;
+            break;
+          }
+        }
+        render();
+      });
+
+      chkAll.addEventListener('change', function () {
+        var list = getFiltered();
+        var target = chkAll.checked;
+        for (var i = 0; i < list.length; i++) {
+          list[i].reconciled = target;
+        }
+        render();
+      });
+
+      chips.forEach(function (c) {
+        c.addEventListener('click', function () {
+          currentFilter = c.getAttribute('data-filter');
+          chips.forEach(function (x) { x.classList.toggle('active', x === c); });
+          render();
+        });
+      });
+
+      btnTogglePending.addEventListener('click', function () {
+        currentFilter = 'pending';
+        chips.forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-filter') === 'pending'); });
+        render();
+      });
+
+      btnAutoMatch.addEventListener('click', function () {
+        var allDone = entries.every(function (e) { return e.reconciled; });
+        for (var i = 0; i < entries.length; i++) {
+          entries[i].reconciled = !allDone;
+        }
+        render();
+      });
+
+      tblWrap.addEventListener('scroll', function () {
+        tblWrap.classList.toggle('is-scrolled', tblWrap.scrollLeft > 4);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

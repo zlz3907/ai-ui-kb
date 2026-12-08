@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-11 · 多维能力评估雷达对比图 — Radar Capability Chart | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-11-radar-capability-chart",
+    "num": "DV-11",
+    "category": "data-viz",
+    "name": "多维能力评估雷达对比图（Radar SVG）",
+    "en": "Radar Capability Comparison Chart",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "dieter-rams",
+    "scenarios": ["大模型六维基准横评", "团队或个人能力画像评估", "产品多维竞争力对比", "供应商综合评分卡"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-teal", "--kb-font-mono", "--kb-border-hairline"],
+    "interactions": ["六轴几何 SVG 雷达与可切换系列图层叠加", "点击或悬停任意维度顶点检视双方案分差", "内置 AI 模型评测 / 团队能力两套数据场景切换", "行业基线参考框一键显隐"],
+    "bestFor": "在 5–7 个同量纲维度上直观呈现两个方案或实体的结构性长短板差异",
+    "avoidWhen": "超过 8 个维度或同时叠加超过 3 组系列导致多边形严重遮挡",
+    "pairsWith": ["DV-8", "DV-15"],
+    "reusableParts": ["六边形同心标尺 SVG", "可显隐系列图例胶囊", "顶点坐标实时读数卡", "极坐标投影计算器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --grid-line: rgba(15, 23, 42, 0.11);
+      --series-a: #4f46e5;
+      --series-b: #0d9488;
+      --series-base: #94a3b8;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #171c29;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --grid-line: rgba(255, 255, 255, 0.13);
+      --series-a: #818cf8;
+      --series-b: #2dd4bf;
+      --series-base: #64748b;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 520px;
+    }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .title {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    html[data-theme="dark"] .seg-btn.active {
+      background: #232a3c;
+      color: #ffffff;
+    }
+
+    .legend-bar {
+      padding: 10px 18px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .series-chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: opacity 150ms ease, border-color 150ms ease;
+    }
+
+    .series-chip.off {
+      opacity: 0.42;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .dot.dashed {
+      background: transparent !important;
+      border: 1.5px dashed var(--series-base);
+    }
+
+    .svg-wrap {
+      padding: 8px 14px 4px;
+      display: flex;
+      justify-content: center;
+    }
+
+    svg.radar {
+      width: 100%;
+      max-width: 360px;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    .axis-lbl {
+      font-size: 11.5px;
+      font-weight: 600;
+      fill: var(--ink-2);
+      cursor: pointer;
+      user-select: none;
+      transition: fill 120ms ease;
+    }
+
+    .axis-lbl.active {
+      fill: var(--ink);
+      font-weight: 800;
+    }
+
+    .ring-lbl {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      fill: var(--muted);
+    }
+
+    .poly-layer {
+      transition: opacity 180ms ease;
+    }
+
+    .poly-layer.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hit-zone {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Vertex Inspector Strip */
+    .readout {
+      margin: 8px 16px 16px;
+      padding: 12px 14px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .rd-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .rd-axis {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .rd-delta {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+    }
+
+    .rd-bars {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .rd-col {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .rd-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 11.5px;
+    }
+
+    .rd-name { color: var(--ink-2); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rd-score { font-family: var(--font-mono); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+    .mini-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .mini-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 180ms ease;
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="多维能力评估雷达对比图">
+      <div class="head">
+        <div>
+          <div class="eyebrow">HEXAGONAL RADAR · 6 AXES</div>
+          <h1 class="title">六维核心能力对比评测</h1>
+        </div>
+        <div class="seg" role="group" aria-label="评测场景">
+          <button type="button" class="seg-btn active" data-ds="models">AI 模型</button>
+          <button type="button" class="seg-btn" data-ds="teams">研发团队</button>
+        </div>
+      </div>
+
+      <div class="legend-bar" id="legendBar"></div>
+
+      <div class="svg-wrap">
+        <svg class="radar" id="radarSvg" viewBox="0 0 360 310" role="img" aria-label="六维雷达图"></svg>
+      </div>
+
+      <div class="readout" id="readoutBox" aria-live="polite"></div>
+    </section>
+    <p class="hint">Radar Capability Chart · 点击或悬停任意维度标签/顶点查看分差，点击图例切换图层</p>
+  </main>
+
+  <script>
+    (function () {
+      var DATASETS = {
+        models: {
+          axes: ['推理深度', '代码生成', '响应速度', '长文记忆', '工具调用', '成本效率'],
+          a: { name: 'Pro 旗舰版', vals: [94, 91, 68, 92, 89, 62] },
+          b: { name: 'Flash 极速版', vals: [76, 82, 96, 84, 86, 95] },
+          base: { name: '行业基线', vals: [75, 78, 76, 74, 72, 75] }
+        },
+        teams: {
+          axes: ['架构设计', '交付速率', '代码质量', '线上稳定性', '文档沉淀', '跨端协同'],
+          a: { name: '平台架构组', vals: [93, 76, 91, 95, 84, 79] },
+          b: { name: '增长产品组', vals: [74, 94, 81, 82, 72, 92] },
+          base: { name: '组织达标线', vals: [78, 78, 80, 82, 75, 78] }
+        }
+      };
+
+      var currentDs = 'models';
+      var activeAxis = 0;
+      var visible = { a: true, b: true, base: true };
+
+      var CX = 180;
+      var CY = 156;
+      var R = 104;
+
+      var svg = document.getElementById('radarSvg');
+      var legendBar = document.getElementById('legendBar');
+      var readoutBox = document.getElementById('readoutBox');
+      var dsBtns = Array.prototype.slice.call(document.querySelectorAll('[data-ds]'));
+
+      function polar(axisIdx, val) {
+        var angle = -Math.PI / 2 + (axisIdx * Math.PI * 2) / 6;
+        var dist = (val / 100) * R;
+        return {
+          x: CX + Math.cos(angle) * dist,
+          y: CY + Math.sin(angle) * dist
+        };
+      }
+
+      function polyPoints(vals) {
+        return vals.map(function (v, idx) {
+          var pt = polar(idx, v);
+          return pt.x.toFixed(1) + ',' + pt.y.toFixed(1);
+        }).join(' ');
+      }
+
+      function renderLegend() {
+        var ds = DATASETS[currentDs];
+        legendBar.innerHTML =
+          '<button type="button" class="series-chip' + (visible.a ? '' : ' off') + '" data-series="a"><span class="dot" style="background:var(--series-a)"></span><span>' + ds.a.name + '</span></button>' +
+          '<button type="button" class="series-chip' + (visible.b ? '' : ' off') + '" data-series="b"><span class="dot" style="background:var(--series-b)"></span><span>' + ds.b.name + '</span></button>' +
+          '<button type="button" class="series-chip' + (visible.base ? '' : ' off') + '" data-series="base"><span class="dot dashed"></span><span>' + ds.base.name + '</span></button>';
+      }
+
+      function renderSvg() {
+        var ds = DATASETS[currentDs];
+        var out = '';
+
+        // Concentric hexagonal rings
+        var rings = [20, 40, 60, 80, 100];
+        for (var r = 0; r < rings.length; r++) {
+          var rv = rings[r];
+          var pts = [rv, rv, rv, rv, rv, rv];
+          out += '<polygon points="' + polyPoints(pts) + '" fill="none" stroke="var(--grid-line)" stroke-width="1"/>';
+          var lp = polar(0, rv);
+          out += '<text class="ring-lbl" x="' + (lp.x + 4).toFixed(1) + '" y="' + (lp.y + 3).toFixed(1) + '">' + rv + '</text>';
+        }
+
+        // Axis spokes
+        for (var i = 0; i < 6; i++) {
+          var end = polar(i, 100);
+          var isAct = i === activeAxis;
+          out += '<line x1="' + CX + '" y1="' + CY + '" x2="' + end.x.toFixed(1) + '" y2="' + end.y.toFixed(1) + '" stroke="' + (isAct ? 'var(--series-a)' : 'var(--grid-line)') + '" stroke-width="' + (isAct ? '1.6' : '1') + '" stroke-dasharray="' + (isAct ? 'none' : 'none') + '"/>';
+        }
+
+        // Baseline polygon
+        out += '<g class="poly-layer' + (visible.base ? '' : ' hidden') + '">';
+        out += '<polygon points="' + polyPoints(ds.base.vals) + '" fill="none" stroke="var(--series-base)" stroke-width="1.4" stroke-dasharray="4 3"/>';
+        out += '</g>';
+
+        // Series B polygon
+        out += '<g class="poly-layer' + (visible.b ? '' : ' hidden') + '">';
+        out += '<polygon points="' + polyPoints(ds.b.vals) + '" fill="var(--series-b)" fill-opacity="0.16" stroke="var(--series-b)" stroke-width="2" stroke-linejoin="round"/>';
+        for (var b = 0; b < 6; b++) {
+          var pb = polar(b, ds.b.vals[b]);
+          out += '<circle cx="' + pb.x.toFixed(1) + '" cy="' + pb.y.toFixed(1) + '" r="' + (b === activeAxis ? '4.8' : '3') + '" fill="var(--surface)" stroke="var(--series-b)" stroke-width="2"/>';
+        }
+        out += '</g>';
+
+        // Series A polygon
+        out += '<g class="poly-layer' + (visible.a ? '' : ' hidden') + '">';
+        out += '<polygon points="' + polyPoints(ds.a.vals) + '" fill="var(--series-a)" fill-opacity="0.18" stroke="var(--series-a)" stroke-width="2" stroke-linejoin="round"/>';
+        for (var a = 0; a < 6; a++) {
+          var pa = polar(a, ds.a.vals[a]);
+          out += '<circle cx="' + pa.x.toFixed(1) + '" cy="' + pa.y.toFixed(1) + '" r="' + (a === activeAxis ? '4.8' : '3') + '" fill="var(--surface)" stroke="var(--series-a)" stroke-width="2"/>';
+        }
+        out += '</g>';
+
+        // Labels + generous click/hover hit zones
+        for (var k = 0; k < 6; k++) {
+          var lp2 = polar(k, 121);
+          var anchor = Math.abs(lp2.x - CX) < 10 ? 'middle' : (lp2.x > CX ? 'start' : 'end');
+          var dy = lp2.y < CY - 40 ? 2 : (lp2.y > CY + 40 ? 10 : 4);
+          out += '<text class="axis-lbl' + (k === activeAxis ? ' active' : '') + '" data-axis="' + k + '" x="' + lp2.x.toFixed(1) + '" y="' + (lp2.y + dy).toFixed(1) + '" text-anchor="' + anchor + '">' + ds.axes[k] + '</text>';
+          var hp = polar(k, 85);
+          out += '<circle class="hit-zone" data-axis="' + k + '" cx="' + hp.x.toFixed(1) + '" cy="' + hp.y.toFixed(1) + '" r="28" fill="transparent"/>';
+        }
+
+        svg.innerHTML = out;
+      }
+
+      function renderReadout() {
+        var ds = DATASETS[currentDs];
+        var axisName = ds.axes[activeAxis];
+        var va = ds.a.vals[activeAxis];
+        var vb = ds.b.vals[activeAxis];
+        var vbase = ds.base.vals[activeAxis];
+        var diff = va - vb;
+        var diffTxt = diff === 0 ? '两方案持平' : (diff > 0 ? ds.a.name + ' 领先 +' + diff : ds.b.name + ' 领先 +' + Math.abs(diff));
+
+        readoutBox.innerHTML =
+          '<div class="rd-top">' +
+            '<span class="rd-axis">当前聚焦维度：' + axisName + ' <span style="font-weight:500;color:var(--muted);font-size:11.5px;">(基线 ' + vbase + ')</span></span>' +
+            '<span class="rd-delta">' + diffTxt + '</span>' +
+          '</div>' +
+          '<div class="rd-bars">' +
+            '<div class="rd-col">' +
+              '<div class="rd-row"><span class="rd-name">' + ds.a.name + '</span><span class="rd-score" style="color:var(--series-a);">' + va + '</span></div>' +
+              '<div class="mini-track"><div class="mini-fill" style="width:' + va + '%;background:var(--series-a);"></div></div>' +
+            '</div>' +
+            '<div class="rd-col">' +
+              '<div class="rd-row"><span class="rd-name">' + ds.b.name + '</span><span class="rd-score" style="color:var(--series-b);">' + vb + '</span></div>' +
+              '<div class="mini-track"><div class="mini-fill" style="width:' + vb + '%;background:var(--series-b);"></div></div>' +
+            '</div>' +
+          '</div>';
+      }
+
+      function renderAll() {
+        renderLegend();
+        renderSvg();
+        renderReadout();
+      }
+
+      legendBar.addEventListener('click', function (ev) {
+        var chip = ev.target.closest('[data-series]');
+        if (!chip) return;
+        var key = chip.getAttribute('data-series');
+        visible[key] = !visible[key];
+        renderAll();
+      });
+
+      function onAxisHit(ev) {
+        var el = ev.target.closest('[data-axis]');
+        if (!el) return;
+        var idx = Number(el.getAttribute('data-axis'));
+        if (idx !== activeAxis) {
+          activeAxis = idx;
+          renderSvg();
+          renderReadout();
+        }
+      }
+
+      svg.addEventListener('click', onAxisHit);
+      svg.addEventListener('mouseover', onAxisHit);
+
+      dsBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentDs = btn.getAttribute('data-ds');
+          dsBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          renderAll();
+        });
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

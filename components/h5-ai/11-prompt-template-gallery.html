@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-11 · 业务 Prompt 模板库与变量填空卡 — Prompt Template Gallery | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-11-prompt-template-gallery",
+    "num": "AI-11",
+    "category": "h5-ai",
+    "name": "业务 Prompt 模板库与变量填空卡",
+    "en": "Prompt Template Gallery & Variable Builder",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["企业内部 Prompt 资产库与变量装配器", "业务部门零门槛 AI 提效模板中心", "企微 AI 助手快捷指令表单"],
+    "tokens": ["--kb-accent-indigo", "--kb-surface", "--kb-font-mono"],
+    "interactions": ["按业务分类胶囊筛选 Prompt 模板卡片", "实时填写 {{变量}} 槽位并在右侧高亮渲染组装结果", "实时统计字符/Token 估算并一键复制完整 Prompt"],
+    "bestFor": "让非技术业务人员通过结构化填空复用最佳实践 Prompt 的企业级 AI 入口",
+    "avoidWhen": "仅面向自由开放聊天且无固定模板流程的通用对话场景",
+    "pairsWith": ["AI-2", "AI-7", "FM-1"],
+    "reusableParts": ["分类筛选 Prompt 模板卡", "动态变量插槽表单", "实时高亮装配预览框"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --mark-bg: rgba(79, 70, 229, 0.13);
+      --mark-ink: #3730a3;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --mark-bg: rgba(129, 140, 248, 0.22);
+      --mark-ink: #c7d2fe;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 960px;
+    }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.20);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    html[data-theme="dark"] .shell {
+      box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .title { font-size: 14.5px; font-weight: 750; }
+
+    .cats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cat-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .cat-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: transparent;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+      gap: 14px;
+    }
+
+    @media (max-width: 720px) {
+      .main-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .tpl-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .tpl-btn {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: inherit;
+      font: inherit;
+      border-radius: 12px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      gap: 4px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .tpl-btn:hover { border-color: var(--border-strong); }
+    .tpl-btn.selected {
+      background: var(--surface);
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 2px var(--indigo-soft);
+    }
+
+    .tpl-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tpl-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+
+    .tpl-cat {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tpl-desc { font-size: 11.5px; color: var(--muted); line-height: 1.45; }
+
+    /* Builder Right Pane */
+    .builder {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--subtle);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .sec-h {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    @media (max-width: 500px) {
+      .slots-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .field input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .field input:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 2px var(--indigo-soft);
+    }
+
+    .preview-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 13px;
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .var-mark {
+      background: var(--mark-bg);
+      color: var(--mark-ink);
+      font-weight: 650;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .builder-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tok-stat {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .foot-ops {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      padding: 6px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    html[data-theme="dark"] .btn-primary { color: #090b10; }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="业务 Prompt 模板库与变量填空">
+      <header class="head">
+        <h1 class="title">业务 Prompt 模板库</h1>
+        <div class="cats" id="cats">
+          <button type="button" class="cat-btn active" data-cat="all">全部</button>
+          <button type="button" class="cat-btn" data-cat="经营分析">经营分析</button>
+          <button type="button" class="cat-btn" data-cat="客户沟通">客户沟通</button>
+          <button type="button" class="cat-btn" data-cat="研发评审">研发评审</button>
+        </div>
+      </header>
+
+      <div class="main-grid">
+        <div class="tpl-list" id="tplList"></div>
+
+        <div class="builder">
+          <div class="sec-h">变量插槽填空</div>
+          <div class="slots-grid" id="slotsGrid"></div>
+
+          <div class="sec-h">实时装配预览</div>
+          <div class="preview-box" id="previewBox"></div>
+
+          <div class="builder-foot">
+            <span class="tok-stat" id="tokStat">约 0 字 · ~0 Tokens</span>
+            <div class="foot-ops">
+              <button type="button" class="btn" id="resetVarsBtn">恢复默认</button>
+              <button type="button" class="btn btn-primary" id="copyPromptBtn">复制 Prompt</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <p class="hint">筛选左侧业务模板并编辑 {{变量}} 输入框，下方实时高亮拼接可直接粘贴使用的 Prompt</p>
+  </main>
+
+  <script>
+    (function () {
+      var TEMPLATES = [
+        {
+          id: 't1',
+          cat: '经营分析',
+          name: '异动指标归因周报',
+          desc: '面向管理层快速拆解核心 KPI 波动因子与止损建议',
+          vars: [
+            { key: '部门', def: '华东零售事业部' },
+            { key: '周期', def: '2026-W48' },
+            { key: '核心指标', def: '单店净毛利率' },
+            { key: '波动幅度', def: '环比下降 2.3pt' }
+          ],
+          body: '你是一名资深经营分析总监。请针对【{{部门}}】在【{{周期}}】出现的【{{核心指标}}】【{{波动幅度}}】情况，按“价格/结构/成本”三维度拆解可能根因，输出 1 份不超过 300 字的高管摘要，并附 3 条可在 7 天内落地的纠偏动作。'
+        },
+        {
+          id: 't2',
+          cat: '客户沟通',
+          name: '战略大客户续约提案',
+          desc: '结合过去一年交付价值生成专业续约与增购沟通函',
+          vars: [
+            { key: '客户名称', def: '星辰制造集团' },
+            { key: '已交付价值', def: '排产效率提升 27%' },
+            { key: '续约年限', def: '2 年期框架协议' },
+            { key: '增购模块', def: 'AI 质检视觉看板' }
+          ],
+          body: '请以企业客户成功总监口吻，为【{{客户名称}}】起草一封续约沟通邮件。核心突出过去一年已验证的【{{已交付价值}}】，自然引出【{{续约年限}}】方案与【{{增购模块}}】联合试用权益，语气诚恳克制，避免夸张营销话术。'
+        },
+        {
+          id: 't3',
+          cat: '研发评审',
+          name: '高并发架构评审清单',
+          desc: '系统化排查接口幂等、降级熔断与慢查询隐患',
+          vars: [
+            { key: '系统模块', def: '账单自动核销服务' },
+            { key: '峰值QPS', def: '3,500 QPS' },
+            { key: '核心存储', def: 'PostgreSQL 16 + Redis' },
+            { key: 'SLA目标', def: 'P99 < 120ms' }
+          ],
+          body: '你是一名 Principal Systems Architect。请对【{{系统模块}}】进行上线前稳定性评审：目标承压【{{峰值QPS}}】，存储栈为【{{核心存储}}】，要求满足【{{SLA目标}}】。请列出 Top 5 高风险瓶颈点及对应的压测验收指标。'
+        }
+      ];
+
+      var activeCat = 'all';
+      var activeId = 't1';
+      var values = {};
+
+      TEMPLATES.forEach(function (t) {
+        values[t.id] = {};
+        t.vars.forEach(function (v) { values[t.id][v.key] = v.def; });
+      });
+
+      var tplList = document.getElementById('tplList');
+      var slotsGrid = document.getElementById('slotsGrid');
+      var previewBox = document.getElementById('previewBox');
+      var tokStat = document.getElementById('tokStat');
+      var copyPromptBtn = document.getElementById('copyPromptBtn');
+      var resetVarsBtn = document.getElementById('resetVarsBtn');
+
+      function esc(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function getActiveTemplate() {
+        return TEMPLATES.find(function (t) { return t.id === activeId; }) || TEMPLATES[0];
+      }
+
+      function buildPlainText(t) {
+        return t.body.replace(/\{\{([^}]+)\}\}/g, function (_, k) {
+          return values[t.id][k] || '{{' + k + '}}';
+        });
+      }
+
+      function renderPreview() {
+        var t = getActiveTemplate();
+        var html = esc(t.body).replace(/\{\{([^}]+)\}\}/g, function (_, k) {
+          var v = values[t.id][k] || '{{' + k + '}}';
+          return '<span class="var-mark">' + esc(v) + '</span>';
+        });
+        previewBox.innerHTML = html;
+        var plain = buildPlainText(t);
+        var chars = plain.length;
+        var estTok = Math.max(1, Math.round(chars * 0.72));
+        tokStat.textContent = '共 ' + chars + ' 字 · 约 ' + estTok + ' Tokens';
+      }
+
+      function renderSlots() {
+        var t = getActiveTemplate();
+        slotsGrid.innerHTML = t.vars.map(function (v) {
+          var val = values[t.id][v.key] || '';
+          return '<div class="field">' +
+            '<label for="slot-' + v.key + '">{{' + v.key + '}}</label>' +
+            '<input id="slot-' + v.key + '" type="text" data-key="' + v.key + '" value="' + esc(val) + '" />' +
+          '</div>';
+        }).join('');
+        renderPreview();
+      }
+
+      function renderList() {
+        var filtered = TEMPLATES.filter(function (t) {
+          return activeCat === 'all' || t.cat === activeCat;
+        });
+        if (!filtered.some(function (t) { return t.id === activeId; }) && filtered[0]) {
+          activeId = filtered[0].id;
+        }
+        tplList.innerHTML = filtered.map(function (t) {
+          var sel = t.id === activeId;
+          return '<button type="button" class="tpl-btn ' + (sel ? 'selected' : '') + '" data-tid="' + t.id + '">' +
+            '<div class="tpl-top"><span class="tpl-name">' + t.name + '</span><span class="tpl-cat">' + t.cat + '</span></div>' +
+            '<span class="tpl-desc">' + t.desc + '</span>' +
+          '</button>';
+        }).join('');
+        renderSlots();
+      }
+
+      document.getElementById('cats').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-cat]');
+        if (!btn) return;
+        activeCat = btn.getAttribute('data-cat');
+        document.querySelectorAll('#cats .cat-btn').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        renderList();
+      });
+
+      tplList.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-tid]');
+        if (!btn) return;
+        activeId = btn.getAttribute('data-tid');
+        renderList();
+      });
+
+      slotsGrid.addEventListener('input', function (e) {
+        var inp = e.target.closest('input[data-key]');
+        if (!inp) return;
+        values[activeId][inp.getAttribute('data-key')] = inp.value;
+        renderPreview();
+      });
+
+      resetVarsBtn.addEventListener('click', function () {
+        var t = getActiveTemplate();
+        t.vars.forEach(function (v) { values[t.id][v.key] = v.def; });
+        renderSlots();
+      });
+
+      copyPromptBtn.addEventListener('click', function () {
+        var plain = buildPlainText(getActiveTemplate());
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(plain).catch(function () {});
+        }
+        copyPromptBtn.textContent = '已复制 ✓';
+        setTimeout(function () { copyPromptBtn.textContent = '复制 Prompt'; }, 1200);
+      });
+
+      renderList();
+    })();
+  </script>
+</body>
+</html>

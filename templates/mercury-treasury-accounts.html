@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-10 · Mercury 风格多账户企业司库与大额拨付台 — Mercury Corporate Treasury | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-10-mercury-treasury-accounts",
+    "num": "TPL-10",
+    "category": "templates",
+    "name": "Mercury 风格多账户企业司库与大额拨付台",
+    "en": "Mercury Corporate Treasury",
+    "layout": "wide",
+    "stageBg": "#f6f7fa",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "mercury-fintech",
+    "scenarios": ["企业多银行子账户司库与现金流归集", "大额资金内部划转与余额防透支校验", "自动资金归集规则与 Treasury 理财年化收益监控"],
+    "tokens": ["--kb-accent-indigo", "--kb-emerald", "--kb-surface", "--kb-font-mono"],
+    "interactions": ["多账户余额卡片点选联动刷新净现金流 SVG 曲线与账户流水", "自动化归集规则开关实时启停并重算预计月度理财收益", "交互式「发起内部划转」面板支持金额快捷填入、防透支校验与实时双账户余额联动更新", "新划转单据即时写入底部拨付流水台账"],
+    "bestFor": "创业公司/中大型企业 CFO 司库工作台、多币种资金池管理、金融科技对公银行 Web 应用",
+    "avoidWhen": "个人消费记账或无需多账户归集与大额拨付流转的轻量型财务页面",
+    "pairsWith": ["DV-3", "FM-2", "OV-1"],
+    "reusableParts": ["多账户可选余额卡矩阵", "账户联动净现金流与余额 SVG 复合图", "防透支校验的实时内部划转抽屉", "自动资金归集规则开关条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f6f7fa;
+      --surface: #ffffff;
+      --surface-2: #f9fafc;
+      --subtle: #eff1f6;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #768399;
+      --border: rgba(15, 23, 42, 0.085);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f5de4;
+      --indigo-soft: rgba(79, 93, 228, 0.11);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --rose: #dc2626;
+      --rose-soft: rgba(220, 38, 38, 0.10);
+      --shadow: 0 22px 50px -28px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #111520;
+      --surface-2: #151a27;
+      --subtle: #1d2436;
+      --ink: #f3f4f6;
+      --ink-2: #a5b0c4;
+      --muted: #7c879d;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --shadow: 0 26px 64px -26px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 1020px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .treasury {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Top Treasury Header */
+    .t-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .t-total-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .t-kicker {
+      font-size: 11.5px;
+      font-weight: 550;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .apy-pill {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 650;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .t-balance {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .t-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn:hover { border-color: var(--border-strong); color: var(--ink); background: var(--surface-2); }
+
+    .btn-primary {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #404ed6;
+      border-color: #404ed6;
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .btn-primary { color: #090b10; font-weight: 650; }
+    html[data-theme="dark"] .btn-primary:hover { background: #959efb; border-color: #959efb; color: #090b10; }
+
+    /* Interactive Internal Transfer Drawer */
+    .transfer-drawer {
+      display: none;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .transfer-drawer.is-open { display: flex; }
+
+    .td-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .td-title {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .td-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+
+    .field {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 550;
+      color: var(--muted);
+    }
+
+    .field select,
+    .field input {
+      width: 100%;
+      min-width: 0;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 7px 9px;
+      border-radius: 7px;
+      outline: none;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .field select:focus,
+    .field input:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 2px var(--indigo-soft);
+    }
+
+    .td-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .quick-amts {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .q-chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .q-chip:hover { border-color: var(--indigo); color: var(--indigo); }
+
+    .td-error {
+      font-size: 11.5px;
+      color: var(--rose);
+      font-weight: 550;
+      min-height: 16px;
+    }
+
+    /* Multi-Account Balance Selector */
+    .acct-band {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .acct-band-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .sec-title {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .acct-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .acct-card {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      background: var(--surface);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .acct-card:hover { border-color: var(--border-strong); background: var(--surface-2); }
+
+    .acct-card.is-sel {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+      box-shadow: 0 0 0 1px var(--indigo);
+    }
+
+    .ac-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .ac-name {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .ac-num {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ac-bal {
+      font-family: var(--font-mono);
+      font-size: 16.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .ac-meta {
+      font-size: 11px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Cashflow Chart + Automation Rules Split */
+    .mid-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .cf-pane {
+      min-width: 0;
+      padding: 16px 18px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .cf-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cf-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cf-svg-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--surface-2);
+      padding: 10px 10px 6px;
+    }
+
+    .cf-svg-box svg {
+      display: block;
+      width: 100%;
+      height: 150px;
+      overflow: visible;
+    }
+
+    /* Auto Transfer Rules */
+    .rules-pane {
+      min-width: 0;
+      padding: 16px 18px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rule-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .rule-item {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      padding: 10px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .rule-info { min-width: 0; }
+    .rule-name { font-size: 12px; font-weight: 600; color: var(--ink); }
+    .rule-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
+
+    .switch {
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      border: none;
+      background: var(--subtle);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 160ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+      transition: transform 160ms ease;
+    }
+
+    .switch.is-on { background: var(--indigo); }
+    .switch.is-on::after { transform: translateX(16px); }
+
+    .yield-note {
+      font-size: 11.5px;
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--emerald-soft);
+    }
+
+    /* Recent Transfers Ledger */
+    .tx-band {
+      padding: 14px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .tx-row {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+    }
+
+    .tx-row:last-child { border-bottom: none; }
+    .tx-row.is-new { background: var(--indigo-soft); }
+
+    .tx-left {
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .tx-title { font-size: 12.5px; font-weight: 600; color: var(--ink); }
+    .tx-sub { font-size: 11px; color: var(--muted); margin-top: 2px; font-family: var(--font-mono); }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .tx-amt {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .amt-in { color: var(--emerald); }
+    .amt-out { color: var(--ink); }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 860px) {
+      .acct-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .td-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mid-band { grid-template-columns: minmax(0, 1fr); }
+      .cf-pane { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    @media (max-width: 520px) {
+      .t-head, .transfer-drawer, .acct-band, .cf-pane, .rules-pane, .tx-band {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .acct-grid { grid-template-columns: minmax(0, 1fr); }
+      .td-grid { grid-template-columns: minmax(0, 1fr); }
+      .t-balance { font-size: 23px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="treasury" aria-label="Mercury 风格多账户企业司库与大额拨付台">
+      <!-- Top Treasury Header -->
+      <header class="t-head">
+        <div class="t-total-wrap">
+          <span class="t-kicker">
+            <span>企业司库合并可用余额 (CNY 等值)</span>
+            <span class="apy-pill">Treasury 4.65% APY</span>
+          </span>
+          <div class="t-balance" id="totalBalance">¥22,450,700</div>
+        </div>
+        <div class="t-actions">
+          <button type="button" class="btn" id="allAcctBtn">全部账户汇总</button>
+          <button type="button" class="btn btn-primary" id="openTransferBtn">发起内部划转</button>
+        </div>
+      </header>
+
+      <!-- Interactive Internal Transfer Panel -->
+      <form class="transfer-drawer" id="transferDrawer">
+        <div class="td-head">
+          <span class="td-title">企业内部资金实时划转（0 手续费 · 秒级到账）</span>
+          <button type="button" class="btn" id="closeTransferBtn">收起面板</button>
+        </div>
+        <div class="td-grid">
+          <div class="field">
+            <label for="tfFrom">转出账户</label>
+            <select id="tfFrom"></select>
+          </div>
+          <div class="field">
+            <label for="tfTo">转入账户</label>
+            <select id="tfTo"></select>
+          </div>
+          <div class="field">
+            <label for="tfAmt">划转金额 (CNY)</label>
+            <input id="tfAmt" type="number" min="1000" step="10000" value="500000" />
+          </div>
+          <div class="field">
+            <label for="tfMemo">资金用途备注</label>
+            <input id="tfMemo" type="text" placeholder="如：Q4 研发算力专项拨付" value="研发集群算力预算拨付" />
+          </div>
+        </div>
+        <div class="td-foot">
+          <div class="quick-amts">
+            <button type="button" class="q-chip" data-qamt="100000">¥10万</button>
+            <button type="button" class="q-chip" data-qamt="500000">¥50万</button>
+            <button type="button" class="q-chip" data-qamt="1000000">¥100万</button>
+            <span class="td-error" id="tfError" role="alert"></span>
+          </div>
+          <button type="submit" class="btn btn-primary">确认立即划转</button>
+        </div>
+      </form>
+
+      <!-- Multi-Account Balance Selector -->
+      <section class="acct-band" aria-label="多账户余额切换">
+        <div class="acct-band-head">
+          <h2 class="sec-title">企业子账户矩阵（点击切换现金流视角）</h2>
+          <span style="font-size:11.5px;color:var(--muted);" id="activeScopeLabel">当前视角：全部 4 个账户汇总</span>
+        </div>
+        <div class="acct-grid" id="acctGrid"></div>
+      </section>
+
+      <!-- Cashflow SVG + Automation Rules -->
+      <section class="mid-band">
+        <div class="cf-pane">
+          <div class="cf-head">
+            <h2 class="sec-title" id="cfTitle">近 6 月净现金流与余额走势</h2>
+            <div class="cf-stats">
+              <span style="color:var(--emerald);" id="cfIn">流入 +¥4.82M</span>
+              <span style="color:var(--ink-2);" id="cfOut">流出 -¥3.14M</span>
+            </div>
+          </div>
+          <div class="cf-svg-box">
+            <svg id="cfSvg" viewBox="0 0 480 150" preserveAspectRatio="none" role="img" aria-label="净现金流走势图"></svg>
+          </div>
+        </div>
+
+        <aside class="rules-pane" aria-label="自动资金归集规则">
+          <h2 class="sec-title">自动化司库归集规则</h2>
+          <div class="rule-list" id="ruleList"></div>
+          <div class="yield-note" id="yieldNote">预计本月理财增益：+¥24,025 / 月</div>
+        </aside>
+      </section>
+
+      <!-- Recent Transfers Ledger -->
+      <section class="tx-band" aria-label="大额拨付与划转记录">
+        <div class="acct-band-head">
+          <h2 class="sec-title">最近司库划转与结算流水</h2>
+          <span style="font-size:11px;color:var(--muted);font-family:var(--font-mono);" id="txCount">4 笔记录</span>
+        </div>
+        <div class="tx-list" id="txList"></div>
+      </section>
+    </section>
+    <p class="hint">点击任意子账户动态切换净现金流曲线；点击右上角「发起内部划转」体验实时跨账户余额变动与自动入账。</p>
+  </main>
+
+  <script>
+    (function () {
+      var state = {
+        selectedAcct: 'all',
+        accounts: [
+          {
+            id: 'ops', name: '主运营户', mask: '•• 4821', sub: 'CNY 对公基本户', balance: 8420500,
+            inflow: [168, 182, 195, 210, 224, 240], outflow: [122, 134, 141, 148, 152, 160]
+          },
+          {
+            id: 'rnd', name: '研发专户', mask: '•• 7104', sub: '算力与薪资托管', balance: 3150000,
+            inflow: [65, 65, 70, 75, 75, 80], outflow: [58, 62, 61, 69, 66, 71]
+          },
+          {
+            id: 'usd', name: '美元外汇户', mask: '•• 9032', sub: 'USD 折算 · $650k', balance: 4680200,
+            inflow: [88, 94, 102, 118, 126, 135], outflow: [42, 38, 55, 49, 61, 52]
+          },
+          {
+            id: 'tre', name: '定期理财', mask: '•• 2219', sub: 'Treasury 4.65% 年化', balance: 6200000,
+            inflow: [50, 60, 40, 80, 70, 90], outflow: [10, 15, 10, 20, 15, 18]
+          }
+        ],
+        rules: [
+          { id: 'r1', name: '超额资金自动归集理财', desc: '主运营户余额 > ¥800万 时，每日自动扫入定期理财', on: true, bonus: 6800 },
+          { id: 'r2', name: '研发算力专户月度定拨', desc: '每月 1 日自动由主运营户划转 ¥65万 至研发专户', on: true, bonus: 0 },
+          { id: 'r3', name: '外汇回款汇率锁汇触发', desc: '美元外汇户入账满 $10万 自动结汇 40% 回补本币', on: false, bonus: 3200 }
+        ],
+        txs: [
+          { id: 'tx1', acctIds: ['ops', 'tre'], title: '主运营户 → 定期理财', sub: '自动归集 · 12-08 09:30', amount: 800000, dir: 'internal', isNew: false },
+          { id: 'tx2', acctIds: ['usd'], title: 'Stripe Overseas 境外收单结算', sub: '外汇入账 · 12-07 18:12', amount: 642000, dir: 'in', isNew: false },
+          { id: 'tx3', acctIds: ['rnd'], title: '阿里云华东 GPU 集群月度账单', sub: '对公拨付 · 12-06 14:05', amount: 286500, dir: 'out', isNew: false },
+          { id: 'tx4', acctIds: ['ops', 'rnd'], title: '主运营户 → 研发专户', sub: '月度预算拨付 · 12-01 10:00', amount: 650000, dir: 'internal', isNew: false }
+        ]
+      };
+
+      function fmtCny(n) {
+        return '¥' + Math.round(n).toLocaleString('zh-CN');
+      }
+
+      function nowTimeLabel() {
+        var d = new Date();
+        return '刚刚 ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function populateSelects() {
+        var fromSel = document.getElementById('tfFrom');
+        var toSel = document.getElementById('tfTo');
+        var curFrom = fromSel.value || 'ops';
+        var curTo = toSel.value || 'rnd';
+        var opts = state.accounts.map(function (a) {
+          return '<option value="' + a.id + '">' + a.name + ' (' + fmtCny(a.balance) + ')</option>';
+        }).join('');
+        fromSel.innerHTML = opts;
+        toSel.innerHTML = opts;
+        fromSel.value = curFrom;
+        toSel.value = curTo;
+      }
+
+      function renderAccounts() {
+        var total = state.accounts.reduce(function (s, a) { return s + a.balance; }, 0);
+        document.getElementById('totalBalance').textContent = fmtCny(total);
+
+        var activeObj = state.accounts.find(function (a) { return a.id === state.selectedAcct; });
+        document.getElementById('activeScopeLabel').textContent = activeObj
+          ? ('当前视角：' + activeObj.name + ' (' + activeObj.mask + ')')
+          : '当前视角：全部 4 个账户汇总';
+
+        document.getElementById('allAcctBtn').classList.toggle('btn-primary', state.selectedAcct === 'all');
+
+        document.getElementById('acctGrid').innerHTML = state.accounts.map(function (a) {
+          var isSel = state.selectedAcct === a.id;
+          return '<button type="button" class="acct-card' + (isSel ? ' is-sel' : '') + '" data-acct="' + a.id + '">' +
+            '<span class="ac-top">' +
+              '<span class="ac-name">' + a.name + '</span>' +
+              '<span class="ac-num">' + a.mask + '</span>' +
+            '</span>' +
+            '<span class="ac-bal">' + fmtCny(a.balance) + '</span>' +
+            '<span class="ac-meta">' + a.sub + '</span>' +
+          '</button>';
+        }).join('');
+      }
+
+      function renderCashflow() {
+        var months = ['7月', '8月', '9月', '10月', '11月', '12月'];
+        var inflow = [0, 0, 0, 0, 0, 0];
+        var outflow = [0, 0, 0, 0, 0, 0];
+        var list = state.selectedAcct === 'all'
+          ? state.accounts
+          : state.accounts.filter(function (a) { return a.id === state.selectedAcct; });
+
+        list.forEach(function (a) {
+          for (var i = 0; i < 6; i++) {
+            inflow[i] += a.inflow[i];
+            outflow[i] += a.outflow[i];
+          }
+        });
+
+        var sumIn = inflow.reduce(function (s, v) { return s + v; }, 0);
+        var sumOut = outflow.reduce(function (s, v) { return s + v; }, 0);
+        var titleObj = state.accounts.find(function (a) { return a.id === state.selectedAcct; });
+        document.getElementById('cfTitle').textContent = (titleObj ? titleObj.name : '全账户汇总') + ' · 近 6 月净现金流 (万元)';
+        document.getElementById('cfIn').textContent = '总流入 +¥' + sumIn + '万';
+        document.getElementById('cfOut').textContent = '总流出 -¥' + sumOut + '万';
+
+        var W = 480, H = 150, padL = 12, padR = 12, padT = 14, padB = 22;
+        var maxV = Math.max.apply(null, inflow.concat(outflow)) * 1.18;
+        var slotW = (W - padL - padR) / 6;
+        var bw = 15;
+        var plotH = H - padT - padB;
+        function yOf(v) { return H - padB - (v / maxV) * plotH; }
+
+        var svgHtml = [0.33, 0.66, 1].map(function (r) {
+          var y = yOf(maxV * r).toFixed(1);
+          return '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3" />';
+        }).join('');
+
+        var netPts = [];
+        for (var i = 0; i < 6; i++) {
+          var cx = padL + slotW * i + slotW / 2;
+          var hIn = (inflow[i] / maxV) * plotH;
+          var hOut = (outflow[i] / maxV) * plotH;
+          var net = Math.max(0, inflow[i] - outflow[i]);
+          netPts.push(cx.toFixed(1) + ',' + yOf(net).toFixed(1));
+
+          svgHtml += '<rect x="' + (cx - bw - 2).toFixed(1) + '" y="' + (H - padB - hIn).toFixed(1) + '" width="' + bw + '" height="' + hIn.toFixed(1) + '" rx="3" fill="var(--emerald)" opacity="0.86" />';
+          svgHtml += '<rect x="' + (cx + 2).toFixed(1) + '" y="' + (H - padB - hOut).toFixed(1) + '" width="' + bw + '" height="' + hOut.toFixed(1) + '" rx="3" fill="var(--border-strong)" />';
+          svgHtml += '<text x="' + cx.toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--muted)">' + months[i] + '</text>';
+        }
+
+        svgHtml += '<polyline points="' + netPts.join(' ') + '" fill="none" stroke="var(--indigo)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />';
+        for (var j = 0; j < 6; j++) {
+          var p = netPts[j].split(',');
+          svgHtml += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.2" fill="var(--surface)" stroke="var(--indigo)" stroke-width="2" />';
+        }
+        document.getElementById('cfSvg').innerHTML = svgHtml;
+      }
+
+      function renderRules() {
+        var tre = state.accounts.find(function (a) { return a.id === 'tre'; });
+        var baseMonthly = Math.round((tre.balance * 0.0465) / 12);
+        var bonus = state.rules.reduce(function (s, r) { return s + (r.on ? r.bonus : 0); }, 0);
+        document.getElementById('yieldNote').textContent = '预计本月司库理财增益：+' + fmtCny(baseMonthly + bonus) + ' / 月';
+
+        document.getElementById('ruleList').innerHTML = state.rules.map(function (r) {
+          return '<div class="rule-item">' +
+            '<div class="rule-info">' +
+              '<div class="rule-name">' + r.name + '</div>' +
+              '<div class="rule-desc">' + r.desc + '</div>' +
+            '</div>' +
+            '<button type="button" class="switch' + (r.on ? ' is-on' : '') + '" data-rule="' + r.id + '" role="switch" aria-checked="' + r.on + '" aria-label="' + r.name + '"></button>' +
+          '</div>';
+        }).join('');
+      }
+
+      function renderTxs() {
+        var list = state.selectedAcct === 'all'
+          ? state.txs
+          : state.txs.filter(function (t) { return t.acctIds.indexOf(state.selectedAcct) !== -1; });
+        document.getElementById('txCount').textContent = list.length + ' 笔记录';
+        document.getElementById('txList').innerHTML = list.map(function (t) {
+          var sign = t.dir === 'in' ? '+' : t.dir === 'out' ? '-' : '⇄ ';
+          var cls = t.dir === 'in' ? 'amt-in' : 'amt-out';
+          return '<div class="tx-row' + (t.isNew ? ' is-new' : '') + '">' +
+            '<div class="tx-left">' +
+              '<div class="tx-title">' + t.title + '</div>' +
+              '<div class="tx-sub">' + t.sub + '</div>' +
+            '</div>' +
+            '<div class="tx-right">' +
+              '<span class="tx-amt ' + cls + '">' + sign + fmtCny(t.amount) + '</span>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function renderAll() {
+        populateSelects();
+        renderAccounts();
+        renderCashflow();
+        renderRules();
+        renderTxs();
+      }
+
+      document.getElementById('acctGrid').addEventListener('click', function (ev) {
+        var card = ev.target.closest('[data-acct]');
+        if (!card) return;
+        var id = card.getAttribute('data-acct');
+        state.selectedAcct = (state.selectedAcct === id) ? 'all' : id;
+        renderAll();
+      });
+
+      document.getElementById('allAcctBtn').addEventListener('click', function () {
+        state.selectedAcct = 'all';
+        renderAll();
+      });
+
+      document.getElementById('openTransferBtn').addEventListener('click', function () {
+        document.getElementById('transferDrawer').classList.toggle('is-open');
+        document.getElementById('tfError').textContent = '';
+      });
+
+      document.getElementById('closeTransferBtn').addEventListener('click', function () {
+        document.getElementById('transferDrawer').classList.remove('is-open');
+      });
+
+      document.querySelector('.quick-amts').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-qamt]');
+        if (!btn) return;
+        document.getElementById('tfAmt').value = btn.getAttribute('data-qamt');
+        document.getElementById('tfError').textContent = '';
+      });
+
+      document.getElementById('transferDrawer').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var fromId = document.getElementById('tfFrom').value;
+        var toId = document.getElementById('tfTo').value;
+        var amt = Number(document.getElementById('tfAmt').value);
+        var memo = document.getElementById('tfMemo').value.trim() || '企业内部资金划转';
+        var errEl = document.getElementById('tfError');
+
+        if (fromId === toId) {
+          errEl.textContent = '转出与转入账户不能相同';
+          return;
+        }
+        if (!amt || amt <= 0) {
+          errEl.textContent = '请输入有效划转金额';
+          return;
+        }
+        var fromAcct = state.accounts.find(function (a) { return a.id === fromId; });
+        var toAcct = state.accounts.find(function (a) { return a.id === toId; });
+        if (amt > fromAcct.balance) {
+          errEl.textContent = fromAcct.name + ' 可用余额不足';
+          return;
+        }
+
+        fromAcct.balance -= amt;
+        toAcct.balance += amt;
+        var wan = Math.max(1, Math.round(amt / 10000));
+        fromAcct.outflow[5] += wan;
+        toAcct.inflow[5] += wan;
+
+        state.txs.forEach(function (t) { t.isNew = false; });
+        state.txs.unshift({
+          id: 'tx-' + Date.now(),
+          acctIds: [fromId, toId],
+          title: fromAcct.name + ' → ' + toAcct.name,
+          sub: memo + ' · ' + nowTimeLabel(),
+          amount: amt,
+          dir: 'internal',
+          isNew: true
+        });
+        errEl.textContent = '';
+        this.classList.remove('is-open');
+        renderAll();
+      });
+
+      document.getElementById('ruleList').addEventListener('click', function (ev) {
+        var sw = ev.target.closest('[data-rule]');
+        if (!sw) return;
+        var r = state.rules.find(function (x) { return x.id === sw.getAttribute('data-rule'); });
+        if (r) {
+          r.on = !r.on;
+          renderRules();
+        }
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

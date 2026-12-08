@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-8 · 物理磁吸放大悬浮 Dock（macOS 风格）— macOS Magnifying Dock | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fx-08-macos-magnifying-dock",
+    "num": "FX-8",
+    "category": "motion-fx",
+    "name": "物理磁吸放大悬浮 Dock（macOS 风格）",
+    "en": "macOS Magnifying Magnetic Dock",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-hig",
+    "scenarios": ["桌面端效率工作台底部栏", "创意工具画布浮层切换器", "多应用快速切换导航", "高质感产品展示页交互锚点"],
+    "tokens": ["--kb-surface", "--kb-border-subtle", "--kb-accent-indigo", "--kb-radius-xl"],
+    "interactions": ["基于指针距离的余弦钟形曲线物理缩放", "悬浮 Tooltip 胶囊提示", "点击弹跳反馈与活跃状态圆点", "触屏与窄屏自动优雅降级"],
+    "bestFor": "桌面端创作工具、多模块工作台快捷切换与产品官网互动展示",
+    "avoidWhen": "纯移动端 H5 主导航（应使用常规 TabBar）或超过 10 个以上密集入口",
+    "pairsWith": ["FX-2", "FX-4", "12-integration-plugin-card"],
+    "reusableParts": ["余弦钟形缩放算法", "悬浮半透明 Dock 容器", "弹跳活跃点图标按钮"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --dock-bg: rgba(255, 255, 255, 0.78);
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --shadow: 0 24px 48px -20px rgba(15, 23, 42, 0.16);
+      --dock-shadow: 0 18px 36px -14px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --dock-bg: rgba(22, 27, 40, 0.82);
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.11);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --shadow: 0 24px 52px -20px rgba(0, 0, 0, 0.60);
+      --dock-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 780px;
+    }
+
+    .workspace {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px 20px 26px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .preview-card {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .preview-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .app-emblem {
+      width: 40px;
+      height: 40px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      color: #ffffff;
+      flex-shrink: 0;
+      transition: background 220ms ease;
+    }
+
+    .app-meta {
+      min-width: 0;
+    }
+
+    .app-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .app-title {
+      margin-top: 2px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .app-desc {
+      margin-top: 2px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+
+    .app-shortcut {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Dock Zone */
+    .dock-zone {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      min-height: 92px;
+      padding-top: 28px;
+    }
+
+    .dock {
+      display: inline-flex;
+      align-items: flex-end;
+      gap: 10px;
+      padding: 10px 14px 12px;
+      border-radius: 22px;
+      background: var(--dock-bg);
+      border: 1px solid var(--border);
+      box-shadow: var(--dock-shadow);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      max-width: 100%;
+    }
+
+    .dock-sep {
+      width: 1px;
+      height: 36px;
+      align-self: center;
+      background: var(--border-strong);
+      margin: 0 2px;
+      flex-shrink: 0;
+    }
+
+    .dock-item {
+      position: relative;
+      width: var(--size, 48px);
+      height: var(--size, 48px);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      border-radius: 14px;
+      background: var(--item-bg, #1e293b);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      box-shadow: 0 8px 16px -8px rgba(15, 23, 42, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: width 140ms cubic-bezier(0.22, 1, 0.36, 1),
+                  height 140ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dock-item.is-instant {
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dock-item svg {
+      width: 48%;
+      height: 48%;
+      pointer-events: none;
+    }
+
+    .dock-item:focus-visible {
+      outline: 2px solid var(--indigo);
+      outline-offset: 3px;
+    }
+
+    .dock-tip {
+      position: absolute;
+      bottom: calc(100% + 10px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      padding: 4px 9px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.35);
+      transition: opacity 140ms ease, transform 140ms ease;
+    }
+
+    html[data-theme="dark"] .dock-tip {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    .dock-item:hover .dock-tip,
+    .dock-item:focus-visible .dock-tip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .dock-dot {
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--ink);
+      transform: translateX(-50%) scale(0);
+      opacity: 0;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+
+    .dock-item.is-active .dock-dot {
+      transform: translateX(-50%) scale(1);
+      opacity: 0.85;
+    }
+
+    .dock-item.is-bouncing {
+      animation: dock-bounce 480ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes dock-bounce {
+      0% { transform: translateY(0); }
+      35% { transform: translateY(-13px); }
+      65% { transform: translateY(0); }
+      82% { transform: translateY(-5px); }
+      100% { transform: translateY(0); }
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 480px) {
+      .workspace { padding: 14px 12px 20px; gap: 18px; }
+      .dock-zone { min-height: 70px; padding-top: 16px; }
+      .dock {
+        gap: 6px;
+        padding: 8px 10px 12px;
+        border-radius: 18px;
+      }
+      .dock-item {
+        width: 36px !important;
+        height: 36px !important;
+        border-radius: 10px;
+      }
+      .dock-sep { height: 26px; }
+      .dock-tip { display: none; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="workspace" aria-label="物理磁吸放大悬浮 Dock">
+      <div class="preview-card" aria-live="polite">
+        <div class="preview-left">
+          <div class="app-emblem" id="appEmblem"></div>
+          <div class="app-meta">
+            <div class="app-kicker" id="appKicker">ACTIVE WORKSPACE · 01</div>
+            <div class="app-title" id="appTitle">工作台总览</div>
+            <div class="app-desc" id="appDesc">聚合今日待办、团队动态与系统健康度指标</div>
+          </div>
+        </div>
+        <span class="app-shortcut" id="appShortcut">⌘ 1</span>
+      </div>
+
+      <div class="dock-zone">
+        <nav class="dock" id="dock" aria-label="应用快捷切换 Dock"></nav>
+      </div>
+    </section>
+    <p class="hint">移动光标体验余弦钟形磁吸放大 · 点击任意应用图标触发弹跳与切换</p>
+  </main>
+
+  <script>
+    (function () {
+      var APPS = [
+        { id: 'home', name: '工作台', desc: '聚合今日待办、团队动态与系统健康度指标', key: '⌘ 1', color: '#2563eb', svg: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>' },
+        { id: 'tasks', name: '需求看板', desc: 'Sprint 42 · 剩余 6 项核心交付任务', key: '⌘ 2', color: '#4f46e5', svg: '<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
+        { id: 'ai', name: 'AI 助手', desc: '上下文已同步至设计系统与 API 文档库', key: '⌘ 3', color: '#0f172a', svg: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>' },
+        { id: 'metrics', name: '经营看板', desc: '实时监控 ARR、转化率与 SLA 延迟曲线', key: '⌘ 4', color: '#059669', svg: '<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>' },
+        { id: 'term', name: '终端日志', desc: '生产集群 4 节点健康 · 零错误告警', key: '⌘ 5', color: '#334155', svg: '<polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/>' },
+        { sep: true },
+        { id: 'prefs', name: '偏好设置', desc: '主题令牌、快捷键映射与 Webhook 密钥管理', key: '⌘ ,', color: '#64748b', svg: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/>' }
+      ];
+
+      var dock = document.getElementById('dock');
+      var appEmblem = document.getElementById('appEmblem');
+      var appKicker = document.getElementById('appKicker');
+      var appTitle = document.getElementById('appTitle');
+      var appDesc = document.getElementById('appDesc');
+      var appShortcut = document.getElementById('appShortcut');
+
+      var buttons = [];
+      var activeId = 'home';
+      var BASE = 48;
+      var MAX = 74;
+      var RADIUS = 136;
+
+      function renderDock() {
+        var idx = 0;
+        APPS.forEach(function (app) {
+          if (app.sep) {
+            var sep = document.createElement('span');
+            sep.className = 'dock-sep';
+            sep.setAttribute('aria-hidden', 'true');
+            dock.appendChild(sep);
+            return;
+          }
+          idx++;
+          var num = idx;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'dock-item' + (app.id === activeId ? ' is-active' : '');
+          btn.style.setProperty('--item-bg', app.color);
+          btn.setAttribute('aria-label', app.name);
+          btn.innerHTML =
+            '<span class="dock-tip">' + app.name + '</span>' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + app.svg + '</svg>' +
+            '<span class="dock-dot" aria-hidden="true"></span>';
+
+          btn.addEventListener('click', function () {
+            selectApp(app, num, btn, true);
+          });
+
+          dock.appendChild(btn);
+          buttons.push({ el: btn, app: app, num: num });
+        });
+      }
+
+      function selectApp(app, num, btnEl, shouldBounce) {
+        activeId = app.id;
+        buttons.forEach(function (b) {
+          b.el.classList.toggle('is-active', b.app.id === app.id);
+        });
+        if (shouldBounce && btnEl) {
+          btnEl.classList.remove('is-bouncing');
+          void btnEl.offsetWidth;
+          btnEl.classList.add('is-bouncing');
+        }
+        appEmblem.style.background = app.color;
+        appEmblem.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' + app.svg + '</svg>';
+        appKicker.textContent = 'ACTIVE WORKSPACE · 0' + num;
+        appTitle.textContent = app.name;
+        appDesc.textContent = app.desc;
+        appShortcut.textContent = app.key;
+      }
+
+      var supportsHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+
+      function applyMagnify(clientX) {
+        if (!supportsHover || window.innerWidth <= 480) return;
+        buttons.forEach(function (b) {
+          var rect = b.el.getBoundingClientRect();
+          var center = rect.left + rect.width / 2;
+          var dist = Math.abs(clientX - center);
+          var scale = dist < RADIUS ? (Math.cos((dist / RADIUS) * Math.PI) + 1) / 2 : 0;
+          var size = BASE + (MAX - BASE) * scale;
+          b.el.classList.add('is-instant');
+          b.el.style.setProperty('--size', size.toFixed(1) + 'px');
+        });
+      }
+
+      function resetMagnify() {
+        buttons.forEach(function (b) {
+          b.el.classList.remove('is-instant');
+          b.el.style.setProperty('--size', BASE + 'px');
+        });
+      }
+
+      dock.addEventListener('pointermove', function (e) {
+        if (e.pointerType === 'mouse') applyMagnify(e.clientX);
+      });
+      dock.addEventListener('pointerleave', resetMagnify);
+
+      renderDock();
+      selectApp(APPS[0], 1, buttons[0].el, false);
+    })();
+  </script>
+</body>
+</html>

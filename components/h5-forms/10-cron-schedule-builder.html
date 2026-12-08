@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-10 · 可视化定时任务与 Cron 表达式构建器 — Cron Schedule Builder | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-10-cron-schedule-builder",
+    "num": "FM-10",
+    "category": "h5-forms",
+    "name": "可视化定时任务与 Cron 表达式构建器",
+    "en": "Visual Cron Schedule Builder",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "braun-precision",
+    "scenarios": ["BI 报表定时邮件推送", "数据同步与 ETL 调度配置", "自动化巡检与备份任务", "AI Agent 周期触发规则"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-surface", "--kb-border"],
+    "interactions": ["预设周期一键切换（每日/工作日/每小时/每月）", "星期胶囊多选与小时/分钟步进调节", "实时生成标准 5 位 Cron 表达式并支持一键复制", "动态计算并预览未来 3 次真实执行时间戳"],
+    "bestFor": "数据调度、自动化运营与报表推送表单，避免用户手写 Cron 语法出错",
+    "avoidWhen": "仅需单次延迟触发或简单日期选择（用普通日期时间选择器即可）",
+    "pairsWith": ["FM-5", "FM-15", "FM-16"],
+    "reusableParts": ["CronPresetTabs", "WeekdayPillToggles", "TimeStepperControl", "NextRunsPreview"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --subtle-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --code-bg: #0f172a;
+      --code-ink: #f8fafc;
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --subtle-hover: #21293a;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --code-bg: #080b12;
+      --code-ink: #f3f4f6;
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.70);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 490px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 15.5px;
+      font-weight: 760;
+      letter-spacing: -0.015em;
+    }
+
+    .tz-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .presets {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-tab {
+      appearance: none;
+      height: 31px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .preset-tab:hover { background: var(--subtle-hover); color: var(--ink); }
+    .preset-tab.active {
+      background: var(--indigo);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .sec-lbl {
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--muted);
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .day-pill {
+      appearance: none;
+      height: 34px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 130ms ease;
+    }
+
+    .day-pill.active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .day-section[hidden] { display: none; }
+
+    /* Steppers Grid */
+    .stepper-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .stepper-box {
+      padding: 10px 11px;
+      border-radius: 13px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stepper-box[hidden] { display: none; }
+
+    .st-label {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .st-val {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      margin-top: 1px;
+    }
+
+    .st-btns {
+      display: inline-flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .st-btn {
+      appearance: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .st-btn:hover { border-color: var(--border-strong); background: var(--subtle-hover); }
+
+    /* Cron Expression Readout */
+    .cron-bar {
+      padding: 12px 13px;
+      border-radius: 14px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cron-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .cron-expr {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 750;
+      letter-spacing: 0.08em;
+      font-variant-numeric: tabular-nums;
+      color: #a5b4fc;
+    }
+
+    .copy-btn {
+      appearance: none;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.16); }
+
+    .cron-human {
+      font-size: 12.5px;
+      color: rgba(248, 250, 252, 0.78);
+      line-height: 1.4;
+    }
+
+    /* Next 3 Executions */
+    .runs-box {
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .runs-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .run-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .run-idx {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink);
+      font-weight: 650;
+      min-width: 0;
+    }
+
+    .run-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .run-rel {
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 350px) {
+      .stepper-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="可视化定时任务与 Cron 表达式构建器">
+      <div class="hd">
+        <h1 class="title">定时调度规则</h1>
+        <span class="tz-pill">Asia/Shanghai · UTC+8</span>
+      </div>
+
+      <div class="presets" id="presetBar" role="tablist" aria-label="周期预设">
+        <button type="button" class="preset-tab" data-preset="daily" role="tab" aria-selected="false">每日</button>
+        <button type="button" class="preset-tab active" data-preset="weekday" role="tab" aria-selected="true">工作日</button>
+        <button type="button" class="preset-tab" data-preset="hourly" role="tab" aria-selected="false">每小时</button>
+        <button type="button" class="preset-tab" data-preset="monthly" role="tab" aria-selected="false">每月</button>
+      </div>
+
+      <div class="day-section" id="weekdaySec">
+        <div class="sec-lbl">
+          <span>执行星期</span>
+          <span id="dayCountTxt">已选 5 天</span>
+        </div>
+        <div class="weekdays" id="weekdayGrid"></div>
+      </div>
+
+      <div class="stepper-grid">
+        <div class="stepper-box" id="domBox" hidden>
+          <div>
+            <div class="st-label">每月日期</div>
+            <div class="st-val" id="domVal">01日</div>
+          </div>
+          <div class="st-btns">
+            <button type="button" class="st-btn" data-step="dom" data-dir="-1" aria-label="减少日期">−</button>
+            <button type="button" class="st-btn" data-step="dom" data-dir="1" aria-label="增加日期">+</button>
+          </div>
+        </div>
+
+        <div class="stepper-box" id="hourBox">
+          <div>
+            <div class="st-label">触发小时</div>
+            <div class="st-val" id="hourVal">09时</div>
+          </div>
+          <div class="st-btns">
+            <button type="button" class="st-btn" data-step="hour" data-dir="-1" aria-label="减少小时">−</button>
+            <button type="button" class="st-btn" data-step="hour" data-dir="1" aria-label="增加小时">+</button>
+          </div>
+        </div>
+
+        <div class="stepper-box" id="minBox">
+          <div>
+            <div class="st-label">触发分钟</div>
+            <div class="st-val" id="minVal">30分</div>
+          </div>
+          <div class="st-btns">
+            <button type="button" class="st-btn" data-step="min" data-dir="-1" aria-label="减少分钟">−</button>
+            <button type="button" class="st-btn" data-step="min" data-dir="1" aria-label="增加分钟">+</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="cron-bar">
+        <div class="cron-top">
+          <code class="cron-expr" id="cronExpr">30 9 * * 1-5</code>
+          <button type="button" class="copy-btn" id="copyCron">复制表达式</button>
+        </div>
+        <div class="cron-human" id="cronHuman">每周一至周五 09:30 自动触发</div>
+      </div>
+
+      <div class="runs-box">
+        <div class="sec-lbl" style="margin-bottom:2px;">
+          <span>接下来 3 次执行预览</span>
+          <span>5-field Cron</span>
+        </div>
+        <ul class="runs-list" id="runsList"></ul>
+      </div>
+    </section>
+    <p class="hint">切换周期预设、点选星期并微调时分，即时生成 Cron 与真实执行时间</p>
+  </main>
+
+  <script>
+    (function () {
+      var DAY_META = [
+        { d: 1, short: '一', full: '周一' },
+        { d: 2, short: '二', full: '周二' },
+        { d: 3, short: '三', full: '周三' },
+        { d: 4, short: '四', full: '周四' },
+        { d: 5, short: '五', full: '周五' },
+        { d: 6, short: '六', full: '周六' },
+        { d: 0, short: '日', full: '周日' }
+      ];
+
+      var state = {
+        preset: 'weekday',
+        days: [1, 2, 3, 4, 5],
+        dom: 1,
+        hour: 9,
+        min: 30
+      };
+
+      var presetBar = document.getElementById('presetBar');
+      var weekdaySec = document.getElementById('weekdaySec');
+      var weekdayGrid = document.getElementById('weekdayGrid');
+      var dayCountTxt = document.getElementById('dayCountTxt');
+      var domBox = document.getElementById('domBox');
+      var hourBox = document.getElementById('hourBox');
+      var domVal = document.getElementById('domVal');
+      var hourVal = document.getElementById('hourVal');
+      var minVal = document.getElementById('minVal');
+      var cronExpr = document.getElementById('cronExpr');
+      var cronHuman = document.getElementById('cronHuman');
+      var runsList = document.getElementById('runsList');
+      var copyCron = document.getElementById('copyCron');
+
+      function pad(n) { return String(n).padStart(2, '0'); }
+
+      function formatDaysField(days) {
+        if (days.length === 7) return '*';
+        var sorted = days.slice().sort(function (a, b) { return a - b; });
+        if (sorted.join(',') === '1,2,3,4,5') return '1-5';
+        return sorted.join(',');
+      }
+
+      function buildCron() {
+        if (state.preset === 'hourly') {
+          return state.min + ' * * * *';
+        }
+        if (state.preset === 'monthly') {
+          return state.min + ' ' + state.hour + ' ' + state.dom + ' * *';
+        }
+        if (state.preset === 'daily') {
+          return state.min + ' ' + state.hour + ' * * *';
+        }
+        return state.min + ' ' + state.hour + ' * * ' + formatDaysField(state.days);
+      }
+
+      function buildHuman() {
+        var hm = pad(state.hour) + ':' + pad(state.min);
+        if (state.preset === 'hourly') {
+          return '每小时的第 ' + pad(state.min) + ' 分自动触发';
+        }
+        if (state.preset === 'monthly') {
+          return '每月 ' + state.dom + ' 日 ' + hm + ' 自动触发';
+        }
+        if (state.preset === 'daily' || state.days.length === 7) {
+          return '每天 ' + hm + ' 自动触发';
+        }
+        var key = state.days.slice().sort(function (a, b) { return a - b; }).join(',');
+        if (key === '1,2,3,4,5') return '每周一至周五 ' + hm + ' 自动触发';
+        if (key === '0,6') return '每逢周末 ' + hm + ' 自动触发';
+        var names = DAY_META.filter(function (m) { return state.days.indexOf(m.d) > -1; }).map(function (m) { return m.full; });
+        return '每' + names.join('、') + ' ' + hm + ' 自动触发';
+      }
+
+      function matchesDate(d) {
+        if (d.getMinutes() !== state.min) return false;
+        if (state.preset === 'hourly') return true;
+        if (d.getHours() !== state.hour) return false;
+        if (state.preset === 'daily') return true;
+        if (state.preset === 'monthly') return d.getDate() === state.dom;
+        return state.days.indexOf(d.getDay()) > -1;
+      }
+
+      function computeNextRuns(count) {
+        var res = [];
+        var now = new Date();
+        var cursor = new Date(now.getTime());
+        cursor.setSeconds(0, 0);
+        cursor.setMinutes(cursor.getMinutes() + 1);
+
+        var guard = 0;
+        while (res.length < count && guard < 120000) {
+          guard++;
+          if (state.preset !== 'hourly' && cursor.getHours() !== state.hour) {
+            // jump to target hour or next day
+            if (cursor.getHours() < state.hour) {
+              cursor.setHours(state.hour, state.min, 0, 0);
+            } else {
+              cursor.setDate(cursor.getDate() + 1);
+              cursor.setHours(state.hour, state.min, 0, 0);
+            }
+          } else if (cursor.getMinutes() !== state.min) {
+            if (cursor.getMinutes() < state.min) {
+              cursor.setMinutes(state.min, 0, 0);
+            } else {
+              cursor.setHours(cursor.getHours() + 1, state.min, 0, 0);
+            }
+          }
+
+          if (matchesDate(cursor)) {
+            res.push(new Date(cursor.getTime()));
+            if (state.preset === 'hourly') cursor.setHours(cursor.getHours() + 1);
+            else cursor.setDate(cursor.getDate() + 1);
+          } else {
+            cursor.setDate(cursor.getDate() + 1);
+            if (state.preset !== 'hourly') cursor.setHours(state.hour, state.min, 0, 0);
+          }
+        }
+        return res;
+      }
+
+      function formatRel(target) {
+        var diffMin = Math.max(1, Math.round((target.getTime() - Date.now()) / 60000));
+        if (diffMin < 60) return diffMin + ' 分钟后';
+        var hrs = Math.floor(diffMin / 60);
+        if (hrs < 24) return hrs + ' 小时后';
+        return Math.round(hrs / 24) + ' 天后';
+      }
+
+      function renderWeekdays() {
+        weekdayGrid.innerHTML = '';
+        DAY_META.forEach(function (m) {
+          var active = state.days.indexOf(m.d) > -1;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'day-pill' + (active ? ' active' : '');
+          btn.textContent = m.short;
+          btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+          btn.addEventListener('click', function () {
+            var idx = state.days.indexOf(m.d);
+            if (idx > -1) {
+              if (state.days.length === 1) return;
+              state.days.splice(idx, 1);
+            } else {
+              state.days.push(m.d);
+            }
+            render();
+          });
+          weekdayGrid.appendChild(btn);
+        });
+        dayCountTxt.textContent = '已选 ' + state.days.length + ' 天';
+      }
+
+      function render() {
+        presetBar.querySelectorAll('.preset-tab').forEach(function (btn) {
+          var active = btn.dataset.preset === state.preset;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        weekdaySec.hidden = state.preset !== 'weekday';
+        domBox.hidden = state.preset !== 'monthly';
+        hourBox.hidden = state.preset === 'hourly';
+
+        domVal.textContent = pad(state.dom) + '日';
+        hourVal.textContent = pad(state.hour) + '时';
+        minVal.textContent = pad(state.min) + '分';
+
+        if (!weekdaySec.hidden) renderWeekdays();
+
+        cronExpr.textContent = buildCron();
+        cronHuman.textContent = buildHuman();
+
+        var wkNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+        var runs = computeNextRuns(3);
+        runsList.innerHTML = '';
+        runs.forEach(function (dt) {
+          var li = document.createElement('li');
+          li.className = 'run-item';
+          var label = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()) + ' ' +
+            pad(dt.getHours()) + ':' + pad(dt.getMinutes()) + ' ' + wkNames[dt.getDay()];
+          li.innerHTML =
+            '<span class="run-idx"><span class="run-dot"></span><span>' + label + '</span></span>' +
+            '<span class="run-rel">' + formatRel(dt) + '</span>';
+          runsList.appendChild(li);
+        });
+      }
+
+      presetBar.addEventListener('click', function (e) {
+        var btn = e.target.closest('.preset-tab');
+        if (!btn) return;
+        state.preset = btn.dataset.preset;
+        if (state.preset === 'weekday' && state.days.length === 0) state.days = [1, 2, 3, 4, 5];
+        render();
+      });
+
+      document.querySelectorAll('.st-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var step = btn.dataset.step;
+          var dir = parseInt(btn.dataset.dir, 10);
+          if (step === 'hour') state.hour = (state.hour + dir + 24) % 24;
+          if (step === 'min') state.min = (state.min + dir * 5 + 60) % 60;
+          if (step === 'dom') state.dom = ((state.dom - 1 + dir + 28) % 28) + 1;
+          render();
+        });
+      });
+
+      copyCron.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(cronExpr.textContent).catch(function () {});
+        }
+        copyCron.textContent = '已复制';
+        setTimeout(function () { copyCron.textContent = '复制表达式'; }, 1200);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

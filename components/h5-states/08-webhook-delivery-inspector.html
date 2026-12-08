@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ST-8 · Webhook 投递记录与一键重放检视器 — Webhook Delivery Inspector | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "st-08-webhook-delivery-inspector",
+    "num": "ST-8",
+    "category": "h5-states",
+    "name": "Webhook 投递记录与一键重放检视器",
+    "en": "Webhook Delivery Inspector",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["支付/订单事件 Webhook 回调排障", "开发者平台 HTTP 投递日志检视", "失败回调一键重放恢复工具"],
+    "tokens": ["--kb-surface", "--kb-border", "--kb-emerald", "--kb-rose", "--kb-font-mono"],
+    "interactions": ["HTTP 200 / 500 / 429 投递列表与耗时胶囊", "点击记录实时切换 Request / Response JSON 检视", "一键重放投递将 500/429 失败记录实时转绿为 200 OK"],
+    "bestFor": "Stripe 风格的事件回调调试面板与开放平台 Webhook 监控中心",
+    "avoidWhen": "无异步事件订阅机制的纯内部表单系统",
+    "pairsWith": ["ST-7", "NV-7", "NV-11"],
+    "reusableParts": ["HTTP 状态码语义徽标", "Request / Response 切换 JSON 检视器", "一键重放投递状态流转按钮"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f7f9fc;
+      --code-bg: #f1f4f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --hover: rgba(15, 23, 42, 0.04);
+      --shadow: 0 20px 44px -22px rgba(15, 23, 42, 0.15);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 920px;
+    }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+    }
+
+    .tb-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .endpoint-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 310px minmax(0, 1fr);
+      min-height: 360px;
+    }
+
+    .left-col {
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 8px;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .deliv-btn {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      gap: 5px;
+      padding: 10px 11px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      min-width: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+
+    .deliv-btn:hover { background: var(--hover); }
+
+    .deliv-btn.active {
+      background: var(--indigo-soft);
+      border-color: rgba(79, 70, 229, 0.25);
+    }
+
+    .d-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .http-pill {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .http-pill.ok { background: var(--emerald-soft); color: var(--emerald); }
+    .http-pill.err { background: var(--rose-soft); color: var(--rose); }
+    .http-pill.warn { background: var(--amber-soft); color: var(--amber); }
+
+    .d-lat {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .d-topic {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .d-meta {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    /* Right Inspector */
+    .right-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--subtle);
+    }
+
+    .ins-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .ins-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .ins-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .replay-btn {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: none;
+      background: var(--indigo);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: opacity 140ms ease;
+    }
+
+    .replay-btn:hover:not(:disabled) { opacity: 0.9; }
+    .replay-btn:disabled { opacity: 0.55; cursor: wait; }
+
+    .ins-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .json-pane {
+      flex: 1;
+      padding: 14px;
+      overflow: auto;
+      min-width: 0;
+    }
+
+    .json-pre {
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--code-bg);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--ink-2);
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 680px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .left-col { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #161b26;
+      --code-bg: #0c1018;
+      --ink: #f3f4f6;
+      --ink-2: #b4bccb;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.15);
+      --hover: rgba(255, 255, 255, 0.045);
+      --shadow: 0 24px 52px -22px rgba(0, 0, 0, 0.72);
+    }
+
+    html[data-theme="dark"] .replay-btn {
+      background: #6366f1;
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="Webhook 投递检视器">
+      <header class="topbar">
+        <h1 class="tb-title">Webhook 投递记录</h1>
+        <span class="endpoint-tag">POST https://erp.aether.cn/hooks/v2/events</span>
+      </header>
+
+      <div class="grid">
+        <div class="left-col" id="listMount"></div>
+
+        <div class="right-col">
+          <div class="ins-head">
+            <div class="ins-meta" id="insMeta"></div>
+            <button class="replay-btn" id="replayBtn" type="button">重放投递</button>
+          </div>
+          <div class="ins-tabs">
+            <button class="tab-btn active" type="button" data-pane="req">Request Payload</button>
+            <button class="tab-btn" type="button" data-pane="res">Response Body</button>
+          </div>
+          <div class="json-pane">
+            <pre class="json-pre" id="jsonPre"></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+    <p class="hint">选中任意 500 / 429 失败记录后点击「重放投递」，可实时观察响应转为 200 OK</p>
+  </main>
+
+  <script>
+    (function () {
+      var DELIVERIES = [
+        {
+          id: 'dlv_01JFK92A',
+          status: 500,
+          topic: 'invoice.settlement.failed',
+          latency: '2,410 ms',
+          time: '2 分钟前',
+          attempt: 3,
+          req: { id: 'evt_8842', type: 'invoice.settlement.failed', created: 1765203480, data: { invoice_id: 'INV-1092', amount_cny: 186000, org: 'aether-cn' } },
+          res: { status: 500, error: 'UPSTREAM_DB_TIMEOUT', message: 'Connection pool exhausted on erp-billing-02', retryable: true }
+        },
+        {
+          id: 'dlv_01JFK88F',
+          status: 429,
+          topic: 'quota.threshold.reached',
+          latency: '142 ms',
+          time: '16 分钟前',
+          attempt: 2,
+          req: { id: 'evt_8839', type: 'quota.threshold.reached', created: 1765202640, data: { metric: 'gpu_hours', usage_pct: 91.4, cluster: 'sh-east-h100' } },
+          res: { status: 429, error: 'RATE_LIMITED', retry_after_sec: 15 }
+        },
+        {
+          id: 'dlv_01JFK81C',
+          status: 200,
+          topic: 'deployment.canary.promoted',
+          latency: '86 ms',
+          time: '41 分钟前',
+          attempt: 1,
+          req: { id: 'evt_8831', type: 'deployment.canary.promoted', created: 1765201140, data: { release: 'v3.4.2', region: 'ap-east', health: 'passing' } },
+          res: { status: 200, received: true, ack_id: 'ack_92fa10' }
+        },
+        {
+          id: 'dlv_01JFK74B',
+          status: 200,
+          topic: 'apikey.rotated',
+          latency: '74 ms',
+          time: '2 小时前',
+          attempt: 1,
+          req: { id: 'evt_8818', type: 'apikey.rotated', created: 1765196280, data: { alias: 'prod-inference-gateway', rotated_by: 'chenzy@lumina.cn' } },
+          res: { status: 200, received: true, ack_id: 'ack_88cd04' }
+        }
+      ];
+
+      var activeIdx = 0;
+      var activePane = 'res';
+
+      var listMount = document.getElementById('listMount');
+      var insMeta = document.getElementById('insMeta');
+      var jsonPre = document.getElementById('jsonPre');
+      var replayBtn = document.getElementById('replayBtn');
+      var tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+      function badgeClass(code) {
+        if (code >= 200 && code < 300) return 'ok';
+        if (code === 429) return 'warn';
+        return 'err';
+      }
+
+      function render() {
+        listMount.innerHTML = '';
+        DELIVERIES.forEach(function (d, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'deliv-btn' + (idx === activeIdx ? ' active' : '');
+          btn.innerHTML =
+            '<div class="d-top">' +
+              '<span class="http-pill ' + badgeClass(d.status) + '">HTTP ' + d.status + '</span>' +
+              '<span class="d-lat">' + d.latency + '</span>' +
+            '</div>' +
+            '<span class="d-topic">' + d.topic + '</span>' +
+            '<span class="d-meta">' + d.time + ' · 第 ' + d.attempt + ' 次投递</span>';
+          btn.addEventListener('click', function () {
+            activeIdx = idx;
+            render();
+          });
+          listMount.appendChild(btn);
+        });
+
+        var cur = DELIVERIES[activeIdx];
+        insMeta.innerHTML =
+          '<span class="http-pill ' + badgeClass(cur.status) + '">HTTP ' + cur.status + '</span>' +
+          '<span class="ins-id">' + cur.id + '</span>' +
+          '<span class="d-lat">' + cur.latency + ' · #' + cur.attempt + '</span>';
+
+        jsonPre.textContent = JSON.stringify(activePane === 'req' ? cur.req : cur.res, null, 2);
+        tabBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.pane === activePane); });
+      }
+
+      tabBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          activePane = b.dataset.pane;
+          render();
+        });
+      });
+
+      replayBtn.addEventListener('click', function () {
+        var cur = DELIVERIES[activeIdx];
+        replayBtn.disabled = true;
+        replayBtn.textContent = '重放中…';
+        setTimeout(function () {
+          cur.status = 200;
+          cur.attempt += 1;
+          cur.latency = (72 + Math.floor(Math.random() * 42)) + ' ms';
+          cur.time = '刚刚重放';
+          cur.res = {
+            status: 200,
+            replayed: true,
+            attempt: cur.attempt,
+            ack_id: 'ack_replay_' + Math.floor(1000 + Math.random() * 9000),
+            message: 'Event accepted and processed idempotently'
+          };
+          activePane = 'res';
+          replayBtn.disabled = false;
+          replayBtn.textContent = '重放投递';
+          render();
+        }, 550);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

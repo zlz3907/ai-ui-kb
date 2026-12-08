@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-13 · 多人实时协同光标与选区呼吸动效 — Multiplayer Cursor Presence &amp; Pins | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fx-13-multiplayer-cursor-presence",
+    "num": "FX-13",
+    "category": "motion-fx",
+    "name": "多人实时协同光标与选区呼吸动效",
+    "en": "Multiplayer Cursor Presence & Pins",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "figma-linear",
+    "scenarios": ["在线白板与多人协作文档", "设计稿评审打点批注", "多角色工作流实时编辑态", "SaaS 官网协同能力演示"],
+    "tokens": ["--kb-surface", "--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono"],
+    "interactions": ["多协作者命名光标平滑路径巡航", "聚焦协作者头像筛选与选区呼吸高亮", "开启批注模式点击画布任意处落点", "批注卡片即时查看与一键清空"],
+    "bestFor": "协同白板、文档评审、设计交付与实时多人在线场景",
+    "avoidWhen": "单人离线表单或不需要实时存在感提示的静默后台",
+    "pairsWith": ["FX-11", "13-document-contract-preview"],
+    "reusableParts": ["SVG 命名光标组件", "在线成员存在感胶囊", "画布点击落点批注层"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --dot-grid: rgba(15, 23, 42, 0.08);
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --emerald: #059669;
+      --amber: #d97706;
+      --shadow: 0 22px 46px -22px rgba(15, 23, 42, 0.16);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --dot-grid: rgba(255, 255, 255, 0.09);
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --shadow: 0 24px 50px -22px rgba(0, 0, 0, 0.60);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 880px;
+    }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .roster {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .member-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: opacity 150ms ease, border-color 150ms ease, background 150ms ease;
+    }
+
+    .member-btn.is-muted {
+      opacity: 0.45;
+    }
+
+    .m-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--c);
+      flex-shrink: 0;
+    }
+
+    .tools {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .tool-btn {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 150ms ease;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .tool-btn.is-active {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    /* Canvas */
+    .canvas {
+      position: relative;
+      height: 320px;
+      overflow: hidden;
+      background-color: var(--subtle);
+      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 18px 18px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-content: center;
+    }
+
+    .canvas.is-pin-mode {
+      cursor: crosshair;
+    }
+
+    .artboard {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 15px;
+      min-width: 0;
+      transition: border-color 260ms ease, box-shadow 260ms ease;
+    }
+
+    .artboard.is-focused {
+      border-color: var(--focus-c, var(--indigo));
+      box-shadow: 0 0 0 3px var(--focus-ring, rgba(79, 70, 229, 0.16));
+      animation: breathe 2.2s ease-in-out infinite;
+    }
+
+    @keyframes breathe {
+      0%, 100% { box-shadow: 0 0 0 2px var(--focus-ring, rgba(79, 70, 229, 0.16)); }
+      50% { box-shadow: 0 0 0 5px var(--focus-ring, rgba(79, 70, 229, 0.24)); }
+    }
+
+    .ab-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .ab-title {
+      margin-top: 4px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ab-bars {
+      margin-top: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .ab-line {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+
+    .ab-line.w80 { width: 82%; }
+    .ab-line.w60 { width: 64%; }
+    .ab-line.w45 { width: 46%; }
+
+    .ab-foot {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Animated Collaborator Cursors */
+    .cursor {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 6;
+      will-change: transform;
+      transition: opacity 200ms ease;
+    }
+
+    .cursor.is-hidden {
+      opacity: 0;
+    }
+
+    .cursor-tag {
+      position: absolute;
+      left: 14px;
+      top: 14px;
+      background: var(--c);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 650;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      box-shadow: 0 6px 14px -4px rgba(15, 23, 42, 0.30);
+    }
+
+    /* Dropped Comment Pins */
+    .pin {
+      position: absolute;
+      transform: translate(-50%, -100%);
+      z-index: 8;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .pin-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 12px 12px 12px 2px;
+      background: var(--indigo);
+      color: #ffffff;
+      border: 2px solid var(--surface);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 6px 16px -4px rgba(15, 23, 42, 0.35);
+      cursor: pointer;
+      padding: 0;
+      animation: pin-pop 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes pin-pop {
+      from { transform: scale(0.4); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .statusbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-mono {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 520px) {
+      .topbar { padding: 12px 14px; }
+      .canvas {
+        grid-template-columns: minmax(0, 1fr);
+        height: 310px;
+        padding: 14px;
+        gap: 10px;
+      }
+      .statusbar { padding: 10px 14px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="多人实时协同画布">
+      <header class="topbar">
+        <div class="roster" id="roster" aria-label="在线协作者">
+          <button type="button" class="member-btn" data-user="lin" style="--c:#4f46e5"><span class="m-dot"></span><span>林夏 · 设计</span></button>
+          <button type="button" class="member-btn" data-user="chen" style="--c:#059669"><span class="m-dot"></span><span>陈舟 · 前端</span></button>
+          <button type="button" class="member-btn" data-user="su" style="--c:#d97706"><span class="m-dot"></span><span>苏晴 · PM</span></button>
+        </div>
+        <div class="tools">
+          <button type="button" class="tool-btn" id="pinModeBtn" aria-pressed="false">添加批注点</button>
+          <button type="button" class="tool-btn" id="clearPinsBtn">清空批注</button>
+        </div>
+      </header>
+
+      <div class="canvas" id="canvas" aria-label="协同工作画布">
+        <div class="artboard is-focused" id="boardA" style="--focus-c:#4f46e5;--focus-ring:rgba(79,70,229,0.18)">
+          <div class="ab-tag">FRAME 01 · HERO</div>
+          <div class="ab-title">首屏定价与转化区</div>
+          <div class="ab-bars">
+            <div class="ab-line w80"></div>
+            <div class="ab-line w60"></div>
+            <div class="ab-line w45"></div>
+          </div>
+          <div class="ab-foot"><span>林夏 正在编辑</span><span>320–1280px</span></div>
+        </div>
+
+        <div class="artboard" id="boardB" style="--focus-c:#059669;--focus-ring:rgba(5,150,105,0.18)">
+          <div class="ab-tag">FRAME 02 · TOKENS</div>
+          <div class="ab-title">语义色板与暗黑令牌</div>
+          <div class="ab-bars">
+            <div class="ab-line w60"></div>
+            <div class="ab-line w80"></div>
+            <div class="ab-line w45"></div>
+          </div>
+          <div class="ab-foot"><span>陈舟 审查中</span><span>AA 7.2:1</span></div>
+        </div>
+
+        <!-- Collaborator Cursors -->
+        <div class="cursor" id="cur-lin" style="--c:#4f46e5">
+          <svg width="16" height="18" viewBox="0 0 16 18" fill="#4f46e5"><path d="M1 1l14 7.2-6.2 1.8-2.6 6.2L1 1z" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <span class="cursor-tag">林夏</span>
+        </div>
+        <div class="cursor" id="cur-chen" style="--c:#059669">
+          <svg width="16" height="18" viewBox="0 0 16 18" fill="#059669"><path d="M1 1l14 7.2-6.2 1.8-2.6 6.2L1 1z" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <span class="cursor-tag">陈舟</span>
+        </div>
+        <div class="cursor" id="cur-su" style="--c:#d97706">
+          <svg width="16" height="18" viewBox="0 0 16 18" fill="#d97706"><path d="M1 1l14 7.2-6.2 1.8-2.6 6.2L1 1z" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+          <span class="cursor-tag">苏晴</span>
+        </div>
+      </div>
+
+      <footer class="statusbar">
+        <span id="statusMsg">3 人实时在线 · 选区同步正常</span>
+        <span class="status-mono" id="pinCount">批注点：1</span>
+      </footer>
+    </section>
+    <p class="hint">点击「添加批注点」后点击画布任意处落点 · 点击成员胶囊可显隐对应光标</p>
+  </main>
+
+  <script>
+    (function () {
+      var canvas = document.getElementById('canvas');
+      var pinModeBtn = document.getElementById('pinModeBtn');
+      var clearPinsBtn = document.getElementById('clearPinsBtn');
+      var statusMsg = document.getElementById('statusMsg');
+      var pinCountEl = document.getElementById('pinCount');
+      var boardA = document.getElementById('boardA');
+      var boardB = document.getElementById('boardB');
+
+      var users = {
+        lin: { el: document.getElementById('cur-lin'), visible: true, x: 24, y: 34, tx: 24, ty: 34, pts: [[22, 30], [36, 48], [18, 62], [32, 36]] },
+        chen: { el: document.getElementById('cur-chen'), visible: true, x: 66, y: 54, tx: 66, ty: 54, pts: [[64, 42], [78, 56], [58, 66], [72, 34]] },
+        su: { el: document.getElementById('cur-su'), visible: true, x: 46, y: 26, tx: 46, ty: 26, pts: [[48, 22], [60, 74], [34, 72], [52, 44]] }
+      };
+
+      var pinMode = false;
+      var pins = [];
+      var stepIdx = 0;
+
+      function addPin(xPct, yPct, note) {
+        var idx = pins.length + 1;
+        var wrap = document.createElement('div');
+        wrap.className = 'pin';
+        wrap.style.left = xPct + '%';
+        wrap.style.top = yPct + '%';
+        var btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'pin-dot';
+        btn.textContent = String(idx);
+        btn.setAttribute('aria-label', '批注 #' + idx + '：' + note);
+        btn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          statusMsg.textContent = '批注 #' + idx + '：' + note;
+        });
+        wrap.appendChild(btn);
+        canvas.appendChild(wrap);
+        pins.push(wrap);
+        pinCountEl.textContent = '批注点：' + pins.length;
+        statusMsg.textContent = '已落点批注 #' + idx + '（' + Math.round(xPct) + '%, ' + Math.round(yPct) + '%）';
+      }
+
+      document.querySelectorAll('.member-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-user');
+          var u = users[key];
+          u.visible = !u.visible;
+          btn.classList.toggle('is-muted', !u.visible);
+          u.el.classList.toggle('is-hidden', !u.visible);
+          var activeCount = Object.keys(users).filter(function (k) { return users[k].visible; }).length;
+          statusMsg.textContent = activeCount + ' 位协作者光标可见';
+        });
+      });
+
+      pinModeBtn.addEventListener('click', function () {
+        pinMode = !pinMode;
+        pinModeBtn.classList.toggle('is-active', pinMode);
+        pinModeBtn.setAttribute('aria-pressed', String(pinMode));
+        canvas.classList.toggle('is-pin-mode', pinMode);
+        pinModeBtn.textContent = pinMode ? '退出批注' : '添加批注点';
+        statusMsg.textContent = pinMode ? '批注模式已开启 · 点击画布任意位置落点' : '3 人实时在线 · 选区同步正常';
+      });
+
+      clearPinsBtn.addEventListener('click', function () {
+        pins.forEach(function (p) { p.remove(); });
+        pins = [];
+        pinCountEl.textContent = '批注点：0';
+        statusMsg.textContent = '已清空画布所有批注点';
+      });
+
+      canvas.addEventListener('click', function (e) {
+        if (!pinMode) return;
+        var rect = canvas.getBoundingClientRect();
+        var xPct = Math.max(8, Math.min(92, ((e.clientX - rect.left) / rect.width) * 100));
+        var yPct = Math.max(14, Math.min(90, ((e.clientY - rect.top) / rect.height) * 100));
+        var notes = ['建议提升标题对比度', '此处间距调整为 16px', '暗黑模式描边已核验', '确认交付至开发分支'];
+        addPin(xPct, yPct, notes[pins.length % notes.length]);
+      });
+
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function positionCursors() {
+        var w = canvas.clientWidth || 600;
+        var h = canvas.clientHeight || 300;
+        Object.keys(users).forEach(function (k) {
+          var u = users[k];
+          u.x += (u.tx - u.x) * 0.055;
+          u.y += (u.ty - u.y) * 0.055;
+          var px = (u.x / 100) * w;
+          var py = (u.y / 100) * h;
+          u.el.style.transform = 'translate3d(' + px.toFixed(1) + 'px,' + py.toFixed(1) + 'px,0)';
+        });
+        if (!reducedMotion) requestAnimationFrame(positionCursors);
+      }
+
+      setInterval(function () {
+        stepIdx++;
+        Object.keys(users).forEach(function (k, i) {
+          var u = users[k];
+          var pt = u.pts[(stepIdx + i) % u.pts.length];
+          u.tx = pt[0];
+          u.ty = pt[1];
+        });
+        var focusA = stepIdx % 2 === 0;
+        boardA.classList.toggle('is-focused', focusA);
+        boardB.classList.toggle('is-focused', !focusA);
+      }, 2200);
+
+      addPin(28, 42, '首屏主数字建议启用 tabular-nums');
+      positionCursors();
+    })();
+  </script>
+</body>
+</html>

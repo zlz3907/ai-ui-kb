@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-14 · 光束脉冲多源汇聚流向图（Magic UI Beam）— Animated Multi-Source Beam Pipeline | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fx-14-animated-beam-pipeline",
+    "num": "FX-14",
+    "category": "motion-fx",
+    "name": "光束脉冲多源汇聚流向图（Magic UI Beam）",
+    "en": "Animated Multi-Source Beam Pipeline",
+    "layout": "wide",
+    "stageBg": "#07090f",
+    "stageBgDark": "#07090f",
+    "stageTone": "dark",
+    "themeSupport": "dark-only",
+    "aesthetic": "magic-beam-dark",
+    "scenarios": ["AI Agent 数据汇聚架构图", "多源 ETL 与实时风控链路", "企业中台事件总线展示", "技术架构官网核心视觉"],
+    "tokens": ["--kb-surface-dark", "--kb-accent-indigo", "--kb-accent-emerald", "--kb-font-mono"],
+    "interactions": ["多路 SVG 贝塞尔光束脉冲动画", "正向汇聚 / 反向溯源流向切换", "点击任意源节点高亮对应链路与实时吞吐", "标准 / 高速 / 暂停三态动效控制"],
+    "bestFor": "AI 管道架构、多源数据汇聚可视化与开发者产品官网 Hero",
+    "avoidWhen": "超过 15 个以上复杂网状拓扑（应改用专业力导向图引擎）",
+    "pairsWith": ["FX-1", "12-integration-plugin-card", "FX-9"],
+    "reusableParts": ["SVG 贝塞尔光束路径与 dashoffset 脉冲", "中心枢纽发光节点", "可交互链路高亮状态机"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #07090f;
+      --surface: #0e1320;
+      --subtle: #151c2c;
+      --ink: #f3f5fa;
+      --ink-2: #a5b0c7;
+      --muted: #78849e;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+      --beam-dur: 2.6s;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 920px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .head-l {
+      min-width: 0;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--cyan);
+    }
+
+    .title {
+      margin-top: 2px;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .ctrl-btn {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+    }
+
+    .ctrl-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .ctrl-btn.is-active {
+      background: rgba(129, 140, 248, 0.18);
+      border-color: rgba(129, 140, 248, 0.45);
+      color: #c7d2fe;
+    }
+
+    .svg-wrap {
+      padding: 16px 14px 12px;
+      background:
+        radial-gradient(60% 70% at 50% 50%, rgba(56, 189, 248, 0.08), transparent 72%),
+        var(--surface);
+    }
+
+    .beam-svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .beam-base {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.10);
+      stroke-width: 2;
+    }
+
+    .beam-pulse {
+      fill: none;
+      stroke-width: 2.6;
+      stroke-linecap: round;
+      stroke-dasharray: 56 360;
+      animation: beam-flow var(--beam-dur) linear infinite;
+      transition: opacity 200ms ease, stroke-width 200ms ease;
+    }
+
+    .panel.is-reverse .beam-pulse {
+      animation-direction: reverse;
+    }
+
+    .panel.is-paused .beam-pulse {
+      animation-play-state: paused;
+    }
+
+    .beam-pulse.is-dim { opacity: 0.16; }
+    .beam-pulse.is-hot { stroke-width: 3.4; opacity: 1; }
+
+    @keyframes beam-flow {
+      from { stroke-dashoffset: 416; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    .svg-node {
+      cursor: pointer;
+      transition: opacity 180ms ease;
+    }
+
+    .svg-node rect {
+      transition: stroke 180ms ease, fill 180ms ease;
+    }
+
+    .svg-node:hover rect {
+      stroke: rgba(129, 140, 248, 0.72);
+    }
+
+    .svg-node.is-selected rect {
+      stroke: #38bdf8;
+      stroke-width: 1.8;
+    }
+
+    .telemetry-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .source-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .src-pill {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 150ms ease;
+    }
+
+    .src-pill.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.48);
+      color: #e0f2fe;
+    }
+
+    .metrics {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--emerald);
+      white-space: nowrap;
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .beam-pulse { animation: none; stroke-dasharray: none; opacity: 0.65; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="panel" id="beamPanel" aria-label="光束脉冲多源汇聚流向图">
+      <header class="topbar">
+        <div class="head-l">
+          <div class="eyebrow">AI DATA PIPELINE · BEAM TOPOLOGY</div>
+          <h1 class="title">多源实时汇聚与决策分发</h1>
+        </div>
+        <div class="controls">
+          <button type="button" class="ctrl-btn is-active" id="dirBtn">正向汇聚</button>
+          <button type="button" class="ctrl-btn" id="speedBtn">高速脉冲</button>
+          <button type="button" class="ctrl-btn" id="pauseBtn">暂停</button>
+        </div>
+      </header>
+
+      <div class="svg-wrap">
+        <svg class="beam-svg" viewBox="0 0 820 310" role="img" aria-label="三个数据源经由 AI 决策引擎流向两个目标输出">
+          <defs>
+            <linearGradient id="gradIndigo" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.1" />
+              <stop offset="50%" stop-color="#818cf8" stop-opacity="1" />
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.2" />
+            </linearGradient>
+            <linearGradient id="gradEmerald" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#818cf8" stop-opacity="0.2" />
+              <stop offset="50%" stop-color="#34d399" stop-opacity="1" />
+              <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.2" />
+            </linearGradient>
+            <radialGradient id="hubGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#818cf8" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#818cf8" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- Base Tracks -->
+          <path class="beam-base" d="M 196 58 C 296 58, 296 155, 360 155" />
+          <path class="beam-base" d="M 196 155 C 276 155, 300 155, 360 155" />
+          <path class="beam-base" d="M 196 252 C 296 252, 296 155, 360 155" />
+          <path class="beam-base" d="M 460 155 C 524 155, 536 96, 624 96" />
+          <path class="beam-base" d="M 460 155 C 524 155, 536 214, 624 214" />
+
+          <!-- Animated Beam Pulses -->
+          <path class="beam-pulse" data-src="erp" stroke="url(#gradIndigo)" d="M 196 58 C 296 58, 296 155, 360 155" style="animation-delay:0s" />
+          <path class="beam-pulse" data-src="wecom" stroke="url(#gradIndigo)" d="M 196 155 C 276 155, 300 155, 360 155" style="animation-delay:-0.8s" />
+          <path class="beam-pulse" data-src="hook" stroke="url(#gradIndigo)" d="M 196 252 C 296 252, 296 155, 360 155" style="animation-delay:-1.6s" />
+          <path class="beam-pulse" data-src="out" stroke="url(#gradEmerald)" d="M 460 155 C 524 155, 536 96, 624 96" style="animation-delay:-0.4s" />
+          <path class="beam-pulse" data-src="out" stroke="url(#gradEmerald)" d="M 460 155 C 524 155, 536 214, 624 214" style="animation-delay:-1.2s" />
+
+          <!-- Hub Soft Ambient Glow -->
+          <circle cx="410" cy="155" r="78" fill="url(#hubGlow)" />
+
+          <!-- Left Source Nodes -->
+          <g class="svg-node" data-select="erp">
+            <rect x="24" y="30" width="172" height="56" rx="14" fill="#131928" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
+            <circle cx="48" cy="58" r="5" fill="#38bdf8" />
+            <text x="64" y="54" fill="#f3f5fa" font-size="13.5" font-weight="700">ERP 主数据库</text>
+            <text x="64" y="72" fill="#8b97b1" font-size="11" font-family="ui-monospace,SF Mono,monospace">CDC · 1.2k/s</text>
+          </g>
+
+          <g class="svg-node" data-select="wecom">
+            <rect x="24" y="127" width="172" height="56" rx="14" fill="#131928" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
+            <circle cx="48" cy="155" r="5" fill="#818cf8" />
+            <text x="64" y="151" fill="#f3f5fa" font-size="13.5" font-weight="700">企微事件流</text>
+            <text x="64" y="169" fill="#8b97b1" font-size="11" font-family="ui-monospace,SF Mono,monospace">IM · 860/s</text>
+          </g>
+
+          <g class="svg-node" data-select="hook">
+            <rect x="24" y="224" width="172" height="56" rx="14" fill="#131928" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
+            <circle cx="48" cy="252" r="5" fill="#34d399" />
+            <text x="64" y="248" fill="#f3f5fa" font-size="13.5" font-weight="700">工单 Webhook</text>
+            <text x="64" y="266" fill="#8b97b1" font-size="11" font-family="ui-monospace,SF Mono,monospace">HTTP · 410/s</text>
+          </g>
+
+          <!-- Center AI Hub -->
+          <g class="svg-node" data-select="all">
+            <rect x="356" y="109" width="108" height="92" rx="22" fill="#161e33" stroke="#818cf8" stroke-width="1.8" />
+            <path d="M410 128 l4 11 l11 4 l-11 4 l-4 11 l-4-11 l-11-4 l11-4 z" fill="#c7d2fe" />
+            <text x="410" y="176" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="750">AI 决策引擎</text>
+            <text x="410" y="191" text-anchor="middle" fill="#94a3b8" font-size="10.5" font-family="ui-monospace,SF Mono,monospace">P99 18ms</text>
+          </g>
+
+          <!-- Right Output Nodes -->
+          <g class="svg-node" data-select="all">
+            <rect x="624" y="68" width="172" height="56" rx="14" fill="#131928" stroke="rgba(52,211,153,0.34)" stroke-width="1.2" />
+            <circle cx="648" cy="96" r="5" fill="#34d399" />
+            <text x="664" y="92" fill="#f3f5fa" font-size="13.5" font-weight="700">实时风控看板</text>
+            <text x="664" y="110" fill="#8b97b1" font-size="11" font-family="ui-monospace,SF Mono,monospace">WS · 零积压</text>
+          </g>
+
+          <g class="svg-node" data-select="all">
+            <rect x="624" y="186" width="172" height="56" rx="14" fill="#131928" stroke="rgba(56,189,248,0.34)" stroke-width="1.2" />
+            <circle cx="648" cy="214" r="5" fill="#38bdf8" />
+            <text x="664" y="210" fill="#f3f5fa" font-size="13.5" font-weight="700">自动审批推送</text>
+            <text x="664" y="228" fill="#8b97b1" font-size="11" font-family="ui-monospace,SF Mono,monospace">99.94% 命中</text>
+          </g>
+        </svg>
+      </div>
+
+      <footer class="telemetry-bar">
+        <div class="source-pills" role="group" aria-label="高亮指定数据源链路">
+          <button type="button" class="src-pill active" data-filter="all">全部链路</button>
+          <button type="button" class="src-pill" data-filter="erp">ERP 库</button>
+          <button type="button" class="src-pill" data-filter="wecom">企微流</button>
+          <button type="button" class="src-pill" data-filter="hook">工单源</button>
+        </div>
+        <span class="metrics" id="metricsText">吞吐 2,470 ev/s · 延迟 18ms</span>
+      </footer>
+    </section>
+    <p class="hint">点击任意源节点或底部胶囊聚焦单条光束 · 支持正向汇聚与反向溯源切换</p>
+  </main>
+
+  <script>
+    (function () {
+      var panel = document.getElementById('beamPanel');
+      var dirBtn = document.getElementById('dirBtn');
+      var speedBtn = document.getElementById('speedBtn');
+      var pauseBtn = document.getElementById('pauseBtn');
+      var metricsText = document.getElementById('metricsText');
+      var pills = document.querySelectorAll('.src-pill');
+      var beams = document.querySelectorAll('.beam-pulse');
+      var nodes = document.querySelectorAll('.svg-node');
+
+      var STATS = {
+        all: '吞吐 2,470 ev/s · 延迟 18ms',
+        erp: 'ERP 主库 1,200 ev/s · 延迟 11ms',
+        wecom: '企微事件 860 ev/s · 延迟 16ms',
+        hook: '工单钩子 410 ev/s · 延迟 21ms'
+      };
+
+      var reversed = false;
+      var fast = false;
+      var paused = false;
+
+      function applyFilter(key) {
+        pills.forEach(function (p) {
+          p.classList.toggle('active', p.getAttribute('data-filter') === key);
+        });
+        nodes.forEach(function (n) {
+          var sel = n.getAttribute('data-select');
+          n.classList.toggle('is-selected', key !== 'all' && sel === key);
+        });
+        beams.forEach(function (b) {
+          var src = b.getAttribute('data-src');
+          if (key === 'all') {
+            b.classList.remove('is-dim', 'is-hot');
+          } else {
+            var match = src === key || src === 'out';
+            b.classList.toggle('is-hot', match);
+            b.classList.toggle('is-dim', !match);
+          }
+        });
+        metricsText.textContent = STATS[key] || STATS.all;
+      }
+
+      pills.forEach(function (p) {
+        p.addEventListener('click', function () {
+          applyFilter(p.getAttribute('data-filter'));
+        });
+      });
+
+      nodes.forEach(function (n) {
+        n.addEventListener('click', function () {
+          applyFilter(n.getAttribute('data-select'));
+        });
+      });
+
+      dirBtn.addEventListener('click', function () {
+        reversed = !reversed;
+        panel.classList.toggle('is-reverse', reversed);
+        dirBtn.textContent = reversed ? '反向溯源' : '正向汇聚';
+      });
+
+      speedBtn.addEventListener('click', function () {
+        fast = !fast;
+        speedBtn.classList.toggle('is-active', fast);
+        document.documentElement.style.setProperty('--beam-dur', fast ? '1.25s' : '2.6s');
+        speedBtn.textContent = fast ? '恢复标准' : '高速脉冲';
+      });
+
+      pauseBtn.addEventListener('click', function () {
+        paused = !paused;
+        panel.classList.toggle('is-paused', paused);
+        pauseBtn.classList.toggle('is-active', paused);
+        pauseBtn.textContent = paused ? '恢复流动' : '暂停';
+      });
+    })();
+  </script>
+</body>
+</html>

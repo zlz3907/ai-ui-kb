@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>14 · 客户证言与量化成效编辑风卡片 — Editorial Testimonial &amp; ROI Metric Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "14-testimonial-metric-case-card",
+    "num": "14",
+    "category": "h5-cards",
+    "name": "客户证言与量化成效编辑风卡片",
+    "en": "Editorial Testimonial & ROI Metric Card",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-editorial",
+    "scenarios": ["B2B SaaS 客户成功案例背书", "官网首屏 ROI 转化证言", "解决方案落地成果展示", "投资人或大客户汇报亮点页"],
+    "tokens": ["--kb-surface", "--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono"],
+    "interactions": ["多客户案例标签平滑切换（星云数科 / 零界智造 / 云启金融）", "大字号等宽 ROI 量化指标交叉淡入刷新", "支持上一家/下一家快捷翻阅"],
+    "bestFor": "以真实量化 ROI 数据强化信任感的 B2B 客户案例模块",
+    "avoidWhen": "缺乏真实数据支撑的纯口号式好评堆砌",
+    "pairsWith": ["08-pricing-tier-switch-card", "FX-11"],
+    "reusableParts": ["编辑风引语排版块", "双列等宽 ROI 大数字指标区", "客户案例切换胶囊条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --emerald: #059669;
+      --shadow: 0 22px 46px -22px rgba(15, 23, 42, 0.16);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #cbd5e1;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --shadow: 0 24px 50px -22px rgba(0, 0, 0, 0.60);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 510px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 22px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .tabs {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 150ms ease;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .body-fade {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      transition: opacity 160ms ease, transform 160ms ease;
+    }
+
+    .body-fade.is-swapping {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+
+    .quote-wrap {
+      position: relative;
+    }
+
+    .quote-mark {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 34px;
+      line-height: 0.7;
+      color: var(--indigo);
+      opacity: 0.5;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .quote {
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.62;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .metric-box {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 14px 15px;
+      min-width: 0;
+    }
+
+    .m-val {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.08;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .m-val.accent { color: var(--indigo); }
+
+    .m-label {
+      margin-top: 5px;
+      font-size: 11.8px;
+      color: var(--muted);
+    }
+
+    .author-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .author-l {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .monogram {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .author-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .author-role {
+      margin-top: 1px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .nav-btns {
+      display: inline-flex;
+      gap: 6px;
+    }
+
+    .nav-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+
+    .nav-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 390px) {
+      .card { padding: 18px 15px; }
+      .m-val { font-size: 24px; }
+      .quote { font-size: 15px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <article class="card" aria-label="客户证言与量化成效卡片">
+      <div class="tabs" role="tablist" aria-label="客户案例切换">
+        <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-idx="0">星云数科</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-idx="1">零界智造</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-idx="2">云启金融</button>
+      </div>
+
+      <div class="body-fade" id="caseBody" aria-live="polite">
+        <div class="quote-wrap">
+          <span class="quote-mark" aria-hidden="true">“</span>
+          <p class="quote" id="quoteText">引入统一的高信噪比组件令牌后，我们 14 个企微业务应用在两周内完成了深浅色与窄屏统一验收，研发交付速度提升超过三倍。</p>
+        </div>
+
+        <div class="metrics">
+          <div class="metric-box">
+            <div class="m-val accent" id="m1Val">-68%</div>
+            <div class="m-label" id="m1Label">界面走查与返工工时</div>
+          </div>
+          <div class="metric-box">
+            <div class="m-val" id="m2Val">3.4x</div>
+            <div class="m-label" id="m2Label">新业务首屏上线效率</div>
+          </div>
+        </div>
+
+        <footer class="author-row">
+          <div class="author-l">
+            <span class="monogram" id="mono">XY</span>
+            <div>
+              <div class="author-name" id="authorName">周致远</div>
+              <div class="author-role" id="authorRole">星云数科 · 前端架构负责人</div>
+            </div>
+          </div>
+          <div class="nav-btns">
+            <button type="button" class="nav-btn" id="prevBtn" aria-label="上一个案例">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <button type="button" class="nav-btn" id="nextBtn" aria-label="下一个案例">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+        </footer>
+      </div>
+    </article>
+    <p class="hint">点击客户标签或右下角箭头切换真实量化案例</p>
+  </main>
+
+  <script>
+    (function () {
+      var CASES = [
+        {
+          quote: '引入统一的高信噪比组件令牌后，我们 14 个企微业务应用在两周内完成了深浅色与窄屏统一验收，研发交付速度提升超过三倍。',
+          m1: '-68%', m1l: '界面走查与返工工时',
+          m2: '3.4x', m2l: '新业务首屏上线效率',
+          mono: 'XY', name: '周致远', role: '星云数科 · 前端架构负责人'
+        },
+        {
+          quote: '工厂大屏与移动端巡检表单共用同一套设计约束，数字全部等宽对齐，现场主管在强光和暗室下都能一眼识别异常波动。',
+          m1: '99.4%', m1l: '异常告警 5 分钟响应率',
+          m2: '-42%', m2l: '产线巡检单录入耗时',
+          mono: 'LJ', name: '韩语彤', role: '零界智造 · 数字化产品总监'
+        },
+        {
+          quote: '金融费控与合同审批页面彻底告别了厚重阴影和视觉噪音，审计团队复核单笔大额流水的平均停留时间缩短了近一半。',
+          m1: '-51%', m1l: '单笔风控复核平均耗时',
+          m2: '+29pt', m2l: '内部工具 NPS 满意度',
+          mono: 'YQ', name: '陆景深', role: '云启金融 · 设计系统负责人'
+        }
+      ];
+
+      var tabs = document.querySelectorAll('.tab-btn');
+      var bodyEl = document.getElementById('caseBody');
+      var quoteText = document.getElementById('quoteText');
+      var m1Val = document.getElementById('m1Val');
+      var m1Label = document.getElementById('m1Label');
+      var m2Val = document.getElementById('m2Val');
+      var m2Label = document.getElementById('m2Label');
+      var mono = document.getElementById('mono');
+      var authorName = document.getElementById('authorName');
+      var authorRole = document.getElementById('authorRole');
+
+      var idx = 0;
+
+      function showCase(nextIdx) {
+        idx = (nextIdx + CASES.length) % CASES.length;
+        tabs.forEach(function (t, i) {
+          var active = i === idx;
+          t.classList.toggle('active', active);
+          t.setAttribute('aria-selected', String(active));
+        });
+        bodyEl.classList.add('is-swapping');
+        setTimeout(function () {
+          var c = CASES[idx];
+          quoteText.textContent = c.quote;
+          m1Val.textContent = c.m1;
+          m1Label.textContent = c.m1l;
+          m2Val.textContent = c.m2;
+          m2Label.textContent = c.m2l;
+          mono.textContent = c.mono;
+          authorName.textContent = c.name;
+          authorRole.textContent = c.role;
+          bodyEl.classList.remove('is-swapping');
+        }, 120);
+      }
+
+      tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+          showCase(Number(t.getAttribute('data-idx')));
+        });
+      });
+
+      document.getElementById('prevBtn').addEventListener('click', function () {
+        showCase(idx - 1);
+      });
+      document.getElementById('nextBtn').addEventListener('click', function () {
+        showCase(idx + 1);
+      });
+    })();
+  </script>
+</body>
+</html>

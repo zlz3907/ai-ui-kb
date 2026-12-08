@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CT-12 · 组合条件筛选按钮栏与一键重置 — Pill Filter Bar & Reset | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ct-12-pill-filter-bar-reset",
+    "num": "CT-12",
+    "category": "h5-controls",
+    "name": "组合条件筛选按钮栏与一键重置",
+    "en": "Composable Pill Filter Bar & Reset",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["工单/任务列表多维组合筛选", "数据表格顶部紧凑过滤条", "客户 CRM 与订单状态速筛", "移动端 H5 轻量搜索条件栏"],
+    "tokens": ["--kb-accent-indigo", "--kb-surface-subtle", "--kb-font-mono", "--kb-border-subtle"],
+    "interactions": ["多维度下拉胶囊点击弹出选项菜单并支持实时多条件叠加", "已选胶囊高亮并就地展示单项清除 × 按钮", "动态显示当前生效条件数并在有筛选时平滑浮现「重置全部筛选」", "下方演示列表按组合条件实时过滤，无结果时提供空态一键清空"],
+    "bestFor": "中高频数据列表、研发看板、订单/工单管理顶部的低占地多维筛选条",
+    "avoidWhen": "超过 10 个复杂嵌套 AND/OR 表达式的高级查询构建器（应使用条件树抽屉）",
+    "pairsWith": ["DV-4", "CT-4", "CT-9"],
+    "reusableParts": ["下拉筛选胶囊 (.filter-pill)", "锚定菜单浮层 (.pill-menu)", "一键重置触发条 (.reset-all-btn)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.17);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --indigo-border: rgba(79, 70, 229, 0.34);
+      --pos: #059669;
+      --warn: #d97706;
+      --danger: #e11d48;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --indigo-border: rgba(129, 140, 248, 0.44);
+      --pos: #34d399;
+      --warn: #fbbf24;
+      --danger: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    html[data-theme="dark"] .panel {
+      box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.64);
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .active-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .active-badge.has-filter {
+      background: var(--indigo-soft);
+      border-color: var(--indigo-border);
+      color: var(--indigo);
+    }
+
+    /* Pill Bar */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .pill-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .pill-shell {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      overflow: hidden;
+      transition: background-color 150ms ease, border-color 150ms ease;
+    }
+
+    .pill-shell.is-active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo-border);
+    }
+
+    .pill-trigger {
+      height: 32px;
+      padding: 0 11px;
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .pill-shell.is-active .pill-trigger {
+      color: var(--indigo);
+      padding-right: 6px;
+    }
+
+    .pill-val {
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .pill-shell.is-active .pill-val {
+      color: var(--indigo);
+    }
+
+    .pill-chev {
+      opacity: 0.65;
+      transition: transform 160ms ease;
+    }
+
+    .pill-wrap.is-open .pill-chev {
+      transform: rotate(180deg);
+    }
+
+    .pill-clear {
+      width: 24px;
+      height: 32px;
+      border: none;
+      border-left: 1px solid var(--indigo-border);
+      background: transparent;
+      color: var(--indigo);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background-color 130ms ease;
+    }
+
+    .pill-clear:hover {
+      background: var(--indigo-soft);
+    }
+
+    /* Dropdown Menu */
+    .pill-menu {
+      position: absolute;
+      left: 0;
+      top: calc(100% + 6px);
+      z-index: 30;
+      min-width: 146px;
+      padding: 5px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 16px 34px -12px rgba(15, 23, 42, 0.28);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    html[data-theme="dark"] .pill-menu {
+      box-shadow: 0 18px 36px -12px rgba(0, 0, 0, 0.72);
+    }
+
+    .pill-wrap.is-open .pill-menu {
+      display: flex;
+      animation: menuIn 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes menuIn {
+      from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .menu-opt {
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background-color 120ms ease, color 120ms ease;
+    }
+
+    .menu-opt:hover {
+      background: var(--subtle);
+      color: var(--ink);
+    }
+
+    .menu-opt.is-picked {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .reset-all-btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px dashed var(--border-strong);
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      opacity: 0;
+      transform: scale(0.92);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .reset-all-btn.is-show {
+      opacity: 1;
+      transform: scale(1);
+      pointer-events: auto;
+    }
+
+    .reset-all-btn:hover {
+      color: var(--danger);
+      border-color: var(--danger);
+    }
+
+    /* Live Filtered Results */
+    .res-box {
+      border-radius: 14px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .res-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      padding: 0 2px 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .res-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .res-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .prio-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .res-title {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .res-tags {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .mini-tag {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--subtle);
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .empty-box {
+      padding: 18px 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .empty-reset {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--indigo-border);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 360px) {
+      .panel { padding: 14px; border-radius: 16px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="panel" aria-label="组合条件筛选按钮栏与一键重置">
+      <header class="head">
+        <span class="kicker">CT-12 · PILL FILTER BAR</span>
+        <span class="active-badge has-filter" id="activeBadge">已选 1 项</span>
+      </header>
+
+      <div class="filter-bar" id="filterBar" role="toolbar" aria-label="多维筛选条件"></div>
+
+      <div class="res-box" aria-live="polite">
+        <div class="res-head">
+          <span>匹配工单结果</span>
+          <span id="matchCount">3 / 6 项</span>
+        </div>
+        <div id="resultList" style="display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+    </section>
+
+    <p class="hint">点击任意条件胶囊展开筛选、点胶囊右侧「×」单项清除，或一键重置全部</p>
+  </main>
+
+  <script>
+    (function () {
+      var FILTERS = [
+        { key: 'status', label: '状态', options: ['进行中', '待评审', '已完成'] },
+        { key: 'priority', label: '优先级', options: ['高', '中', '低'] },
+        { key: 'owner', label: '负责人', options: ['林溪', '周明', '苏航'] },
+        { key: 'range', label: '周期', options: ['本周', '本月'] }
+      ];
+
+      var ITEMS = [
+        { title: '网关熔断策略灰度发布', status: '进行中', priority: '高', owner: '林溪', range: '本周' },
+        { title: '支付对账单 PDF 导出优化', status: '待评审', priority: '高', owner: '周明', range: '本周' },
+        { title: '深色主题无障碍对比度巡检', status: '进行中', priority: '中', owner: '苏航', range: '本周' },
+        { title: '移动端筛选栏窄屏换行修复', status: '已完成', priority: '中', owner: '林溪', range: '本月' },
+        { title: '多租户权限审计日志归档', status: '待评审', priority: '低', owner: '周明', range: '本月' },
+        { title: 'SDK 2.4 变更文档补全', status: '进行中', priority: '低', owner: '苏航', range: '本月' }
+      ];
+
+      var PRIO_COLOR = { '高': '#e11d48', '中': '#d97706', '低': '#059669' };
+
+      var selected = { status: '进行中', priority: null, owner: null, range: null };
+      var openKey = null;
+
+      var filterBar = document.getElementById('filterBar');
+      var activeBadge = document.getElementById('activeBadge');
+      var matchCount = document.getElementById('matchCount');
+      var resultList = document.getElementById('resultList');
+
+      function activeCount() {
+        return Object.keys(selected).filter(function (k) { return !!selected[k]; }).length;
+      }
+
+      function clearAll() {
+        Object.keys(selected).forEach(function (k) { selected[k] = null; });
+        openKey = null;
+        render();
+      }
+
+      function renderBar() {
+        filterBar.innerHTML = '';
+        var cnt = activeCount();
+
+        FILTERS.forEach(function (f) {
+          var val = selected[f.key];
+          var isOpen = openKey === f.key;
+
+          var wrap = document.createElement('div');
+          wrap.className = 'pill-wrap' + (isOpen ? ' is-open' : '');
+
+          var shell = document.createElement('div');
+          shell.className = 'pill-shell' + (val ? ' is-active' : '');
+
+          var trig = document.createElement('button');
+          trig.type = 'button';
+          trig.className = 'pill-trigger';
+          trig.setAttribute('aria-expanded', String(isOpen));
+          trig.innerHTML =
+            '<span>' + f.label + (val ? ' · ' : '') + '</span>' +
+            (val ? '<span class="pill-val">' + val + '</span>' : '') +
+            '<svg class="pill-chev" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 6.2 8 10l3.8-3.8"/></svg>';
+
+          trig.addEventListener('click', function (ev) {
+            ev.stopPropagation();
+            openKey = isOpen ? null : f.key;
+            renderBar();
+          });
+
+          shell.appendChild(trig);
+
+          if (val) {
+            var clr = document.createElement('button');
+            clr.type = 'button';
+            clr.className = 'pill-clear';
+            clr.setAttribute('aria-label', '清除' + f.label);
+            clr.innerHTML = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/></svg>';
+            clr.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              selected[f.key] = null;
+              openKey = null;
+              render();
+            });
+            shell.appendChild(clr);
+          }
+
+          var menu = document.createElement('div');
+          menu.className = 'pill-menu';
+          menu.setAttribute('role', 'menu');
+
+          f.options.forEach(function (opt) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            var picked = val === opt;
+            btn.className = 'menu-opt' + (picked ? ' is-picked' : '');
+            btn.setAttribute('role', 'menuitemradio');
+            btn.setAttribute('aria-checked', String(picked));
+            btn.innerHTML =
+              '<span>' + opt + '</span>' +
+              (picked ? '<svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4 6.4 11.6 12.8 4.8"/></svg>' : '');
+            btn.addEventListener('click', function (ev) {
+              ev.stopPropagation();
+              selected[f.key] = picked ? null : opt;
+              openKey = null;
+              render();
+            });
+            menu.appendChild(btn);
+          });
+
+          wrap.appendChild(shell);
+          wrap.appendChild(menu);
+          filterBar.appendChild(wrap);
+        });
+
+        var resetBtn = document.createElement('button');
+        resetBtn.type = 'button';
+        resetBtn.className = 'reset-all-btn' + (cnt > 0 ? ' is-show' : '');
+        resetBtn.textContent = '重置全部筛选';
+        resetBtn.addEventListener('click', clearAll);
+        filterBar.appendChild(resetBtn);
+
+        activeBadge.textContent = cnt > 0 ? ('已选 ' + cnt + ' 项') : '全部未筛';
+        activeBadge.classList.toggle('has-filter', cnt > 0);
+      }
+
+      function renderResults() {
+        var matched = ITEMS.filter(function (item) {
+          return Object.keys(selected).every(function (k) {
+            return !selected[k] || item[k] === selected[k];
+          });
+        });
+
+        matchCount.textContent = matched.length + ' / ' + ITEMS.length + ' 项';
+        resultList.innerHTML = '';
+
+        if (matched.length === 0) {
+          var empty = document.createElement('div');
+          empty.className = 'empty-box';
+          empty.innerHTML = '<span>当前组合条件下暂无匹配工单</span>';
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'empty-reset';
+          btn.textContent = '清空条件查看全部';
+          btn.addEventListener('click', clearAll);
+          empty.appendChild(btn);
+          resultList.appendChild(empty);
+          return;
+        }
+
+        matched.forEach(function (item) {
+          var row = document.createElement('div');
+          row.className = 'res-item';
+          row.innerHTML =
+            '<span class="res-left">' +
+              '<span class="prio-dot" style="background:' + PRIO_COLOR[item.priority] + ';"></span>' +
+              '<span class="res-title">' + item.title + '</span>' +
+            '</span>' +
+            '<span class="res-tags">' +
+              '<span class="mini-tag">' + item.status + '</span>' +
+              '<span class="mini-tag">' + item.owner + '</span>' +
+            '</span>';
+          resultList.appendChild(row);
+        });
+      }
+
+      function render() {
+        renderBar();
+        renderResults();
+      }
+
+      document.addEventListener('click', function () {
+        if (openKey !== null) {
+          openKey = null;
+          renderBar();
+        }
+      });
+
+      window.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && openKey !== null) {
+          openKey = null;
+          renderBar();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

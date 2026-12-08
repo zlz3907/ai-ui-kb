@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-14 · 终端级实时日志流检视器 — Live ANSI Log Viewer | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-14-live-ansi-log-viewer",
+    "num": "DV-14",
+    "category": "data-viz",
+    "name": "终端级实时日志流检视器（Log Stream）",
+    "en": "Live ANSI Log Stream Viewer",
+    "layout": "wide",
+    "stageBg": "#06080d",
+    "stageBgDark": "#06080d",
+    "stageTone": "dark",
+    "themeSupport": "dark-only",
+    "aesthetic": "obsidian-terminal",
+    "scenarios": ["CI/CD 构建部署实时输出", "微服务 Kubernetes 容器日志排障", "AI Agent 工具调用追踪流", "API 网关异常审计终端"],
+    "tokens": ["--kb-surface-obsidian", "--kb-font-mono", "--kb-accent-emerald", "--kb-accent-amber", "--kb-accent-rose"],
+    "interactions": ["ALL/INFO/WARN/ERROR 级别胶囊实时计数与过滤", "关键词实时检索并高亮匹配片段", "暂停/恢复日志流与手动注入新日志事件", "行号定位与逐行一键复制微反馈"],
+    "bestFor": "面向研发与运维人员的高信息密度暗色终端日志流监控、构建输出与错误检索场景",
+    "avoidWhen": "面向非技术业务用户的运营操作审计（应改用结构化表格或时间轴卡片）",
+    "pairsWith": ["DV-1", "DV-3"],
+    "reusableParts": ["暗色终端级别过滤栏", "安全关键词高亮渲染器", "逐行复制按钮与行号槽", "实时流状态指示灯"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #06080d;
+      --surface: #0c1018;
+      --toolbar: #111622;
+      --row-hover: rgba(255, 255, 255, 0.04);
+      --ink: #e5e7eb;
+      --ink-2: #9ca3af;
+      --muted: #6b7280;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --info: #38bdf8;
+      --info-bg: rgba(56, 189, 248, 0.14);
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.14);
+      --err: #fb7185;
+      --err-bg: rgba(251, 113, 133, 0.15);
+      --svc: #a78bfa;
+      --mark-bg: rgba(251, 191, 36, 0.28);
+      --mark-ink: #fef08a;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 980px;
+    }
+
+    .term-shell {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 22px 50px -22px rgba(0, 0, 0, 0.85);
+    }
+
+    .term-head {
+      padding: 12px 16px;
+      background: var(--toolbar);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .term-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--ok);
+      flex-shrink: 0;
+      box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.16);
+    }
+
+    .live-dot.paused {
+      background: var(--warn);
+      box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.16);
+    }
+
+    .stream-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stream-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .head-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .t-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .t-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: #ffffff;
+    }
+
+    .t-btn.active {
+      background: rgba(56, 189, 248, 0.16);
+      border-color: rgba(56, 189, 248, 0.4);
+      color: var(--info);
+    }
+
+    .t-btn.primary {
+      background: rgba(52, 211, 153, 0.16);
+      border-color: rgba(52, 211, 153, 0.4);
+      color: var(--ok);
+    }
+
+    .filter-bar {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .level-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .lvl-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .lvl-btn.active {
+      background: #e5e7eb;
+      color: #06080d;
+      border-color: transparent;
+    }
+
+    .lvl-btn[data-lvl="INFO"].active { background: var(--info); color: #06080d; }
+    .lvl-btn[data-lvl="WARN"].active { background: var(--warn); color: #06080d; }
+    .lvl-btn[data-lvl="ERROR"].active { background: var(--err); color: #06080d; }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 200px;
+      max-width: 300px;
+      min-width: 0;
+      background: #080b11;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0 10px;
+      height: 30px;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--info);
+    }
+
+    .search-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .search-input::placeholder { color: var(--muted); }
+
+    .match-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .log-viewport {
+      max-height: 360px;
+      overflow-y: auto;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      padding: 6px 0;
+    }
+
+    .log-row {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      align-items: baseline;
+      gap: 10px;
+      padding: 4px 14px 4px 8px;
+      border-left: 2px solid transparent;
+      transition: background 100ms ease;
+    }
+
+    .log-row:hover { background: var(--row-hover); }
+    .log-row.lvl-WARN { border-left-color: rgba(251, 191, 36, 0.55); }
+    .log-row.lvl-ERROR {
+      border-left-color: var(--err);
+      background: rgba(251, 113, 133, 0.055);
+    }
+
+    .ln {
+      text-align: right;
+      color: var(--muted);
+      user-select: none;
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      opacity: 0.72;
+    }
+
+    .log-content {
+      min-width: 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .log-viewport.no-wrap .log-content {
+      white-space: pre;
+      word-break: normal;
+    }
+
+    .ts { color: var(--muted); margin-right: 8px; font-variant-numeric: tabular-nums; }
+    .tag {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 0 5px;
+      border-radius: 4px;
+      margin-right: 8px;
+      vertical-align: 1px;
+    }
+    .tag.INFO { background: var(--info-bg); color: var(--info); }
+    .tag.WARN { background: var(--warn-bg); color: var(--warn); }
+    .tag.ERROR { background: var(--err-bg); color: var(--err); }
+
+    .svc { color: var(--svc); margin-right: 8px; }
+    .msg { color: var(--ink); }
+    .kv { color: #93c5fd; }
+
+    mark.hl {
+      background: var(--mark-bg);
+      color: var(--mark-ink);
+      border-radius: 2px;
+      padding: 0 2px;
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      opacity: 0.75;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 120ms ease;
+    }
+
+    .log-row:hover .copy-btn, .copy-btn.copied { opacity: 1; }
+    .copy-btn.copied {
+      border-color: var(--ok);
+      color: var(--ok);
+      background: rgba(52, 211, 153, 0.14);
+    }
+
+    .empty-state {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .term-foot {
+      padding: 8px 16px;
+      background: var(--toolbar);
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="term-shell" aria-label="终端级实时日志流检视器">
+      <div class="term-head">
+        <div class="term-brand">
+          <span class="live-dot" id="liveDot" aria-hidden="true"></span>
+          <span class="stream-title">prod-ap-east-1 / inference-gateway</span>
+          <span class="stream-meta" id="streamStatus">LIVE</span>
+        </div>
+        <div class="head-actions">
+          <button type="button" class="t-btn primary" id="btnInject">+ 注入日志</button>
+          <button type="button" class="t-btn" id="btnPause">暂停流</button>
+          <button type="button" class="t-btn active" id="btnWrap">自动换行</button>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="level-pills" id="levelPills" role="tablist" aria-label="日志级别过滤"></div>
+        <label class="search-box">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" style="color:var(--muted);flex-shrink:0;"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.5"/><path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+          <input type="text" class="search-input" id="searchInput" placeholder="搜索关键词如 timeout / 502..." autocomplete="off" />
+          <span class="match-badge" id="matchBadge"></span>
+        </label>
+      </div>
+
+      <div class="log-viewport" id="logViewport" role="log" aria-live="polite"></div>
+
+      <div class="term-foot">
+        <span id="footLeft">Showing 9 / 9 lines</span>
+        <span>ANSI-256 · UTF-8 · 点击行尾按钮复制单行原始日志</span>
+      </div>
+    </section>
+    <p class="hint">Live ANSI Log Stream Viewer · 支持级别过滤、实时关键词高亮、暂停/注入日志与逐行复制</p>
+  </main>
+
+  <script>
+    (function () {
+      var seq = 1;
+      var logs = [
+        { id: seq++, ts: '14:21:02.104', lvl: 'INFO', svc: 'gateway', msg: 'Worker pool booted replicas=8 region=ap-east-1 tls=1.3' },
+        { id: seq++, ts: '14:21:02.418', lvl: 'INFO', svc: 'router', msg: 'Loaded model routing table version=v4.2.1 weights=canary(15%)' },
+        { id: seq++, ts: '14:21:03.012', lvl: 'INFO', svc: 'auth-kms', msg: 'Verified JWT signing keys cache_hit=99.4% latency=1.8ms' },
+        { id: seq++, ts: '14:21:03.890', lvl: 'WARN', svc: 'gpu-sched', msg: 'Queue depth threshold reached node=h100-04 pending=24 wait_p95=412ms' },
+        { id: seq++, ts: '14:21:04.225', lvl: 'INFO', svc: 'inference', msg: 'Completed stream req_id=rq_89a1c tokens_out=618 ttft=142ms' },
+        { id: seq++, ts: '14:21:05.004', lvl: 'ERROR', svc: 'upstream', msg: 'HTTP 502 upstream timeout pool=vector-db-02 retry=2/3 elapsed=3002ms' },
+        { id: seq++, ts: '14:21:05.311', lvl: 'WARN', svc: 'circuit', msg: 'Half-open circuit breaker triggered target=vector-db-02 fallback=replica-03' },
+        { id: seq++, ts: '14:21:06.102', lvl: 'INFO', svc: 'upstream', msg: 'Failover succeeded pool=replica-03 status=200 elapsed=38ms' },
+        { id: seq++, ts: '14:21:06.740', lvl: 'ERROR', svc: 'billing', msg: 'Webhook signature mismatch tenant=org_4091 action=rejected status=401' }
+      ];
+
+      var EXTRA_EVENTS = [
+        { lvl: 'INFO', svc: 'inference', msg: 'Completed batch req_id=rq_92f4d tokens_out=1024 ttft=118ms' },
+        { lvl: 'WARN', svc: 'rate-limit', msg: 'Tenant burst limit nearing cap tenant=org_2218 rpm=582/600' },
+        { lvl: 'ERROR', svc: 'redis-bus', msg: 'Connection reset by peer shard=04 timeout=1500ms reconnect=ok' },
+        { lvl: 'INFO', svc: 'autoscaler', msg: 'Scaled replica group gpu-infer desired=10 current=8' }
+      ];
+      var extraIdx = 0;
+
+      var activeLevel = 'ALL';
+      var query = '';
+      var isPaused = false;
+      var autoWrap = true;
+      var copiedId = null;
+
+      var levelPills = document.getElementById('levelPills');
+      var searchInput = document.getElementById('searchInput');
+      var matchBadge = document.getElementById('matchBadge');
+      var logViewport = document.getElementById('logViewport');
+      var footLeft = document.getElementById('footLeft');
+      var liveDot = document.getElementById('liveDot');
+      var streamStatus = document.getElementById('streamStatus');
+      var btnInject = document.getElementById('btnInject');
+      var btnPause = document.getElementById('btnPause');
+      var btnWrap = document.getElementById('btnWrap');
+
+      function escHtml(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function highlight(text, q) {
+        var safe = escHtml(text);
+        if (!q) return safe;
+        var escQ = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        var re = new RegExp('(' + escQ + ')', 'gi');
+        return safe.replace(re, '<mark class="hl">$1</mark>');
+      }
+
+      function nowTs() {
+        var d = new Date();
+        var pad = function (n, w) { return String(n).padStart(w || 2, '0'); };
+        return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) + '.' + pad(d.getMilliseconds(), 3);
+      }
+
+      function appendLog() {
+        var tpl = EXTRA_EVENTS[extraIdx % EXTRA_EVENTS.length];
+        extraIdx++;
+        logs.push({
+          id: seq++,
+          ts: nowTs(),
+          lvl: tpl.lvl,
+          svc: tpl.svc,
+          msg: tpl.msg
+        });
+        if (logs.length > 60) logs.shift();
+        render();
+        logViewport.scrollTop = logViewport.scrollHeight;
+      }
+
+      function render() {
+        var counts = { ALL: logs.length, INFO: 0, WARN: 0, ERROR: 0 };
+        for (var i = 0; i < logs.length; i++) counts[logs[i].lvl]++;
+
+        var levels = ['ALL', 'INFO', 'WARN', 'ERROR'];
+        var pHtml = '';
+        for (var k = 0; k < levels.length; k++) {
+          var l = levels[k];
+          pHtml += '<button type="button" class="lvl-btn' + (activeLevel === l ? ' active' : '') + '" data-lvl="' + l + '">' + l + ' (' + counts[l] + ')</button>';
+        }
+        levelPills.innerHTML = pHtml;
+
+        var q = query.trim().toLowerCase();
+        var filtered = logs.filter(function (row) {
+          if (activeLevel !== 'ALL' && row.lvl !== activeLevel) return false;
+          if (!q) return true;
+          var full = (row.ts + ' ' + row.lvl + ' ' + row.svc + ' ' + row.msg).toLowerCase();
+          return full.indexOf(q) !== -1;
+        });
+
+        matchBadge.textContent = q ? (filtered.length + ' 命中') : '';
+        logViewport.classList.toggle('no-wrap', !autoWrap);
+
+        if (!filtered.length) {
+          logViewport.innerHTML = '<div class="empty-state">No log lines match current filter / query.</div>';
+        } else {
+          var rHtml = '';
+          for (var r = 0; r < filtered.length; r++) {
+            var item = filtered[r];
+            var isCopied = copiedId === item.id;
+            rHtml += '<div class="log-row lvl-' + item.lvl + '">' +
+              '<span class="ln">' + item.id + '</span>' +
+              '<div class="log-content">' +
+                '<span class="ts">' + highlight(item.ts, query.trim()) + '</span>' +
+                '<span class="tag ' + item.lvl + '">' + item.lvl + '</span>' +
+                '<span class="svc">[' + highlight(item.svc, query.trim()) + ']</span>' +
+                '<span class="msg">' + highlight(item.msg, query.trim()) + '</span>' +
+              '</div>' +
+              '<button type="button" class="copy-btn' + (isCopied ? ' copied' : '') + '" data-copy="' + item.id + '">' + (isCopied ? '已复制' : '复制') + '</button>' +
+            '</div>';
+          }
+          logViewport.innerHTML = rHtml;
+        }
+
+        footLeft.textContent = 'Showing ' + filtered.length + ' / ' + logs.length + ' lines';
+        liveDot.classList.toggle('paused', isPaused);
+        streamStatus.textContent = isPaused ? 'PAUSED' : 'LIVE';
+        btnPause.textContent = isPaused ? '恢复流' : '暂停流';
+      }
+
+      levelPills.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-lvl]');
+        if (!btn) return;
+        activeLevel = btn.getAttribute('data-lvl');
+        render();
+      });
+
+      searchInput.addEventListener('input', function () {
+        query = searchInput.value;
+        render();
+      });
+
+      btnInject.addEventListener('click', function () {
+        appendLog();
+      });
+
+      btnPause.addEventListener('click', function () {
+        isPaused = !isPaused;
+        render();
+      });
+
+      btnWrap.addEventListener('click', function () {
+        autoWrap = !autoWrap;
+        btnWrap.classList.toggle('active', autoWrap);
+        render();
+      });
+
+      logViewport.addEventListener('click', function (ev) {
+        var cBtn = ev.target.closest('[data-copy]');
+        if (!cBtn) return;
+        var id = Number(cBtn.getAttribute('data-copy'));
+        var target = logs.find(function (x) { return x.id === id; });
+        if (!target) return;
+        var raw = target.ts + ' [' + target.lvl + '] [' + target.svc + '] ' + target.msg;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(raw).catch(function () {});
+        }
+        copiedId = id;
+        render();
+        setTimeout(function () {
+          if (copiedId === id) {
+            copiedId = null;
+            render();
+          }
+        }, 1200);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

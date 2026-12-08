@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-11 · @成员 与 /指令 智能提及编辑器 — Mention &amp; Slash Composer | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-11-mention-slash-composer",
+    "num": "FM-11",
+    "category": "h5-forms",
+    "name": "@成员 与 /指令 智能提及编辑器",
+    "en": "Mention & Slash Command Composer",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["企微/钉钉 AI 助手对话输入框", "协作评论区 @同事 派单", "Notion/Linear 斜杠指令快捷插入", "研发工单流转与审批批注"],
+    "tokens": ["--kb-accent-indigo", "--kb-focus-ring", "--kb-surface", "--kb-font-mono"],
+    "interactions": ["输入 @ 唤起悬浮成员检索面板", "输入 / 唤起斜杠工作流指令面板", "键盘 ↑/↓/Enter/Esc 完整操控候选列表", "插入行内不可拆分彩色提及/指令胶囊芯片", "实时解析已提及成员与触发指令并支持模拟发送"],
+    "bestFor": "团队协作评论、AI 助理输入框与需要快速触发结构化动作的富文本输入场景",
+    "avoidWhen": "纯单行短字段或不需要协同提及/指令扩展的基础表单",
+    "pairsWith": ["FM-2", "FM-6", "QW-2"],
+    "reusableParts": ["InlineMentionChip", "SlashCommandPopover", "StructuredTokenParser"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --subtle-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --popover-shadow: 0 18px 36px -10px rgba(15, 23, 42, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --subtle-hover: #21293a;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.18);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.18);
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.70);
+      --popover-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.78);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 500px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 15.5px;
+      font-weight: 760;
+      letter-spacing: -0.015em;
+    }
+
+    .kbd-pair {
+      display: inline-flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .kbd-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 650;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Composer Area */
+    .composer-shell {
+      position: relative;
+      border-radius: 15px;
+      border: 1.5px solid var(--border);
+      background: var(--subtle);
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .composer-shell:focus-within {
+      background: var(--surface);
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .editor {
+      min-height: 94px;
+      max-height: 180px;
+      overflow-y: auto;
+      padding: 12px 13px 10px;
+      font-size: 14px;
+      line-height: 1.65;
+      color: var(--ink);
+      outline: none;
+      word-break: break-word;
+    }
+
+    .editor:empty::before {
+      content: attr(data-placeholder);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .chip-mention,
+    .chip-cmd {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 7px;
+      margin: 0 2px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 680;
+      line-height: 1.45;
+      vertical-align: baseline;
+      user-select: all;
+    }
+
+    .chip-mention {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .chip-cmd {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    /* Floating Picker */
+    .picker {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: calc(100% + 8px);
+      z-index: 30;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      box-shadow: var(--popover-shadow);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .picker.open { display: flex; }
+
+    .picker-hd {
+      padding: 4px 8px 5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2px;
+    }
+
+    .pick-item {
+      appearance: none;
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .pick-item:hover,
+    .pick-item.active {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .pick-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .av {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 750;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .cmd-ico {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pick-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    /* Composer Toolbar */
+    .toolbar {
+      padding: 8px 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tool-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tool-btn {
+      appearance: none;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .tool-btn:hover { background: var(--subtle-hover); color: var(--ink); }
+
+    .send-btn {
+      appearance: none;
+      height: 30px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: none;
+      background: var(--indigo);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 680;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .send-btn:hover { filter: brightness(1.06); }
+
+    /* Live Parsed Tokens & Sent Feed */
+    .parsed-bar {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .parsed-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .parsed-lbl {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .mini-tag {
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .toast {
+      font-size: 12px;
+      color: var(--emerald);
+      font-weight: 650;
+      display: none;
+    }
+
+    .toast.show { display: block; }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="成员提及与斜杠指令智能编辑器">
+      <div class="hd">
+        <h1 class="title">协作指令输入框</h1>
+        <div class="kbd-pair">
+          <span class="kbd-pill">@ 提及成员</span>
+          <span class="kbd-pill">/ 唤起指令</span>
+        </div>
+      </div>
+
+      <div class="composer-shell">
+        <div class="picker" id="picker" role="listbox" aria-label="候选列表"></div>
+
+        <div
+          class="editor"
+          id="editor"
+          contenteditable="true"
+          role="textbox"
+          aria-multiline="true"
+          aria-label="输入内容，使用 @ 提及成员或 / 触发指令"
+          data-placeholder="输入内容… 键入 @ 提及同事，或键入 / 插入工作流指令"
+        >请 <span class="chip-mention" contenteditable="false" data-type="mention" data-val="林屿舟">@林屿舟</span> 协助复核本次发版清单，并执行 <span class="chip-cmd" contenteditable="false" data-type="cmd" data-val="/巡检">/巡检</span>&nbsp;</div>
+
+        <div class="toolbar">
+          <div class="tool-left">
+            <button type="button" class="tool-btn" id="btnAt">@ 成员</button>
+            <button type="button" class="tool-btn" id="btnSlash">/ 指令</button>
+            <button type="button" class="tool-btn" id="btnClear">清空</button>
+          </div>
+          <button type="button" class="send-btn" id="btnSend">发送消息</button>
+        </div>
+      </div>
+
+      <div class="parsed-bar">
+        <div class="parsed-row" id="parsedTokens">
+          <span class="parsed-lbl">已解析实体：</span>
+        </div>
+        <div class="toast" id="sentToast" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+    <p class="hint">在输入框键入 @ 或 /，或点击下方快捷按钮体验浮层检索与胶囊插入</p>
+  </main>
+
+  <script>
+    (function () {
+      var MEMBERS = [
+        { id: 'lin', label: '林屿舟', meta: '前端架构', initial: '林', color: '#4f46e5' },
+        { id: 'su', label: '苏晚晴', meta: '产品负责', initial: '苏', color: '#059669' },
+        { id: 'chen', label: '陈明哲', meta: 'SRE 值班', initial: '陈', color: '#d97706' },
+        { id: 'xu', label: '许嘉禾', meta: '数据科学', initial: '许', color: '#e11d48' }
+      ];
+
+      var COMMANDS = [
+        { id: 'check', label: '/巡检', meta: '发起线上健康检查', code: 'CK' },
+        { id: 'ticket', label: '/工单', meta: '创建关联缺陷单', code: 'TK' },
+        { id: 'summary', label: '/总结', meta: 'AI 提炼上下文要点', code: 'AI' },
+        { id: 'approve', label: '/审批', meta: '发起企微发布审批', code: 'AP' }
+      ];
+
+      var editor = document.getElementById('editor');
+      var picker = document.getElementById('picker');
+      var btnAt = document.getElementById('btnAt');
+      var btnSlash = document.getElementById('btnSlash');
+      var btnClear = document.getElementById('btnClear');
+      var btnSend = document.getElementById('btnSend');
+      var parsedTokens = document.getElementById('parsedTokens');
+      var sentToast = document.getElementById('sentToast');
+
+      var menuMode = null; // '@' | '/' | null
+      var activeIndex = 0;
+      var filtered = [];
+      var triggerInfo = null;
+
+      function updateParsed() {
+        var chips = editor.querySelectorAll('[data-type]');
+        parsedTokens.innerHTML = '<span class="parsed-lbl">已解析实体：</span>';
+        if (!chips.length) {
+          parsedTokens.innerHTML += '<span class="mini-tag">暂无 @成员 或 /指令</span>';
+          return;
+        }
+        chips.forEach(function (el) {
+          var tag = document.createElement('span');
+          tag.className = 'mini-tag';
+          tag.textContent = (el.dataset.type === 'mention' ? '@' : '') + el.dataset.val;
+          parsedTokens.appendChild(tag);
+        });
+      }
+
+      function closeMenu() {
+        menuMode = null;
+        triggerInfo = null;
+        picker.classList.remove('open');
+      }
+
+      function renderMenu() {
+        if (!menuMode || !filtered.length) {
+          closeMenu();
+          return;
+        }
+        if (activeIndex >= filtered.length) activeIndex = 0;
+        var title = menuMode === '@' ? '选择要提及的成员' : '选择工作流指令';
+        picker.innerHTML = '<div class="picker-hd"><span>' + title + '</span><span>↑↓ · Enter</span></div>';
+
+        filtered.forEach(function (item, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pick-item' + (idx === activeIndex ? ' active' : '');
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', idx === activeIndex ? 'true' : 'false');
+
+          if (menuMode === '@') {
+            btn.innerHTML =
+              '<span class="pick-left">' +
+                '<span class="av" style="background:' + item.color + ';">' + item.initial + '</span>' +
+                '<span>' + item.label + '</span>' +
+              '</span>' +
+              '<span class="pick-meta">' + item.meta + '</span>';
+          } else {
+            btn.innerHTML =
+              '<span class="pick-left">' +
+                '<span class="cmd-ico">' + item.code + '</span>' +
+                '<span>' + item.label + '</span>' +
+              '</span>' +
+              '<span class="pick-meta">' + item.meta + '</span>';
+          }
+
+          btn.addEventListener('mousedown', function (e) {
+            e.preventDefault();
+            insertItem(item);
+          });
+          picker.appendChild(btn);
+        });
+
+        picker.classList.add('open');
+      }
+
+      function detectTrigger() {
+        var sel = window.getSelection();
+        if (!sel || !sel.rangeCount || !editor.contains(sel.anchorNode)) {
+          closeMenu();
+          return;
+        }
+        var node = sel.anchorNode;
+        if (node.nodeType !== 3) {
+          closeMenu();
+          return;
+        }
+        var textBefore = node.textContent.slice(0, sel.anchorOffset);
+        var match = textBefore.match(/(?:^|\s)([@\/])([^\s@\/]*)$/);
+        if (!match) {
+          closeMenu();
+          return;
+        }
+        var symbol = match[1];
+        var query = match[2].toLowerCase();
+        var startOffset = sel.anchorOffset - match[2].length - 1;
+
+        var list = symbol === '@' ? MEMBERS : COMMANDS;
+        filtered = list.filter(function (it) {
+          return it.label.toLowerCase().indexOf(query) > -1 || it.meta.toLowerCase().indexOf(query) > -1;
+        });
+
+        menuMode = symbol;
+        activeIndex = 0;
+        triggerInfo = { node: node, start: startOffset, end: sel.anchorOffset };
+        renderMenu();
+      }
+
+      function placeCaretAfter(node) {
+        var sel = window.getSelection();
+        var range = document.createRange();
+        range.setStartAfter(node);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      }
+
+      function insertItem(item) {
+        editor.focus();
+        var chip = document.createElement('span');
+        chip.contentEditable = 'false';
+        if (menuMode === '@') {
+          chip.className = 'chip-mention';
+          chip.dataset.type = 'mention';
+          chip.dataset.val = item.label;
+          chip.textContent = '@' + item.label;
+        } else {
+          chip.className = 'chip-cmd';
+          chip.dataset.type = 'cmd';
+          chip.dataset.val = item.label;
+          chip.textContent = item.label;
+        }
+
+        var space = document.createTextNode('\u00A0');
+
+        if (triggerInfo && editor.contains(triggerInfo.node)) {
+          var range = document.createRange();
+          range.setStart(triggerInfo.node, triggerInfo.start);
+          range.setEnd(triggerInfo.node, triggerInfo.end);
+          range.deleteContents();
+          range.insertNode(space);
+          range.insertNode(chip);
+          placeCaretAfter(space);
+        } else {
+          editor.appendChild(chip);
+          editor.appendChild(space);
+          placeCaretAfter(space);
+        }
+
+        closeMenu();
+        updateParsed();
+      }
+
+      function triggerFromButton(symbol) {
+        editor.focus();
+        var sel = window.getSelection();
+        var range = document.createRange();
+        range.selectNodeContents(editor);
+        range.collapse(false);
+        sel.removeAllRanges();
+        sel.addRange(range);
+
+        var txt = document.createTextNode((editor.textContent.trim().length ? ' ' : '') + symbol);
+        range.insertNode(txt);
+        range.setStart(txt, txt.textContent.length);
+        range.collapse(true);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        detectTrigger();
+      }
+
+      editor.addEventListener('input', function () {
+        detectTrigger();
+        updateParsed();
+      });
+
+      editor.addEventListener('keydown', function (e) {
+        if (!menuMode) return;
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeIndex = (activeIndex + 1) % filtered.length;
+          renderMenu();
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeIndex = (activeIndex - 1 + filtered.length) % filtered.length;
+          renderMenu();
+        } else if (e.key === 'Enter' || e.key === 'Tab') {
+          e.preventDefault();
+          if (filtered[activeIndex]) insertItem(filtered[activeIndex]);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          closeMenu();
+        }
+      });
+
+      btnAt.addEventListener('click', function () { triggerFromButton('@'); });
+      btnSlash.addEventListener('click', function () { triggerFromButton('/'); });
+      btnClear.addEventListener('click', function () {
+        editor.innerHTML = '';
+        closeMenu();
+        updateParsed();
+        sentToast.classList.remove('show');
+        editor.focus();
+      });
+
+      btnSend.addEventListener('click', function () {
+        var text = editor.textContent.replace(/\u00A0/g, ' ').trim();
+        if (!text) return;
+        var mentions = [];
+        var cmds = [];
+        editor.querySelectorAll('[data-type]').forEach(function (el) {
+          if (el.dataset.type === 'mention') mentions.push('@' + el.dataset.val);
+          else cmds.push(el.dataset.val);
+        });
+        sentToast.textContent = '已发送 · 通知 ' + (mentions.length ? mentions.join(' ') : '无成员') +
+          ' · 执行 ' + (cmds.length ? cmds.join(' ') : '纯文本');
+        sentToast.classList.add('show');
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!picker.contains(e.target) && !editor.contains(e.target) && e.target !== btnAt && e.target !== btnSlash) {
+          closeMenu();
+        }
+      });
+
+      updateParsed();
+    })();
+  </script>
+</body>
+</html>

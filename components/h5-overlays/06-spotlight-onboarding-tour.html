@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-06 · 聚光灯新手指引浮层 — Spotlight Onboarding Tour | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-06-spotlight-onboarding-tour",
+    "num": "OV-6",
+    "category": "h5-overlays",
+    "name": "聚光灯新手指引浮层（Onboarding Coachmark）",
+    "en": "Spotlight Onboarding Coachmark Tour",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["新功能上线分步聚光灯引导", "复杂 BI/ERP 首次登录核心入口教学", "AI 助手能力发现 Coachmark"],
+    "tokens": ["--kb-accent-indigo", "--kb-surface", "--kb-radius-md"],
+    "interactions": ["三步聚光灯平滑切换高亮目标区域并压暗其余画布", "支持上一步/下一步/跳过与圆点直达跳转", "完成后一键重新回放新手引导"],
+    "bestFor": "首次进入复杂业务工作台或重磅功能发版时的 2–4 步轻量聚光灯导览",
+    "avoidWhen": "步骤超过 5 步的冗长强制教程或打断紧急审批流程的场景",
+    "pairsWith": ["OV-8", "OV-11", "TPL-1"],
+    "reusableParts": ["压暗遮罩聚光灯高亮环", "分步圆点进度 Coachmark 卡", "完成态重播触发条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.10);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --scrim: rgba(15, 23, 42, 0.56);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --scrim: rgba(3, 5, 10, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 900px;
+    }
+
+    .app-frame {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      overflow: hidden;
+      box-shadow: 0 22px 46px -24px rgba(15, 23, 42, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    html[data-theme="dark"] .app-frame {
+      box-shadow: 0 22px 48px -20px rgba(0, 0, 0, 0.70);
+    }
+
+    /* Scrim Overlay */
+    .scrim {
+      position: absolute;
+      inset: 0;
+      background: var(--scrim);
+      z-index: 10;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .app-frame.tour-on .scrim {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Mock Workspace */
+    .ws-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .ws-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    .ws-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .target {
+      position: relative;
+      border-radius: 11px;
+      transition: box-shadow 220ms ease, transform 220ms ease;
+    }
+
+    .target.lit {
+      z-index: 20;
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--indigo), 0 0 0 8px rgba(79, 70, 229, 0.22);
+    }
+
+    .filter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 11px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .ws-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      padding: 7px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .ws-btn.ai {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    html[data-theme="dark"] .ws-btn.ai { color: #090b10; }
+
+    /* KPI Body */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 600px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .kpi-card {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+
+    .k-lbl { font-size: 11.5px; color: var(--muted); }
+    .k-num { font-size: 20px; font-weight: 800; margin-top: 4px; font-variant-numeric: tabular-nums; }
+    .k-sub { font-size: 11px; color: var(--muted); margin-top: 3px; }
+
+    /* Coachmark Popover Docked Cleanly */
+    .coachmark-layer {
+      position: relative;
+      z-index: 30;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .coachmark {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 14px 15px;
+      box-shadow: 0 22px 46px -14px rgba(15, 23, 42, 0.42);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    html[data-theme="dark"] .coachmark {
+      background: #171d2b;
+      border-color: rgba(255, 255, 255, 0.16);
+      box-shadow: 0 22px 46px -14px rgba(0, 0, 0, 0.85);
+    }
+
+    .cm-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .step-badge {
+      font-size: 11px;
+      font-weight: 750;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .skip-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .skip-btn:hover { color: var(--ink); }
+
+    .cm-title { font-size: 14px; font-weight: 750; color: var(--ink); }
+    .cm-desc { font-size: 12.5px; line-height: 1.55; color: var(--ink-2); }
+
+    .cm-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      appearance: none;
+      border: none;
+      width: 7px;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border);
+      cursor: pointer;
+      padding: 0;
+      transition: width 180ms ease, background 180ms ease;
+    }
+
+    .dot.active { width: 20px; background: var(--indigo); }
+
+    .cm-ops {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .restart-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--indigo-soft);
+      font-size: 12px;
+      color: var(--ink);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section id="appFrame" class="app-frame tour-on" aria-label="聚光灯新手指引工作台">
+      <div class="scrim" id="scrim"></div>
+
+      <header class="ws-top">
+        <div class="ws-brand">
+          <span>经营分析驾驶舱</span>
+        </div>
+        <div class="ws-tools">
+          <div id="t0" class="target lit">
+            <div class="filter-pill">2026-Q4 · 全大区 ▾</div>
+          </div>
+          <div id="t1" class="target">
+            <button type="button" class="ws-btn ai">✦ AI 异动诊断</button>
+          </div>
+          <div id="t2" class="target">
+            <button type="button" class="ws-btn">导出周报</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="k-lbl">季度营收 GMV</div>
+          <div class="k-num">¥6,420 万</div>
+          <div class="k-sub">环比 +11.4%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-lbl">综合毛利率</div>
+          <div class="k-num">29.8%</div>
+          <div class="k-sub">同比 +0.9pt</div>
+        </div>
+        <div class="kpi-card">
+          <div class="k-lbl">回款达成率</div>
+          <div class="k-num">91.2%</div>
+          <div class="k-sub">待收 ¥564 万</div>
+        </div>
+      </div>
+
+      <div id="coachLayer" class="coachmark-layer">
+        <article class="coachmark" role="dialog" aria-label="新手指引步骤">
+          <div class="cm-top">
+            <span id="stepBadge" class="step-badge">步骤 1 / 3</span>
+            <button type="button" id="skipBtn" class="skip-btn">跳过指引</button>
+          </div>
+          <h2 id="cmTitle" class="cm-title">1. 多维视角实时切片</h2>
+          <p id="cmDesc" class="cm-desc">点击此处可按季度、大区与业务线交叉过滤全页指标，所有卡片将同步刷新。</p>
+          <div class="cm-foot">
+            <div class="dots" id="dots">
+              <button type="button" class="dot active" data-step="0" aria-label="第 1 步"></button>
+              <button type="button" class="dot" data-step="1" aria-label="第 2 步"></button>
+              <button type="button" class="dot" data-step="2" aria-label="第 3 步"></button>
+            </div>
+            <div class="cm-ops">
+              <button type="button" id="prevBtn" class="ws-btn">上一步</button>
+              <button type="button" id="nextBtn" class="ws-btn ai">下一步</button>
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <div id="restartBar" class="restart-bar" hidden>
+        <span>已完成新手指引，随时可重新开启聚光灯导览</span>
+        <button type="button" id="restartBtn" class="ws-btn ai">重播指引</button>
+      </div>
+    </section>
+    <p class="hint">点击 Coachmark 卡片上的「下一步 / 上一步 / 圆点」切换聚光灯高亮目标，体验压暗聚焦效果</p>
+  </main>
+
+  <script>
+    (function () {
+      var STEPS = [
+        {
+          target: 't0',
+          title: '1. 多维视角实时切片',
+          desc: '点击顶栏维度筛选器，可按季度、大区与业务线交叉过滤全页核心指标，所有看板卡片即时联动。'
+        },
+        {
+          target: 't1',
+          title: '2. 一键召唤 AI 异动诊断',
+          desc: '发现毛利或回款波动时，点击「AI 异动诊断」自动关联底层明细表生成归因结论与止损建议。'
+        },
+        {
+          target: 't2',
+          title: '3. 零排版导出高管周报',
+          desc: '确认当前筛选视角无误后，一键导出带图表快照的 PDF/企微文档，直接发送管理层群。'
+        }
+      ];
+
+      var step = 0;
+      var active = true;
+      var frame = document.getElementById('appFrame');
+      var coachLayer = document.getElementById('coachLayer');
+      var restartBar = document.getElementById('restartBar');
+      var stepBadge = document.getElementById('stepBadge');
+      var cmTitle = document.getElementById('cmTitle');
+      var cmDesc = document.getElementById('cmDesc');
+      var prevBtn = document.getElementById('prevBtn');
+      var nextBtn = document.getElementById('nextBtn');
+
+      function render() {
+        frame.classList.toggle('tour-on', active);
+        coachLayer.hidden = !active;
+        restartBar.hidden = active;
+
+        STEPS.forEach(function (s, idx) {
+          var el = document.getElementById(s.target);
+          if (el) el.classList.toggle('lit', active && idx === step);
+        });
+
+        if (!active) return;
+
+        var cur = STEPS[step];
+        stepBadge.textContent = '步骤 ' + (step + 1) + ' / ' + STEPS.length;
+        cmTitle.textContent = cur.title;
+        cmDesc.textContent = cur.desc;
+        prevBtn.disabled = step === 0;
+        prevBtn.style.opacity = step === 0 ? '0.45' : '1';
+        nextBtn.textContent = step === STEPS.length - 1 ? '完成指引' : '下一步';
+
+        document.querySelectorAll('#dots .dot').forEach(function (d, i) {
+          d.classList.toggle('active', i === step);
+        });
+      }
+
+      prevBtn.addEventListener('click', function () {
+        if (step > 0) { step--; render(); }
+      });
+
+      nextBtn.addEventListener('click', function () {
+        if (step < STEPS.length - 1) { step++; }
+        else { active = false; }
+        render();
+      });
+
+      document.getElementById('skipBtn').addEventListener('click', function () {
+        active = false;
+        render();
+      });
+
+      document.getElementById('restartBtn').addEventListener('click', function () {
+        step = 0;
+        active = true;
+        render();
+      });
+
+      document.getElementById('dots').addEventListener('click', function (e) {
+        var d = e.target.closest('[data-step]');
+        if (!d) return;
+        step = parseInt(d.getAttribute('data-step'), 10);
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-08 · 快捷键速查面板弹窗 — Keyboard Shortcuts Modal | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-08-keyboard-shortcuts-modal",
+    "num": "OV-8",
+    "category": "h5-overlays",
+    "name": "快捷键速查面板弹窗（Shortcuts Cheat-Sheet）",
+    "en": "Keyboard Shortcuts Cheat-Sheet Modal",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["效率工具按 ? 呼出的快捷键速查弹窗", "IDE/Linear 风格键盘优先工作台帮助面板", "多分组指令实时搜索检索卡"],
+    "tokens": ["--kb-surface", "--kb-accent-indigo", "--kb-font-mono"],
+    "interactions": ["实时输入关键词过滤分组快捷键列表", "点击或按下键盘快捷键高亮对应实体键帽", "支持关闭与再次唤起弹窗演示"],
+    "bestFor": "高频桌面端 SaaS、BI 分析台与 AI 工作空间中提升老用户效率的快捷键速查浮窗",
+    "avoidWhen": "纯移动端触屏 H5 应用（无物理键盘场景）",
+    "pairsWith": ["OV-4", "OV-6", "FM-5"],
+    "reusableParts": ["实体 3D 键帽 KBD 组件", "分组实时检索过滤器", "快捷呼出弹窗壳"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --kbd-bg: #ffffff;
+      --kbd-shadow: #cbd5e1;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --kbd-bg: #202738;
+      --kbd-shadow: #07090f;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 500px;
+    }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 52px -22px rgba(15, 23, 42, 0.28);
+    }
+
+    html[data-theme="dark"] .modal {
+      box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.78);
+    }
+
+    .m-head {
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .m-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .m-title { font-size: 14px; font-weight: 750; }
+
+    .match-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .close-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      font-size: 15px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .search-bar {
+      padding: 10px 15px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+    }
+
+    .search-input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 8px 11px;
+      border-radius: 9px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 2px var(--indigo-soft);
+    }
+
+    .groups {
+      padding: 12px 15px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 360px;
+      overflow-y: auto;
+    }
+
+    .group-title {
+      font-size: 11px;
+      font-weight: 750;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .sc-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .sc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .sc-row:hover { background: var(--subtle); }
+    .sc-row.flash {
+      background: var(--indigo-soft);
+      border-color: rgba(79, 70, 229, 0.35);
+    }
+
+    .sc-label { font-size: 12.5px; color: var(--ink); font-weight: 550; min-width: 0; }
+
+    .keys {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    kbd {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      min-width: 22px;
+      height: 22px;
+      padding: 0 6px;
+      border-radius: 6px;
+      background: var(--kbd-bg);
+      color: var(--ink);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 2px 0 var(--kbd-shadow);
+      display: inline-grid;
+      place-items: center;
+      line-height: 1;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .m-foot {
+      padding: 10px 15px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .reopen-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .reopen-btn {
+      appearance: none;
+      border: none;
+      background: var(--ink);
+      color: var(--surface);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 650;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .empty-msg {
+      text-align: center;
+      padding: 22px 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section id="modalCard" class="modal" role="dialog" aria-label="快捷键速查面板">
+      <header class="m-head">
+        <div class="m-title-wrap">
+          <h1 class="m-title">快捷键速查表</h1>
+          <span id="matchPill" class="match-pill">9 项</span>
+        </div>
+        <button type="button" id="closeModalBtn" class="close-btn" aria-label="关闭弹窗">×</button>
+      </header>
+
+      <div class="search-bar">
+        <input id="searchInput" class="search-input" type="search" placeholder="搜索快捷键，如：AI、审批、搜索、导出..." autocomplete="off" />
+      </div>
+
+      <div id="groupsRoot" class="groups"></div>
+
+      <footer class="m-foot">
+        <span id="testOut">点击任意条目试按效果</span>
+        <span>随时按 <kbd>?</kbd> 呼出</span>
+      </footer>
+    </section>
+
+    <section id="reopenCard" class="reopen-card" hidden>
+      <p style="font-size:13px;color:var(--ink-2);">快捷键速查弹窗已收起</p>
+      <button type="button" id="reopenBtn" class="reopen-btn">打开快捷键面板 (?)</button>
+    </section>
+    <p class="hint">支持顶部关键词过滤、点击条目高亮模拟触发，或按 Esc 关闭 / ? 键重新呼出</p>
+  </main>
+
+  <script>
+    (function () {
+      var SHORTCUTS = [
+        { group: '全局导航', id: 'cmdk', label: '呼出全局命令搜索框', keys: ['⌘', 'K'] },
+        { group: '全局导航', id: 'theme', label: '切换深浅色主题', keys: ['⌘', '⇧', 'L'] },
+        { group: '全局导航', id: 'inbox', label: '打开消息通知中心', keys: ['G', 'I'] },
+        { group: '列表与审阅', id: 'next', label: '聚焦下一条单据记录', keys: ['J'] },
+        { group: '列表与审阅', id: 'prev', label: '聚焦上一条单据记录', keys: ['K'] },
+        { group: '列表与审阅', id: 'approve', label: '一键通过当前审批', keys: ['⌘', '↵'] },
+        { group: 'AI 助手', id: 'ask', label: '唤起行内 AI 润色/诊断', keys: ['⌘', 'J'] },
+        { group: 'AI 助手', id: 'accept', label: '采纳当前 Diff 修改块', keys: ['⌥', 'Y'] },
+        { group: 'AI 助手', id: 'export', label: '导出当前视图为周报', keys: ['⌘', '⇧', 'E'] }
+      ];
+
+      var query = '';
+      var activeId = '';
+      var groupsRoot = document.getElementById('groupsRoot');
+      var matchPill = document.getElementById('matchPill');
+      var searchInput = document.getElementById('searchInput');
+      var testOut = document.getElementById('testOut');
+      var modalCard = document.getElementById('modalCard');
+      var reopenCard = document.getElementById('reopenCard');
+
+      function render() {
+        var q = query.trim().toLowerCase();
+        var filtered = SHORTCUTS.filter(function (s) {
+          if (!q) return true;
+          return s.label.toLowerCase().indexOf(q) !== -1 ||
+            s.group.toLowerCase().indexOf(q) !== -1 ||
+            s.keys.join(' ').toLowerCase().indexOf(q) !== -1;
+        });
+
+        matchPill.textContent = filtered.length + ' 项';
+
+        if (!filtered.length) {
+          groupsRoot.innerHTML = '<div class="empty-msg">未找到匹配「' + query + '」的快捷键</div>';
+          return;
+        }
+
+        var map = {};
+        filtered.forEach(function (s) {
+          if (!map[s.group]) map[s.group] = [];
+          map[s.group].push(s);
+        });
+
+        groupsRoot.innerHTML = Object.keys(map).map(function (gName) {
+          var rows = map[gName].map(function (item) {
+            var kbds = item.keys.map(function (k) { return '<kbd>' + k + '</kbd>'; }).join('');
+            return '<div class="sc-row ' + (item.id === activeId ? 'flash' : '') + '" data-sid="' + item.id + '">' +
+              '<span class="sc-label">' + item.label + '</span>' +
+              '<span class="keys">' + kbds + '</span>' +
+            '</div>';
+          }).join('');
+          return '<div><div class="group-title">' + gName + '</div><div class="sc-list">' + rows + '</div></div>';
+        }).join('');
+      }
+
+      searchInput.addEventListener('input', function () {
+        query = searchInput.value;
+        render();
+      });
+
+      groupsRoot.addEventListener('click', function (e) {
+        var row = e.target.closest('[data-sid]');
+        if (!row) return;
+        activeId = row.getAttribute('data-sid');
+        var item = SHORTCUTS.find(function (s) { return s.id === activeId; });
+        if (item) {
+          testOut.textContent = '已触发：' + item.label + ' (' + item.keys.join(' + ') + ')';
+        }
+        render();
+      });
+
+      document.getElementById('closeModalBtn').addEventListener('click', function () {
+        modalCard.hidden = true;
+        reopenCard.hidden = false;
+      });
+
+      document.getElementById('reopenBtn').addEventListener('click', function () {
+        modalCard.hidden = false;
+        reopenCard.hidden = true;
+      });
+
+      window.addEventListener('keydown', function (e) {
+        if (document.activeElement === searchInput) return;
+        if (e.key === 'Escape' && !modalCard.hidden) {
+          modalCard.hidden = true;
+          reopenCard.hidden = false;
+        } else if (e.key === '?' && modalCard.hidden) {
+          modalCard.hidden = false;
+          reopenCard.hidden = true;
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

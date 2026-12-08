@@ -1437,7 +1437,7 @@
         <a class="brand" href="#overview">
           <span class="brand-mark">KB</span>
           <span>ai-ui-kb</span>
-          <span class="ver-pill">v2.4</span>
+          <span class="ver-pill">v3.0</span>
         </a>
         <button class="icon-btn" id="themeBtn" type="button" aria-label="切换明暗主题" title="切换明暗主题">🌙</button>
       </div>
@@ -1589,6 +1589,7 @@
       let state = {
         route: 'overview', // overview | card:<id> | tokens | anti-patterns | interactions | adapters | ai | roadmap:<id>
         overviewCat: 'all',
+        overviewLimit: 12,
         stageMode: 'canvas', // canvas | phone
         viewTab: 'preview', // preview | code
         codeTab: 'snippet', // snippet | full | vue3
@@ -1954,16 +1955,23 @@
           engineering: 'adapters'
         };
 
-        const visibleItems = state.overviewCat === 'all'
+        const q = state.search.trim().toLowerCase();
+        const filteredItems = (state.overviewCat === 'all'
           ? ALL_ITEMS
-          : ALL_ITEMS.filter((it) => it.categoryId === state.overviewCat);
+          : ALL_ITEMS.filter((it) => it.categoryId === state.overviewCat)
+        ).filter((c) => {
+          if (!q) return true;
+          return (c.num + ' ' + c.name + ' ' + c.en + ' ' + (c.scenarios || []).join(' ') + ' ' + (c.bestFor || '') + ' ' + (c.reusableParts || []).join(' ') + ' ' + c.categoryLabel).toLowerCase().includes(q);
+        });
+        const shownItems = filteredItems.slice(0, state.overviewLimit);
+        const remaining = Math.max(0, filteredItems.length - shownItems.length);
 
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
-              '<p class="breadcrumb">AI-UI-KB v2.4 / ' + ALL_ITEMS.length + ' ZERO-DEPENDENCY DEMOS · W3C DTCG TOKENS · AI KIT SELECTOR</p>' +
+              '<p class="breadcrumb">AI-UI-KB v3.0 / ' + ALL_ITEMS.length + ' CURATED ZERO-DEPENDENCY DEMOS · DUAL THEME · AI KIT SELECTOR</p>' +
               '<h1 class="view-title">AI 视觉与 UI 知识库</h1>' +
-              '<p class="view-sub">高审美共识驱动的个人与项目视觉知识库：收录 <strong>' + ALL_ITEMS.length + ' 套零依赖精品范本</strong>，覆盖 W3C DTCG 行业标准 Design Tokens、BI 经营看板与高管驾驶舱、ERP 工作台、企微 AI 协同及移动端 H5 动效组件。</p>' +
+              '<p class="view-sub">高审美共识驱动的个人与项目视觉知识库：收录 <strong>' + ALL_ITEMS.length + ' 套零依赖精选范本</strong>（全量支持明暗双态与无头 Chrome 像素质检），覆盖表单日期、多维表格、BI 驾驶舱、AI 协同、动效与系统态原语。</p>' +
             '</div>' +
             '<div class="action-group">' +
               '<button class="btn btn-primary" type="button" id="ovCopyLlms">复制 llms.txt 链接</button>' +
@@ -1988,11 +1996,11 @@
                 '<button type="button" class="seg-btn ' + (state.overviewCat === cat.id ? 'active' : '') + '" data-ocat="' + cat.id + '">' + cat.label + ' (' + cat.items.length + ')</button>'
               ).join('') +
             '</div>' +
-            '<span style="font-size:12px;color:var(--wb-text-3);">点击任意展窗右下角进入单焦点沉浸展台 / 375px 手机框</span>' +
+            '<span style="font-size:12px;color:var(--wb-text-3);">当前展示 ' + shownItems.length + ' / ' + filteredItems.length + ' 套（按需分批加载以保持 60fps 流畅）</span>' +
           '</section>' +
 
           '<section class="wall-grid" aria-label="去盒化组件展墙">' +
-            visibleItems.map((c) => {
+            shownItems.map((c) => {
               const curTheme = getTheme();
               const bgLight = c.stageBg;
               const bgDark = getStageBg(c, 'dark');
@@ -2005,7 +2013,7 @@
                   '<div class="wall-caption">' +
                     '<div>' +
                       '<div class="wall-title"><span class="nav-num">' + c.num + '</span>' + c.name + '</div>' +
-                      '<div class="wall-sub">' + c.categoryLabel + ' · ' + c.scenarios.slice(0, 2).join(' / ') + '</div>' +
+                      '<div class="wall-sub">' + c.categoryLabel + ' · ' + (c.scenarios || []).slice(0, 2).join(' / ') + '</div>' +
                     '</div>' +
                     '<div class="wall-actions">' +
                       '<button class="btn ' + (state.cart.has(c.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (state.cart.has(c.id) ? '✓ 已选' : '+ 选品') + '</button>' +
@@ -2015,7 +2023,14 @@
                 '</article>'
               );
             }).join('') +
-          '</section>';
+          '</section>' +
+
+          (remaining > 0
+            ? '<div style="padding:24px 32px 36px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;border-bottom:1px solid var(--wb-border);">' +
+                '<button class="btn btn-primary" type="button" id="loadMoreBtn">加载更多 (+' + Math.min(12, remaining) + ' · 剩余 ' + remaining + ' 套)</button>' +
+                (filteredItems.length <= 24 ? '<button class="btn" type="button" id="loadAllBtn">展开当前分类全部 (' + filteredItems.length + ')</button>' : '') +
+              '</div>'
+            : '');
 
         document.getElementById('ovCopyLlms').addEventListener('click', () => {
           copyText(RAW_BASE + 'llms.txt', '已复制 llms.txt 原始链接');
@@ -2023,9 +2038,24 @@
         mainPane.querySelectorAll('[data-ocat]').forEach((b) => {
           b.addEventListener('click', () => {
             state.overviewCat = b.dataset.ocat;
+            state.overviewLimit = 12;
             renderOverview();
           });
         });
+        const moreBtn = document.getElementById('loadMoreBtn');
+        if (moreBtn) {
+          moreBtn.addEventListener('click', () => {
+            state.overviewLimit += 12;
+            renderOverview();
+          });
+        }
+        const allBtn = document.getElementById('loadAllBtn');
+        if (allBtn) {
+          allBtn.addEventListener('click', () => {
+            state.overviewLimit = filteredItems.length;
+            renderOverview();
+          });
+        }
         bindAutoFitIframes(mainPane, 530, 56);
       }
 
@@ -2822,10 +2852,12 @@
         }
       });
 
-      // Search filtering
+      // Search filtering (syncs both sidebar & overview wall live)
       searchInput.addEventListener('input', () => {
         state.search = searchInput.value;
+        state.overviewLimit = 12;
         renderSidebar();
+        if (state.route === 'overview') renderOverview();
       });
 
       // Theme switching (persisted + live zero-reload sync to all embedded iframes)

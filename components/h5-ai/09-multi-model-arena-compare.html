@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-09 · 双模型响应盲测对比竞技场 — Multi-Model Arena Compare | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-09-multi-model-arena-compare",
+    "num": "AI-9",
+    "category": "h5-ai",
+    "name": "双模型响应盲测对比竞技场（Model Arena）",
+    "en": "Multi-Model Arena Compare",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["企业大模型选型盲测评测平台", "Prompt 版本 A/B 效果对比", "RAG 检索策略双路输出投票"],
+    "tokens": ["--kb-accent-indigo", "--kb-success", "--kb-font-mono"],
+    "interactions": ["切换不同业务评测题并列审阅双模型回复", "点击 A 更好/平局/B 更好投票并揭晓隐藏模型身份", "实时更新双侧胜率进度条与轮次切换"],
+    "bestFor": "避免品牌偏见的盲测 A/B 模型评测与 Prompt 迭代效果验收工作台",
+    "avoidWhen": "仅面向单一固定模型输出的日常对话界面",
+    "pairsWith": ["AI-7", "AI-11", "DV-2"],
+    "reusableParts": ["双列指标遥测响应卡", "盲测身份揭晓徽章", "三态投票与胜率分布条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --teal: #0d9488;
+      --teal-soft: rgba(13, 148, 136, 0.12);
+      --green: #059669;
+      --green-soft: rgba(16, 185, 129, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.15);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 940px;
+    }
+
+    .arena {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.20);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    html[data-theme="dark"] .arena {
+      box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .round-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .arena-title {
+      font-size: 14.5px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .prompt-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: transparent;
+    }
+
+    /* Prompt Banner */
+    .prompt-box {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink);
+    }
+
+    .prompt-k {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    /* Split Cards */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .compare-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .resp-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--subtle);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+      transition: border-color 180ms ease, box-shadow 180ms ease;
+    }
+
+    .resp-card.winner {
+      border-color: var(--green);
+      background: var(--surface);
+      box-shadow: 0 0 0 2px var(--green-soft);
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .model-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .slot-dot {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .slot-a { background: var(--indigo-soft); color: var(--indigo); }
+    .slot-b { background: var(--teal-soft); color: var(--teal); }
+
+    .reveal-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .resp-body {
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink);
+      white-space: pre-line;
+      flex: 1;
+    }
+
+    /* Vote Bar */
+    .vote-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .vote-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .vote-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      padding: 7px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .vote-btn:hover { background: var(--subtle); }
+    .vote-btn:active { transform: scale(0.96); }
+    .vote-btn.chosen {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: transparent;
+    }
+
+    .tally-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 200px;
+      flex: 1;
+      max-width: 340px;
+    }
+
+    .tally-labels {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tally-bar {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--subtle);
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+    }
+
+    .bar-a { background: var(--indigo); transition: width 260ms ease; }
+    .bar-tie { background: var(--muted); opacity: 0.45; transition: width 260ms ease; }
+    .bar-b { background: var(--teal); transition: width 260ms ease; }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="arena" aria-label="双模型盲测对比竞技场">
+      <header class="top-bar">
+        <div class="brand">
+          <span class="round-pill" id="roundPill">BLIND TEST</span>
+          <h1 class="arena-title">双模型响应盲测竞技场</h1>
+        </div>
+        <div class="prompt-tabs" id="promptTabs">
+          <button type="button" class="tab-btn active" data-case="0">经营风险摘要</button>
+          <button type="button" class="tab-btn" data-case="1">SQL 慢查询优化</button>
+        </div>
+      </header>
+
+      <div class="prompt-box">
+        <span class="prompt-k">PROMPT</span>
+        <span id="promptText"></span>
+      </div>
+
+      <div class="compare-grid">
+        <article class="resp-card" id="cardA">
+          <div class="card-head">
+            <div class="model-badge">
+              <span class="slot-dot slot-a">A</span>
+              <span id="nameA">匿名模型 A</span>
+              <span id="winA" class="reveal-tag" hidden>已胜出</span>
+            </div>
+            <div class="telemetry" id="telA"></div>
+          </div>
+          <div class="resp-body" id="bodyA"></div>
+        </article>
+
+        <article class="resp-card" id="cardB">
+          <div class="card-head">
+            <div class="model-badge">
+              <span class="slot-dot slot-b">B</span>
+              <span id="nameB">匿名模型 B</span>
+              <span id="winB" class="reveal-tag" hidden>已胜出</span>
+            </div>
+            <div class="telemetry" id="telB"></div>
+          </div>
+          <div class="resp-body" id="bodyB"></div>
+        </article>
+      </div>
+
+      <footer class="vote-bar">
+        <div class="vote-btns" id="voteBtns">
+          <button type="button" class="vote-btn" data-vote="A">A 更好</button>
+          <button type="button" class="vote-btn" data-vote="tie">平局</button>
+          <button type="button" class="vote-btn" data-vote="B">B 更好</button>
+          <button type="button" class="vote-btn" id="reblindBtn" hidden>重新盲测</button>
+        </div>
+        <div class="tally-wrap">
+          <div class="tally-labels">
+            <span id="tallyLeft">A 52%</span>
+            <span id="tallyMid">平 12%</span>
+            <span id="tallyRight">B 36%</span>
+          </div>
+          <div class="tally-bar" aria-label="投票分布条">
+            <div class="bar-a" id="barA" style="width: 52%;"></div>
+            <div class="bar-tie" id="barTie" style="width: 12%;"></div>
+            <div class="bar-b" id="barB" style="width: 36%;"></div>
+          </div>
+        </div>
+      </footer>
+    </section>
+    <p class="hint">阅读两侧匿名回复并投票，投票后即刻揭晓真实模型身份并更新胜率统计</p>
+  </main>
+
+  <script>
+    (function () {
+      var CASES = [
+        {
+          prompt: '请用不超过 120 字向 CFO 汇报：本季度应收账款周转天数从 41 天升至 54 天的主要风险与三条止损动作。',
+          a: {
+            realName: 'Claude 4.5 Sonnet',
+            latency: '680 ms',
+            tps: '94 tok/s',
+            text: '核心风险：DSO 上升 13 天导致约 ¥1,840 万经营现金流被占用，且 90 天以上逾期敞口扩大至 14%。\n\n三条止损动作：\n1. 对 Top 10 逾期集团客户启用高管联合催收与分期锁单；\n2. 销售提成从“签单口径”切换为“回款到账口径”；\n3. 新签大额合同收紧账期上限至 45 天并引入早付 1.5% 现金折扣。'
+          },
+          b: {
+            realName: 'GPT-4.1',
+            latency: '890 ms',
+            tps: '78 tok/s',
+            text: '本季度应收账款周转天数显著拉长至 54 天，反映出客户付款周期变慢及坏账准备上升的潜在压力。\n\n建议措施：\n- 定期核对账龄表并及时发出付款提醒；\n- 加强信用审核流程，评估高风险客户额度；\n- 优化开票与对账效率，缩短内部财务流转耗时。'
+          },
+          votes: { A: 52, tie: 12, B: 36 },
+          myVote: null
+        },
+        {
+          prompt: '订单表 4,000 万行，查询 WHERE tenant_id = ? AND status = "PAID" ORDER BY created_at DESC LIMIT 20 耗时 2.4s，请给出索引方案。',
+          a: {
+            realName: 'Gemini 2.5 Flash',
+            latency: '340 ms',
+            tps: '186 tok/s',
+            text: '可以给 tenant_id、status 和 created_at 分别建立索引，或者建一个联合索引 (status, tenant_id, created_at)，同时建议开启查询缓存或做分表处理以提升分页速度。'
+          },
+          b: {
+            realName: 'o3-mini High',
+            latency: '1,120 ms',
+            tps: '112 tok/s',
+            text: '根因：缺少覆盖过滤与排序的复合索引导致 filesort。\n\n最优索引：\nCREATE INDEX idx_orders_tenant_status_created\nON orders (tenant_id, status, created_at DESC);\n\n说明：等值高区分度列 tenant_id 置前，其次 status，末尾 created_at DESC 消除排序回表；若仅查订单号与金额，可追加 INCLUDE (order_no, amount) 实现 Index-Only Scan，延迟可压至 < 8ms。'
+          },
+          votes: { A: 24, tie: 10, B: 66 },
+          myVote: null
+        }
+      ];
+
+      var activeIdx = 0;
+      var promptText = document.getElementById('promptText');
+      var nameA = document.getElementById('nameA');
+      var nameB = document.getElementById('nameB');
+      var winA = document.getElementById('winA');
+      var winB = document.getElementById('winB');
+      var telA = document.getElementById('telA');
+      var telB = document.getElementById('telB');
+      var bodyA = document.getElementById('bodyA');
+      var bodyB = document.getElementById('bodyB');
+      var cardA = document.getElementById('cardA');
+      var cardB = document.getElementById('cardB');
+      var roundPill = document.getElementById('roundPill');
+      var reblindBtn = document.getElementById('reblindBtn');
+
+      function render() {
+        var c = CASES[activeIdx];
+        var revealed = c.myVote !== null;
+
+        promptText.textContent = c.prompt;
+        roundPill.textContent = revealed ? 'REVEALED' : 'BLIND TEST';
+        nameA.textContent = revealed ? c.a.realName : '匿名模型 A';
+        nameB.textContent = revealed ? c.b.realName : '匿名模型 B';
+        winA.hidden = c.myVote !== 'A';
+        winB.hidden = c.myVote !== 'B';
+        cardA.classList.toggle('winner', c.myVote === 'A');
+        cardB.classList.toggle('winner', c.myVote === 'B');
+
+        telA.innerHTML = '<span>' + c.a.latency + '</span><span>' + c.a.tps + '</span>';
+        telB.innerHTML = '<span>' + c.b.latency + '</span><span>' + c.b.tps + '</span>';
+        bodyA.textContent = c.a.text;
+        bodyB.textContent = c.b.text;
+
+        document.querySelectorAll('#voteBtns [data-vote]').forEach(function (b) {
+          b.classList.toggle('chosen', b.getAttribute('data-vote') === c.myVote);
+        });
+        reblindBtn.hidden = !revealed;
+
+        var total = c.votes.A + c.votes.tie + c.votes.B;
+        var pA = Math.round((c.votes.A / total) * 100);
+        var pTie = Math.round((c.votes.tie / total) * 100);
+        var pB = Math.max(0, 100 - pA - pTie);
+
+        document.getElementById('tallyLeft').textContent = (revealed ? c.a.realName.split(' ')[0] : 'A') + ' ' + pA + '%';
+        document.getElementById('tallyMid').textContent = '平 ' + pTie + '%';
+        document.getElementById('tallyRight').textContent = (revealed ? c.b.realName.split(' ')[0] : 'B') + ' ' + pB + '%';
+        document.getElementById('barA').style.width = pA + '%';
+        document.getElementById('barTie').style.width = pTie + '%';
+        document.getElementById('barB').style.width = pB + '%';
+
+        document.querySelectorAll('#promptTabs .tab-btn').forEach(function (t, i) {
+          t.classList.toggle('active', i === activeIdx);
+        });
+      }
+
+      document.getElementById('promptTabs').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-case]');
+        if (!btn) return;
+        activeIdx = parseInt(btn.getAttribute('data-case'), 10);
+        render();
+      });
+
+      document.getElementById('voteBtns').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-vote]');
+        if (!btn) return;
+        var c = CASES[activeIdx];
+        var v = btn.getAttribute('data-vote');
+        if (c.myVote) {
+          c.votes[c.myVote]--;
+        }
+        c.myVote = v;
+        c.votes[v]++;
+        render();
+      });
+
+      reblindBtn.addEventListener('click', function () {
+        var c = CASES[activeIdx];
+        if (c.myVote) {
+          c.votes[c.myVote]--;
+          c.myVote = null;
+        }
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

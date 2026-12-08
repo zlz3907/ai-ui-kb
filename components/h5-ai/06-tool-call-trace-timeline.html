@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-06 · Agent 工具调用链路追踪卡 — Tool-Call Trace Timeline | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-06-tool-call-trace-timeline",
+    "num": "AI-6",
+    "category": "h5-ai",
+    "name": "Agent 工具调用链路追踪卡（Tool-Call Trace）",
+    "en": "Agent Tool-Call Trace Timeline",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["AI Agent 多工具编排过程透明化", "MCP/Function Calling 执行日志排查", "BI 问数 SQL 与预算核验链路展示"],
+    "tokens": ["--kb-accent-indigo", "--kb-success", "--kb-font-mono"],
+    "interactions": ["逐节点手风琴展开 JSON 入参与出参", "一键重播执行链路并实时刷新毫秒耗时", "一键复制节点结构化 Payload"],
+    "bestFor": "需要向业务用户或开发者建立 Agent 执行可信度与排障透明度的工具调用场景",
+    "avoidWhen": "单步简单问答且无外部函数/工具调用的纯对话气泡",
+    "pairsWith": ["AI-1", "AI-4", "AI-12"],
+    "reusableParts": ["垂直链路状态节点", "耗时毫秒胶囊", "JSON 参数/返回切换面板"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --code-bg: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --green: #059669;
+      --green-soft: rgba(16, 185, 129, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --code-bg: #0d111a;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 500px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.20);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .title-group {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--indigo);
+      letter-spacing: 0.02em;
+      margin-bottom: 3px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+    }
+
+    .pulse-dot.running {
+      background: var(--amber);
+      animation: pulse 900ms infinite ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .head-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .total-ms {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .replay-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+
+    .replay-btn:hover { background: var(--subtle); }
+    .replay-btn:active { transform: scale(0.96); }
+    .replay-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Timeline */
+    .timeline {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+
+    .step {
+      position: relative;
+      display: grid;
+      grid-template-columns: 22px minmax(0, 1fr);
+      gap: 10px;
+      align-items: start;
+    }
+
+    .rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      align-self: stretch;
+    }
+
+    .node {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 10px;
+      font-weight: 700;
+      margin-top: 10px;
+      flex-shrink: 0;
+      transition: all 180ms ease;
+    }
+
+    .step[data-state="done"] .node {
+      background: var(--green-soft);
+      color: var(--green);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+    }
+
+    .step[data-state="running"] .node {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      animation: pulse 900ms infinite ease-in-out;
+    }
+
+    .step[data-state="queued"] .node {
+      background: var(--subtle);
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    .line {
+      width: 1.5px;
+      flex: 1;
+      min-height: 16px;
+      background: var(--border);
+      margin-top: 4px;
+    }
+
+    .step:last-child .line { display: none; }
+
+    .step-box {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--subtle);
+      overflow: hidden;
+      transition: border-color 160ms ease;
+    }
+
+    .step[data-open="true"] .step-box {
+      border-color: rgba(79, 70, 229, 0.30);
+      background: var(--surface);
+    }
+
+    html[data-theme="dark"] .step[data-open="true"] .step-box {
+      border-color: rgba(129, 140, 248, 0.36);
+    }
+
+    .step-trigger {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      gap: 4px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .step-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .fn-name {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .step-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .ms-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 650;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chev {
+      font-size: 11px;
+      color: var(--muted);
+      transition: transform 160ms ease;
+    }
+
+    .step[data-open="true"] .chev { transform: rotate(180deg); }
+
+    .step-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    /* Drawer */
+    .step-body {
+      display: none;
+      border-top: 1px solid var(--border);
+      padding: 10px 12px 12px;
+      background: var(--surface);
+    }
+
+    .step[data-open="true"] .step-body { display: block; }
+
+    .io-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .io-seg {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .io-btn {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 650;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .io-btn.active {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border-color: rgba(79, 70, 229, 0.28);
+    }
+
+    .copy-mini {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+
+    .copy-mini:hover { background: var(--subtle); color: var(--ink); }
+
+    .json-pre {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 11px;
+      overflow-x: auto;
+      color: var(--ink);
+      white-space: pre;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-strip {
+      margin-top: 14px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--indigo-soft);
+      border: 1px solid rgba(79, 70, 229, 0.18);
+      font-size: 12px;
+      color: var(--ink);
+      line-height: 1.5;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .summary-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--indigo);
+      background: var(--surface);
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="Agent 工具调用链路追踪">
+      <header class="head">
+        <div class="title-group">
+          <div class="eyebrow"><span id="liveDot" class="pulse-dot"></span><span id="traceStatus">TRACE · 3/3 工具完成</span></div>
+          <h1 class="title">核查华东区 Q4 毛利波动与预算偏差</h1>
+        </div>
+        <div class="head-right">
+          <span id="totalMs" class="total-ms">342 ms</span>
+          <button type="button" id="replayBtn" class="replay-btn">重播链路</button>
+        </div>
+      </header>
+
+      <div id="timeline" class="timeline"></div>
+
+      <div class="summary-strip" id="summaryStrip">
+        <span class="summary-tag">结论</span>
+        <span id="summaryText">华东区 Q4 综合毛利率 28.4%（低于预算 1.6pt），主因为冷链物流补贴上浮 ¥41.2 万，已通过预算容差校验。</span>
+      </div>
+    </section>
+    <p class="hint">点击任意工具节点查看 JSON 入参/返回，点击「重播链路」模拟实时执行</p>
+  </main>
+
+  <script>
+    (function () {
+      var STEPS = [
+        {
+          id: 's1',
+          fn: 'search_sql',
+          desc: '检索华东大区 Q4 订单明细与冷链履约成本表',
+          ms: 184,
+          state: 'done',
+          open: true,
+          tab: 'args',
+          args: {
+            warehouse: 'bi_finance_prod',
+            region: 'EAST_CN',
+            quarter: '2026-Q4',
+            metrics: ['gmv', 'cogs', 'logistics_subsidy']
+          },
+          output: {
+            rows: 14280,
+            gmv_cny: 25750000,
+            cogs_cny: 18437000,
+            logistics_subsidy_cny: 412000
+          }
+        },
+        {
+          id: 's2',
+          fn: 'calc_margin',
+          desc: '剔除一次性退税后核算净毛利率与同比差值',
+          ms: 42,
+          state: 'done',
+          open: false,
+          tab: 'output',
+          args: {
+            gmv: 25750000,
+            cogs: 18437000,
+            adjust_tax_rebate: false
+          },
+          output: {
+            gross_margin_pct: 28.4,
+            qoq_delta_pt: -1.2,
+            primary_driver: 'cold_chain_subsidy'
+          }
+        },
+        {
+          id: 's3',
+          fn: 'verify_budget',
+          desc: '比对 FP&A 季度基准线并判定是否触发审批预警',
+          ms: 116,
+          state: 'done',
+          open: false,
+          tab: 'output',
+          args: {
+            cost_center: 'CC-EAST-04',
+            actual_margin_pct: 28.4,
+            baseline_margin_pct: 30.0
+          },
+          output: {
+            variance_pt: -1.6,
+            threshold_pt: -2.0,
+            alert_level: 'WATCH',
+            escalation_required: false
+          }
+        }
+      ];
+
+      var timeline = document.getElementById('timeline');
+      var totalMsEl = document.getElementById('totalMs');
+      var traceStatus = document.getElementById('traceStatus');
+      var liveDot = document.getElementById('liveDot');
+      var replayBtn = document.getElementById('replayBtn');
+      var summaryStrip = document.getElementById('summaryStrip');
+      var timers = [];
+
+      function render() {
+        var doneCount = 0;
+        var sumMs = 0;
+        STEPS.forEach(function (s) {
+          if (s.state === 'done') {
+            doneCount++;
+            sumMs += s.ms;
+          }
+        });
+        var running = STEPS.some(function (s) { return s.state === 'running'; });
+        liveDot.classList.toggle('running', running);
+        traceStatus.textContent = running ? 'TRACE · 执行中 (' + doneCount + '/3)' : 'TRACE · ' + doneCount + '/3 工具完成';
+        totalMsEl.textContent = sumMs + ' ms';
+        summaryStrip.style.opacity = doneCount === STEPS.length ? '1' : '0.45';
+
+        timeline.innerHTML = STEPS.map(function (s, idx) {
+          var icon = s.state === 'done' ? '✓' : (s.state === 'running' ? '●' : String(idx + 1));
+          var payload = s.tab === 'args' ? s.args : s.output;
+          var jsonText = s.state === 'queued'
+            ? '// 等待前置工具节点完成...'
+            : (s.state === 'running' && s.tab === 'output' ? '// 正在等待工具返回结果...' : JSON.stringify(payload, null, 2));
+          var msLabel = s.state === 'done' ? s.ms + ' ms' : (s.state === 'running' ? '执行中' : '排队');
+
+          return '<div class="step" data-id="' + s.id + '" data-state="' + s.state + '" data-open="' + s.open + '">' +
+            '<div class="rail"><span class="node">' + icon + '</span><span class="line"></span></div>' +
+            '<div class="step-box">' +
+              '<button type="button" class="step-trigger" data-toggle="' + s.id + '" aria-expanded="' + s.open + '">' +
+                '<div class="step-top">' +
+                  '<span class="fn-name">' + s.fn + '()</span>' +
+                  '<span class="step-badges">' +
+                    '<span class="ms-pill">' + msLabel + '</span>' +
+                    '<span class="chev" aria-hidden="true">▾</span>' +
+                  '</span>' +
+                '</div>' +
+                '<span class="step-desc">' + s.desc + '</span>' +
+              '</button>' +
+              '<div class="step-body">' +
+                '<div class="io-tabs">' +
+                  '<div class="io-seg">' +
+                    '<button type="button" class="io-btn ' + (s.tab === 'args' ? 'active' : '') + '" data-tab="args" data-id="' + s.id + '">Args 入参</button>' +
+                    '<button type="button" class="io-btn ' + (s.tab === 'output' ? 'active' : '') + '" data-tab="output" data-id="' + s.id + '">Output 返回</button>' +
+                  '</div>' +
+                  '<button type="button" class="copy-mini" data-copy="' + s.id + '">复制 JSON</button>' +
+                '</div>' +
+                '<pre class="json-pre">' + jsonText + '</pre>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      timeline.addEventListener('click', function (e) {
+        var tog = e.target.closest('[data-toggle]');
+        if (tog) {
+          var id = tog.getAttribute('data-toggle');
+          var step = STEPS.find(function (s) { return s.id === id; });
+          if (step) {
+            step.open = !step.open;
+            render();
+          }
+          return;
+        }
+        var tabBtn = e.target.closest('[data-tab]');
+        if (tabBtn) {
+          var tid = tabBtn.getAttribute('data-id');
+          var st = STEPS.find(function (s) { return s.id === tid; });
+          if (st) {
+            st.tab = tabBtn.getAttribute('data-tab');
+            render();
+          }
+          return;
+        }
+        var copyBtn = e.target.closest('[data-copy]');
+        if (copyBtn) {
+          var cid = copyBtn.getAttribute('data-copy');
+          var cs = STEPS.find(function (s) { return s.id === cid; });
+          if (cs) {
+            var text = JSON.stringify(cs.tab === 'args' ? cs.args : cs.output, null, 2);
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(text).catch(function () {});
+            }
+            copyBtn.textContent = '已复制 ✓';
+            setTimeout(function () { copyBtn.textContent = '复制 JSON'; }, 1200);
+          }
+        }
+      });
+
+      function runReplay() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        replayBtn.disabled = true;
+        STEPS.forEach(function (s, i) {
+          s.state = i === 0 ? 'running' : 'queued';
+          s.open = i === 0;
+        });
+        render();
+
+        timers.push(setTimeout(function () {
+          STEPS[0].state = 'done';
+          STEPS[0].tab = 'output';
+          STEPS[1].state = 'running';
+          STEPS[1].open = true;
+          STEPS[0].open = false;
+          render();
+        }, 560));
+
+        timers.push(setTimeout(function () {
+          STEPS[1].state = 'done';
+          STEPS[2].state = 'running';
+          STEPS[2].open = true;
+          STEPS[1].open = false;
+          render();
+        }, 1020));
+
+        timers.push(setTimeout(function () {
+          STEPS[2].state = 'done';
+          STEPS[2].tab = 'output';
+          replayBtn.disabled = false;
+          render();
+        }, 1580));
+      }
+
+      replayBtn.addEventListener('click', runReplay);
+      render();
+    })();
+  </script>
+</body>
+</html>

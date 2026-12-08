@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-8 · Attio 风格高定大客商机与成交管道看板 — Attio CRM Deal Pipeline | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-08-attio-crm-deal-pipeline",
+    "num": "TPL-8",
+    "category": "templates",
+    "name": "Attio 风格高定大客商机与成交管道看板",
+    "en": "Attio CRM Deal Pipeline",
+    "layout": "wide",
+    "stageBg": "#f7f8fa",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "attio-editorial",
+    "scenarios": ["B2B 大客销售商机管道管理", "季度加权营收预测（Weighted ARR Forecast）", "多视角看板/列表商机推进与赢单复盘"],
+    "tokens": ["--kb-accent-indigo", "--kb-emerald", "--kb-border", "--kb-font-mono"],
+    "interactions": ["看板视图（Kanban）与列表视图（List）实时双向同步切换", "点击商机卡片「推进下阶段 →」跨列流转并实时重算总 ARR 与加权预测 ARR", "顶部阶段占比权重条随商机推进动态伸缩", "负责人筛选与行内快捷新建商机"],
+    "bestFor": "高客单 ToB SaaS 销售管理、售前大客攻坚、投资机构项目管道追踪",
+    "avoidWhen": "高频低客单电商店铺订单或无需分阶段胜率加权预测的客服工单列表",
+    "pairsWith": ["DV-4", "FM-6", "OV-3"],
+    "reusableParts": ["加权 ARR 预测与阶段占比条头部", "4 阶段响应式商机看板/列表双视图", "商机单步推进与回退流转引擎"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f7f8fa;
+      --surface: #ffffff;
+      --surface-2: #fafbfc;
+      --subtle: #f1f3f7;
+      --ink: #11141a;
+      --ink-2: #4b5563;
+      --muted: #768091;
+      --border: rgba(17, 20, 26, 0.09);
+      --border-strong: rgba(17, 20, 26, 0.16);
+      --s1: #64748b;
+      --s1-bg: rgba(100, 116, 139, 0.12);
+      --s2: #2563eb;
+      --s2-bg: rgba(37, 99, 235, 0.11);
+      --s3: #7c3aed;
+      --s3-bg: rgba(124, 58, 237, 0.11);
+      --s4: #059669;
+      --s4-bg: rgba(5, 150, 105, 0.12);
+      --accent: #1d4ed8;
+      --accent-soft: rgba(29, 78, 216, 0.10);
+      --shadow: 0 20px 46px -26px rgba(17, 20, 26, 0.14), 0 1px 2px rgba(17, 20, 26, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #11151f;
+      --surface-2: #151a26;
+      --subtle: #1c2333;
+      --ink: #f3f4f6;
+      --ink-2: #a5aec2;
+      --muted: #7a8499;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --s1: #94a3b8;
+      --s1-bg: rgba(148, 163, 184, 0.15);
+      --s2: #60a5fa;
+      --s2-bg: rgba(96, 165, 250, 0.16);
+      --s3: #a78bfa;
+      --s3-bg: rgba(167, 139, 250, 0.16);
+      --s4: #34d399;
+      --s4-bg: rgba(52, 211, 153, 0.16);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 1020px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .crm-shell {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Weighted Pipeline Forecast Header */
+    .forecast-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .head-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .attio-mark {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .crm-title {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .crm-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .view-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      flex-wrap: wrap;
+      background: var(--subtle);
+      padding: 3px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .seg-btn.is-on {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    .btn-primary {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+    }
+
+    .btn-primary:hover { opacity: 0.88; color: var(--surface); }
+
+    /* Forecast Ribbon */
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .fc-box {
+      min-width: 0;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .fc-k { font-size: 11px; color: var(--muted); font-weight: 500; }
+
+    .fc-v {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .fc-sub {
+      font-size: 11px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Proportional Stage Distribution Bar */
+    .stage-bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .stage-bar {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--subtle);
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+    }
+
+    .sb-seg {
+      height: 100%;
+      transition: width 260ms ease;
+    }
+
+    .stage-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .owner-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .chip.is-on {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    /* Quick Add Deal Drawer */
+    .add-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .add-bar.is-open { display: flex; }
+
+    .add-input {
+      flex: 1 1 150px;
+      min-width: 0;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      outline: none;
+    }
+
+    .add-input:focus { border-color: var(--accent); }
+
+    /* Kanban Board */
+    .kanban {
+      padding: 14px 16px 18px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      background: var(--surface-2);
+    }
+
+    .kanban.is-hidden { display: none; }
+
+    .col {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .col-head {
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .col-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .stage-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .col-prob {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .col-sum {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .col-body {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 140px;
+    }
+
+    .deal-card {
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 140ms ease, transform 160ms ease;
+    }
+
+    .deal-card:hover { border-color: var(--border-strong); }
+
+    .deal-card.is-flash {
+      border-color: var(--s4);
+      box-shadow: 0 0 0 2px var(--s4-bg);
+    }
+
+    .dc-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .co-logo {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dc-co {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dc-name {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dc-scope {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dc-arr-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .dc-arr {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .dc-weighted {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+
+    .dc-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-step {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn-step:hover {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+    }
+
+    .btn-back {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      padding: 4px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn-back:hover { color: var(--ink); border-color: var(--border-strong); }
+
+    .won-badge {
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--s4);
+      white-space: nowrap;
+    }
+
+    /* List View */
+    .list-view {
+      padding: 12px 16px 18px;
+      display: none;
+    }
+
+    .list-view.is-open { display: block; }
+
+    .deal-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .deal-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+
+    .deal-table td {
+      padding: 10px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      vertical-align: middle;
+    }
+
+    .deal-table tr:last-child td { border-bottom: none; }
+
+    .col-empty {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding: 20px 8px;
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 900px) {
+      .kanban {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .forecast-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .forecast-head, .kanban, .list-view, .add-bar {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .kanban {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .fc-v { font-size: 16px; }
+      .deal-table thead { display: none; }
+      .deal-table, .deal-table tbody, .deal-table tr, .deal-table td {
+        display: block;
+        width: 100%;
+      }
+      .deal-table tr {
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 10px 12px;
+        margin-bottom: 8px;
+        background: var(--surface-2);
+      }
+      .deal-table td {
+        border-bottom: none;
+        padding: 4px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .deal-table td::before {
+        content: attr(data-label);
+        font-size: 11px;
+        color: var(--muted);
+        flex-shrink: 0;
+      }
+      .deal-table td.td-act {
+        margin-top: 6px;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+        justify-content: flex-end;
+      }
+      .deal-table td.td-act::before { display: none; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="crm-shell" aria-label="Attio 风格高定大客商机与成交管道看板">
+      <!-- Weighted Pipeline Forecast Header -->
+      <header class="forecast-head">
+        <div class="head-top">
+          <div class="title-wrap">
+            <span class="attio-mark" aria-hidden="true">
+              <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+                <rect x="2" y="2" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.5"/>
+                <rect x="9" y="2" width="5" height="5" rx="1.2" fill="currentColor"/>
+                <rect x="2" y="9" width="5" height="5" rx="1.2" fill="currentColor" opacity="0.35"/>
+                <rect x="9" y="9" width="5" height="5" rx="1.2" stroke="currentColor" stroke-width="1.5"/>
+              </svg>
+            </span>
+            <div>
+              <h1 class="crm-title">Q4 企业大客商机与成交管道</h1>
+              <p class="crm-sub">Enterprise ARR Pipeline · 胜率加权实时预测</p>
+            </div>
+          </div>
+
+          <div class="view-controls">
+            <div class="seg" id="viewSeg" role="group" aria-label="视图切换">
+              <button type="button" class="seg-btn is-on" data-view="kanban">看板视图</button>
+              <button type="button" class="seg-btn" data-view="list">列表视图</button>
+            </div>
+            <button type="button" class="btn btn-primary" id="toggleAddBtn">+ 新建商机</button>
+          </div>
+        </div>
+
+        <div class="forecast-grid">
+          <div class="fc-box">
+            <span class="fc-k">管道商机总 ARR</span>
+            <span class="fc-v" id="kTotalArr">¥4,260,000</span>
+            <span class="fc-sub" id="kTotalCnt">共 8 个在途与赢单大客</span>
+          </div>
+          <div class="fc-box">
+            <span class="fc-k">加权预测 ARR</span>
+            <span class="fc-v" id="kWeightedArr" style="color:var(--accent);">¥2,598,000</span>
+            <span class="fc-sub" id="kWeightedRatio">综合加权转化率 61.0%</span>
+          </div>
+          <div class="fc-box">
+            <span class="fc-k">已赢单签约 ARR</span>
+            <span class="fc-v" id="kWonArr" style="color:var(--s4);">¥1,180,000</span>
+            <span class="fc-sub" id="kWonSub">季度目标 ¥280万 达成 42%</span>
+          </div>
+          <div class="fc-box">
+            <span class="fc-k">高意向临门单</span>
+            <span class="fc-v" id="kNegoArr">¥1,240,000</span>
+            <span class="fc-sub" id="kNegoSub">商务谈判阶段（75% 胜率）</span>
+          </div>
+        </div>
+
+        <div class="stage-bar-wrap">
+          <div class="stage-bar" id="stageBar" aria-label="各阶段 ARR 权重分布"></div>
+          <div class="stage-legend">
+            <div class="owner-row" id="ownerFilters" role="group" aria-label="按负责人筛选">
+              <button type="button" class="chip is-on" data-owner="all">全部销售</button>
+              <button type="button" class="chip" data-owner="林致远">林致远</button>
+              <button type="button" class="chip" data-owner="苏婉清">苏婉清</button>
+              <button type="button" class="chip" data-owner="周明哲">周明哲</button>
+            </div>
+            <span id="stageShareText">各阶段实时权重自动重算</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Inline Quick-Create Deal Bar -->
+      <form class="add-bar" id="addDealForm">
+        <input class="add-input" id="newCo" type="text" placeholder="企业名称（如：远景数能）" required />
+        <input class="add-input" id="newScope" type="text" placeholder="方案摘要（如：私有化数据底座）" required />
+        <input class="add-input" id="newArr" type="number" min="50000" step="10000" value="360000" placeholder="ARR 金额(元)" style="max-width:130px;" required />
+        <button type="submit" class="btn btn-primary">加入初步接触</button>
+      </form>
+
+      <!-- Kanban 4-Stage Board -->
+      <section class="kanban" id="kanbanBoard" aria-label="四阶段商机看板"></section>
+
+      <!-- List View -->
+      <section class="list-view" id="listView" aria-label="商机列表视图">
+        <table class="deal-table">
+          <thead>
+            <tr>
+              <th>客户与方案</th>
+              <th>当前阶段</th>
+              <th>合同 ARR</th>
+              <th>加权 ARR</th>
+              <th>负责人</th>
+              <th style="text-align:right;">阶段流转</th>
+            </tr>
+          </thead>
+          <tbody id="listBody"></tbody>
+        </table>
+      </section>
+    </section>
+    <p class="hint">点击任意商机的「推进下阶段 →」将其跨列推进，顶部管道总 ARR、加权预测与占比条将实时重算。</p>
+  </main>
+
+  <script>
+    (function () {
+      var STAGES = [
+        { idx: 0, key: 'lead', name: '初步接触', prob: 0.20, color: 'var(--s1)', bg: 'var(--s1-bg)' },
+        { idx: 1, key: 'quote', name: '方案报价', prob: 0.45, color: 'var(--s2)', bg: 'var(--s2-bg)' },
+        { idx: 2, key: 'nego', name: '商务谈判', prob: 0.75, color: 'var(--s3)', bg: 'var(--s3-bg)' },
+        { idx: 3, key: 'won', name: '赢单签约', prob: 1.00, color: 'var(--s4)', bg: 'var(--s4-bg)' }
+      ];
+
+      var nextDealId = 9;
+      var state = {
+        view: 'kanban',
+        owner: 'all',
+        lastMovedId: null,
+        deals: [
+          { id: 1, co: '澜舟机器人', abbr: '澜', tint: '#2563eb', scope: '全球工厂 IoT 监控平台', arr: 420000, stage: 0, owner: '林致远', close: '12/28' },
+          { id: 2, co: '瑞康医药集团', abbr: '瑞', tint: '#0d9488', scope: 'GSP 合规审批工作流', arr: 360000, stage: 0, owner: '苏婉清', close: '01/12' },
+          { id: 3, co: '星河新能源', abbr: '星', tint: '#7c3aed', scope: '储能电站调度 BI 驾驶舱', arr: 580000, stage: 1, owner: '林致远', close: '12/22' },
+          { id: 4, co: '华泰跨境物流', abbr: '华', tint: '#d97706', scope: '清关单证 AI 协同中台', arr: 480000, stage: 1, owner: '周明哲', close: '12/26' },
+          { id: 5, co: '极光数科金融', abbr: '极', tint: '#4f46e5', scope: '风控指标实时血缘底座', arr: 760000, stage: 2, owner: '苏婉清', close: '12/18' },
+          { id: 6, co: '明远消费零售', abbr: '明', tint: '#db2777', scope: '800 门店经营分析 SaaS', arr: 480000, stage: 2, owner: '林致远', close: '12/19' },
+          { id: 7, co: '启明云算科技', abbr: '启', tint: '#059669', scope: 'Enterprise 年框 · 400 席位', arr: 680000, stage: 3, owner: '周明哲', close: '已签约' },
+          { id: 8, co: '东辰精密制造', abbr: '东', tint: '#0891b2', scope: 'ERP 供应链集成年付', arr: 500000, stage: 3, owner: '苏婉清', close: '已签约' }
+        ]
+      };
+
+      function fmtArr(n) {
+        return '¥' + Math.round(n).toLocaleString('zh-CN');
+      }
+
+      function fmtWan(n) {
+        return '¥' + (n / 10000).toFixed(1) + '万';
+      }
+
+      function visibleDeals() {
+        return state.deals.filter(function (d) {
+          return state.owner === 'all' || d.owner === state.owner;
+        });
+      }
+
+      function renderHeader(list) {
+        var total = 0, weighted = 0, won = 0, nego = 0;
+        var stageTotals = [0, 0, 0, 0];
+        list.forEach(function (d) {
+          var st = STAGES[d.stage];
+          total += d.arr;
+          weighted += d.arr * st.prob;
+          stageTotals[d.stage] += d.arr;
+          if (d.stage === 3) won += d.arr;
+          if (d.stage === 2) nego += d.arr;
+        });
+
+        document.getElementById('kTotalArr').textContent = fmtArr(total);
+        document.getElementById('kTotalCnt').textContent = '共 ' + list.length + ' 个活跃与赢单商机';
+        document.getElementById('kWeightedArr').textContent = fmtArr(weighted);
+        document.getElementById('kWeightedRatio').textContent = '综合加权胜率 ' + (total ? ((weighted / total) * 100).toFixed(1) : '0.0') + '%';
+        document.getElementById('kWonArr').textContent = fmtArr(won);
+        document.getElementById('kWonSub').textContent = '季度目标 ¥280万 达成 ' + Math.round((won / 2800000) * 100) + '%';
+        document.getElementById('kNegoArr').textContent = fmtArr(nego);
+
+        document.getElementById('stageBar').innerHTML = STAGES.map(function (st) {
+          var w = total ? (stageTotals[st.idx] / total) * 100 : 25;
+          return '<div class="sb-seg" style="width:' + w.toFixed(2) + '%;background:' + st.color + ';" title="' + st.name + ' ' + fmtWan(stageTotals[st.idx]) + '"></div>';
+        }).join('');
+
+        document.getElementById('stageShareText').textContent = '已赢单占比 ' + (total ? Math.round((won / total) * 100) : 0) + '%';
+      }
+
+      function renderKanban(list) {
+        var board = document.getElementById('kanbanBoard');
+        board.classList.toggle('is-hidden', state.view !== 'kanban');
+
+        board.innerHTML = STAGES.map(function (st) {
+          var colDeals = list.filter(function (d) { return d.stage === st.idx; });
+          var colSum = colDeals.reduce(function (s, d) { return s + d.arr; }, 0);
+
+          var cards = colDeals.map(function (d) {
+            var isFlash = d.id === state.lastMovedId;
+            var backBtn = d.stage > 0 ? '<button type="button" class="btn-back" data-move="-1" data-id="' + d.id + '">← 回退</button>' : '<span></span>';
+            var nextAction = d.stage < 3
+              ? '<button type="button" class="btn-step" data-move="1" data-id="' + d.id + '">推进下阶段 →</button>'
+              : '<span class="won-badge">已赢单签约 ✓</span>';
+
+            return '<article class="deal-card' + (isFlash ? ' is-flash' : '') + '">' +
+              '<div class="dc-head">' +
+                '<span class="co-logo" style="background:' + d.tint + '1a;color:' + d.tint + ';">' + d.abbr + '</span>' +
+                '<div class="dc-co">' +
+                  '<div class="dc-name">' + d.co + '</div>' +
+                  '<div class="dc-scope">' + d.scope + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="dc-arr-row">' +
+                '<span class="dc-arr">' + fmtArr(d.arr) + '</span>' +
+                '<span class="dc-weighted">加权 ' + fmtWan(d.arr * st.prob) + '</span>' +
+              '</div>' +
+              '<div class="dc-meta">' +
+                '<span>' + d.owner + '</span>' +
+                '<span style="font-family:var(--font-mono);">' + (d.stage === 3 ? '已签约' : '预计 ' + d.close) + '</span>' +
+              '</div>' +
+              '<div class="dc-actions">' + backBtn + nextAction + '</div>' +
+            '</article>';
+          }).join('');
+
+          return '<div class="col">' +
+            '<div class="col-head">' +
+              '<div class="col-top">' +
+                '<span class="stage-pill" style="background:' + st.bg + ';color:' + st.color + ';">' + st.name + ' · ' + colDeals.length + '</span>' +
+                '<span class="col-prob">' + Math.round(st.prob * 100) + '% 胜率</span>' +
+              '</div>' +
+              '<div class="col-sum">' +
+                '<span>小计 ' + fmtWan(colSum) + '</span>' +
+                '<span>加权 ' + fmtWan(colSum * st.prob) + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="col-body">' + (cards || '<div class="col-empty">暂无商机</div>') + '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function renderList(list) {
+        var wrap = document.getElementById('listView');
+        wrap.classList.toggle('is-open', state.view === 'list');
+        document.getElementById('listBody').innerHTML = list.map(function (d) {
+          var st = STAGES[d.stage];
+          var act = d.stage < 3
+            ? '<button type="button" class="btn-step" data-move="1" data-id="' + d.id + '">推进下阶段 →</button>'
+            : '<span class="won-badge">已赢单签约 ✓</span>';
+          return '<tr>' +
+            '<td data-label="企业"><div style="font-weight:650;">' + d.co + '</div><div style="font-size:11px;color:var(--muted);">' + d.scope + '</div></td>' +
+            '<td data-label="阶段"><span class="stage-pill" style="background:' + st.bg + ';color:' + st.color + ';">' + st.name + '</span></td>' +
+            '<td data-label="合同 ARR" style="font-family:var(--font-mono);font-weight:650;font-variant-numeric:tabular-nums;">' + fmtArr(d.arr) + '</td>' +
+            '<td data-label="加权 ARR" style="font-family:var(--font-mono);color:var(--ink-2);font-variant-numeric:tabular-nums;">' + fmtArr(d.arr * st.prob) + '</td>' +
+            '<td data-label="负责人">' + d.owner + '</td>' +
+            '<td class="td-act">' + act + '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function renderAll() {
+        var list = visibleDeals();
+        renderHeader(list);
+        renderKanban(list);
+        renderList(list);
+      }
+
+      function handleMove(ev) {
+        var btn = ev.target.closest('[data-move]');
+        if (!btn) return;
+        var id = Number(btn.getAttribute('data-id'));
+        var delta = Number(btn.getAttribute('data-move'));
+        var deal = state.deals.find(function (d) { return d.id === id; });
+        if (!deal) return;
+        var next = Math.max(0, Math.min(3, deal.stage + delta));
+        if (next === deal.stage) return;
+        deal.stage = next;
+        state.lastMovedId = deal.id;
+        renderAll();
+        setTimeout(function () {
+          state.lastMovedId = null;
+        }, 700);
+      }
+
+      document.getElementById('kanbanBoard').addEventListener('click', handleMove);
+      document.getElementById('listBody').addEventListener('click', handleMove);
+
+      document.getElementById('viewSeg').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-view]');
+        if (!btn) return;
+        state.view = btn.getAttribute('data-view');
+        Array.prototype.forEach.call(this.querySelectorAll('.seg-btn'), function (b) {
+          b.classList.toggle('is-on', b === btn);
+        });
+        renderAll();
+      });
+
+      document.getElementById('ownerFilters').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-owner]');
+        if (!btn) return;
+        state.owner = btn.getAttribute('data-owner');
+        Array.prototype.forEach.call(this.querySelectorAll('.chip'), function (c) {
+          c.classList.toggle('is-on', c === btn);
+        });
+        renderAll();
+      });
+
+      document.getElementById('toggleAddBtn').addEventListener('click', function () {
+        document.getElementById('addDealForm').classList.toggle('is-open');
+      });
+
+      document.getElementById('addDealForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var co = document.getElementById('newCo').value.trim();
+        var scope = document.getElementById('newScope').value.trim();
+        var arr = Number(document.getElementById('newArr').value) || 300000;
+        if (!co || !scope) return;
+        var deal = {
+          id: nextDealId++,
+          co: co,
+          abbr: co.slice(0, 1),
+          tint: '#2563eb',
+          scope: scope,
+          arr: arr,
+          stage: 0,
+          owner: state.owner === 'all' ? '林致远' : state.owner,
+          close: '01/20'
+        };
+        state.deals.unshift(deal);
+        state.lastMovedId = deal.id;
+        document.getElementById('newCo').value = '';
+        document.getElementById('newScope').value = '';
+        this.classList.remove('is-open');
+        renderAll();
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

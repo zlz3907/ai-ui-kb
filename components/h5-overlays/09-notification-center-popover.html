@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-09 · 消息通知中心铃铛浮层 — Notification Center Popover | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-09-notification-center-popover",
+    "num": "OV-9",
+    "category": "h5-overlays",
+    "name": "消息通知中心铃铛浮层（Inbox Popover）",
+    "en": "Notification Center Inbox Popover",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["SaaS 顶栏铃铛红点通知中心浮层", "审批提醒与 @提及 分组收件箱", "企微/协作工具未读消息一键清零与归档"],
+    "tokens": ["--kb-accent-indigo", "--kb-danger", "--kb-surface"],
+    "interactions": ["点击顶栏铃铛展开/收起通知浮层并同步未读角标", "切换全部/未读/@我标签筛选消息流", "支持全部已读、单条标为已读及单条归档"],
+    "bestFor": "需要聚合系统审批、评论提及与告警提醒且无需跳离当前页的顶栏通知收件箱",
+    "avoidWhen": "仅需展示单条临时操作反馈的场景（应使用 Toast）",
+    "pairsWith": ["OV-5", "OV-7", "OV-11"],
+    "reusableParts": ["铃铛红点角标触发器", "三态分组通知收件箱", "单条归档与已读状态点"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --red: #e11d48;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --red: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 460px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Mini Header Bar with Bell Trigger */
+    .mini-nav {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 10px 24px -18px rgba(15, 23, 42, 0.25);
+    }
+
+    .nav-brand { font-size: 13px; font-weight: 750; color: var(--ink); }
+
+    .bell-btn {
+      position: relative;
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 9px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .bell-btn.open {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+    }
+
+    .unread-badge {
+      background: var(--red);
+      color: #ffffff;
+      font-size: 10.5px;
+      font-weight: 800;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 999px;
+      display: inline-grid;
+      place-items: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Popover Panel */
+    .popover {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 22px 46px -20px rgba(15, 23, 42, 0.28);
+    }
+
+    html[data-theme="dark"] .popover {
+      box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.78);
+    }
+
+    .pop-head {
+      padding: 12px 14px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      padding: 5px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .tab-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .mark-all {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--indigo);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 4px 6px;
+      border-radius: 6px;
+    }
+
+    .mark-all:hover { background: var(--indigo-soft); }
+
+    .inbox-list {
+      display: flex;
+      flex-direction: column;
+      max-height: 330px;
+      overflow-y: auto;
+    }
+
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      transition: background 140ms ease;
+    }
+
+    .item:last-child { border-bottom: none; }
+    .item.unread { background: rgba(79, 70, 229, 0.045); }
+    html[data-theme="dark"] .item.unread { background: rgba(129, 140, 248, 0.08); }
+
+    .dot-col {
+      padding-top: 6px;
+      width: 8px;
+      flex-shrink: 0;
+    }
+
+    .unread-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--indigo);
+    }
+
+    .item:not(.unread) .unread-dot { opacity: 0; }
+
+    .item-body {
+      min-width: 0;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .item-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .item-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .item-time {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .item-desc {
+      font-size: 12px;
+      color: var(--ink-2);
+      line-height: 1.45;
+      margin-top: 3px;
+    }
+
+    .mention-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 1px 6px;
+      border-radius: 5px;
+      margin-top: 5px;
+    }
+
+    .arch-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .arch-btn:hover { color: var(--ink); border-color: var(--border-strong); }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .restore-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <div class="mini-nav">
+      <span class="nav-brand">Workspace · 经营工作台</span>
+      <button type="button" id="bellBtn" class="bell-btn open" aria-expanded="true">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>通知</span>
+        <span id="unreadBadge" class="unread-badge">3</span>
+      </button>
+    </div>
+
+    <section id="popover" class="popover" role="region" aria-label="通知收件箱浮层">
+      <header class="pop-head">
+        <div class="tabs" id="tabs">
+          <button type="button" class="tab-btn active" data-tab="all">全部</button>
+          <button type="button" class="tab-btn" data-tab="unread">未读</button>
+          <button type="button" class="tab-btn" data-tab="mention">@我</button>
+        </div>
+        <button type="button" id="markAllBtn" class="mark-all">全部已读</button>
+      </header>
+      <div id="inboxList" class="inbox-list"></div>
+    </section>
+
+    <p class="hint">点击铃铛展开/收起浮层，切换「全部 / 未读 / @我」、点击消息标为已读或单条归档</p>
+  </main>
+
+  <script>
+    (function () {
+      function seedData() {
+        return [
+          { id: 'n1', title: '林知夏在采购单 #PO-0918 中提及了你', desc: '@你 请复核华东冷链温湿度探头的 45 天账期条款。', time: '4 分钟前', unread: true, mention: true },
+          { id: 'n2', title: 'AI 异动监控触发毛利预警', desc: '华北大区昨日履约成本环比上升 3.1%，已生成归因报告。', time: '28 分钟前', unread: true, mention: false },
+          { id: 'n3', title: '周明轩完成了架构评审意见回复', desc: '@你 索引方案已按建议更新为覆盖复合索引并压测通过。', time: '2 小时前', unread: true, mention: true },
+          { id: 'n4', title: 'Q4 财务预算底表已自动归档', desc: '版本号 FY26-Q4-R3 已同步至权限白名单成员。', time: '昨天', unread: false, mention: false }
+        ];
+      }
+
+      var items = seedData();
+      var activeTab = 'all';
+      var isOpen = true;
+
+      var bellBtn = document.getElementById('bellBtn');
+      var unreadBadge = document.getElementById('unreadBadge');
+      var popover = document.getElementById('popover');
+      var inboxList = document.getElementById('inboxList');
+
+      function render() {
+        var unreadCount = items.filter(function (i) { return i.unread; }).length;
+        unreadBadge.textContent = String(unreadCount);
+        unreadBadge.hidden = unreadCount === 0;
+
+        bellBtn.classList.toggle('open', isOpen);
+        bellBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        popover.hidden = !isOpen;
+
+        document.querySelectorAll('#tabs .tab-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-tab') === activeTab);
+        });
+
+        var filtered = items.filter(function (i) {
+          if (activeTab === 'unread') return i.unread;
+          if (activeTab === 'mention') return i.mention;
+          return true;
+        });
+
+        if (!filtered.length) {
+          inboxList.innerHTML =
+            '<div class="empty-state">' +
+              '<span>当前分组暂无消息，已全部处理完毕</span>' +
+              '<button type="button" class="restore-btn" id="restoreBtn">恢复示例消息</button>' +
+            '</div>';
+          return;
+        }
+
+        inboxList.innerHTML = filtered.map(function (i) {
+          return '<article class="item ' + (i.unread ? 'unread' : '') + '" data-id="' + i.id + '">' +
+            '<div class="dot-col"><div class="unread-dot"></div></div>' +
+            '<div class="item-body" data-read="' + i.id + '">' +
+              '<div class="item-top"><span class="item-title">' + i.title + '</span><span class="item-time">' + i.time + '</span></div>' +
+              '<p class="item-desc">' + i.desc + '</p>' +
+              (i.mention ? '<span class="mention-tag">@提及我</span>' : '') +
+            '</div>' +
+            '<button type="button" class="arch-btn" data-arch="' + i.id + '">归档</button>' +
+          '</article>';
+        }).join('');
+      }
+
+      bellBtn.addEventListener('click', function () {
+        isOpen = !isOpen;
+        render();
+      });
+
+      document.getElementById('tabs').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-tab]');
+        if (!btn) return;
+        activeTab = btn.getAttribute('data-tab');
+        render();
+      });
+
+      document.getElementById('markAllBtn').addEventListener('click', function () {
+        items.forEach(function (i) { i.unread = false; });
+        render();
+      });
+
+      inboxList.addEventListener('click', function (e) {
+        var restore = e.target.closest('#restoreBtn');
+        if (restore) {
+          items = seedData();
+          activeTab = 'all';
+          render();
+          return;
+        }
+        var arch = e.target.closest('[data-arch]');
+        if (arch) {
+          var aid = arch.getAttribute('data-arch');
+          items = items.filter(function (i) { return i.id !== aid; });
+          render();
+          return;
+        }
+        var readBox = e.target.closest('[data-read]');
+        if (readBox) {
+          var rid = readBox.getAttribute('data-read');
+          var target = items.find(function (i) { return i.id === rid; });
+          if (target) {
+            target.unread = !target.unread;
+            render();
+          }
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-05 · AI 代码/文本 Diff 逐块采纳审阅器 — AI Diff Hunk Reviewer | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-05-diff-hunk-reviewer",
+    "num": "AI-5",
+    "category": "h5-ai",
+    "name": "AI 代码/文本 Diff 逐块采纳审阅器",
+    "en": "AI Diff Hunk Reviewer",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["AI 编程助手代码改动逐块审阅", "合同/公文 AI 修订对比采纳", "配置变更审批 Diff 面板"],
+    "tokens": ["--kb-accent-indigo", "--kb-success", "--kb-danger", "--kb-font-mono"],
+    "interactions": ["逐块点击采纳/拒绝并实时更新待审计数", "一键全部采纳与单块撤销还原", "切换行内 Diff 与最终生效代码视图"],
+    "bestFor": "需要人类在环（Human-in-the-Loop）逐段确认 AI 生成修改的高可靠性编辑与研发场景",
+    "avoidWhen": "纯只读展示且无版本变更对比需求的普通代码块",
+    "pairsWith": ["AI-6", "AI-10", "OV-5"],
+    "reusableParts": ["行号双列 Diff 渲染器", "块级 Accept/Reject 状态机", "待审统计顶栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fa;
+      --surface-code: #fbfcfe;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --add-bg: rgba(16, 185, 129, 0.11);
+      --add-gutter: rgba(16, 185, 129, 0.20);
+      --add-ink: #047857;
+      --del-bg: rgba(244, 63, 94, 0.10);
+      --del-gutter: rgba(244, 63, 94, 0.18);
+      --del-ink: #be123c;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --surface-code: #0d1119;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --add-bg: rgba(16, 185, 129, 0.14);
+      --add-gutter: rgba(16, 185, 129, 0.24);
+      --add-ink: #34d399;
+      --del-bg: rgba(244, 63, 94, 0.15);
+      --del-gutter: rgba(244, 63, 94, 0.26);
+      --del-ink: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 920px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.22);
+    }
+
+    html[data-theme="dark"] .panel {
+      box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Top Bar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+    }
+
+    .file-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .file-icon {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .file-path {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+      word-break: break-all;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .stat-add { color: var(--add-ink); }
+    .stat-del { color: var(--del-ink); }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .remain-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--ink-2);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .remain-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #f59e0b;
+    }
+
+    .remain-badge.done .remain-dot { background: #10b981; }
+    .remain-badge.done { color: var(--add-ink); border-color: rgba(16, 185, 129, 0.35); }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .seg-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      padding: 6px 11px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, transform 120ms ease, border-color 140ms ease;
+    }
+
+    .btn:hover { background: var(--subtle); border-color: var(--border-strong); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-primary {
+      background: var(--indigo);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-primary:hover { background: #4338ca; border-color: transparent; }
+    html[data-theme="dark"] .btn-primary { color: #090b10; }
+    html[data-theme="dark"] .btn-primary:hover { background: #a5b4fc; }
+
+    /* Hunks Container */
+    .hunks {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-code);
+    }
+
+    .hunk {
+      border-bottom: 1px solid var(--border);
+      transition: background 160ms ease;
+    }
+
+    .hunk:last-child { border-bottom: none; }
+
+    .hunk-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hunk-title {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .hunk-range {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hunk-summary {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .hunk-ops {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .op-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .op-btn.accept {
+      color: var(--add-ink);
+      border-color: rgba(16, 185, 129, 0.32);
+      background: var(--add-bg);
+    }
+
+    .op-btn.accept:hover { background: rgba(16, 185, 129, 0.22); }
+
+    .op-btn.reject {
+      color: var(--del-ink);
+      border-color: rgba(244, 63, 94, 0.30);
+      background: var(--del-bg);
+    }
+
+    .op-btn.reject:hover { background: rgba(244, 63, 94, 0.20); }
+
+    .status-tag {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-tag.accepted { background: var(--add-bg); color: var(--add-ink); }
+    .status-tag.rejected { background: var(--del-bg); color: var(--del-ink); }
+
+    /* Diff Code Table */
+    .diff-scroll {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .diff-lines {
+      min-width: 520px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .d-row {
+      display: grid;
+      grid-template-columns: 38px 38px 22px minmax(0, 1fr);
+      align-items: baseline;
+    }
+
+    .d-row.add { background: var(--add-bg); }
+    .d-row.del { background: var(--del-bg); }
+
+    .ln {
+      padding: 1px 6px;
+      text-align: right;
+      font-size: 11px;
+      color: var(--muted);
+      user-select: none;
+      border-right: 1px solid var(--border);
+    }
+
+    .d-row.add .ln { background: var(--add-gutter); color: var(--add-ink); }
+    .d-row.del .ln { background: var(--del-gutter); color: var(--del-ink); }
+
+    .sig {
+      text-align: center;
+      font-weight: 700;
+      user-select: none;
+      color: var(--muted);
+    }
+
+    .d-row.add .sig { color: var(--add-ink); }
+    .d-row.del .sig { color: var(--del-ink); }
+
+    .code-cell {
+      padding: 1px 12px 1px 4px;
+      white-space: pre;
+      color: var(--ink);
+    }
+
+    .d-row.del .code-cell { color: var(--del-ink); text-decoration: line-through; text-decoration-color: rgba(190, 18, 60, 0.35); }
+    html[data-theme="dark"] .d-row.del .code-cell { text-decoration-color: rgba(251, 113, 133, 0.42); }
+    .d-row.add .code-cell { color: var(--ink); }
+
+    .hunk.resolved .diff-lines { opacity: 0.92; }
+
+    /* Final preview mode */
+    .final-code {
+      padding: 14px 16px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.7;
+      white-space: pre;
+      overflow-x: auto;
+      color: var(--ink);
+      background: var(--surface-code);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="panel" aria-label="AI Diff 审阅器">
+      <header class="topbar">
+        <div class="file-meta">
+          <span class="file-icon" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </span>
+          <span class="file-path">src/billing/pricing-engine.ts</span>
+          <span class="stat-pill"><span class="stat-add">+9</span><span class="stat-del">-4</span></span>
+        </div>
+
+        <div class="actions">
+          <span id="remainBadge" class="remain-badge"><span class="remain-dot"></span><span id="remainText">待审 3 块</span></span>
+          <div class="seg" role="tablist" aria-label="视图切换">
+            <button type="button" class="seg-btn active" data-view="diff" role="tab" aria-selected="true">行内 Diff</button>
+            <button type="button" class="seg-btn" data-view="result" role="tab" aria-selected="false">生效预览</button>
+          </div>
+          <button type="button" class="btn btn-primary" id="acceptAllBtn">全部采纳</button>
+          <button type="button" class="btn" id="resetBtn">重置</button>
+        </div>
+      </header>
+
+      <div id="hunksRoot" class="hunks"></div>
+      <div id="resultRoot" class="final-code" hidden></div>
+
+      <footer class="footer-bar">
+        <span id="footerSummary">AI 建议：补齐阶梯折扣边界校验、货币精度舍入与幂等键保护</span>
+        <span id="decisionCounts" style="font-variant-numeric: tabular-nums;">已采纳 0 · 已拒绝 0</span>
+      </footer>
+    </section>
+    <p class="hint">点击任意 Diff 块的「采纳 / 拒绝」实时审阅，切换「生效预览」查看合并后的最终代码</p>
+  </main>
+
+  <script>
+    (function () {
+      var HUNKS = [
+        {
+          id: 'h1',
+          range: '@@ -14,5 +14,7 @@',
+          summary: '修复折扣率越界导致的负金额漏洞',
+          status: 'pending',
+          lines: [
+            { type: 'ctx', oldNo: 14, newNo: 14, text: 'export function calcNetTotal(subtotal: number, discountRate: number) {' },
+            { type: 'del', oldNo: 15, newNo: '', text: '  const discounted = subtotal * (1 - discountRate);' },
+            { type: 'add', oldNo: '', newNo: 15, text: '  const safeRate = Math.min(Math.max(discountRate, 0), 0.65);' },
+            { type: 'add', oldNo: '', newNo: 16, text: '  const discounted = subtotal * (1 - safeRate);' },
+            { type: 'ctx', oldNo: 16, newNo: 17, text: '  return roundCurrency(discounted);' },
+            { type: 'ctx', oldNo: 17, newNo: 18, text: '}' }
+          ]
+        },
+        {
+          id: 'h2',
+          range: '@@ -29,4 +31,6 @@',
+          summary: '使用整数分运算替代浮点数避免 0.1 + 0.2 误差',
+          status: 'pending',
+          lines: [
+            { type: 'ctx', oldNo: 29, newNo: 31, text: 'function roundCurrency(amount: number): number {' },
+            { type: 'del', oldNo: 30, newNo: '', text: '  return Number(amount.toFixed(2));' },
+            { type: 'add', oldNo: '', newNo: 32, text: '  const cents = Math.round((amount + Number.EPSILON) * 100);' },
+            { type: 'add', oldNo: '', newNo: 33, text: '  return cents / 100;' },
+            { type: 'ctx', oldNo: 31, newNo: 34, text: '}' }
+          ]
+        },
+        {
+          id: 'h3',
+          range: '@@ -42,5 +46,8 @@',
+          summary: '为账单结算接口补齐幂等键与超时重试控制',
+          status: 'pending',
+          lines: [
+            { type: 'ctx', oldNo: 42, newNo: 46, text: 'export async function commitInvoice(orderId: string, total: number) {' },
+            { type: 'del', oldNo: 43, newNo: '', text: '  return api.post("/v2/invoices", { orderId, total });' },
+            { type: 'del', oldNo: 44, newNo: '', text: '  // TODO: handle duplicate submit' },
+            { type: 'add', oldNo: '', newNo: 47, text: '  const idempotencyKey = `inv_${orderId}_${Math.round(total * 100)}`;' },
+            { type: 'add', oldNo: '', newNo: 48, text: '  return api.post("/v2/invoices", { orderId, total }, {' },
+            { type: 'add', oldNo: '', newNo: 49, text: '    headers: { "Idempotency-Key": idempotencyKey }, timeoutMs: 4500' },
+            { type: 'add', oldNo: '', newNo: 50, text: '  });' },
+            { type: 'ctx', oldNo: 45, newNo: 51, text: '}' }
+          ]
+        }
+      ];
+
+      var viewMode = 'diff';
+      var hunksRoot = document.getElementById('hunksRoot');
+      var resultRoot = document.getElementById('resultRoot');
+      var remainBadge = document.getElementById('remainBadge');
+      var remainText = document.getElementById('remainText');
+      var decisionCounts = document.getElementById('decisionCounts');
+      var acceptAllBtn = document.getElementById('acceptAllBtn');
+      var resetBtn = document.getElementById('resetBtn');
+
+      function esc(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function getFilteredLines(hunk) {
+        if (hunk.status === 'accepted') {
+          return hunk.lines.filter(function (l) { return l.type !== 'del'; });
+        }
+        if (hunk.status === 'rejected') {
+          return hunk.lines.filter(function (l) { return l.type !== 'add'; });
+        }
+        return hunk.lines;
+      }
+
+      function renderStats() {
+        var pending = 0, accepted = 0, rejected = 0;
+        HUNKS.forEach(function (h) {
+          if (h.status === 'pending') pending++;
+          else if (h.status === 'accepted') accepted++;
+          else rejected++;
+        });
+        remainText.textContent = pending > 0 ? '待审 ' + pending + ' 块' : '全部审阅完毕';
+        remainBadge.classList.toggle('done', pending === 0);
+        decisionCounts.textContent = '已采纳 ' + accepted + ' · 已拒绝 ' + rejected;
+        acceptAllBtn.disabled = pending === 0;
+      }
+
+      function renderResultPreview() {
+        var out = [];
+        var lineNo = 1;
+        HUNKS.forEach(function (h, idx) {
+          if (idx > 0) out.push('');
+          out.push('// [' + (h.status === 'accepted' ? '已采纳 AI 改写' : h.status === 'rejected' ? '保留原代码' : '待审：当前暂按原代码预览') + '] ' + h.summary);
+          h.lines.forEach(function (l) {
+            var keep = h.status === 'accepted' ? l.type !== 'del' : l.type !== 'add';
+            if (keep) {
+              var num = String(lineNo++).padStart(2, ' ');
+              out.push(num + '  ' + l.text);
+            }
+          });
+        });
+        resultRoot.textContent = out.join('\n');
+      }
+
+      function render() {
+        renderStats();
+        if (viewMode === 'result') {
+          hunksRoot.hidden = true;
+          resultRoot.hidden = false;
+          renderResultPreview();
+          return;
+        }
+        hunksRoot.hidden = false;
+        resultRoot.hidden = true;
+
+        hunksRoot.innerHTML = HUNKS.map(function (h) {
+          var rows = getFilteredLines(h).map(function (l) {
+            var rowCls = h.status === 'pending' ? l.type : (l.type === 'add' && h.status === 'accepted' ? 'add' : 'ctx');
+            var sig = rowCls === 'add' ? '+' : (rowCls === 'del' ? '-' : ' ');
+            return '<div class="d-row ' + rowCls + '">' +
+              '<span class="ln">' + l.oldNo + '</span>' +
+              '<span class="ln">' + l.newNo + '</span>' +
+              '<span class="sig">' + sig + '</span>' +
+              '<span class="code-cell">' + esc(l.text) + '</span>' +
+              '</div>';
+          }).join('');
+
+          var opsHtml = '';
+          if (h.status === 'pending') {
+            opsHtml =
+              '<button type="button" class="op-btn accept" data-act="accept" data-id="' + h.id + '">✓ 采纳</button>' +
+              '<button type="button" class="op-btn reject" data-act="reject" data-id="' + h.id + '">✕ 拒绝</button>';
+          } else {
+            opsHtml =
+              '<span class="status-tag ' + h.status + '">' + (h.status === 'accepted' ? '已采纳' : '已拒绝') + '</span>' +
+              '<button type="button" class="op-btn" data-act="undo" data-id="' + h.id + '">撤销</button>';
+          }
+
+          return '<article class="hunk ' + (h.status !== 'pending' ? 'resolved' : '') + '">' +
+            '<div class="hunk-bar">' +
+              '<div class="hunk-title">' +
+                '<span class="hunk-range">' + h.range + '</span>' +
+                '<span class="hunk-summary">' + esc(h.summary) + '</span>' +
+              '</div>' +
+              '<div class="hunk-ops">' + opsHtml + '</div>' +
+            '</div>' +
+            '<div class="diff-scroll"><div class="diff-lines">' + rows + '</div></div>' +
+          '</article>';
+        }).join('');
+      }
+
+      hunksRoot.addEventListener('click', function (e) {
+        var btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        var id = btn.getAttribute('data-id');
+        var act = btn.getAttribute('data-act');
+        var target = HUNKS.find(function (h) { return h.id === id; });
+        if (!target) return;
+        target.status = act === 'accept' ? 'accepted' : (act === 'reject' ? 'rejected' : 'pending');
+        render();
+      });
+
+      acceptAllBtn.addEventListener('click', function () {
+        HUNKS.forEach(function (h) {
+          if (h.status === 'pending') h.status = 'accepted';
+        });
+        render();
+      });
+
+      resetBtn.addEventListener('click', function () {
+        HUNKS.forEach(function (h) { h.status = 'pending'; });
+        render();
+      });
+
+      document.querySelectorAll('.seg-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          viewMode = b.getAttribute('data-view');
+          document.querySelectorAll('.seg-btn').forEach(function (x) {
+            var on = x === b;
+            x.classList.toggle('active', on);
+            x.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

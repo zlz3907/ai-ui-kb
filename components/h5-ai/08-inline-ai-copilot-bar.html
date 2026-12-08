@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-08 · 文档划词悬浮 AI 润色工具条 — Inline AI Copilot Bar | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-08-inline-ai-copilot-bar",
+    "num": "AI-8",
+    "category": "h5-ai",
+    "name": "文档划词悬浮 AI 润色工具条",
+    "en": "Inline AI Copilot Bar",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "editorial-clean",
+    "scenarios": ["协作文档划词 AI 改写与翻译", "企微/邮件正文行内润色助手", "汇报材料一键精简与要点提炼"],
+    "tokens": ["--kb-accent-indigo", "--kb-surface", "--kb-radius-md"],
+    "interactions": ["点选文档段落唤起悬浮 AI 指令条", "点击精简/正式汇报/提炼要点/翻译实时改写正文", "支持单段撤销还原与版本计数"],
+    "bestFor": "以内容编辑为主、希望 AI 能力随划词即召即走不打断写作流的产品形态",
+    "avoidWhen": "需要多轮上下文追问的独立对话页面",
+    "pairsWith": ["AI-5", "FM-6", "OV-10"],
+    "reusableParts": ["悬浮 AI 指令胶囊条", "段落选中高亮态", "行内改写撤销微状态栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --bar-bg: #111622;
+      --bar-ink: #f8fafc;
+      --bar-border: rgba(255, 255, 255, 0.14);
+      --ink: #111827;
+      --ink-2: #4b5563;
+      --muted: #6b7280;
+      --border: rgba(15, 23, 42, 0.09);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --sel-bg: rgba(79, 70, 229, 0.12);
+      --sel-border: rgba(79, 70, 229, 0.36);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --bar-bg: #1e2536;
+      --bar-ink: #f8fafc;
+      --bar-border: rgba(255, 255, 255, 0.16);
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --sel-bg: rgba(129, 140, 248, 0.18);
+      --sel-border: rgba(129, 140, 248, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 500px;
+    }
+
+    .doc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px 16px;
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.20);
+    }
+
+    html[data-theme="dark"] .doc-card {
+      box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .doc-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .doc-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .edit-badge {
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Floating AI Bar */
+    .copilot-bar {
+      background: var(--bar-bg);
+      color: var(--bar-ink);
+      border: 1px solid var(--bar-border);
+      border-radius: 13px;
+      padding: 7px 8px;
+      margin-bottom: 14px;
+      box-shadow: 0 14px 30px -12px rgba(15, 23, 42, 0.45);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      transition: opacity 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .copilot-bar.hidden {
+      opacity: 0.48;
+      pointer-events: none;
+    }
+
+    .spark {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 700;
+      color: #a5b4fc;
+      padding: 0 4px 0 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .act-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, transform 120ms ease;
+    }
+
+    .act-btn:hover { background: rgba(255, 255, 255, 0.17); }
+    .act-btn:active { transform: scale(0.95); }
+    .act-btn.active { background: #6366f1; border-color: #818cf8; color: #ffffff; }
+
+    /* Selectable Passages */
+    .passages {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .passage {
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 11px 12px;
+      background: var(--subtle);
+      cursor: pointer;
+      transition: background 160ms ease, border-color 160ms ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .passage:hover { border-color: var(--border); }
+
+    .passage.selected {
+      background: var(--sel-bg);
+      border-color: var(--sel-border);
+    }
+
+    .p-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+
+    .p-tag {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .passage.selected .p-tag { color: var(--indigo); }
+
+    .p-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mode-pill {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--indigo);
+      background: var(--surface);
+      border: 1px solid var(--sel-border);
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .undo-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 650;
+      padding: 2px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .undo-btn:hover { color: var(--ink); }
+
+    .p-text {
+      font-size: 13px;
+      line-height: 1.65;
+      color: var(--ink);
+      white-space: pre-line;
+      transition: opacity 160ms ease;
+    }
+
+    .p-text.morphing { opacity: 0.35; }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="doc-card" aria-label="文档划词 AI 润色工作区">
+      <header class="doc-meta">
+        <h1 class="doc-title">Q4 客户成功复盘草稿.md</h1>
+        <span id="editBadge" class="edit-badge">已润色 0 处</span>
+      </header>
+
+      <div id="copilotBar" class="copilot-bar" role="toolbar" aria-label="AI 划词工具条">
+        <span class="spark">✦ AI</span>
+        <button type="button" class="act-btn" data-mode="concise">精简</button>
+        <button type="button" class="act-btn" data-mode="formal">正式汇报</button>
+        <button type="button" class="act-btn" data-mode="bullets">提炼要点</button>
+        <button type="button" class="act-btn" data-mode="en">翻译英文</button>
+      </div>
+
+      <div id="passages" class="passages"></div>
+    </section>
+    <p class="hint">点击任意段落选中划词范围，再点击上方黑色悬浮 AI 条实时改写并支持撤销</p>
+  </main>
+
+  <script>
+    (function () {
+      var MODE_LABELS = {
+        concise: '已精简',
+        formal: '正式汇报',
+        bullets: '要点提炼',
+        en: 'English'
+      };
+
+      var DATA = [
+        {
+          id: 'p1',
+          label: '段落 01 · 续约现状',
+          mode: 'orig',
+          variants: {
+            orig: '这个季度我们跟进了大概四十多家重点企业客户，整体续约的情况其实还不错，就是有几家大客户因为审批流程走得特别慢，导致回款时间被拖到了下个月初，团队一直在催。',
+            concise: '本季度跟进 40+ 重点企业客户，续约表现稳健；少数大客户因内部审批延迟，回款顺延至次月初。',
+            formal: '本季度累计推进 40 余家战略客户续约，整体续约率保持稳健。受部分集团客户内部审批周期影响，少量合同回款节奏顺延至下月初，团队已建立周度催收闭环。',
+            bullets: '• 覆盖规模：40+ 重点企业客户\n• 整体状态：续约率稳健达标\n• 风险项：大客户审批周期长导致回款跨月',
+            en: 'We managed renewals across 40+ enterprise accounts this quarter with solid retention. A few flagship payments slipped into early next month due to prolonged client procurement cycles.'
+          }
+        },
+        {
+          id: 'p2',
+          label: '段落 02 · 下月改进',
+          mode: 'orig',
+          variants: {
+            orig: '接下来我们打算把续约提醒提前到合同到期前六十天，然后让产研把账单自动对账的小工具先上线，省得销售同学每天手动核对表格浪费时间。',
+            concise: '后续将续约预警提前至到期前 60 天，并上线自动对账工具，减少人工核表耗时。',
+            formal: '下一阶段拟实施两项提效举措：其一，将续约预警前置至合同到期前 60 日；其二，协同研发上线账单自动对账模块，消除人工核销瓶颈。',
+            bullets: '• 流程前置：到期前 60 天触发续约预警\n• 工具提效：上线账单自动对账减少手工核表',
+            en: 'Next month we will move renewal alerts 60 days ahead of expiration and launch automated invoice reconciliation to eliminate manual spreadsheet checks.'
+          }
+        }
+      ];
+
+      var selectedId = 'p1';
+      var passagesEl = document.getElementById('passages');
+      var editBadge = document.getElementById('editBadge');
+      var copilotBar = document.getElementById('copilotBar');
+
+      function render() {
+        var editedCount = DATA.filter(function (d) { return d.mode !== 'orig'; }).length;
+        editBadge.textContent = '已润色 ' + editedCount + ' 处';
+
+        var activeItem = DATA.find(function (d) { return d.id === selectedId; });
+        document.querySelectorAll('#copilotBar .act-btn').forEach(function (btn) {
+          btn.classList.toggle('active', activeItem && activeItem.mode === btn.getAttribute('data-mode'));
+        });
+
+        passagesEl.innerHTML = DATA.map(function (item) {
+          var isSel = item.id === selectedId;
+          var badgeHtml = item.mode !== 'orig'
+            ? '<span class="mode-pill">' + MODE_LABELS[item.mode] + '</span>' +
+              '<button type="button" class="undo-btn" data-undo="' + item.id + '">撤销</button>'
+            : '';
+
+          return '<article class="passage ' + (isSel ? 'selected' : '') + '" data-pid="' + item.id + '">' +
+            '<div class="p-head">' +
+              '<span class="p-tag">' + item.label + (isSel ? ' · 已选中' : '') + '</span>' +
+              '<div class="p-actions">' + badgeHtml + '</div>' +
+            '</div>' +
+            '<p class="p-text" id="txt-' + item.id + '">' + item.variants[item.mode] + '</p>' +
+          '</article>';
+        }).join('');
+      }
+
+      passagesEl.addEventListener('click', function (e) {
+        var undo = e.target.closest('[data-undo]');
+        if (undo) {
+          e.stopPropagation();
+          var uid = undo.getAttribute('data-undo');
+          var item = DATA.find(function (d) { return d.id === uid; });
+          if (item) {
+            item.mode = 'orig';
+            render();
+          }
+          return;
+        }
+        var card = e.target.closest('[data-pid]');
+        if (card) {
+          selectedId = card.getAttribute('data-pid');
+          render();
+        }
+      });
+
+      copilotBar.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-mode]');
+        if (!btn) return;
+        var mode = btn.getAttribute('data-mode');
+        var item = DATA.find(function (d) { return d.id === selectedId; });
+        if (!item) return;
+
+        var txt = document.getElementById('txt-' + item.id);
+        if (txt) txt.classList.add('morphing');
+        setTimeout(function () {
+          item.mode = mode;
+          render();
+        }, 160);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

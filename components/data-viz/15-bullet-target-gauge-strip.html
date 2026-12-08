@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-15 · Stephen Few 目标子弹图与达标仪组 — Bullet Target Gauge Strip | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-15-bullet-target-gauge-strip",
+    "num": "DV-15",
+    "category": "data-viz",
+    "name": "Stephen Few 目标子弹图与达标仪组（Bullet Charts）",
+    "en": "Stephen Few Bullet Target Charts",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "dieter-rams",
+    "scenarios": ["高管经营驾驶舱 KPI 达标", "OKR 季度核心指标进度监控", "销售大区业绩目标对照", "SLA 服务质量指标达成板"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-emerald", "--kb-font-mono", "--kb-surface"],
+    "interactions": ["Q3 实绩与 Q4 冲刺双季度情景一键切换", "点击任意子弹图行检视目标差额与负责人明细", "交互式目标线微调滑块实时重算达成率", "三段定性区间背景带与锐利目标刻度线"],
+    "bestFor": "以极高数据墨水比替代臃肿仪表盘圆环，同时清晰呈现实际值、目标线与优/良/差区间",
+    "avoidWhen": "仅展示单一百分比进度且无目标基准或定性分档的简单进度条",
+    "pairsWith": ["DV-6", "DV-10"],
+    "reusableParts": ["三段定性背景轨", "高对比垂直目标刻线", "达标率等宽徽章", "季度情景切换器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --row-active: rgba(79, 70, 229, 0.055);
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --band-1: #dce3ee;
+      --band-2: #e9eef5;
+      --band-3: #f3f6fa;
+      --bar-ink: #1e293b;
+      --bar-hit: #4f46e5;
+      --target-ink: #0f172a;
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --amber: #b45309;
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #171c29;
+      --row-active: rgba(129, 140, 248, 0.11);
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --band-1: #2a3347;
+      --band-2: #202838;
+      --band-3: #181e2c;
+      --bar-ink: #cbd5e1;
+      --bar-hit: #818cf8;
+      --target-ink: #f8fafc;
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 920px;
+    }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    html[data-theme="dark"] .seg-btn.active {
+      background: #232a3c;
+      color: #ffffff;
+    }
+
+    .legend {
+      padding: 9px 18px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .lg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .lg-sw {
+      width: 14px;
+      height: 8px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .lg-target {
+      width: 3px;
+      height: 13px;
+      background: var(--target-ink);
+      border-radius: 1px;
+      display: inline-block;
+    }
+
+    .bullet-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .b-row {
+      appearance: none;
+      width: 100%;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: transparent;
+      padding: 14px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 120ms ease;
+    }
+
+    .b-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 185px minmax(0, 1fr) 168px;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .b-row:hover { background: var(--subtle); }
+    .b-row.active { background: var(--row-active); }
+
+    .b-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .b-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .b-unit {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .b-track-col {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .b-track {
+      position: relative;
+      height: 26px;
+      border-radius: 4px;
+      overflow: visible;
+      display: flex;
+      background: var(--band-3);
+      border: 1px solid var(--border);
+    }
+
+    .band {
+      height: 100%;
+      transition: width 220ms ease;
+    }
+
+    .band.b1 { background: var(--band-1); border-radius: 3px 0 0 3px; }
+    .band.b2 { background: var(--band-2); }
+    .band.b3 { background: var(--band-3); border-radius: 0 3px 3px 0; }
+
+    .actual-bar {
+      position: absolute;
+      left: 0;
+      top: 7px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--bar-ink);
+      transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .actual-bar.hit { background: var(--bar-hit); }
+
+    .target-mark {
+      position: absolute;
+      top: 2px;
+      bottom: 2px;
+      width: 2.5px;
+      background: var(--target-ink);
+      transform: translateX(-50%);
+      border-radius: 1px;
+      transition: left 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 2;
+    }
+
+    .ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .b-readout {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .b-vals {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .b-act {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .b-tgt {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .att-pill {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      min-width: 60px;
+      text-align: center;
+    }
+
+    .att-pill.hit { background: var(--emerald-soft); color: var(--emerald); }
+    .att-pill.near { background: var(--amber-soft); color: var(--amber); }
+    .att-pill.miss { background: var(--rose-soft); color: var(--rose); }
+
+    /* Bottom detail & what-if strip */
+    .whatif {
+      padding: 14px 18px;
+      background: var(--subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .wi-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .wi-kv {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .wi-k { font-size: 10.5px; color: var(--muted); }
+    .wi-v { font-family: var(--font-mono); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+    .wi-ctrl {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .wi-slider {
+      width: 136px;
+      accent-color: var(--bar-hit);
+      cursor: pointer;
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 680px) {
+      .b-row {
+        padding: 13px 14px;
+      }
+      .b-grid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+      }
+      .b-readout { justify-content: space-between; }
+      .b-vals { align-items: flex-start; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="Stephen Few 目标子弹图与达标仪组">
+      <div class="head">
+        <div>
+          <div class="eyebrow">STEPHEN FEW BULLET STRIP · EXECUTIVE KPI</div>
+          <h1 class="title">核心经营指标目标达成子弹图</h1>
+        </div>
+        <div class="seg" role="group" aria-label="季度切换">
+          <button type="button" class="seg-btn active" data-q="q3">Q3 实绩</button>
+          <button type="button" class="seg-btn" data-q="q4">Q4 冲刺</button>
+        </div>
+      </div>
+
+      <div class="legend">
+        <span class="lg-item"><span class="lg-sw" style="background:var(--band-1)"></span>偏弱区间</span>
+        <span class="lg-item"><span class="lg-sw" style="background:var(--band-2)"></span>正常区间</span>
+        <span class="lg-item"><span class="lg-sw" style="background:var(--band-3);border:1px solid var(--border)"></span>优秀区间</span>
+        <span class="lg-item"><span class="lg-sw" style="background:var(--bar-hit);height:6px"></span>实际达成条</span>
+        <span class="lg-item"><span class="lg-target"></span>目标刻度线</span>
+      </div>
+
+      <div class="bullet-list" id="bulletList"></div>
+
+      <div class="whatif" id="whatIfBar" aria-live="polite"></div>
+    </section>
+    <p class="hint">Stephen Few Bullet Charts · 零冗余圆环高密度呈现实际值、定性档位与垂直目标刻度</p>
+  </main>
+
+  <script>
+    (function () {
+      var SCENARIOS = {
+        q3: [
+          { id: 'arr', name: '新增年度经常性收入 ARR', unit: '万元', owner: '商业化中心', max: 1200, ranges: [600, 920, 1200], actual: 1018, target: 960, prev: 890 },
+          { id: 'margin', name: 'SaaS 订阅毛利率', unit: '%', owner: '平台工程部', max: 100, ranges: [65, 78, 100], actual: 81.4, target: 80.0, prev: 77.2 },
+          { id: 'ndr', name: '净金额留存率 NDR', unit: '%', owner: '客户成功部', max: 140, ranges: [95, 112, 140], actual: 116.5, target: 115.0, prev: 111.0 },
+          { id: 'cac', name: '大客户签约转化率', unit: '%', owner: '企业直销部', max: 40, ranges: [15, 25, 40], actual: 22.8, target: 26.0, prev: 21.4 },
+          { id: 'nps', name: '企业客户净推荐值 NPS', unit: '分', owner: '产品体验部', max: 80, ranges: [35, 55, 80], actual: 61, target: 58, prev: 54 }
+        ],
+        q4: [
+          { id: 'arr', name: '新增年度经常性收入 ARR', unit: '万元', owner: '商业化中心', max: 1500, ranges: [800, 1150, 1500], actual: 1295, target: 1250, prev: 1018 },
+          { id: 'margin', name: 'SaaS 订阅毛利率', unit: '%', owner: '平台工程部', max: 100, ranges: [68, 80, 100], actual: 83.2, target: 82.0, prev: 81.4 },
+          { id: 'ndr', name: '净金额留存率 NDR', unit: '%', owner: '客户成功部', max: 140, ranges: [98, 115, 140], actual: 113.8, target: 120.0, prev: 116.5 },
+          { id: 'cac', name: '大客户签约转化率', unit: '%', owner: '企业直销部', max: 40, ranges: [18, 28, 40], actual: 29.4, target: 28.0, prev: 22.8 },
+          { id: 'nps', name: '企业客户净推荐值 NPS', unit: '分', owner: '产品体验部', max: 80, ranges: [40, 58, 80], actual: 56, target: 62, prev: 61 }
+        ]
+      };
+
+      var currentQ = 'q3';
+      var activeId = 'arr';
+
+      var bulletList = document.getElementById('bulletList');
+      var whatIfBar = document.getElementById('whatIfBar');
+      var qBtns = Array.prototype.slice.call(document.querySelectorAll('[data-q]'));
+
+      function fmtVal(v, unit) {
+        if (unit === '%') return v.toFixed(1) + '%';
+        if (unit === '万元') return '¥' + Math.round(v) + '万';
+        return Math.round(v) + ' ' + unit;
+      }
+
+      function render() {
+        var rows = SCENARIOS[currentQ];
+        var html = '';
+
+        for (var i = 0; i < rows.length; i++) {
+          var m = rows[i];
+          var b1 = (m.ranges[0] / m.max) * 100;
+          var b2 = ((m.ranges[1] - m.ranges[0]) / m.max) * 100;
+          var b3 = 100 - b1 - b2;
+          var actPct = Math.min((m.actual / m.max) * 100, 100);
+          var tgtPct = Math.min((m.target / m.max) * 100, 100);
+          var att = (m.actual / m.target) * 100;
+          var attCls = att >= 100 ? 'hit' : att >= 90 ? 'near' : 'miss';
+          var isSel = m.id === activeId;
+
+          html += '<button type="button" class="b-row' + (isSel ? ' active' : '') + '" data-id="' + m.id + '"><span class="b-grid">';
+          html += '<span class="b-meta"><span class="b-name">' + m.name + '</span><span class="b-unit">' + m.owner + ' · 单位: ' + m.unit + '</span></span>';
+          html += '<span class="b-track-col">' +
+            '<span class="b-track">' +
+              '<span class="band b1" style="width:' + b1.toFixed(1) + '%"></span>' +
+              '<span class="band b2" style="width:' + b2.toFixed(1) + '%"></span>' +
+              '<span class="band b3" style="width:' + b3.toFixed(1) + '%"></span>' +
+              '<span class="actual-bar' + (att >= 100 ? ' hit' : '') + '" style="width:' + actPct.toFixed(1) + '%"></span>' +
+              '<span class="target-mark" style="left:' + tgtPct.toFixed(1) + '%"></span>' +
+            '</span>' +
+            '<span class="ticks"><span>0</span><span>' + Math.round(m.max * 0.25) + '</span><span>' + Math.round(m.max * 0.5) + '</span><span>' + Math.round(m.max * 0.75) + '</span><span>' + m.max + '</span></span>' +
+          '</span>';
+          html += '<span class="b-readout">' +
+            '<span class="b-vals"><span class="b-act">' + fmtVal(m.actual, m.unit) + '</span><span class="b-tgt">目标 ' + fmtVal(m.target, m.unit) + '</span></span>' +
+            '<span class="att-pill ' + attCls + '">' + att.toFixed(1) + '%</span>' +
+          '</span>';
+          html += '</span></button>';
+        }
+        bulletList.innerHTML = html;
+
+        var cur = rows.find(function (x) { return x.id === activeId; }) || rows[0];
+        var gap = cur.actual - cur.target;
+        var qoq = cur.actual - cur.prev;
+        var step = cur.max <= 100 ? 1 : 10;
+
+        whatIfBar.innerHTML =
+          '<div class="wi-left">' +
+            '<div class="wi-kv"><span class="wi-k">聚焦指标</span><span class="wi-v">' + cur.name + '</span></div>' +
+            '<div class="wi-kv"><span class="wi-k">目标差额</span><span class="wi-v" style="color:' + (gap >= 0 ? 'var(--emerald)' : 'var(--rose)') + ';">' + (gap >= 0 ? '+' : '−') + fmtVal(Math.abs(gap), cur.unit) + '</span></div>' +
+            '<div class="wi-kv"><span class="wi-k">环比上季</span><span class="wi-v">' + (qoq >= 0 ? '+' : '−') + fmtVal(Math.abs(qoq), cur.unit) + '</span></div>' +
+          '</div>' +
+          '<div class="wi-ctrl">' +
+            '<span style="font-size:11.5px;color:var(--muted);font-weight:600;">目标线推演</span>' +
+            '<input type="range" class="wi-slider" id="tgtSlider" min="' + Math.round(cur.max * 0.3) + '" max="' + Math.round(cur.max * 0.96) + '" step="' + step + '" value="' + cur.target + '" aria-label="模拟调整目标值" />' +
+            '<span class="wi-v">' + fmtVal(cur.target, cur.unit) + '</span>' +
+          '</div>';
+
+        var slider = document.getElementById('tgtSlider');
+        if (slider) {
+          slider.addEventListener('input', function () {
+            cur.target = Number(slider.value);
+            render();
+          });
+        }
+      }
+
+      bulletList.addEventListener('click', function (ev) {
+        var row = ev.target.closest('[data-id]');
+        if (!row) return;
+        activeId = row.getAttribute('data-id');
+        render();
+      });
+
+      qBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          currentQ = btn.getAttribute('data-q');
+          qBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

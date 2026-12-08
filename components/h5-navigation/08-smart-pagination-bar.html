@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NV-8 · 智能页码、条数切换与快捷跳转分页条 — Smart Pagination Bar | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "nv-08-smart-pagination-bar",
+    "num": "NV-8",
+    "category": "h5-navigation",
+    "name": "智能页码、条数切换与快捷跳转分页条",
+    "en": "Smart Pagination Bar",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["ERP 订单与发票明细表格", "日志检索与用户列表底栏", "高数据量后台报表分页"],
+    "tokens": ["--kb-surface", "--kb-border", "--kb-accent-indigo", "--kb-font-mono"],
+    "interactions": ["智能首尾省略号页码算法", "10 / 20 / 50 每页条数动态重算总页数", "输入页码回车或点击快捷跳转", "实时 tabular-nums 区间读数与预览数据联动"],
+    "bestFor": "数据量在数百至数万条、需要精准定位页码的表格与查询列表",
+    "avoidWhen": "社交媒体信息流或移动端无限下拉瀑布流场景",
+    "pairsWith": ["DV-4", "FM-4", "ST-5"],
+    "reusableParts": ["智能省略号页码生成器", "每页条数分段切换器", "带边界校验的快捷跳页输入框"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f7f9fc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.11);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --hover: rgba(15, 23, 42, 0.045);
+      --shadow: 0 20px 44px -22px rgba(15, 23, 42, 0.15);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 900px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .preview-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+    }
+
+    .preview-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .range-readout {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .range-readout strong {
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-weight: 700;
+    }
+
+    /* Compact Live Rows Preview */
+    .rows-wrap {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .data-row {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr) 88px 72px;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      transition: background 120ms ease;
+    }
+
+    .data-row:hover { background: var(--hover); }
+
+    .r-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .r-name {
+      color: var(--ink);
+      font-weight: 500;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .r-amt {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: right;
+      color: var(--ink-2);
+    }
+
+    .r-pill {
+      justify-self: end;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .r-pill.ok { background: var(--emerald-soft); color: var(--emerald); }
+    .r-pill.warn { background: var(--amber-soft); color: var(--amber); }
+
+    /* Pagination Footer Bar */
+    .pager-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 13px 16px;
+      background: var(--surface);
+    }
+
+    .pager-pages {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .pg-btn {
+      min-width: 32px;
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .pg-btn:hover:not(:disabled) {
+      background: var(--hover);
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .pg-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .pg-btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    .pg-ellipsis {
+      min-width: 24px;
+      height: 32px;
+      display: inline-grid;
+      place-items: center;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      user-select: none;
+    }
+
+    .pager-tools {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .size-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .size-seg {
+      display: inline-flex;
+      padding: 2px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+
+    .size-btn {
+      height: 26px;
+      padding: 0 8px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 130ms ease;
+    }
+
+    .size-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .jump-form {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .jump-input {
+      width: 52px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .jump-input:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+      background: var(--surface);
+    }
+
+    .jump-go {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .jump-go:hover {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border-color: rgba(79, 70, 229, 0.3);
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 520px) {
+      .data-row {
+        grid-template-columns: 74px minmax(0, 1fr) 64px;
+        padding: 9px 12px;
+      }
+      .r-amt { display: none; }
+      .preview-head, .pager-bar { padding: 11px 12px; }
+    }
+
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #b4bccb;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --hover: rgba(255, 255, 255, 0.05);
+      --shadow: 0 24px 52px -22px rgba(0, 0, 0, 0.72);
+    }
+
+    html[data-theme="dark"] .pg-btn.active {
+      background: #f3f4f6;
+      color: #090b10;
+      border-color: #f3f4f6;
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="智能分页条演示">
+      <header class="preview-head">
+        <span class="preview-title">结算账单流水</span>
+        <span class="range-readout" id="rangeReadout"></span>
+      </header>
+
+      <div class="rows-wrap" id="rowsWrap"></div>
+
+      <footer class="pager-bar" aria-label="分页导航">
+        <nav class="pager-pages" id="pagerPages"></nav>
+
+        <div class="pager-tools">
+          <div class="size-group">
+            <span>每页</span>
+            <div class="size-seg" id="sizeSeg">
+              <button class="size-btn active" type="button" data-size="10">10</button>
+              <button class="size-btn" type="button" data-size="20">20</button>
+              <button class="size-btn" type="button" data-size="50">50</button>
+            </div>
+          </div>
+
+          <form class="jump-form" id="jumpForm">
+            <span>跳至</span>
+            <input class="jump-input" id="jumpInput" type="number" min="1" max="25" value="1" aria-label="目标页码" />
+            <button class="jump-go" type="submit">跳转</button>
+          </form>
+        </div>
+      </footer>
+    </section>
+    <p class="hint">切换每页 10 / 20 / 50 条或输入目标页码回车，观察省略号页码与区间读数实时联动</p>
+  </main>
+
+  <script>
+    (function () {
+      var TOTAL = 248;
+      var SUBJECTS = [
+        'GPU 推理集群按量计费',
+        '企业级向量检索存储包',
+        '多地域 CDN 边缘加速流量',
+        '日志审计冷归档订阅费',
+        '专线互联带宽阶梯结算'
+      ];
+
+      var page = 6;
+      var pageSize = 10;
+
+      var rangeReadout = document.getElementById('rangeReadout');
+      var rowsWrap = document.getElementById('rowsWrap');
+      var pagerPages = document.getElementById('pagerPages');
+      var sizeBtns = Array.from(document.querySelectorAll('.size-btn'));
+      var jumpForm = document.getElementById('jumpForm');
+      var jumpInput = document.getElementById('jumpInput');
+
+      function totalPages() {
+        return Math.max(1, Math.ceil(TOTAL / pageSize));
+      }
+
+      function buildPageList(curr, max) {
+        if (max <= 7) {
+          var arr = [];
+          for (var i = 1; i <= max; i++) arr.push(i);
+          return arr;
+        }
+        var pages = [1];
+        var left = Math.max(2, curr - 1);
+        var right = Math.min(max - 1, curr + 1);
+        if (curr <= 3) { left = 2; right = 4; }
+        if (curr >= max - 2) { left = max - 3; right = max - 1; }
+        if (left > 2) pages.push('…');
+        for (var p = left; p <= right; p++) pages.push(p);
+        if (right < max - 1) pages.push('…');
+        pages.push(max);
+        return pages;
+      }
+
+      function render() {
+        var max = totalPages();
+        if (page > max) page = max;
+        if (page < 1) page = 1;
+
+        var start = (page - 1) * pageSize + 1;
+        var end = Math.min(TOTAL, page * pageSize);
+
+        rangeReadout.innerHTML = '显示第 <strong>' + start + '–' + end + '</strong> 条 / 共 <strong>' + TOTAL + '</strong> 条';
+        jumpInput.max = String(max);
+        jumpInput.value = String(page);
+
+        // Render compact 5-row slice preview representing current page
+        var previewCount = Math.min(5, end - start + 1);
+        var html = '';
+        for (var i = 0; i < previewCount; i++) {
+          var idx = start + i;
+          var amt = ((idx * 379) % 8400 + 420).toLocaleString('en-US');
+          var settled = idx % 4 !== 0;
+          html +=
+            '<div class="data-row">' +
+              '<span class="r-id">INV-' + String(1000 + idx) + '</span>' +
+              '<span class="r-name">' + SUBJECTS[idx % SUBJECTS.length] + ' #' + idx + '</span>' +
+              '<span class="r-amt">¥' + amt + '</span>' +
+              '<span class="r-pill ' + (settled ? 'ok' : 'warn') + '">' + (settled ? '已结算' : '待对账') + '</span>' +
+            '</div>';
+        }
+        if (end - start + 1 > previewCount) {
+          html += '<div class="data-row" style="justify-content:center;display:flex;color:var(--muted);font-size:11.5px;padding:7px 16px;">本页共 ' + (end - start + 1) + ' 条记录（仅预览前 5 条）</div>';
+        }
+        rowsWrap.innerHTML = html;
+
+        // Render pagination buttons
+        pagerPages.innerHTML = '';
+
+        var prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'pg-btn';
+        prevBtn.textContent = '上一页';
+        prevBtn.disabled = page <= 1;
+        prevBtn.addEventListener('click', function () { page -= 1; render(); });
+        pagerPages.appendChild(prevBtn);
+
+        buildPageList(page, max).forEach(function (tok) {
+          if (tok === '…') {
+            var sp = document.createElement('span');
+            sp.className = 'pg-ellipsis';
+            sp.textContent = '…';
+            pagerPages.appendChild(sp);
+          } else {
+            var b = document.createElement('button');
+            b.type = 'button';
+            b.className = 'pg-btn' + (tok === page ? ' active' : '');
+            b.textContent = String(tok);
+            b.addEventListener('click', function () { page = tok; render(); });
+            pagerPages.appendChild(b);
+          }
+        });
+
+        var nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'pg-btn';
+        nextBtn.textContent = '下一页';
+        nextBtn.disabled = page >= max;
+        nextBtn.addEventListener('click', function () { page += 1; render(); });
+        pagerPages.appendChild(nextBtn);
+      }
+
+      sizeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          pageSize = Number(btn.dataset.size);
+          page = 1;
+          sizeBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          render();
+        });
+      });
+
+      jumpForm.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var v = parseInt(jumpInput.value, 10);
+        if (!isNaN(v)) {
+          page = Math.max(1, Math.min(totalPages(), v));
+          render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

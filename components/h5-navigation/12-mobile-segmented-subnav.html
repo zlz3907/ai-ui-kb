@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NV-12 · 移动端吸顶二级分段筛选导航 — Mobile Sticky Segmented Subnav | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "nv-12-mobile-segmented-subnav",
+    "num": "NV-12",
+    "category": "h5-navigation",
+    "name": "移动端吸顶二级分段筛选导航",
+    "en": "Mobile Sticky Segmented Subnav",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-hig",
+    "scenarios": ["企微 H5 待办与工单频道筛选", "移动端内容流吸顶二级分类栏", "高密度列表排序与标签复合过滤"],
+    "tokens": ["--kb-surface", "--kb-border", "--kb-accent-indigo", "--kb-font-mono"],
+    "interactions": ["横向可滑动分类胶囊自动居中对齐", "右侧排序筛选浮层切换最新/高优排序", "列表滚动吸顶磨砂微阴影联动", "分类计数与筛选结果实时刷新"],
+    "bestFor": "移动端 H5 与企微工作台的多维状态列表与频道页顶部",
+    "avoidWhen": "仅含单一列表且无需排序筛选的极简展示页",
+    "pairsWith": ["NV-1", "NV-2", "NV-3"],
+    "reusableParts": ["横向滑动分类胶囊条", "紧凑排序筛选弹出面板", "吸顶磨砂二级导航壳层"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --glass: rgba(255, 255, 255, 0.86);
+      --subtle: #f5f7fb;
+      --pill-bg: #eef1f6;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.15);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.11);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.11);
+      --shadow: 0 22px 46px -22px rgba(15, 23, 42, 0.16);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 400px;
+    }
+
+    .phone-frame {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 446px;
+    }
+
+    .top-header {
+      padding: 14px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .top-title {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .count-chip {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      position: relative;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    /* Sticky Segmented Subnav */
+    .sticky-subnav {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+      transition: box-shadow 180ms ease;
+    }
+
+    .sticky-subnav.is-stuck {
+      box-shadow: 0 6px 16px -8px rgba(15, 23, 42, 0.16);
+    }
+
+    .pills-scroller {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      flex: 1;
+      min-width: 0;
+      padding-right: 4px;
+    }
+
+    .pills-scroller::-webkit-scrollbar { display: none; }
+
+    .cat-pill {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: var(--pill-bg);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .cat-pill.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .cat-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10px;
+      opacity: 0.72;
+    }
+
+    .sort-wrap {
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .sort-btn {
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+
+    .sort-btn.has-filter {
+      color: var(--indigo);
+      border-color: rgba(79, 70, 229, 0.35);
+      background: var(--indigo-soft);
+    }
+
+    .sort-menu {
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      width: 158px;
+      padding: 5px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.22);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 20;
+    }
+
+    .sort-menu.open { display: flex; }
+
+    .sort-opt {
+      width: 100%;
+      height: 30px;
+      padding: 0 9px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      white-space: nowrap;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .sort-opt:hover { background: var(--subtle); color: var(--ink); }
+    .sort-opt.active { color: var(--indigo); font-weight: 700; background: var(--indigo-soft); }
+
+    /* Feed List */
+    .feed-list {
+      padding: 10px 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .feed-card {
+      padding: 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      animation: fadeUp 180ms ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .feed-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .feed-id {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prio-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .prio-tag.p0 { background: var(--rose-soft); color: var(--rose); }
+    .prio-tag.p1 { background: var(--amber-soft); color: var(--amber); }
+    .prio-tag.p2 { background: var(--emerald-soft); color: var(--emerald); }
+
+    .feed-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    .feed-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --glass: rgba(18, 22, 32, 0.88);
+      --subtle: #181e2c;
+      --pill-bg: #1f2637;
+      --ink: #f3f4f6;
+      --ink-2: #b4bccb;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.15);
+      --shadow: 0 24px 54px -22px rgba(0, 0, 0, 0.78);
+    }
+
+    html[data-theme="dark"] .cat-pill.active {
+      background: #f3f4f6;
+      color: #090b10;
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="phone-frame" aria-label="移动端吸顶二级分段筛选导航">
+      <header class="top-header">
+        <h1 class="top-title">企微任务流</h1>
+        <span class="count-chip" id="countChip">6 项</span>
+      </header>
+
+      <div class="scroll-area" id="scrollArea">
+        <div class="sticky-subnav" id="stickyBar">
+          <div class="pills-scroller" id="pillsScroller" role="tablist">
+            <button class="cat-pill active" type="button" data-cat="all">全部 <span class="cat-num">6</span></button>
+            <button class="cat-pill" type="button" data-cat="review">待审批 <span class="cat-num">2</span></button>
+            <button class="cat-pill" type="button" data-cat="active">进行中 <span class="cat-num">2</span></button>
+            <button class="cat-pill" type="button" data-cat="urgent">高优先 <span class="cat-num">2</span></button>
+            <button class="cat-pill" type="button" data-cat="done">已归档 <span class="cat-num">2</span></button>
+          </div>
+
+          <div class="sort-wrap">
+            <button class="sort-btn" id="sortBtn" type="button" aria-expanded="false">
+              <span id="sortLabel">排序</span>
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+                <path d="M3 4.5L6 7.5L9 4.5"/>
+              </svg>
+            </button>
+            <div class="sort-menu" id="sortMenu" role="menu">
+              <button class="sort-opt active" type="button" data-sort="recent"><span>最新更新</span><span>✓</span></button>
+              <button class="sort-opt" type="button" data-sort="priority"><span>优先级最高</span><span></span></button>
+              <button class="sort-opt" type="button" data-sort="id"><span>按编号升序</span><span></span></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="feed-list" id="feedList"></div>
+      </div>
+    </section>
+    <p class="hint">横向滑动分类胶囊并点击右侧「排序」，上下滚动列表可体验吸顶磨砂状态</p>
+  </main>
+
+  <script>
+    (function () {
+      var ITEMS = [
+        { id: 'TSK-408', title: '亚太推理集群弹性扩容预案终审', cat: 'review', urgent: true, prio: 0, prioLabel: 'P0 紧急', owner: '林知遥', updated: 4, time: '4 分钟前' },
+        { id: 'TSK-405', title: '企微 SSO 回调域证书自动轮换验证', cat: 'active', urgent: true, prio: 0, prioLabel: 'P0 紧急', owner: '陈致远', updated: 18, time: '18 分钟前' },
+        { id: 'TSK-401', title: 'Q4 云算力采购单财务 BP 复核', cat: 'review', urgent: false, prio: 1, prioLabel: 'P1 重要', owner: '周明慧', updated: 45, time: '45 分钟前' },
+        { id: 'TSK-396', title: '移动端离线草稿同步冲突策略联调', cat: 'active', urgent: false, prio: 1, prioLabel: 'P1 重要', owner: '沈砚', updated: 90, time: '1.5 小时前' },
+        { id: 'TSK-389', title: '设计系统 Dark Mode 令牌回归验收', cat: 'done', urgent: false, prio: 2, prioLabel: '已完成', owner: '钟理智', updated: 240, time: '4 小时前' },
+        { id: 'TSK-382', title: '60 日可用性状态页公开域名接入', cat: 'done', urgent: false, prio: 2, prioLabel: '已完成', owner: '吴越', updated: 480, time: '昨日' }
+      ];
+
+      var activeCat = 'all';
+      var activeSort = 'recent';
+
+      var scrollArea = document.getElementById('scrollArea');
+      var stickyBar = document.getElementById('stickyBar');
+      var feedList = document.getElementById('feedList');
+      var countChip = document.getElementById('countChip');
+      var pills = Array.from(document.querySelectorAll('.cat-pill'));
+      var sortBtn = document.getElementById('sortBtn');
+      var sortLabel = document.getElementById('sortLabel');
+      var sortMenu = document.getElementById('sortMenu');
+      var sortOpts = Array.from(document.querySelectorAll('.sort-opt'));
+
+      function render() {
+        var list = ITEMS.filter(function (it) {
+          if (activeCat === 'all') return true;
+          if (activeCat === 'urgent') return it.urgent;
+          return it.cat === activeCat;
+        });
+
+        list = list.slice().sort(function (a, b) {
+          if (activeSort === 'priority') return a.prio - b.prio || a.updated - b.updated;
+          if (activeSort === 'id') return a.id.localeCompare(b.id);
+          return a.updated - b.updated;
+        });
+
+        countChip.textContent = list.length + ' 项';
+
+        feedList.innerHTML = list.map(function (it) {
+          var cls = it.prio === 0 ? 'p0' : (it.prio === 1 ? 'p1' : 'p2');
+          return '<article class="feed-card">' +
+            '<div class="feed-top">' +
+              '<span class="feed-id">' + it.id + '</span>' +
+              '<span class="prio-tag ' + cls + '">' + it.prioLabel + '</span>' +
+            '</div>' +
+            '<h2 class="feed-title">' + it.title + '</h2>' +
+            '<div class="feed-foot">' +
+              '<span>负责人 · ' + it.owner + '</span>' +
+              '<span>' + it.time + '</span>' +
+            '</div>' +
+          '</article>';
+        }).join('');
+      }
+
+      pills.forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          activeCat = pill.dataset.cat;
+          pills.forEach(function (p) { p.classList.toggle('active', p === pill); });
+          pill.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+          render();
+        });
+      });
+
+      sortBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var open = !sortMenu.classList.contains('open');
+        sortMenu.classList.toggle('open', open);
+        sortBtn.setAttribute('aria-expanded', String(open));
+      });
+
+      sortOpts.forEach(function (opt) {
+        opt.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          activeSort = opt.dataset.sort;
+          sortOpts.forEach(function (o) {
+            var active = o === opt;
+            o.classList.toggle('active', active);
+            o.lastElementChild.textContent = active ? '✓' : '';
+          });
+          sortLabel.textContent = activeSort === 'recent' ? '排序' : (activeSort === 'priority' ? '按高优' : '按编号');
+          sortBtn.classList.toggle('has-filter', activeSort !== 'recent');
+          sortMenu.classList.remove('open');
+          sortBtn.setAttribute('aria-expanded', 'false');
+          render();
+        });
+      });
+
+      document.addEventListener('click', function () {
+        sortMenu.classList.remove('open');
+        sortBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      scrollArea.addEventListener('scroll', function () {
+        stickyBar.classList.toggle('is-stuck', scrollArea.scrollTop > 6);
+      }, { passive: true });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

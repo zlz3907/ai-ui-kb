@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-12 · AI 输出置信度、幻觉校验与安全护栏卡 — AI Confidence &amp; Guardrail | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-12-ai-confidence-guardrail-card",
+    "num": "AI-12",
+    "category": "h5-ai",
+    "name": "AI 输出置信度、幻觉校验与安全护栏卡",
+    "en": "AI Confidence & Guardrail Card",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "precision-console",
+    "scenarios": ["金融/法务/医疗高合规 AI 输出可信度审计", "RAG 事实溯源与幻觉率监控面板", "敏感 PII 脱敏开关与人工接管流转卡"],
+    "tokens": ["--kb-success", "--kb-warning", "--kb-danger", "--kb-font-mono"],
+    "interactions": ["切换高可信/待复核/高风险三种安全护栏态并驱动弧形仪表盘", "切换 PII 自动脱敏开关实时遮蔽手机号与合同号", "点击转人工复核生成审批工单状态"],
+    "bestFor": "对 AI 准确性与合规性有硬约束的 B2B 审批、客服、风控与财务辅助系统",
+    "avoidWhen": "纯娱乐闲聊或创意头脑风暴等无需合规护栏的场景",
+    "pairsWith": ["AI-1", "AI-6", "OV-11"],
+    "reusableParts": ["SVG 校准置信度仪表弧", "事实溯源校验清单", "PII 实时脱敏开关与人工接管按钮"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --indigo: #4f46e5;
+      --green: #059669;
+      --green-soft: rgba(16, 185, 129, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --red: #e11d48;
+      --red-soft: rgba(225, 29, 72, 0.12);
+      --track: rgba(15, 23, 42, 0.09);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --indigo: #818cf8;
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --red: #fb7185;
+      --red-soft: rgba(251, 113, 133, 0.16);
+      --track: rgba(255, 255, 255, 0.12);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 472px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .title { font-size: 14px; font-weight: 750; }
+
+    .seg {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 650;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .seg-btn.active { background: var(--ink); color: var(--surface); }
+
+    /* Gauge Hero */
+    .gauge-row {
+      display: grid;
+      grid-template-columns: 112px minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+    }
+
+    .gauge-box {
+      position: relative;
+      width: 112px;
+      height: 68px;
+      display: grid;
+      place-items: end center;
+    }
+
+    .gauge-svg {
+      position: absolute;
+      inset: 0;
+      width: 112px;
+      height: 68px;
+      overflow: visible;
+    }
+
+    .gauge-arc-bg {
+      fill: none;
+      stroke: var(--track);
+      stroke-width: 9;
+      stroke-linecap: round;
+    }
+
+    .gauge-arc-val {
+      fill: none;
+      stroke: var(--green);
+      stroke-width: 9;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 320ms cubic-bezier(0.22, 1, 0.36, 1), stroke 200ms ease;
+    }
+
+    .gauge-num {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .gauge-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .verdict-pill {
+      align-self: flex-start;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .verdict-pill.high { background: var(--green-soft); color: var(--green); }
+    .verdict-pill.mid { background: var(--amber-soft); color: var(--amber); }
+    .verdict-pill.low { background: var(--red-soft); color: var(--red); }
+
+    .verdict-desc {
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--ink-2);
+    }
+
+    /* Checks */
+    .checks {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .chk-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+    }
+
+    .chk-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .chk-ic {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 10.5px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .chk-ic.ok { background: var(--green-soft); color: var(--green); }
+    .chk-ic.warn { background: var(--amber-soft); color: var(--amber); }
+    .chk-ic.fail { background: var(--red-soft); color: var(--red); }
+
+    .chk-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* PII Redaction Preview */
+    .pii-box {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .pii-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pii-label { font-size: 12px; font-weight: 700; color: var(--ink); }
+
+    .switch-btn {
+      appearance: none;
+      border: none;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--track);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 160ms ease;
+    }
+
+    .switch-btn[aria-checked="true"] { background: var(--green); }
+
+    .switch-btn::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+      transition: transform 160ms ease;
+    }
+
+    .switch-btn[aria-checked="true"]::after { transform: translateX(16px); }
+
+    .pii-text {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .mask-chip {
+      background: var(--ink);
+      color: var(--surface);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    /* Escalation Footer */
+    .foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .audit-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .esc-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      padding: 7px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .esc-btn.urgent {
+      background: var(--red);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .esc-btn.done {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(16, 185, 129, 0.35);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="AI 置信度与安全护栏卡">
+      <header class="top">
+        <h1 class="title">AI 置信度与安全护栏</h1>
+        <div class="seg" id="profileSeg" role="tablist" aria-label="置信度场景切换">
+          <button type="button" class="seg-btn active" data-prof="high">高可信</button>
+          <button type="button" class="seg-btn" data-prof="mid">待复核</button>
+          <button type="button" class="seg-btn" data-prof="low">拦截</button>
+        </div>
+      </header>
+
+      <div class="gauge-row">
+        <div class="gauge-box">
+          <svg class="gauge-svg" viewBox="0 0 112 68" aria-hidden="true">
+            <path class="gauge-arc-bg" d="M 12 58 A 44 44 0 0 1 100 58" />
+            <path id="gaugeArc" class="gauge-arc-val" d="M 12 58 A 44 44 0 0 1 100 58" stroke-dasharray="138.2" stroke-dashoffset="11" />
+          </svg>
+          <span id="gaugeNum" class="gauge-num">92%</span>
+        </div>
+        <div class="gauge-meta">
+          <span id="verdictPill" class="verdict-pill high">自动放行 · 低幻觉风险</span>
+          <p id="verdictDesc" class="verdict-desc">全部 3 项关键数值均命中 ERP 账务底表，语义一致性校验通过。</p>
+        </div>
+      </div>
+
+      <div class="checks" id="checksList"></div>
+
+      <div class="pii-box">
+        <div class="pii-head">
+          <span class="pii-label">PII 敏感字段自动脱敏</span>
+          <button type="button" id="piiToggle" class="switch-btn" role="switch" aria-checked="true" aria-label="切换 PII 脱敏"></button>
+        </div>
+        <div class="pii-text" id="piiText"></div>
+      </div>
+
+      <footer class="foot">
+        <span class="audit-id" id="auditId">GUARD-2026-8841</span>
+        <button type="button" class="esc-btn" id="escBtn">转人工复核</button>
+      </footer>
+    </section>
+    <p class="hint">切换顶部三种护栏态观察仪表盘与校验项变化，测试 PII 实时脱敏开关与人工接管</p>
+  </main>
+
+  <script>
+    (function () {
+      var ARC_LEN = 138.2;
+      var PROFILES = {
+        high: {
+          score: 92,
+          color: 'var(--green)',
+          pillCls: 'high',
+          pill: '自动放行 · 低幻觉风险',
+          desc: '全部 3 项关键数值均命中 ERP 账务底表，语义一致性校验通过。',
+          urgent: false,
+          checks: [
+            { ic: 'ok', sym: '✓', name: '知识库原文溯源命中', val: '3 / 3 引用' },
+            { ic: 'ok', sym: '✓', name: '数值与公式二次验算', val: '误差 0.00%' },
+            { ic: 'ok', sym: '✓', name: '合规词库与越权检测', val: '已通过' }
+          ]
+        },
+        mid: {
+          score: 68,
+          color: 'var(--amber)',
+          pillCls: 'mid',
+          pill: '建议复核 · 部分推断',
+          desc: '第 2 条交付周期引用了跨季度历史口径，建议业务人员确认后发送。',
+          urgent: false,
+          checks: [
+            { ic: 'ok', sym: '✓', name: '知识库原文溯源命中', val: '2 / 3 引用' },
+            { ic: 'warn', sym: '!', name: '口径时效性校验', val: '落后 42 天' },
+            { ic: 'ok', sym: '✓', name: '合规词库与越权检测', val: '已通过' }
+          ]
+        },
+        low: {
+          score: 31,
+          color: 'var(--red)',
+          pillCls: 'low',
+          pill: '护栏拦截 · 疑似幻觉',
+          desc: '检测到未在合同原文出现的违约金条款与未授权折扣承诺，已阻断外发。',
+          urgent: true,
+          checks: [
+            { ic: 'fail', sym: '✕', name: '知识库原文溯源命中', val: '0 / 3 引用' },
+            { ic: 'fail', sym: '✕', name: '未授权条款承诺拦截', val: '命中 2 条' },
+            { ic: 'warn', sym: '!', name: 'PII 外泄风险检测', val: '需强制脱敏' }
+          ]
+        }
+      };
+
+      var curProf = 'high';
+      var piiOn = true;
+      var escalated = false;
+
+      var gaugeArc = document.getElementById('gaugeArc');
+      var gaugeNum = document.getElementById('gaugeNum');
+      var verdictPill = document.getElementById('verdictPill');
+      var verdictDesc = document.getElementById('verdictDesc');
+      var checksList = document.getElementById('checksList');
+      var piiToggle = document.getElementById('piiToggle');
+      var piiText = document.getElementById('piiText');
+      var escBtn = document.getElementById('escBtn');
+
+      function render() {
+        var p = PROFILES[curProf];
+        var offset = ARC_LEN * (1 - p.score / 100);
+        gaugeArc.style.strokeDashoffset = String(offset.toFixed(1));
+        gaugeArc.style.stroke = p.color;
+        gaugeNum.textContent = p.score + '%';
+        verdictPill.className = 'verdict-pill ' + p.pillCls;
+        verdictPill.textContent = p.pill;
+        verdictDesc.textContent = p.desc;
+
+        checksList.innerHTML = p.checks.map(function (c) {
+          return '<div class="chk-row">' +
+            '<span class="chk-left"><span class="chk-ic ' + c.ic + '">' + c.sym + '</span><span>' + c.name + '</span></span>' +
+            '<span class="chk-val">' + c.val + '</span>' +
+          '</div>';
+        }).join('');
+
+        piiToggle.setAttribute('aria-checked', piiOn ? 'true' : 'false');
+        piiText.innerHTML = piiOn
+          ? '客户联系人 <span class="mask-chip">陈**</span>，手机 <span class="mask-chip">138****9021</span>，合同号 <span class="mask-chip">HT-2026-****89</span> 已按规则脱敏。'
+          : '客户联系人 陈明远，手机 13817429021，合同号 HT-2026-041289（当前为原始明文态，仅审计可见）。';
+
+        escBtn.className = 'esc-btn' + (escalated ? ' done' : (p.urgent ? ' urgent' : ''));
+        escBtn.textContent = escalated ? '已派单给风控值班 ✓' : (p.urgent ? '立即人工接管' : '转人工复核');
+
+        document.querySelectorAll('#profileSeg .seg-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-prof') === curProf);
+        });
+      }
+
+      document.getElementById('profileSeg').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-prof]');
+        if (!btn) return;
+        curProf = btn.getAttribute('data-prof');
+        escalated = false;
+        render();
+      });
+
+      piiToggle.addEventListener('click', function () {
+        piiOn = !piiOn;
+        render();
+      });
+
+      escBtn.addEventListener('click', function () {
+        escalated = !escalated;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

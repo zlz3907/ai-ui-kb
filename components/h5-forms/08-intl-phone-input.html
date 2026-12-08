@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-8 · 国际区号检索与手机格式化输入 — Intl Phone Input | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-08-intl-phone-input",
+    "num": "FM-8",
+    "category": "h5-forms",
+    "name": "国际区号检索与手机格式化输入",
+    "en": "International Phone Input",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["全球化 SaaS 注册与短信登录", "出海电商收货人手机号录入", "CRM 跨国联系人表单", "企微/身份验证二次校验"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-focus-ring", "--kb-status-ok"],
+    "interactions": ["可搜索国际区号弹窗（支持中英文名与数字区号模糊匹配）", "按国家自动切换号段分组格式化（3-4-4 / 3-3-4 / 4-4）", "实时位数与合法性状态胶囊校验", "标准 E.164 格式输出与一键复制"],
+    "bestFor": "面向全球或港澳台/海外用户的登录、绑定手机与客户档案表单",
+    "avoidWhen": "仅服务中国大陆固定 11 位手机号的单一内部业务表单",
+    "pairsWith": ["FM-1", "FM-7", "FM-12"],
+    "reusableParts": ["CountryDialPopover", "RegionPhoneFormatter", "E164PreviewBar"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --subtle-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.10);
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --popover-shadow: 0 18px 38px -12px rgba(15, 23, 42, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --subtle-hover: #21293a;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.68);
+      --popover-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.78);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 470px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 15.5px;
+      font-weight: 760;
+      letter-spacing: -0.015em;
+    }
+
+    .valid-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .valid-pill.ok { background: var(--emerald-soft); color: var(--emerald); border-color: transparent; }
+    .valid-pill.warn { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
+    .valid-pill.err { background: var(--rose-soft); color: var(--rose); border-color: transparent; }
+
+    .dot { width: 6px; height: 6px; border-radius: 99px; background: currentColor; }
+
+    .field-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+    }
+
+    .label { font-weight: 650; color: var(--ink-2); }
+    .fmt-hint { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+
+    .phone-box {
+      display: flex;
+      align-items: stretch;
+      border-radius: 13px;
+      border: 1.5px solid var(--border);
+      background: var(--subtle);
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .phone-box:focus-within {
+      background: var(--surface);
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .phone-box.ok { border-color: var(--emerald); }
+    .phone-box.err { border-color: var(--rose); }
+
+    .dial-btn {
+      appearance: none;
+      border: none;
+      border-right: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink);
+      padding: 0 10px 0 11px;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      border-radius: 11px 0 0 11px;
+      font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease;
+    }
+
+    .dial-btn:hover { background: var(--subtle-hover); }
+
+    .iso-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 18px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .dial-code {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chev {
+      width: 13px;
+      height: 13px;
+      color: var(--muted);
+      transition: transform 150ms ease;
+    }
+
+    .dial-btn[aria-expanded="true"] .chev { transform: rotate(180deg); }
+
+    .phone-input {
+      flex: 1;
+      min-width: 0;
+      height: 46px;
+      border: none;
+      background: transparent;
+      padding: 0 12px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      outline: none;
+    }
+
+    .phone-input::placeholder {
+      color: var(--muted);
+      font-weight: 500;
+      opacity: 0.7;
+    }
+
+    .clear-x {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 0 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .clear-x:hover { color: var(--ink); }
+    .clear-x[hidden] { display: none; }
+
+    /* Country Search Popover */
+    .popover {
+      position: absolute;
+      top: calc(100% + 7px);
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 15px;
+      box-shadow: var(--popover-shadow);
+      overflow: hidden;
+      display: none;
+      flex-direction: column;
+    }
+
+    .popover.open { display: flex; }
+
+    .pop-search-row {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--muted);
+    }
+
+    .pop-search {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .pop-list {
+      max-height: 214px;
+      overflow-y: auto;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .country-opt {
+      appearance: none;
+      width: 100%;
+      padding: 8px 9px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .country-opt:hover { background: var(--subtle-hover); }
+    .country-opt.active { background: var(--indigo-soft); color: var(--indigo); }
+
+    .co-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .co-dial {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .country-opt.active .co-dial { color: var(--indigo); }
+
+    .pop-empty {
+      padding: 18px 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Quick Region Chips */
+    .quick-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .q-chip {
+      appearance: none;
+      height: 27px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 620;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .q-chip.active {
+      background: var(--indigo-soft);
+      border-color: transparent;
+      color: var(--indigo);
+    }
+
+    /* E.164 Output */
+    .output-box {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .out-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .out-k {
+      font-size: 10.5px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    .out-v {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      word-break: break-all;
+    }
+
+    .copy-btn {
+      appearance: none;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .copy-btn:hover { border-color: var(--border-strong); }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="国际区号检索与手机格式化输入">
+      <div class="hd">
+        <h1 class="title">国际手机号绑定</h1>
+        <span class="valid-pill ok" id="validPill">
+          <span class="dot"></span>
+          <span id="validText">格式正确</span>
+        </span>
+      </div>
+
+      <div class="field-wrap">
+        <div class="label-row">
+          <label class="label" for="phoneInput">国家区号与号码</label>
+          <span class="fmt-hint" id="fmtHint">示例 138 0013 8000</span>
+        </div>
+
+        <div class="phone-box ok" id="phoneBox">
+          <button type="button" class="dial-btn" id="dialBtn" aria-haspopup="listbox" aria-expanded="false">
+            <span class="iso-badge" id="curIso" style="background:#dc2626;">CN</span>
+            <span class="dial-code" id="curDial">+86</span>
+            <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />
+            </svg>
+          </button>
+          <input type="tel" id="phoneInput" class="phone-input" inputmode="tel" autocomplete="tel-national" placeholder="输入手机号码" />
+          <button type="button" class="clear-x" id="clearBtn" aria-label="清空号码">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+              <path d="M4.5 4.5 11.5 11.5M11.5 4.5 4.5 11.5" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="popover" id="dialPopover">
+          <div class="pop-search-row">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.5" />
+              <path d="m10.5 10.5 3 3" />
+            </svg>
+            <input type="text" class="pop-search" id="countrySearch" placeholder="搜索国家、英文或区号（如 +852 / SG）" aria-label="搜索国家或区号" />
+          </div>
+          <div class="pop-list" id="countryList" role="listbox" aria-label="国家区号列表"></div>
+        </div>
+      </div>
+
+      <div class="quick-row" id="quickRow" aria-label="常用国家快捷切换"></div>
+
+      <div class="output-box">
+        <div class="out-meta">
+          <span class="out-k">E.164 标准接口值</span>
+          <span class="out-v" id="e164Out">+8613800138000</span>
+        </div>
+        <button type="button" class="copy-btn" id="copyBtn">复制 E.164</button>
+      </div>
+    </section>
+    <p class="hint">点击区号可模糊检索，输入号码实时按所属国家规范分段校验</p>
+  </main>
+
+  <script>
+    (function () {
+      var COUNTRIES = [
+        { iso: 'CN', name: '中国大陆', en: 'China', dial: '+86', color: '#dc2626', len: [11, 11], groups: [3, 4, 4], sample: '13800138000', startRe: /^1[3-9]/ },
+        { iso: 'HK', name: '中国香港', en: 'Hong Kong', dial: '+852', color: '#e11d48', len: [8, 8], groups: [4, 4], sample: '91234567', startRe: /^[456789]/ },
+        { iso: 'SG', name: '新加坡', en: 'Singapore', dial: '+65', color: '#ea580c', len: [8, 8], groups: [4, 4], sample: '81234567', startRe: /^[89]/ },
+        { iso: 'US', name: '美国/加拿大', en: 'United States', dial: '+1', color: '#2563eb', len: [10, 10], groups: [3, 3, 4], sample: '4155550192', paren: true, startRe: /^[2-9]/ },
+        { iso: 'JP', name: '日本', en: 'Japan', dial: '+81', color: '#4f46e5', len: [10, 10], groups: [2, 4, 4], sample: '9012345678', startRe: /^[789]0/ },
+        { iso: 'GB', name: '英国', en: 'United Kingdom', dial: '+44', color: '#0f766e', len: [10, 10], groups: [4, 6], sample: '7700900123', startRe: /^7/ },
+        { iso: 'DE', name: '德国', en: 'Germany', dial: '+49', color: '#334155', len: [10, 11], groups: [3, 4, 4], sample: '15123456789', startRe: /^1[567]/ },
+        { iso: 'AU', name: '澳大利亚', en: 'Australia', dial: '+61', color: '#0284c7', len: [9, 9], groups: [3, 3, 3], sample: '412345678', startRe: /^4/ }
+      ];
+
+      var selected = COUNTRIES[0];
+      var dialBtn = document.getElementById('dialBtn');
+      var curIso = document.getElementById('curIso');
+      var curDial = document.getElementById('curDial');
+      var phoneBox = document.getElementById('phoneBox');
+      var phoneInput = document.getElementById('phoneInput');
+      var clearBtn = document.getElementById('clearBtn');
+      var dialPopover = document.getElementById('dialPopover');
+      var countrySearch = document.getElementById('countrySearch');
+      var countryList = document.getElementById('countryList');
+      var quickRow = document.getElementById('quickRow');
+      var fmtHint = document.getElementById('fmtHint');
+      var validPill = document.getElementById('validPill');
+      var validText = document.getElementById('validText');
+      var e164Out = document.getElementById('e164Out');
+      var copyBtn = document.getElementById('copyBtn');
+
+      function formatByCountry(digits, c) {
+        var clean = digits.replace(/\D/g, '').slice(0, c.len[1]);
+        if (!clean) return '';
+        if (c.paren) {
+          if (clean.length <= 3) return '(' + clean;
+          if (clean.length <= 6) return '(' + clean.slice(0, 3) + ') ' + clean.slice(3);
+          return '(' + clean.slice(0, 3) + ') ' + clean.slice(3, 6) + '-' + clean.slice(6, 10);
+        }
+        var out = [];
+        var idx = 0;
+        for (var i = 0; i < c.groups.length && idx < clean.length; i++) {
+          var take = c.groups[i];
+          out.push(clean.slice(idx, idx + take));
+          idx += take;
+        }
+        if (idx < clean.length) out.push(clean.slice(idx));
+        return out.join(' ');
+      }
+
+      function renderQuickChips() {
+        quickRow.innerHTML = '';
+        COUNTRIES.slice(0, 5).forEach(function (c) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'q-chip' + (c.iso === selected.iso ? ' active' : '');
+          btn.textContent = c.iso + ' ' + c.dial;
+          btn.addEventListener('click', function () {
+            selectCountry(c, true);
+          });
+          quickRow.appendChild(btn);
+        });
+      }
+
+      function renderCountryList(query) {
+        var q = (query || '').trim().toLowerCase();
+        var list = COUNTRIES.filter(function (c) {
+          if (!q) return true;
+          return (
+            c.name.toLowerCase().indexOf(q) > -1 ||
+            c.en.toLowerCase().indexOf(q) > -1 ||
+            c.iso.toLowerCase().indexOf(q) > -1 ||
+            c.dial.indexOf(q) > -1
+          );
+        });
+
+        countryList.innerHTML = '';
+        if (!list.length) {
+          countryList.innerHTML = '<div class="pop-empty">未找到匹配的国家或区号</div>';
+          return;
+        }
+
+        list.forEach(function (c) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'country-opt' + (c.iso === selected.iso ? ' active' : '');
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', c.iso === selected.iso ? 'true' : 'false');
+          btn.innerHTML =
+            '<span class="co-left">' +
+              '<span class="iso-badge" style="background:' + c.color + ';">' + c.iso + '</span>' +
+              '<span>' + c.name + '</span>' +
+            '</span>' +
+            '<span class="co-dial">' + c.dial + '</span>';
+          btn.addEventListener('click', function () {
+            selectCountry(c, false);
+            closePopover();
+            phoneInput.focus();
+          });
+          countryList.appendChild(btn);
+        });
+      }
+
+      function selectCountry(c, fillSample) {
+        selected = c;
+        curIso.textContent = c.iso;
+        curIso.style.background = c.color;
+        curDial.textContent = c.dial;
+        fmtHint.textContent = '示例 ' + formatByCountry(c.sample, c);
+        if (fillSample) {
+          phoneInput.value = formatByCountry(c.sample, c);
+        } else {
+          phoneInput.value = formatByCountry(phoneInput.value, c);
+        }
+        renderQuickChips();
+        validatePhone();
+      }
+
+      function validatePhone() {
+        var digits = phoneInput.value.replace(/\D/g, '').slice(0, selected.len[1]);
+        var formatted = formatByCountry(digits, selected);
+        if (phoneInput.value !== formatted) phoneInput.value = formatted;
+
+        clearBtn.hidden = digits.length === 0;
+        phoneBox.classList.remove('ok', 'err');
+        validPill.className = 'valid-pill';
+
+        if (!digits.length) {
+          validText.textContent = '待输入';
+          e164Out.textContent = selected.dial + ' · 未填写';
+          return;
+        }
+
+        var inRange = digits.length >= selected.len[0] && digits.length <= selected.len[1];
+        var prefixOk = selected.startRe.test(digits);
+
+        if (inRange && prefixOk) {
+          phoneBox.classList.add('ok');
+          validPill.classList.add('ok');
+          validText.textContent = selected.iso + ' 格式正确';
+        } else if (!inRange) {
+          validPill.classList.add('warn');
+          validText.textContent = digits.length + ' / ' + selected.len[0] + ' 位';
+        } else {
+          phoneBox.classList.add('err');
+          validPill.classList.add('err');
+          validText.textContent = '号段不匹配';
+        }
+
+        e164Out.textContent = selected.dial + digits;
+      }
+
+      function openPopover() {
+        dialPopover.classList.add('open');
+        dialBtn.setAttribute('aria-expanded', 'true');
+        countrySearch.value = '';
+        renderCountryList('');
+        setTimeout(function () { countrySearch.focus(); }, 20);
+      }
+
+      function closePopover() {
+        dialPopover.classList.remove('open');
+        dialBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      dialBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (dialPopover.classList.contains('open')) closePopover();
+        else openPopover();
+      });
+
+      countrySearch.addEventListener('input', function () {
+        renderCountryList(countrySearch.value);
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!dialPopover.contains(e.target) && !dialBtn.contains(e.target)) {
+          closePopover();
+        }
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closePopover();
+      });
+
+      phoneInput.addEventListener('input', validatePhone);
+
+      clearBtn.addEventListener('click', function () {
+        phoneInput.value = '';
+        validatePhone();
+        phoneInput.focus();
+      });
+
+      copyBtn.addEventListener('click', function () {
+        var val = e164Out.textContent;
+        if (val.indexOf('未填写') > -1) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).catch(function () {});
+        }
+        copyBtn.textContent = '已复制';
+        setTimeout(function () { copyBtn.textContent = '复制 E.164'; }, 1200);
+      });
+
+      selectCountry(COUNTRIES[0], true);
+    })();
+  </script>
+</body>
+</html>

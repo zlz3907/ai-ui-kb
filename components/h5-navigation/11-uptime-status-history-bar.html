@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NV-11 · 服务可用性 60 日状态条 — 60-Day Uptime Status Bar | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "nv-11-uptime-status-history-bar",
+    "num": "NV-11",
+    "category": "h5-navigation",
+    "name": "服务可用性 60 日状态条（Statuspage）",
+    "en": "60-Day Uptime Status Bar",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["云服务公开 Statuspage 状态页", "SaaS SLA  SLA 历史可用性承诺", "运维监控总览页核心链路健康度"],
+    "tokens": ["--kb-surface", "--kb-emerald", "--kb-amber", "--kb-rose", "--kb-font-mono"],
+    "interactions": ["3 大核心服务 60 日离散可用性柱条", "悬浮或点击任意单日柱条实时检视日期、SLA 百分比与故障摘要", "全局正常与降级状态语义徽标", "响应式 60 格栅格自适应移动端零溢出"],
+    "bestFor": "向企业客户透明展示服务可用性 SLA 与历史故障恢复记录",
+    "avoidWhen": "需要秒级连续折线趋势的底层 CPU/内存时序监控",
+    "pairsWith": ["DV-6", "ST-8", "ST-12"],
+    "reusableParts": ["60 格等分可用性历史柱条", "单日故障详情检视卡", "服务 SLA 百分比汇总行"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f7f9fc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --emerald: #10b981;
+      --emerald-text: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --amber: #f59e0b;
+      --amber-text: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --rose: #f43f5e;
+      --rose-text: #e11d48;
+      --rose-soft: rgba(244, 63, 94, 0.14);
+      --indigo: #4f46e5;
+      --shadow: 0 20px 44px -22px rgba(15, 23, 42, 0.15);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 860px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+    }
+
+    .banner-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 99px;
+      background: var(--emerald);
+      box-shadow: 0 0 0 4px var(--emerald-soft);
+      flex-shrink: 0;
+    }
+
+    .banner-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .banner-time {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Live Day Inspector Strip */
+    .inspector {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 11px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      min-height: 46px;
+    }
+
+    .ins-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .ins-date {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ins-svc {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .ins-badge {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ins-badge.ok { background: var(--emerald-soft); color: var(--emerald-text); }
+    .ins-badge.warn { background: var(--amber-soft); color: var(--amber-text); }
+    .ins-badge.down { background: var(--rose-soft); color: var(--rose-text); }
+
+    .ins-note {
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    /* Services List */
+    .services {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .svc-block {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .svc-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .svc-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .svc-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .svc-region {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .svc-sla {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--emerald-text);
+    }
+
+    .ticks-grid {
+      display: grid;
+      grid-template-columns: repeat(60, minmax(0, 1fr));
+      gap: 2px;
+      height: 30px;
+      align-items: stretch;
+    }
+
+    .tick {
+      border: none;
+      padding: 0;
+      border-radius: 3px;
+      background: var(--emerald);
+      cursor: pointer;
+      opacity: 0.88;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease;
+    }
+
+    .tick.warn { background: var(--amber); }
+    .tick.down { background: var(--rose); }
+
+    .tick:hover,
+    .tick.active {
+      opacity: 1;
+      transform: scaleY(1.16);
+      box-shadow: 0 0 0 1.5px var(--ink);
+      z-index: 2;
+    }
+
+    .svc-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .legend-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 11px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 2.5px;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 520px) {
+      .banner, .inspector, .services, .legend-bar { padding-left: 12px; padding-right: 12px; }
+      .ticks-grid { gap: 1px; height: 26px; }
+    }
+
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #171c28;
+      --ink: #f3f4f6;
+      --ink-2: #b4bccb;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --emerald: #34d399;
+      --emerald-text: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-text: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --rose: #fb7185;
+      --rose-text: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --shadow: 0 24px 52px -22px rgba(0, 0, 0, 0.72);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="60 日服务可用性状态页">
+      <header class="banner">
+        <div class="banner-left">
+          <span class="pulse-dot" aria-hidden="true"></span>
+          <h1 class="banner-title">全部核心服务运行正常</h1>
+        </div>
+        <span class="banner-time">UTC+8 · 最近校验 14:28:00</span>
+      </header>
+
+      <div class="inspector" id="inspector" aria-live="polite">
+        <div class="ins-left">
+          <span class="ins-date" id="insDate">2026-11-24</span>
+          <span class="ins-svc" id="insSvc">AI 推理集群</span>
+          <span class="ins-badge warn" id="insBadge">99.42% · 轻度降级</span>
+        </div>
+        <span class="ins-note" id="insNote">香港推理节点短暂显存调度抖动，8 分钟后自动恢复。</span>
+      </div>
+
+      <div class="services" id="servicesMount"></div>
+
+      <footer class="legend-bar">
+        <div class="legend-items">
+          <span class="legend-item"><span class="swatch" style="background:var(--emerald);"></span>正常运行</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--amber);"></span>性能降级</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--rose);"></span>部分中断</span>
+        </div>
+        <span style="font-family:var(--font-mono);">60 DAYS ROLLING SLA</span>
+      </footer>
+    </section>
+    <p class="hint">悬浮或点击任意单日竖条，查看当日精确可用率与事件根因说明</p>
+  </main>
+
+  <script>
+    (function () {
+      var SERVICES = [
+        {
+          id: 'api',
+          name: '核心 API 网关',
+          region: 'Global Edge',
+          sla: '99.98%',
+          incidents: {
+            19: { level: 'warn', pct: '99.74%', note: '华东边缘 POP 证书热重载期间出现 3 分钟 P99 延迟升高。' }
+          }
+        },
+        {
+          id: 'infer',
+          name: 'AI 推理集群',
+          region: '8×H100 Pool',
+          sla: '99.91%',
+          incidents: {
+            14: { level: 'down', pct: '98.12%', note: '批量微调任务抢占带宽导致推理队列短暂超时，22 分钟恢复。' },
+            45: { level: 'warn', pct: '99.42%', note: '香港推理节点短暂显存调度抖动，8 分钟后自动恢复。' },
+            52: { level: 'warn', pct: '99.65%', note: '模型权重滚动升级触发冷启动延迟。' }
+          }
+        },
+        {
+          id: 'sso',
+          name: '企业 SSO 鉴权',
+          region: 'Multi-AZ',
+          sla: '100.00%',
+          incidents: {}
+        }
+      ];
+
+      var servicesMount = document.getElementById('servicesMount');
+      var insDate = document.getElementById('insDate');
+      var insSvc = document.getElementById('insSvc');
+      var insBadge = document.getElementById('insBadge');
+      var insNote = document.getElementById('insNote');
+      var activeTickEl = null;
+
+      function formatDateOffset(dayIdx) {
+        // 60 days ending 2026-12-08
+        var base = new Date(Date.UTC(2026, 11, 8));
+        var d = new Date(base.getTime() - (59 - dayIdx) * 86400000);
+        var y = d.getUTCFullYear();
+        var m = String(d.getUTCMonth() + 1).padStart(2, '0');
+        var day = String(d.getUTCDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function showDetail(svc, dayIdx, tickEl) {
+        if (activeTickEl) activeTickEl.classList.remove('active');
+        activeTickEl = tickEl;
+        if (activeTickEl) activeTickEl.classList.add('active');
+
+        var inc = svc.incidents[dayIdx];
+        insDate.textContent = formatDateOffset(dayIdx);
+        insSvc.textContent = svc.name;
+        if (!inc) {
+          insBadge.className = 'ins-badge ok';
+          insBadge.textContent = '100.00% · 无异常';
+          insNote.textContent = '全天探针通过，无告警或服务降级事件。';
+        } else if (inc.level === 'warn') {
+          insBadge.className = 'ins-badge warn';
+          insBadge.textContent = inc.pct + ' · 轻度降级';
+          insNote.textContent = inc.note;
+        } else {
+          insBadge.className = 'ins-badge down';
+          insBadge.textContent = inc.pct + ' · 部分中断';
+          insNote.textContent = inc.note;
+        }
+      }
+
+      SERVICES.forEach(function (svc) {
+        var block = document.createElement('div');
+        block.className = 'svc-block';
+
+        var head = document.createElement('div');
+        head.className = 'svc-head';
+        head.innerHTML =
+          '<div class="svc-name-wrap">' +
+            '<span class="svc-name">' + svc.name + '</span>' +
+            '<span class="svc-region">' + svc.region + '</span>' +
+          '</div>' +
+          '<span class="svc-sla">' + svc.sla + ' 可用</span>';
+
+        var grid = document.createElement('div');
+        grid.className = 'ticks-grid';
+
+        for (var i = 0; i < 60; i++) {
+          (function (dayIdx) {
+            var inc = svc.incidents[dayIdx];
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'tick' + (inc ? (' ' + inc.level) : '');
+            btn.setAttribute('aria-label', svc.name + ' ' + formatDateOffset(dayIdx));
+            btn.addEventListener('mouseenter', function () { showDetail(svc, dayIdx, btn); });
+            btn.addEventListener('focus', function () { showDetail(svc, dayIdx, btn); });
+            btn.addEventListener('click', function () { showDetail(svc, dayIdx, btn); });
+            grid.appendChild(btn);
+
+            if (svc.id === 'infer' && dayIdx === 45) {
+              setTimeout(function () { showDetail(svc, dayIdx, btn); }, 0);
+            }
+          })(i);
+        }
+
+        var foot = document.createElement('div');
+        foot.className = 'svc-foot';
+        foot.innerHTML = '<span>60 天前</span><span>30 天前</span><span>今日</span>';
+
+        block.appendChild(head);
+        block.appendChild(grid);
+        block.appendChild(foot);
+        servicesMount.appendChild(block);
+      });
+    })();
+  </script>
+</body>
+</html>

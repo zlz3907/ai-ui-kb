@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-10 · 人名与单据实体悬停预览卡 — Hover Entity Preview Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-10-hover-entity-preview-card",
+    "num": "OV-10",
+    "category": "h5-overlays",
+    "name": "人名与单据实体悬停预览卡（Hover Card）",
+    "en": "Hover Entity Preview Card",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "editorial-clean",
+    "scenarios": ["文档或审批流中 @人名 悬停名片预览", "工单号/合同号内联胶囊无跳转详情卡", "多实体（人员/合同/仓库）零打断快捷查验"],
+    "tokens": ["--kb-accent-indigo", "--kb-surface", "--kb-font-mono"],
+    "interactions": ["悬停或点击正文中的人员/合同/仓库胶囊切换富信息预览卡", "预览卡内置一键复制编号或发起联系快捷动作", "移动端点击即可平稳锚定展示不溢出边界"],
+    "bestFor": "在长文纪要、审批评论或 AI 摘要中快速核对实体信息而无需跳转新页面的高频阅读场景",
+    "avoidWhen": "需要编辑大量字段或执行多步骤审批流程的重交互详情",
+    "pairsWith": ["AI-8", "OV-7", "OV-9"],
+    "reusableParts": ["行内实体提及胶囊", "多态实体摘要预览卡", "零跳转快捷动作条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --green: #059669;
+      --green-soft: rgba(16, 185, 129, 0.12);
+      --teal: #0d9488;
+      --teal-soft: rgba(13, 148, 136, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.15);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 490px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .memo-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 18px 40px -24px rgba(15, 23, 42, 0.20);
+    }
+
+    html[data-theme="dark"] .memo-card {
+      box-shadow: 0 20px 44px -20px rgba(0, 0, 0, 0.65);
+    }
+
+    .memo-eyebrow {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .memo-prose {
+      font-size: 13.5px;
+      line-height: 1.9;
+      color: var(--ink);
+    }
+
+    .entity-pill {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 650;
+      padding: 1px 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      vertical-align: baseline;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .entity-pill.person { background: var(--indigo-soft); color: var(--indigo); }
+    .entity-pill.doc { background: var(--green-soft); color: var(--green); font-family: var(--font-mono); font-size: 11.5px; }
+    .entity-pill.asset { background: var(--teal-soft); color: var(--teal); }
+
+    .entity-pill.active {
+      border-color: currentColor;
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.14);
+    }
+
+    /* Anchored Hover Card */
+    .hover-card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 14px 15px;
+      box-shadow: 0 22px 46px -18px rgba(15, 23, 42, 0.28);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      animation: cardIn 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    html[data-theme="dark"] .hover-card {
+      background: #161c29;
+      box-shadow: 0 24px 50px -18px rgba(0, 0, 0, 0.78);
+    }
+
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .hc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .hc-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+
+    .avatar.person { background: var(--indigo-soft); color: var(--indigo); }
+    .avatar.doc { background: var(--green-soft); color: var(--green); font-family: var(--font-mono); }
+    .avatar.asset { background: var(--teal-soft); color: var(--teal); }
+
+    .hc-name { font-size: 14px; font-weight: 750; color: var(--ink); }
+    .hc-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .status-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hc-metrics {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .hm {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 9px;
+    }
+
+    .hm-k { font-size: 10.5px; color: var(--muted); }
+    .hm-v { font-size: 12.5px; font-weight: 750; margin-top: 2px; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+    .hc-foot {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .act-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .act-btn:hover { border-color: var(--border-strong); }
+
+    .hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="memo-card" aria-label="包含实体引用的协同纪要">
+      <div class="memo-eyebrow">协同审批纪要 · 悬停或点击高亮胶囊查看实体预览</div>
+      <p class="memo-prose">
+        经与
+        <button type="button" class="entity-pill person active" data-ent="person">@林知夏</button>
+        确认，战略框架协议
+        <button type="button" class="entity-pill doc" data-ent="doc">#HT-2026-0842</button>
+        已完成法务终审，首批冷链温控设备将于本周五入库
+        <button type="button" class="entity-pill asset" data-ent="asset">华东冷链一号仓</button>
+        并同步开启自动巡检。
+      </p>
+    </section>
+
+    <section id="hoverCard" class="hover-card" aria-live="polite"></section>
+    <p class="hint">鼠标移入或点击上方正文中的人名、合同号或仓库胶囊，无需跳页即可查看实体摘要</p>
+  </main>
+
+  <script>
+    (function () {
+      var ENTITIES = {
+        person: {
+          kind: 'person',
+          avatar: '林',
+          name: '林知夏 · Vera Lin',
+          sub: '华东供应链总监 · 企微在线',
+          status: '可审批',
+          metrics: [
+            ['待办审批', '4 单'],
+            ['平均响应', '18 min'],
+            ['直属团队', '26 人']
+          ],
+          meta: '工号 EMP-1048 · 上海虹桥总部',
+          cta: '发起企微会话'
+        },
+        doc: {
+          kind: 'doc',
+          avatar: 'HT',
+          name: 'HT-2026-0842 年度设备框架协议',
+          sub: '签约方：华控工业传感器有限公司',
+          status: '已生效',
+          metrics: [
+            ['合同总额', '¥186 万'],
+            ['付款账期', 'Net 45'],
+            ['剩余履约', '312 天']
+          ],
+          meta: '法务终审人：沈明 · 电子签章已归档',
+          cta: '复制合同编号'
+        },
+        asset: {
+          kind: 'asset',
+          avatar: '仓',
+          name: '华东冷链一号仓 · WH-SH-01',
+          sub: '上海嘉定保税冷链枢纽',
+          status: '运行正常',
+          metrics: [
+            ['库容使用', '74.6%'],
+            ['实时库温', '-18.4°C'],
+            ['今日入库', '42 车次']
+          ],
+          meta: 'IoT 网关在线 · 99.98% 温控达标率',
+          cta: '查看实时库存'
+        }
+      };
+
+      var activeKey = 'person';
+      var hoverCard = document.getElementById('hoverCard');
+
+      function render() {
+        var e = ENTITIES[activeKey];
+        document.querySelectorAll('.entity-pill').forEach(function (p) {
+          p.classList.toggle('active', p.getAttribute('data-ent') === activeKey);
+        });
+
+        hoverCard.innerHTML =
+          '<div class="hc-top">' +
+            '<div class="hc-id">' +
+              '<span class="avatar ' + e.kind + '">' + e.avatar + '</span>' +
+              '<div style="min-width:0;"><div class="hc-name">' + e.name + '</div><div class="hc-sub">' + e.sub + '</div></div>' +
+            '</div>' +
+            '<span class="status-badge">' + e.status + '</span>' +
+          '</div>' +
+          '<div class="hc-metrics">' +
+            e.metrics.map(function (m) {
+              return '<div class="hm"><div class="hm-k">' + m[0] + '</div><div class="hm-v">' + m[1] + '</div></div>';
+            }).join('') +
+          '</div>' +
+          '<div class="hc-foot">' +
+            '<span>' + e.meta + '</span>' +
+            '<button type="button" class="act-btn" id="entityCta">' + e.cta + '</button>' +
+          '</div>';
+      }
+
+      document.querySelectorAll('.entity-pill').forEach(function (pill) {
+        pill.addEventListener('mouseenter', function () {
+          activeKey = pill.getAttribute('data-ent');
+          render();
+        });
+        pill.addEventListener('click', function () {
+          activeKey = pill.getAttribute('data-ent');
+          render();
+        });
+      });
+
+      hoverCard.addEventListener('click', function (e) {
+        var cta = e.target.closest('#entityCta');
+        if (!cta) return;
+        var prev = cta.textContent;
+        cta.textContent = '已执行 ✓';
+        setTimeout(function () { cta.textContent = prev; }, 1100);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

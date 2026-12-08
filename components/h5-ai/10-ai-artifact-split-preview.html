@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-10 · 对话与右侧 Artifact 产物双栏工作区 — AI Artifact Split Workspace | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-10-ai-artifact-split-preview",
+    "num": "AI-10",
+    "category": "h5-ai",
+    "name": "对话与右侧 Artifact 产物双栏工作区",
+    "en": "AI Artifact Split Preview Workspace",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["Claude Artifacts 风格对话与活体产物双栏联动", "AI 报表/原型组件迭代工作台", "代码预览与版本回溯工作区"],
+    "tokens": ["--kb-accent-indigo", "--kb-surface", "--kb-font-mono"],
+    "interactions": ["点击左侧对话版本卡切换 v1/v2 产物渲染", "右侧顶栏实时切换预览渲染与源码视图", "一键复制当前版本产物源码"],
+    "bestFor": "对话驱动持续迭代可视化图表、UI 原型、合同或代码产物的协同工作区",
+    "avoidWhen": "纯文字短回复且不产生独立结构化产物的轻量客服聊天框",
+    "pairsWith": ["AI-5", "AI-7", "DV-1"],
+    "reusableParts": ["左侧版本锚点对话流", "右侧预览/代码分段切换器", "版本 v1/v2 状态同步器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f6f8fb;
+      --code-bg: #0f1420;
+      --code-ink: #e2e8f0;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --green: #059669;
+      --green-soft: rgba(16, 185, 129, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --code-bg: #0a0d14;
+      --code-ink: #e2e8f0;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 960px;
+    }
+
+    .workspace {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 22px 46px -24px rgba(15, 23, 42, 0.22);
+      display: grid;
+      grid-template-columns: minmax(0, 340px) minmax(0, 1fr);
+    }
+
+    html[data-theme="dark"] .workspace {
+      box-shadow: 0 22px 48px -20px rgba(0, 0, 0, 0.68);
+    }
+
+    @media (max-width: 720px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    /* Left Chat Pane */
+    .chat-pane {
+      border-right: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    @media (max-width: 720px) {
+      .chat-pane { border-right: none; border-bottom: 1px solid var(--border); }
+    }
+
+    .pane-head {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface);
+    }
+
+    .pane-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .chat-list {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .msg {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .user-bubble {
+      align-self: flex-end;
+      background: var(--ink);
+      color: var(--surface);
+      font-size: 12px;
+      line-height: 1.5;
+      padding: 8px 11px;
+      border-radius: 12px 12px 4px 12px;
+      max-width: 92%;
+    }
+
+    .ai-note {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    .artifact-chip {
+      width: 100%;
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: inherit;
+      font: inherit;
+      border-radius: 11px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      gap: 3px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .artifact-chip.active {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 2px var(--indigo-soft);
+    }
+
+    .chip-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .chip-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .ver-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--indigo);
+      background: var(--indigo-soft);
+      padding: 1px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chip-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    /* Right Artifact Pane */
+    .art-pane {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      background: var(--surface);
+    }
+
+    .art-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .seg-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .copy-btn:hover { background: var(--subtle); color: var(--ink); }
+
+    .art-canvas {
+      padding: 18px 16px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background: radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0);
+      background-size: 18px 18px;
+      min-width: 0;
+    }
+
+    /* Live Rendered Artifact */
+    .kpi-artifact {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 12px 28px -18px rgba(15, 23, 42, 0.25);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .kpi-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .kpi-label { font-size: 12px; font-weight: 650; color: var(--muted); }
+    .kpi-big {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .delta-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 420px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .sub-metric {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 10px;
+    }
+
+    .sm-k { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .sm-v { font-size: 14px; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+    .bars-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .bar-row {
+      display: grid;
+      grid-template-columns: 64px minmax(0, 1fr) 48px;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--subtle);
+      overflow: hidden;
+    }
+
+    .bar-fill { height: 100%; border-radius: 999px; background: var(--indigo); }
+    .bar-fill.warn { background: var(--amber); }
+
+    .code-view {
+      margin: 0;
+      padding: 14px;
+      background: var(--code-bg);
+      color: var(--code-ink);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.6;
+      overflow-x: auto;
+      white-space: pre;
+      flex: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="workspace" aria-label="AI 对话与右侧 Artifact 双栏工作区">
+      <aside class="chat-pane">
+        <div class="pane-head">
+          <span class="pane-title">对话迭代流</span>
+          <span style="font-size:11px;color:var(--muted);">2 个产物版本</span>
+        </div>
+        <div class="chat-list">
+          <div class="msg">
+            <div class="user-bubble">帮我生成一个 Q4 ARR 营收概览卡片，突出核心数字和三个拆解指标。</div>
+            <div class="ai-note">已生成基础版营收卡片（含等宽数字与三列指标栅格）：</div>
+            <button type="button" class="artifact-chip" data-ver="v1">
+              <div class="chip-top">
+                <span class="chip-name">Q4 Revenue Card</span>
+                <span class="ver-pill">v1</span>
+              </div>
+              <span class="chip-sub">基础核心指标 · 3 栅格布局</span>
+            </button>
+          </div>
+
+          <div class="msg">
+            <div class="user-bubble">不错！再补一个各大区目标达成进度条，落后 80% 的用琥珀色预警。</div>
+            <div class="ai-note">已升级至 v2，加入分大区进度条与阈值预警着色：</div>
+            <button type="button" class="artifact-chip active" data-ver="v2">
+              <div class="chip-top">
+                <span class="chip-name">Q4 Revenue Card</span>
+                <span class="ver-pill">v2 · 最新</span>
+              </div>
+              <span class="chip-sub">新增分大区达成率进度条与预警色</span>
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <section class="art-pane">
+        <header class="pane-head">
+          <span class="pane-title" id="artTitle">Artifact · Q4 Revenue Card (v2)</span>
+          <div class="art-controls">
+            <div class="seg" role="group" aria-label="版本切换">
+              <button type="button" class="seg-btn" data-ver="v1">v1</button>
+              <button type="button" class="seg-btn active" data-ver="v2">v2</button>
+            </div>
+            <div class="seg" role="tablist" aria-label="模式切换">
+              <button type="button" class="seg-btn active" data-mode="preview" role="tab" aria-selected="true">预览</button>
+              <button type="button" class="seg-btn" data-mode="code" role="tab" aria-selected="false">代码</button>
+            </div>
+            <button type="button" class="copy-btn" id="copyCodeBtn">复制</button>
+          </div>
+        </header>
+
+        <div id="previewCanvas" class="art-canvas"></div>
+        <pre id="codeCanvas" class="code-view" hidden></pre>
+      </section>
+    </section>
+    <p class="hint">点击左侧对话中的 Artifact 版本卡片或右上角 v1/v2、预览/代码开关，体验双栏实时联动</p>
+  </main>
+
+  <script>
+    (function () {
+      var ARTIFACTS = {
+        v1: {
+          title: 'Artifact · Q4 Revenue Card (v1)',
+          html:
+            '<div class="kpi-artifact">' +
+              '<div class="kpi-top">' +
+                '<div><div class="kpi-label">Q4 年度经常性收入 (ARR)</div><div class="kpi-big">¥4,820 万</div></div>' +
+                '<span class="delta-pill">+18.4% YoY</span>' +
+              '</div>' +
+              '<div class="kpi-grid">' +
+                '<div class="sub-metric"><div class="sm-k">新签 ARR</div><div class="sm-v">¥1,140 万</div></div>' +
+                '<div class="sub-metric"><div class="sm-k">净留存 NRR</div><div class="sm-v">114.2%</div></div>' +
+                '<div class="sub-metric"><div class="sm-k">客单价 ACV</div><div class="sm-v">¥28.6 万</div></div>' +
+              '</div>' +
+            '</div>',
+          code:
+'<section class="kpi-artifact">\n' +
+'  <header class="kpi-top">\n' +
+'    <div>\n' +
+'      <span class="kpi-label">Q4 年度经常性收入 (ARR)</span>\n' +
+'      <strong class="kpi-big">¥4,820 万</strong>\n' +
+'    </div>\n' +
+'    <span class="delta-pill">+18.4% YoY</span>\n' +
+'  </header>\n' +
+'  <div class="kpi-grid">\n' +
+'    <div class="sub-metric">新签 ARR · ¥1,140 万</div>\n' +
+'    <div class="sub-metric">净留存 NRR · 114.2%</div>\n' +
+'    <div class="sub-metric">客单价 ACV · ¥28.6 万</div>\n' +
+'  </div>\n' +
+'</section>'
+        },
+        v2: {
+          title: 'Artifact · Q4 Revenue Card (v2)',
+          html:
+            '<div class="kpi-artifact">' +
+              '<div class="kpi-top">' +
+                '<div><div class="kpi-label">Q4 年度经常性收入 (ARR)</div><div class="kpi-big">¥4,820 万</div></div>' +
+                '<span class="delta-pill">+18.4% YoY</span>' +
+              '</div>' +
+              '<div class="kpi-grid">' +
+                '<div class="sub-metric"><div class="sm-k">新签 ARR</div><div class="sm-v">¥1,140 万</div></div>' +
+                '<div class="sub-metric"><div class="sm-k">净留存 NRR</div><div class="sm-v">114.2%</div></div>' +
+                '<div class="sub-metric"><div class="sm-k">客单价 ACV</div><div class="sm-v">¥28.6 万</div></div>' +
+              '</div>' +
+              '<div class="bars-wrap">' +
+                '<div class="bar-row"><span>华东大区</span><div class="bar-track"><div class="bar-fill" style="width:94%"></div></div><span style="text-align:right;font-weight:700;">94%</span></div>' +
+                '<div class="bar-row"><span>华南大区</span><div class="bar-track"><div class="bar-fill" style="width:86%"></div></div><span style="text-align:right;font-weight:700;">86%</span></div>' +
+                '<div class="bar-row"><span>华北大区</span><div class="bar-track"><div class="bar-fill warn" style="width:72%"></div></div><span style="text-align:right;font-weight:700;color:var(--amber);">72% ⚠</span></div>' +
+              '</div>' +
+            '</div>',
+          code:
+'<section class="kpi-artifact" data-version="v2">\n' +
+'  <header class="kpi-top">\n' +
+'    <strong>¥4,820 万</strong>\n' +
+'    <span class="delta-pill">+18.4% YoY</span>\n' +
+'  </header>\n' +
+'  <div class="kpi-grid">/* 新签 / NRR / ACV */</div>\n' +
+'  <div class="bars-wrap">\n' +
+'    <progress-row region="华东" value="94%" tone="indigo" />\n' +
+'    <progress-row region="华南" value="86%" tone="indigo" />\n' +
+'    <progress-row region="华北" value="72%" tone="amber-warn" />\n' +
+'  </div>\n' +
+'</section>'
+        }
+      };
+
+      var curVer = 'v2';
+      var curMode = 'preview';
+      var artTitle = document.getElementById('artTitle');
+      var previewCanvas = document.getElementById('previewCanvas');
+      var codeCanvas = document.getElementById('codeCanvas');
+      var copyCodeBtn = document.getElementById('copyCodeBtn');
+
+      function render() {
+        var art = ARTIFACTS[curVer];
+        artTitle.textContent = art.title;
+        previewCanvas.innerHTML = art.html;
+        codeCanvas.textContent = art.code;
+
+        previewCanvas.hidden = curMode !== 'preview';
+        codeCanvas.hidden = curMode !== 'code';
+
+        document.querySelectorAll('[data-ver]').forEach(function (el) {
+          el.classList.toggle('active', el.getAttribute('data-ver') === curVer);
+        });
+        document.querySelectorAll('[data-mode]').forEach(function (el) {
+          var on = el.getAttribute('data-mode') === curMode;
+          el.classList.toggle('active', on);
+          el.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+      }
+
+      document.addEventListener('click', function (e) {
+        var vBtn = e.target.closest('[data-ver]');
+        if (vBtn) {
+          curVer = vBtn.getAttribute('data-ver');
+          render();
+          return;
+        }
+        var mBtn = e.target.closest('[data-mode]');
+        if (mBtn) {
+          curMode = mBtn.getAttribute('data-mode');
+          render();
+        }
+      });
+
+      copyCodeBtn.addEventListener('click', function () {
+        var text = ARTIFACTS[curVer].code;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        copyCodeBtn.textContent = '已复制 ✓';
+        setTimeout(function () { copyCodeBtn.textContent = '复制'; }, 1200);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

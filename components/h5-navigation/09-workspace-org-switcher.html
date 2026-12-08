@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NV-9 · 多租户工作空间与环境切换菜单 — Multi-Tenant Workspace Switcher | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "nv-09-workspace-org-switcher",
+    "num": "NV-9",
+    "category": "h5-navigation",
+    "name": "多租户工作空间与环境切换菜单",
+    "en": "Multi-Tenant Workspace Switcher",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["多租户 SaaS 组织切换", "Prod / Staging 环境隔离控制台", "Vercel / Linear 风格顶栏工作区菜单"],
+    "tokens": ["--kb-surface", "--kb-border", "--kb-accent-indigo", "--kb-font-mono"],
+    "interactions": ["组织首字母徽章与订阅套餐标签展示", "关键词实时筛选多租户空间", "Production / Staging / Preview 环境即时切换", "选中勾选态同步回显顶栏触发器"],
+    "bestFor": "支持多组织、多项目及多部署环境的云平台与企业级 SaaS 控制台",
+    "avoidWhen": "单租户无环境概念的简单工具型单页应用",
+    "pairsWith": ["NV-4", "ST-4", "ST-6"],
+    "reusableParts": ["工作空间触发胶囊", "带实时搜索的租户列表项", "环境状态点切换分段器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f7f9fc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.11);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --sky: #0284c7;
+      --sky-soft: rgba(2, 132, 199, 0.12);
+      --hover: rgba(15, 23, 42, 0.045);
+      --shadow: 0 22px 48px -22px rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 440px;
+    }
+
+    .switcher-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Active Trigger Bar */
+    .trigger-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.08);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 150ms ease, box-shadow 150ms ease;
+    }
+
+    .trigger-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .trigger-btn[aria-expanded="true"] {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .trigger-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .org-avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .trigger-info {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+    }
+
+    .trigger-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      max-width: 100%;
+    }
+
+    .trigger-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .env-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .env-badge.prod { background: var(--emerald-soft); color: var(--emerald); }
+    .env-badge.staging { background: var(--amber-soft); color: var(--amber); }
+    .env-badge.preview { background: var(--sky-soft); color: var(--sky); }
+
+    .env-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 99px;
+      background: currentColor;
+    }
+
+    .trigger-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .chev {
+      width: 16px;
+      height: 16px;
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: transform 180ms ease;
+    }
+
+    .trigger-btn[aria-expanded="true"] .chev {
+      transform: rotate(180deg);
+    }
+
+    /* Dropdown Menu Panel */
+    .menu-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: none;
+      animation: popIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .menu-panel.open { display: block; }
+
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(-6px) scale(0.985); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .search-box svg {
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .search-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input::placeholder { color: var(--muted); }
+
+    /* Env Selector Strip */
+    .env-section {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .section-kicker {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .env-pills {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .env-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .env-btn.active {
+      color: var(--ink);
+      border-color: var(--border-strong);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.07);
+    }
+
+    .org-list {
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .org-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 9px;
+      border: 1px solid transparent;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      cursor: pointer;
+      text-align: left;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+
+    .org-row:hover { background: var(--hover); }
+
+    .org-row.active {
+      background: var(--indigo-soft);
+      border-color: rgba(79, 70, 229, 0.2);
+    }
+
+    .org-row-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .org-mini {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .org-text {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .org-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .org-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .org-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tier-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .check-ic {
+      width: 15px;
+      height: 15px;
+      color: var(--indigo);
+      opacity: 0;
+    }
+
+    .org-row.active .check-ic { opacity: 1; }
+
+    .empty-msg {
+      padding: 18px 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .menu-foot {
+      padding: 8px 10px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .foot-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 130ms ease, color 130ms ease;
+    }
+
+    .foot-btn:hover { background: var(--hover); color: var(--ink); }
+
+    .foot-status {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #b4bccb;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --sky: #38bdf8;
+      --sky-soft: rgba(56, 189, 248, 0.15);
+      --hover: rgba(255, 255, 255, 0.05);
+      --shadow: 0 24px 56px -22px rgba(0, 0, 0, 0.78);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <div class="switcher-wrap">
+      <button class="trigger-btn" id="triggerBtn" type="button" aria-expanded="true" aria-haspopup="listbox">
+        <span class="trigger-left">
+          <span class="org-avatar" id="trigAvatar" style="background:#0f172a;">AX</span>
+          <span class="trigger-info">
+            <span class="trigger-row">
+              <span class="trigger-name" id="trigName">Aether Cloud CN</span>
+              <span class="env-badge prod" id="trigEnv"><span class="env-dot"></span><span id="trigEnvText">Prod</span></span>
+            </span>
+            <span class="trigger-sub" id="trigSub">ENTERPRISE · 48 成员</span>
+          </span>
+        </span>
+        <svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4.5 6.5L8 10l3.5-3.5"/>
+        </svg>
+      </button>
+
+      <section class="menu-panel open" id="menuPanel" aria-label="工作空间与环境菜单">
+        <div class="search-box">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+            <circle cx="7.2" cy="7.2" r="4.5"/>
+            <path d="M10.8 10.8L13.6 13.6"/>
+          </svg>
+          <input class="search-input" id="searchInput" type="text" placeholder="搜索组织名称或区域…" aria-label="搜索工作空间" />
+        </div>
+
+        <div class="env-section">
+          <span class="section-kicker">运行环境</span>
+          <div class="env-pills" id="envPills">
+            <button class="env-btn active" type="button" data-env="prod"><span class="env-dot" style="color:var(--emerald);"></span>Prod</button>
+            <button class="env-btn" type="button" data-env="staging"><span class="env-dot" style="color:var(--amber);"></span>Staging</button>
+            <button class="env-btn" type="button" data-env="preview"><span class="env-dot" style="color:var(--sky);"></span>Preview</button>
+          </div>
+        </div>
+
+        <div class="org-list" id="orgList" role="listbox"></div>
+
+        <footer class="menu-foot">
+          <button class="foot-btn" id="createBtn" type="button">+ 新建沙箱空间</button>
+          <span class="foot-status" id="footStatus">4 个可用租户</span>
+        </footer>
+      </section>
+    </div>
+    <p class="hint">支持搜索过滤多租户组织、切换 Prod / Staging / Preview 环境及即时创建沙箱空间</p>
+  </main>
+
+  <script>
+    (function () {
+      var ORGS = [
+        { id: 'aether', abbr: 'AX', name: 'Aether Cloud CN', region: 'cn-east-1', members: 48, tier: 'ENTERPRISE', color: '#0f172a' },
+        { id: 'nova', abbr: 'NV', name: 'Nova AI Labs', region: 'ap-southeast-1', members: 19, tier: 'PRO', color: '#4f46e5' },
+        { id: 'finops', abbr: 'FO', name: 'FinOps 账务中心', region: 'cn-north-1', members: 12, tier: 'TEAM', color: '#059669' },
+        { id: 'sandbox', abbr: 'SB', name: '研发灰度沙箱', region: 'us-west-2', members: 6, tier: 'SANDBOX', color: '#d97706' }
+      ];
+
+      var ENV_META = {
+        prod: { label: 'Prod', cls: 'prod' },
+        staging: { label: 'Staging', cls: 'staging' },
+        preview: { label: 'Preview', cls: 'preview' }
+      };
+
+      var activeOrgId = 'aether';
+      var activeEnv = 'prod';
+      var isOpen = true;
+      var query = '';
+      var sandboxSeq = 1;
+
+      var triggerBtn = document.getElementById('triggerBtn');
+      var menuPanel = document.getElementById('menuPanel');
+      var searchInput = document.getElementById('searchInput');
+      var orgList = document.getElementById('orgList');
+      var envBtns = Array.from(document.querySelectorAll('.env-btn'));
+      var createBtn = document.getElementById('createBtn');
+      var footStatus = document.getElementById('footStatus');
+
+      var trigAvatar = document.getElementById('trigAvatar');
+      var trigName = document.getElementById('trigName');
+      var trigEnv = document.getElementById('trigEnv');
+      var trigEnvText = document.getElementById('trigEnvText');
+      var trigSub = document.getElementById('trigSub');
+
+      function renderTrigger() {
+        var org = ORGS.find(function (o) { return o.id === activeOrgId; }) || ORGS[0];
+        var env = ENV_META[activeEnv];
+        trigAvatar.textContent = org.abbr;
+        trigAvatar.style.background = org.color;
+        trigName.textContent = org.name;
+        trigEnv.className = 'env-badge ' + env.cls;
+        trigEnvText.textContent = env.label;
+        trigSub.textContent = org.tier + ' · ' + org.members + ' 成员 · ' + org.region;
+      }
+
+      function renderList() {
+        var q = query.trim().toLowerCase();
+        var filtered = ORGS.filter(function (o) {
+          return !q || o.name.toLowerCase().indexOf(q) !== -1 || o.region.toLowerCase().indexOf(q) !== -1 || o.tier.toLowerCase().indexOf(q) !== -1;
+        });
+
+        orgList.innerHTML = '';
+        if (!filtered.length) {
+          orgList.innerHTML = '<div class="empty-msg">未找到匹配 “' + query + '” 的工作空间</div>';
+        } else {
+          filtered.forEach(function (o) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'org-row' + (o.id === activeOrgId ? ' active' : '');
+            btn.setAttribute('role', 'option');
+            btn.setAttribute('aria-selected', String(o.id === activeOrgId));
+            btn.innerHTML =
+              '<span class="org-row-left">' +
+                '<span class="org-mini" style="background:' + o.color + ';">' + o.abbr + '</span>' +
+                '<span class="org-text">' +
+                  '<span class="org-title">' + o.name + '</span>' +
+                  '<span class="org-meta">' + o.region + ' · ' + o.members + ' 成员</span>' +
+                '</span>' +
+              '</span>' +
+              '<span class="org-right">' +
+                '<span class="tier-tag">' + o.tier + '</span>' +
+                '<svg class="check-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5L6.5 11.5L12.5 5"/></svg>' +
+              '</span>';
+            btn.addEventListener('click', function () {
+              activeOrgId = o.id;
+              renderTrigger();
+              renderList();
+            });
+            orgList.appendChild(btn);
+          });
+        }
+
+        footStatus.textContent = ORGS.length + ' 个可用租户';
+      }
+
+      function setOpen(open) {
+        isOpen = open;
+        menuPanel.classList.toggle('open', open);
+        triggerBtn.setAttribute('aria-expanded', String(open));
+      }
+
+      triggerBtn.addEventListener('click', function () {
+        setOpen(!isOpen);
+      });
+
+      searchInput.addEventListener('input', function () {
+        query = searchInput.value;
+        renderList();
+      });
+
+      envBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeEnv = btn.dataset.env;
+          envBtns.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          renderTrigger();
+        });
+      });
+
+      createBtn.addEventListener('click', function () {
+        sandboxSeq += 1;
+        var id = 'sb-' + sandboxSeq;
+        ORGS.push({
+          id: id,
+          abbr: 'S' + sandboxSeq,
+          name: '测试沙箱 #' + sandboxSeq,
+          region: 'cn-east-1',
+          members: 1,
+          tier: 'SANDBOX',
+          color: '#0284c7'
+        });
+        activeOrgId = id;
+        activeEnv = 'preview';
+        envBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.env === 'preview'); });
+        query = '';
+        searchInput.value = '';
+        renderTrigger();
+        renderList();
+      });
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && isOpen) setOpen(false);
+      });
+
+      renderTrigger();
+      renderList();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-9 · 赛博矩阵字符解码与动态切词动效 — Monospace Text Scramble Decoder | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fx-09-text-scramble-decoder",
+    "num": "FX-9",
+    "category": "motion-fx",
+    "name": "赛博矩阵字符解码与动态切词动效",
+    "en": "Monospace Text Scramble Decoder",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "vercel-mono",
+    "scenarios": ["开发者工具 Hero 标语", "AI 推理状态切换", "安全加密与密钥校验反馈", "极客风产品发布会标题"],
+    "tokens": ["--kb-surface", "--kb-accent-indigo", "--kb-font-mono", "--kb-border-subtle"],
+    "interactions": ["等宽逐字解密锁定动效", "多条短语预设一键切换", "自动轮播开关", "实时解码进度与锁定计数读数"],
+    "bestFor": "开发者平台、AI 产品首屏标题与状态跃迁提示",
+    "avoidWhen": "长段落正文或要求极速零延迟首屏可读的财务表单",
+    "pairsWith": ["FX-3", "FX-5", "11-changelog-release-card"],
+    "reusableParts": ["TextScramble 核心解码类", "字符锁定进度状态栏", "极简短语切换胶囊组"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --ghost: #94a3b8;
+      --shadow: 0 20px 44px -20px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --ghost: #4b5563;
+      --shadow: 0 24px 48px -20px rgba(0, 0, 0, 0.58);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 490px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--indigo);
+    }
+
+    .telemetry {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .screen {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 15px;
+      padding: 20px 18px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .decode-line {
+      font-family: var(--font-mono);
+      font-size: clamp(19px, 4.6vw, 24px);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.3;
+      color: var(--ink);
+      min-height: 1.3em;
+      word-break: break-word;
+    }
+
+    .decode-line .scrm {
+      color: var(--indigo);
+      opacity: 0.72;
+    }
+
+    .sub-line {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.4;
+      min-height: 1.4em;
+    }
+
+    .bar-track {
+      height: 3px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      width: 100%;
+      background: var(--indigo);
+      transform-origin: left center;
+      transform: scaleX(1);
+      transition: transform 90ms linear;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .preset-btn.active {
+      background: var(--indigo-soft);
+      border-color: rgba(79, 70, 229, 0.36);
+      color: var(--indigo);
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .btn-primary {
+      border: 0;
+      background: var(--ink);
+      color: var(--surface);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 650;
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: opacity 150ms ease, transform 120ms ease;
+    }
+
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-primary:active { transform: scale(0.98); }
+
+    .btn-ghost {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+    }
+
+    .btn-ghost:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .btn-ghost.is-on {
+      background: var(--indigo-soft);
+      border-color: rgba(79, 70, 229, 0.35);
+      color: var(--indigo);
+    }
+
+    .hint {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="等宽字符解码动效">
+      <header class="head">
+        <span class="kicker"><span class="dot" aria-hidden="true"></span>SCRAMBLE DECODER</span>
+        <span class="telemetry" id="telemetry">LOCKED 100%</span>
+      </header>
+
+      <div class="screen" aria-live="polite">
+        <div class="decode-line" id="mainText">ZERO-DEPENDENCY UI</div>
+        <div class="sub-line" id="subText">单文件高信噪比组件 · 毫秒级首屏交付</div>
+      </div>
+
+      <div class="bar-track" aria-hidden="true">
+        <div class="bar-fill" id="barFill"></div>
+      </div>
+
+      <div class="presets" id="presets" role="group" aria-label="短语预设">
+        <button type="button" class="preset-btn active" data-idx="0">零依赖架构</button>
+        <button type="button" class="preset-btn" data-idx="1">密钥校验</button>
+        <button type="button" class="preset-btn" data-idx="2">AI 推理</button>
+        <button type="button" class="preset-btn" data-idx="3">设计令牌</button>
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-primary" id="replayBtn">重新解码</button>
+        <button type="button" class="btn-ghost" id="nextBtn">下一句</button>
+        <button type="button" class="btn-ghost" id="autoBtn" aria-pressed="false">自动轮播</button>
+      </div>
+    </section>
+    <p class="hint">点击预设短语或「重新解码」查看逐位字符收敛锁定过程</p>
+  </main>
+
+  <script>
+    (function () {
+      var PHRASES = [
+        { main: 'ZERO-DEPENDENCY UI', sub: '单文件高信噪比组件 · 毫秒级首屏交付' },
+        { main: 'SHA256::VERIFIED_OK', sub: '端到端签名核验通过 · 延迟 1.8ms' },
+        { main: 'AGENT_CONTEXT_SYNC', sub: '结构化设计规范已注入推理上下文' },
+        { main: 'TOKENS->SURFACE_12', sub: '明暗双主题语义令牌无缝映射完成' }
+      ];
+
+      var GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/_:-+#';
+      var mainEl = document.getElementById('mainText');
+      var subEl = document.getElementById('subText');
+      var telemetryEl = document.getElementById('telemetry');
+      var barFill = document.getElementById('barFill');
+      var presetBtns = document.querySelectorAll('.preset-btn');
+      var replayBtn = document.getElementById('replayBtn');
+      var nextBtn = document.getElementById('nextBtn');
+      var autoBtn = document.getElementById('autoBtn');
+
+      var currentIdx = 0;
+      var rafId = null;
+      var autoTimer = null;
+      var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function escapeHtml(ch) {
+        if (ch === '<') return '&lt;';
+        if (ch === '>') return '&gt;';
+        if (ch === '&') return '&amp;';
+        return ch;
+      }
+
+      function scrambleTo(idx) {
+        currentIdx = idx;
+        presetBtns.forEach(function (b, i) {
+          b.classList.toggle('active', i === idx);
+        });
+        var target = PHRASES[idx].main;
+        subEl.textContent = PHRASES[idx].sub;
+
+        if (rafId) cancelAnimationFrame(rafId);
+
+        if (reducedMotion) {
+          mainEl.textContent = target;
+          barFill.style.transform = 'scaleX(1)';
+          telemetryEl.textContent = 'LOCKED 100%';
+          return;
+        }
+
+        var len = target.length;
+        var queue = [];
+        for (var i = 0; i < len; i++) {
+          var start = Math.floor(i * 1.4);
+          var end = start + 10 + Math.floor(Math.random() * 12);
+          queue.push({ to: target[i], start: start, end: end, ch: '' });
+        }
+
+        var frame = 0;
+        function step() {
+          var html = '';
+          var done = 0;
+          for (var j = 0; j < queue.length; j++) {
+            var q = queue[j];
+            if (frame >= q.end) {
+              done++;
+              html += escapeHtml(q.to);
+            } else if (frame >= q.start) {
+              if (!q.ch || Math.random() < 0.34) {
+                q.ch = GLYPHS[Math.floor(Math.random() * GLYPHS.length)];
+              }
+              html += '<span class="scrm">' + escapeHtml(q.ch) + '</span>';
+            } else {
+              html += '<span class="scrm">·</span>';
+            }
+          }
+          mainEl.innerHTML = html;
+          var pct = Math.round((done / len) * 100);
+          barFill.style.transform = 'scaleX(' + (done / len).toFixed(3) + ')';
+          telemetryEl.textContent = done === len ? 'LOCKED 100%' : 'DECODING ' + pct + '%';
+
+          if (done < len) {
+            frame++;
+            rafId = requestAnimationFrame(step);
+          } else {
+            rafId = null;
+          }
+        }
+        rafId = requestAnimationFrame(step);
+      }
+
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          scrambleTo(Number(btn.getAttribute('data-idx')));
+        });
+      });
+
+      replayBtn.addEventListener('click', function () {
+        scrambleTo(currentIdx);
+      });
+
+      nextBtn.addEventListener('click', function () {
+        scrambleTo((currentIdx + 1) % PHRASES.length);
+      });
+
+      autoBtn.addEventListener('click', function () {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          autoBtn.classList.remove('is-on');
+          autoBtn.setAttribute('aria-pressed', 'false');
+          autoBtn.textContent = '自动轮播';
+        } else {
+          autoBtn.classList.add('is-on');
+          autoBtn.setAttribute('aria-pressed', 'true');
+          autoBtn.textContent = '停止轮播';
+          scrambleTo((currentIdx + 1) % PHRASES.length);
+          autoTimer = setInterval(function () {
+            scrambleTo((currentIdx + 1) % PHRASES.length);
+          }, 2600);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

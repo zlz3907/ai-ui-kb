@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-7 · 银行卡/税号智能分段掩码输入框 — Masked Card &amp; Tax Input | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-07-masked-card-bank-input",
+    "num": "FM-7",
+    "category": "h5-forms",
+    "name": "银行卡/税号智能分段掩码输入框",
+    "en": "Masked Card & Tax ID Input",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-precision",
+    "scenarios": ["SaaS 订阅收银台绑卡", "企业开票抬头与税号录入", "财务打款银行账号核验", "跨境支付结算表单"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-focus-ring", "--kb-status-ok"],
+    "interactions": ["实时 4-4-4-4 分段格式化与光标位置保持", "自动识别 Visa / Mastercard / 银联卡组织徽标", "Luhn 算法实时卡号校验与 MM/YY、CVC 同步验证", "实时微型实体卡预览联动", "一键切换企业 18 位统一社会信用代码分段掩码"],
+    "bestFor": "支付结账页、企业发票设置与高频数字编码录入，减少肉眼核对错误",
+    "avoidWhen": "不需要固定分段规则的自由文本或不定长国际备注编号",
+    "pairsWith": ["FM-1", "FM-8", "BT-2"],
+    "reusableParts": ["LiveMiniCardPreview", "CardNetworkBadge", "LuhnMaskedInput", "TaxCodeFormatter"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.10);
+      --card-shell: #141926;
+      --card-shell-2: #1f273b;
+      --shadow: 0 22px 46px -26px rgba(15, 23, 42, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --card-shell: #0b0f18;
+      --card-shell-2: #182134;
+      --shadow: 0 26px 52px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 470px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 15.5px;
+      font-weight: 760;
+      letter-spacing: -0.015em;
+    }
+
+    .seg {
+      display: inline-flex;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .seg-btn {
+      appearance: none;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+    }
+
+    /* Live Mini Physical Card */
+    .mini-card {
+      position: relative;
+      border-radius: 16px;
+      padding: 16px 18px;
+      background: linear-gradient(145deg, var(--card-shell) 0%, var(--card-shell-2) 100%);
+      color: #f8fafc;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    .mini-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 88% 12%, rgba(255, 255, 255, 0.10), transparent 46%);
+      pointer-events: none;
+    }
+
+    .mc-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chip-svg {
+      width: 30px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+
+    .net-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: #f8fafc;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .net-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: #94a3b8;
+    }
+
+    .mc-number {
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: 0.09em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+      min-height: 24px;
+      word-break: break-all;
+    }
+
+    .mc-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mc-meta-label {
+      font-size: 9.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: rgba(248, 250, 252, 0.56);
+      margin-bottom: 2px;
+    }
+
+    .mc-meta-val {
+      font-size: 12px;
+      font-weight: 650;
+      color: rgba(248, 250, 252, 0.94);
+    }
+
+    /* Form Fields */
+    .panel { display: flex; flex-direction: column; gap: 12px; }
+    .panel[hidden] { display: none; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .label {
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--ink-2);
+    }
+
+    .status-tag {
+      font-size: 11px;
+      font-weight: 650;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .status-tag.ok { color: var(--emerald); }
+    .status-tag.err { color: var(--rose); }
+
+    .input-shell {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .inp {
+      width: 100%;
+      height: 44px;
+      padding: 0 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      transition: border-color 140ms ease, background 140ms ease, box-shadow 140ms ease;
+    }
+
+    .inp.has-right { padding-right: 78px; }
+
+    .inp:focus {
+      background: var(--surface);
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .inp.valid { border-color: var(--emerald); }
+    .inp.invalid { border-color: var(--rose); }
+
+    .inp-badge {
+      position: absolute;
+      right: 10px;
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .presets {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-lbl {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .preset-btn {
+      appearance: none;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 620;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .summary-bar {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+
+    .summary-msg {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--ink-2);
+      font-weight: 600;
+      min-width: 0;
+    }
+
+    .summary-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 99px;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .summary-bar.ready {
+      background: var(--emerald-soft);
+      border-color: transparent;
+    }
+
+    .summary-bar.ready .summary-dot { background: var(--emerald); }
+    .summary-bar.ready .summary-msg { color: var(--emerald); }
+
+    .copy-btn {
+      appearance: none;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .tax-breakdown {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .tax-part {
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .tax-part-k {
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .tax-part-v {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 360px) {
+      .mc-number { font-size: 14.5px; letter-spacing: 0.06em; }
+      .tax-breakdown { grid-template-columns: minmax(0, 1fr); }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="银行卡与税号智能分段掩码输入框">
+      <div class="hd">
+        <h1 class="title">结算账户核验</h1>
+        <div class="seg" role="tablist" aria-label="输入模式">
+          <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-mode="card">银行卡</button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="tax">企业税号</button>
+        </div>
+      </div>
+
+      <!-- Bank Card Panel -->
+      <div class="panel" id="cardPanel">
+        <div class="mini-card" aria-hidden="true">
+          <div class="mc-top">
+            <svg class="chip-svg" viewBox="0 0 36 26" fill="none">
+              <rect x="0.75" y="0.75" width="34.5" height="24.5" rx="4.5" fill="#d4af37" fill-opacity="0.22" stroke="#e5c86b" stroke-opacity="0.65" stroke-width="1.2" />
+              <path d="M12 1v24M24 1v24M1 10h11M24 10h11M1 16h11M24 16h11" stroke="#e5c86b" stroke-opacity="0.45" stroke-width="1" />
+            </svg>
+            <span class="net-badge" id="cardNetBadge">
+              <span class="net-dot" id="cardNetDot"></span>
+              <span id="cardNetLabel">AUTO</span>
+            </span>
+          </div>
+          <div class="mc-number" id="previewNum">•••• •••• •••• ••••</div>
+          <div class="mc-bottom">
+            <div>
+              <div class="mc-meta-label">VALID THRU</div>
+              <div class="mc-meta-val" id="previewExp">MM / YY</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="mc-meta-label">SECURITY</div>
+              <div class="mc-meta-val" id="previewCvc">•••</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-top">
+            <label class="label" for="cardNum">卡号（4-4-4-4 自动分段）</label>
+            <span class="status-tag" id="luhnTag">等待输入</span>
+          </div>
+          <div class="input-shell">
+            <input type="text" id="cardNum" class="inp has-right" inputmode="numeric" autocomplete="cc-number" placeholder="4242 4242 4242 4242" maxlength="19" />
+            <span class="inp-badge" id="inpNetBadge">CARD</span>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <div class="field-top">
+              <label class="label" for="cardExp">有效期</label>
+              <span class="status-tag" id="expTag">MM/YY</span>
+            </div>
+            <input type="text" id="cardExp" class="inp" inputmode="numeric" autocomplete="cc-exp" placeholder="08/28" maxlength="5" />
+          </div>
+          <div class="field">
+            <div class="field-top">
+              <label class="label" for="cardCvc">安全码 CVC</label>
+              <span class="status-tag" id="cvcTag">3位</span>
+            </div>
+            <input type="text" id="cardCvc" class="inp" inputmode="numeric" autocomplete="cc-csc" placeholder="842" maxlength="4" />
+          </div>
+        </div>
+
+        <div class="presets">
+          <span class="preset-lbl">测试卡：</span>
+          <button type="button" class="preset-btn" data-card="4242424242424242" data-exp="09/28" data-cvc="424">Visa</button>
+          <button type="button" class="preset-btn" data-card="6222026000001235" data-exp="11/29" data-cvc="816">银联</button>
+          <button type="button" class="preset-btn" data-card="5555555555554444" data-exp="06/27" data-cvc="319">Mastercard</button>
+        </div>
+
+        <div class="summary-bar" id="cardSummary">
+          <span class="summary-msg">
+            <span class="summary-dot"></span>
+            <span id="cardSummaryText">输入完整卡号、有效期与安全码</span>
+          </span>
+          <button type="button" class="copy-btn" id="clearCardBtn">清空</button>
+        </div>
+      </div>
+
+      <!-- Tax ID Panel -->
+      <div class="panel" id="taxPanel" hidden>
+        <div class="field">
+          <div class="field-top">
+            <label class="label" for="taxInput">统一社会信用代码（18位）</label>
+            <span class="status-tag" id="taxTag">0 / 18</span>
+          </div>
+          <div class="input-shell">
+            <input type="text" id="taxInput" class="inp" placeholder="91 310115 MA1K389X 4B" maxlength="22" autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="tax-breakdown">
+          <div class="tax-part">
+            <div class="tax-part-k">登记/机构</div>
+            <div class="tax-part-v" id="taxSeg1">--</div>
+          </div>
+          <div class="tax-part">
+            <div class="tax-part-k">行政区划</div>
+            <div class="tax-part-v" id="taxSeg2">------</div>
+          </div>
+          <div class="tax-part">
+            <div class="tax-part-k">主体标识+校验</div>
+            <div class="tax-part-v" id="taxSeg3">----------</div>
+          </div>
+        </div>
+
+        <div class="presets">
+          <span class="preset-lbl">示例：</span>
+          <button type="button" class="preset-btn" data-tax="91310115MA1K389X4B">上海浦东</button>
+          <button type="button" class="preset-btn" data-tax="91440300MA5D7X921U">深圳南山</button>
+        </div>
+
+        <div class="summary-bar" id="taxSummary">
+          <span class="summary-msg">
+            <span class="summary-dot"></span>
+            <span id="taxSummaryText">自动去除 I/O/Z/S/V 并按 2-6-8-2 分段</span>
+          </span>
+          <button type="button" class="copy-btn" id="copyTaxBtn">复制纯码</button>
+        </div>
+      </div>
+    </section>
+    <p class="hint">实时 4-4-4-4 分段、卡组织识别、Luhn 校验与企业 18 位税号解析</p>
+  </main>
+
+  <script>
+    (function () {
+      var segBtns = document.querySelectorAll('.seg-btn');
+      var cardPanel = document.getElementById('cardPanel');
+      var taxPanel = document.getElementById('taxPanel');
+
+      var cardNum = document.getElementById('cardNum');
+      var cardExp = document.getElementById('cardExp');
+      var cardCvc = document.getElementById('cardCvc');
+      var luhnTag = document.getElementById('luhnTag');
+      var expTag = document.getElementById('expTag');
+      var cvcTag = document.getElementById('cvcTag');
+      var inpNetBadge = document.getElementById('inpNetBadge');
+      var cardNetLabel = document.getElementById('cardNetLabel');
+      var cardNetDot = document.getElementById('cardNetDot');
+      var previewNum = document.getElementById('previewNum');
+      var previewExp = document.getElementById('previewExp');
+      var previewCvc = document.getElementById('previewCvc');
+      var cardSummary = document.getElementById('cardSummary');
+      var cardSummaryText = document.getElementById('cardSummaryText');
+      var clearCardBtn = document.getElementById('clearCardBtn');
+
+      var taxInput = document.getElementById('taxInput');
+      var taxTag = document.getElementById('taxTag');
+      var taxSeg1 = document.getElementById('taxSeg1');
+      var taxSeg2 = document.getElementById('taxSeg2');
+      var taxSeg3 = document.getElementById('taxSeg3');
+      var taxSummary = document.getElementById('taxSummary');
+      var taxSummaryText = document.getElementById('taxSummaryText');
+      var copyTaxBtn = document.getElementById('copyTaxBtn');
+
+      segBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.dataset.mode;
+          segBtns.forEach(function (b) {
+            var active = b === btn;
+            b.classList.toggle('active', active);
+            b.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          cardPanel.hidden = mode !== 'card';
+          taxPanel.hidden = mode !== 'tax';
+        });
+      });
+
+      function detectNetwork(digits) {
+        if (/^4/.test(digits)) return { name: 'VISA', color: '#38bdf8' };
+        if (/^62/.test(digits)) return { name: '银联', color: '#34d399' };
+        if (/^(5[1-5]|222[1-9]|2[3-6]|27[01]|2720)/.test(digits)) return { name: 'MASTER', color: '#fb923c' };
+        if (/^3[47]/.test(digits)) return { name: 'AMEX', color: '#a78bfa' };
+        return { name: 'CARD', color: '#94a3b8' };
+      }
+
+      function luhnCheck(num) {
+        if (num.length < 13) return false;
+        var sum = 0;
+        var dbl = false;
+        for (var i = num.length - 1; i >= 0; i--) {
+          var d = parseInt(num.charAt(i), 10);
+          if (dbl) {
+            d *= 2;
+            if (d > 9) d -= 9;
+          }
+          sum += d;
+          dbl = !dbl;
+        }
+        return sum % 10 === 0;
+      }
+
+      function formatCardDigits(raw) {
+        return raw.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+      }
+
+      function validateExpiry(val) {
+        var m = val.match(/^(\d{2})\/(\d{2})$/);
+        if (!m) return { ok: false, msg: 'MM/YY' };
+        var month = parseInt(m[1], 10);
+        var year = 2000 + parseInt(m[2], 10);
+        if (month < 1 || month > 12) return { ok: false, msg: '月份无效' };
+        var now = new Date();
+        var expEnd = new Date(year, month, 0, 23, 59, 59);
+        if (expEnd < now) return { ok: false, msg: '已过期' };
+        return { ok: true, msg: '有效' };
+      }
+
+      function updateCardUI() {
+        var digits = cardNum.value.replace(/\D/g, '').slice(0, 16);
+        var formatted = formatCardDigits(digits);
+        if (cardNum.value !== formatted) cardNum.value = formatted;
+
+        var net = detectNetwork(digits);
+        inpNetBadge.textContent = net.name;
+        cardNetLabel.textContent = digits ? net.name : 'AUTO';
+        cardNetDot.style.background = net.color;
+
+        var masked = (digits + '••••••••••••••••').slice(0, 16).replace(/(.{4})(?=.)/g, '$1 ');
+        previewNum.textContent = masked;
+
+        var cardOk = false;
+        cardNum.classList.remove('valid', 'invalid');
+        luhnTag.className = 'status-tag';
+        if (!digits.length) {
+          luhnTag.textContent = '等待输入';
+        } else if (digits.length < 16) {
+          luhnTag.textContent = digits.length + ' / 16';
+        } else if (luhnCheck(digits)) {
+          cardOk = true;
+          cardNum.classList.add('valid');
+          luhnTag.classList.add('ok');
+          luhnTag.textContent = 'Luhn 通过';
+        } else {
+          cardNum.classList.add('invalid');
+          luhnTag.classList.add('err');
+          luhnTag.textContent = '校验失败';
+        }
+
+        // Expiry
+        var expDigits = cardExp.value.replace(/\D/g, '').slice(0, 4);
+        var expFmt = expDigits.length > 2 ? expDigits.slice(0, 2) + '/' + expDigits.slice(2) : expDigits;
+        if (cardExp.value !== expFmt) cardExp.value = expFmt;
+        previewExp.textContent = expFmt ? expFmt.replace('/', ' / ') : 'MM / YY';
+
+        var expRes = validateExpiry(expFmt);
+        cardExp.classList.remove('valid', 'invalid');
+        expTag.className = 'status-tag';
+        if (expFmt.length === 5) {
+          cardExp.classList.add(expRes.ok ? 'valid' : 'invalid');
+          expTag.classList.add(expRes.ok ? 'ok' : 'err');
+          expTag.textContent = expRes.msg;
+        } else {
+          expTag.textContent = 'MM/YY';
+        }
+
+        // CVC
+        var cvcDigits = cardCvc.value.replace(/\D/g, '').slice(0, 4);
+        if (cardCvc.value !== cvcDigits) cardCvc.value = cvcDigits;
+        previewCvc.textContent = cvcDigits ? '•'.repeat(cvcDigits.length) : '•••';
+
+        var cvcOk = cvcDigits.length >= 3;
+        cardCvc.classList.remove('valid', 'invalid');
+        cvcTag.className = 'status-tag';
+        if (cvcDigits.length > 0) {
+          cardCvc.classList.add(cvcOk ? 'valid' : 'invalid');
+          cvcTag.classList.add(cvcOk ? 'ok' : 'err');
+          cvcTag.textContent = cvcOk ? '通过' : '至少3位';
+        } else {
+          cvcTag.textContent = '3位';
+        }
+
+        var allOk = cardOk && expRes.ok && cvcOk;
+        cardSummary.classList.toggle('ready', allOk);
+        cardSummaryText.textContent = allOk
+          ? net.name + ' · 尾号 ' + digits.slice(-4) + ' 核验通过'
+          : '输入完整卡号、有效期与安全码';
+      }
+
+      cardNum.addEventListener('input', updateCardUI);
+      cardExp.addEventListener('input', updateCardUI);
+      cardCvc.addEventListener('input', updateCardUI);
+
+      document.querySelectorAll('[data-card]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          cardNum.value = btn.dataset.card;
+          cardExp.value = btn.dataset.exp;
+          cardCvc.value = btn.dataset.cvc;
+          updateCardUI();
+        });
+      });
+
+      clearCardBtn.addEventListener('click', function () {
+        cardNum.value = '';
+        cardExp.value = '';
+        cardCvc.value = '';
+        updateCardUI();
+        cardNum.focus();
+      });
+
+      // Tax ID Masking: 2 - 6 - 8 - 2
+      function updateTaxUI() {
+        var clean = taxInput.value.toUpperCase().replace(/[^0-9A-HJ-NPQRTUWXY]/g, '').slice(0, 18);
+        var parts = [];
+        if (clean.length > 0) parts.push(clean.slice(0, 2));
+        if (clean.length > 2) parts.push(clean.slice(2, 8));
+        if (clean.length > 8) parts.push(clean.slice(8, 16));
+        if (clean.length > 16) parts.push(clean.slice(16, 18));
+        var fmt = parts.join(' ');
+        if (taxInput.value !== fmt) taxInput.value = fmt;
+
+        taxSeg1.textContent = clean.slice(0, 2) || '--';
+        taxSeg2.textContent = clean.slice(2, 8) || '------';
+        taxSeg3.textContent = clean.slice(8, 18) || '----------';
+
+        var valid = /^[0-9A-HJ-NPQRTUWXY]{2}\d{6}[0-9A-HJ-NPQRTUWXY]{10}$/.test(clean);
+        taxInput.classList.remove('valid', 'invalid');
+        taxTag.className = 'status-tag';
+        if (clean.length === 18) {
+          taxInput.classList.add(valid ? 'valid' : 'invalid');
+          taxTag.classList.add(valid ? 'ok' : 'err');
+          taxTag.textContent = valid ? '格式合规' : '区划位需数字';
+        } else {
+          taxTag.textContent = clean.length + ' / 18';
+        }
+
+        taxSummary.classList.toggle('ready', valid);
+        taxSummaryText.textContent = valid
+          ? '税号结构有效 · 可直接用于电子专票开具'
+          : '自动过滤 I/O/Z/S/V 并按 2-6-8-2 分段';
+      }
+
+      taxInput.addEventListener('input', updateTaxUI);
+
+      document.querySelectorAll('[data-tax]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          taxInput.value = btn.dataset.tax;
+          updateTaxUI();
+        });
+      });
+
+      copyTaxBtn.addEventListener('click', function () {
+        var raw = taxInput.value.replace(/\s+/g, '');
+        if (!raw) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(raw).catch(function () {});
+        }
+        copyTaxBtn.textContent = '已复制';
+        setTimeout(function () { copyTaxBtn.textContent = '复制纯码'; }, 1200);
+      });
+
+      // Pre-fill realistic card for immediate visual craft
+      cardNum.value = '4242424242424242';
+      cardExp.value = '09/28';
+      cardCvc.value = '424';
+      updateCardUI();
+      taxInput.value = '91310115MA1K389X4B';
+      updateTaxUI();
+    })();
+  </script>
+</body>
+</html>

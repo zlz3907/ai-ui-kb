@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-6 · 行内双击即改与自动保存字段组 — Inline Edit-in-Place Field | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-06-inline-edit-fields",
+    "num": "FM-6",
+    "category": "h5-forms",
+    "name": "行内双击即改与自动保存字段组",
+    "en": "Inline Edit-in-Place Field",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["工单详情页即时修改", "Notion/Linear 文档属性栏", "CRM 客户档案无保存按钮编辑", "任务卡片标题与负责人快速变更"],
+    "tokens": ["--kb-accent-indigo", "--kb-focus-ring", "--kb-font-mono", "--kb-surface"],
+    "interactions": ["单击或双击标题直接进入行内编辑", "Enter 提交 / Esc 撤销当前输入", "多行备注 Cmd+Enter 保存", "负责人与优先级胶囊弹出选择器", "自动保存状态胶囊与多步撤销（Undo）栈"],
+    "bestFor": "高频编辑的详情页、协作文档与项目工单，消除“点编辑按钮→改表单→点保存”的冗余步骤",
+    "avoidWhen": "需要强事务性、二次确认或涉及资金/权限变更的表单提交场景",
+    "pairsWith": ["DV-4", "FM-2", "OV-2"],
+    "reusableParts": ["InlineTextField", "AutoSaveStatusPill", "OwnerPillDropdown", "UndoHistoryStack"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --subtle-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.10);
+      --border-strong: rgba(15, 23, 42, 0.18);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.10);
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --popover-shadow: 0 14px 32px -10px rgba(15, 23, 42, 0.18);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --subtle-hover: #21293a;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.65);
+      --popover-shadow: 0 18px 38px -10px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 500px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .issue-id {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .issue-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 99px;
+      background: var(--indigo);
+      flex-shrink: 0;
+    }
+
+    .sync-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
+    }
+
+    .sync-pill.saving {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border-color: transparent;
+    }
+
+    .sync-pill.saved {
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      border-color: transparent;
+    }
+
+    .spinner {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 1.75px solid currentColor;
+      border-top-color: transparent;
+      display: none;
+      animation: spin 620ms linear infinite;
+    }
+
+    .sync-pill.saving .spinner { display: inline-block; }
+    .sync-pill.saving .check-ico { display: none; }
+    .sync-pill .check-ico { width: 12px; height: 12px; flex-shrink: 0; }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .undo-btn {
+      appearance: none;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, border-color 140ms ease, opacity 140ms ease;
+    }
+
+    .undo-btn:hover:not(:disabled) {
+      background: var(--subtle-hover);
+      border-color: var(--border-strong);
+    }
+
+    .undo-btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    /* Inline Editable Title */
+    .inline-block {
+      position: relative;
+      min-width: 0;
+    }
+
+    .field-caption {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .caption-label {
+      font-size: 11px;
+      font-weight: 650;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .caption-tip {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .title-display {
+      width: 100%;
+      padding: 8px 10px;
+      margin: 0 -10px;
+      width: calc(100% + 20px);
+      border-radius: 11px;
+      border: 1px solid transparent;
+      font-size: 18px;
+      font-weight: 760;
+      line-height: 1.35;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      cursor: text;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .title-display:hover {
+      background: var(--subtle);
+      border-color: var(--border);
+    }
+
+    .title-display .edit-pen {
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+      opacity: 0;
+      margin-top: 4px;
+      flex-shrink: 0;
+      transition: opacity 140ms ease;
+    }
+
+    .title-display:hover .edit-pen { opacity: 1; }
+
+    .title-text {
+      min-width: 0;
+      word-break: break-word;
+    }
+
+    .inline-input {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 11px;
+      border: 1.5px solid var(--indigo);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 750;
+      line-height: 1.35;
+      letter-spacing: -0.02em;
+      outline: none;
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+      display: none;
+    }
+
+    .inline-block.editing .title-display { display: none; }
+    .inline-block.editing .inline-input { display: block; }
+
+    /* Inline Description */
+    .desc-display {
+      width: calc(100% + 20px);
+      margin: 0 -10px;
+      padding: 9px 10px;
+      border-radius: 11px;
+      border: 1px solid transparent;
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--ink-2);
+      cursor: text;
+      word-break: break-word;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .desc-display:hover {
+      background: var(--subtle);
+      border-color: var(--border);
+    }
+
+    .desc-display.empty {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .desc-editor {
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .inline-block.editing .desc-display { display: none; }
+    .inline-block.editing .desc-editor { display: flex; }
+
+    .desc-textarea {
+      width: 100%;
+      min-height: 82px;
+      padding: 10px 11px;
+      border-radius: 11px;
+      border: 1.5px solid var(--indigo);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13.5px;
+      line-height: 1.55;
+      resize: vertical;
+      outline: none;
+      box-shadow: 0 0 0 3px var(--indigo-soft);
+    }
+
+    .editor-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kbd-mini {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      appearance: none;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .mini-btn.primary {
+      background: var(--indigo);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .mini-btn:hover { filter: brightness(0.96); }
+
+    /* Meta Properties Grid */
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    .props-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .prop-row {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+    }
+
+    .prop-label {
+      font-size: 12.5px;
+      font-weight: 550;
+      color: var(--muted);
+    }
+
+    .prop-control {
+      position: relative;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .pill-trigger {
+      appearance: none;
+      height: 32px;
+      padding: 0 10px 0 6px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 620;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .pill-trigger:hover,
+    .pill-trigger[aria-expanded="true"] {
+      background: var(--subtle-hover);
+      border-color: var(--border-strong);
+    }
+
+    .avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10.5px;
+      font-weight: 750;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .chevron {
+      width: 13px;
+      height: 13px;
+      color: var(--muted);
+      transition: transform 160ms ease;
+    }
+
+    .pill-trigger[aria-expanded="true"] .chevron {
+      transform: rotate(180deg);
+    }
+
+    .popover {
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      z-index: 20;
+      min-width: 196px;
+      max-width: calc(100vw - 44px);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      padding: 5px;
+      box-shadow: var(--popover-shadow);
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .popover.open { display: flex; }
+
+    .pop-opt {
+      appearance: none;
+      width: 100%;
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .pop-opt:hover { background: var(--subtle-hover); }
+    .pop-opt.active { background: var(--indigo-soft); color: var(--indigo); }
+
+    .opt-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .opt-role {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .status-chip {
+      appearance: none;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .status-chip.active {
+      border-color: transparent;
+    }
+
+    .status-chip[data-val="p0"].active { background: var(--rose-soft); color: var(--rose); }
+    .status-chip[data-val="p1"].active { background: var(--amber-soft); color: var(--amber); }
+    .status-chip[data-val="p2"].active { background: var(--indigo-soft); color: var(--indigo); }
+
+    .dot-sm {
+      width: 6px;
+      height: 6px;
+      border-radius: 99px;
+      background: currentColor;
+    }
+
+    /* Inline Numeric Estimate */
+    .num-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      cursor: text;
+    }
+
+    .num-pill:hover { border-color: var(--border-strong); }
+
+    .num-input {
+      width: 78px;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 9px;
+      border: 1.5px solid var(--indigo);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      display: none;
+    }
+
+    .num-wrap.editing .num-pill { display: none; }
+    .num-wrap.editing .num-input { display: inline-block; }
+
+    /* Activity Log Strip */
+    .log-strip {
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .log-text {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .log-count {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="行内双击即改与自动保存字段组">
+      <div class="topbar">
+        <div class="issue-id">
+          <span class="issue-dot"></span>
+          <span>ENG-2481</span>
+        </div>
+        <div class="sync-group">
+          <div class="sync-pill saved" id="syncPill" role="status" aria-live="polite">
+            <span class="spinner" aria-hidden="true"></span>
+            <svg class="check-ico" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3.5 8.5 6.5 11.5 12.5 4.5" />
+            </svg>
+            <span id="syncText">已同步</span>
+          </div>
+          <button type="button" class="undo-btn" id="undoBtn" disabled>
+            <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4.5 6H10a3.5 3.5 0 1 1 0 7H7" />
+              <path d="M6.5 3.5 4 6l2.5 2.5" />
+            </svg>
+            <span>撤销</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Inline Title -->
+      <div class="inline-block" id="titleBlock">
+        <div class="field-caption">
+          <span class="caption-label">标题</span>
+          <span class="caption-tip">点击即改 · Enter 保存</span>
+        </div>
+        <div class="title-display" id="titleDisplay" tabindex="0" role="button" aria-label="点击编辑标题">
+          <span class="title-text" id="titleText">重构实时对账引擎的增量快照写入链路</span>
+          <svg class="edit-pen" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M11.2 2.8a1.5 1.5 0 0 1 2.1 2.1L6 12.2 3 13l.8-3 7.4-7.2Z" />
+          </svg>
+        </div>
+        <input type="text" class="inline-input" id="titleInput" maxlength="80" aria-label="编辑标题" />
+      </div>
+
+      <!-- Inline Description -->
+      <div class="inline-block" id="descBlock">
+        <div class="field-caption">
+          <span class="caption-label">背景说明</span>
+          <span class="caption-tip">双击或点击编辑</span>
+        </div>
+        <div class="desc-display" id="descDisplay" tabindex="0" role="button" aria-label="点击编辑背景说明">
+          将原有的全量锁表轮询替换为基于 WAL 位点的增量写入，目标在日终峰值 18,000 TPS 下把 P99 延迟压低至 35ms 以内。
+        </div>
+        <div class="desc-editor">
+          <textarea class="desc-textarea" id="descInput" aria-label="编辑背景说明"></textarea>
+          <div class="editor-actions">
+            <span class="kbd-mini">⌘/Ctrl + Enter 保存 · Esc 取消</span>
+            <div class="btn-row">
+              <button type="button" class="mini-btn" id="descCancel">取消</button>
+              <button type="button" class="mini-btn primary" id="descSave">保存说明</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Structured Inline Properties -->
+      <div class="props-list">
+        <div class="prop-row">
+          <span class="prop-label">负责人</span>
+          <div class="prop-control">
+            <button type="button" class="pill-trigger" id="ownerTrigger" aria-haspopup="listbox" aria-expanded="false">
+              <span class="avatar" id="ownerAvatar" style="background:#4f46e5;">林</span>
+              <span id="ownerName">林屿舟</span>
+              <svg class="chevron" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m4.5 6.5 3.5 3.5 3.5-3.5" />
+              </svg>
+            </button>
+            <div class="popover" id="ownerMenu" role="listbox" aria-label="选择负责人"></div>
+          </div>
+        </div>
+
+        <div class="prop-row">
+          <span class="prop-label">优先级</span>
+          <div class="prop-control" id="priorityGroup" role="radiogroup" aria-label="选择优先级">
+            <button type="button" class="status-chip active" data-val="p0" aria-checked="true">
+              <span class="dot-sm"></span><span>P0 紧急</span>
+            </button>
+            <button type="button" class="status-chip" data-val="p1" aria-checked="false">
+              <span class="dot-sm"></span><span>P1 高优</span>
+            </button>
+            <button type="button" class="status-chip" data-val="p2" aria-checked="false">
+              <span class="dot-sm"></span><span>P2 常规</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="prop-row">
+          <span class="prop-label">预估工时</span>
+          <div class="prop-control">
+            <div class="num-wrap" id="estWrap">
+              <div class="num-pill" id="estDisplay" tabindex="0" role="button" aria-label="点击修改预估工时">
+                <span id="estVal">6.5</span><span>h</span>
+              </div>
+              <input type="number" class="num-input" id="estInput" min="0.5" max="99" step="0.5" aria-label="预估工时（小时）" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="log-strip">
+        <span class="log-text" id="logText">就绪 · 任意修改后自动防抖保存</span>
+        <span class="log-count" id="historyCount">历史 0</span>
+      </div>
+    </section>
+    <p class="hint">点击标题、说明、负责人或工时直接修改，支持多步撤销恢复</p>
+  </main>
+
+  <script>
+    (function () {
+      var OWNERS = [
+        { id: 'lin', name: '林屿舟', initial: '林', role: '架构', color: '#4f46e5' },
+        { id: 'su', name: '苏晚晴', initial: '苏', role: '核心研发', color: '#059669' },
+        { id: 'chen', name: '陈明哲', initial: '陈', role: 'SRE', color: '#d97706' },
+        { id: 'xu', name: '许嘉禾', initial: '许', role: '数据', color: '#e11d48' }
+      ];
+
+      var state = {
+        title: '重构实时对账引擎的增量快照写入链路',
+        desc: '将原有的全量锁表轮询替换为基于 WAL 位点的增量写入，目标在日终峰值 18,000 TPS 下把 P99 延迟压低至 35ms 以内。',
+        ownerId: 'lin',
+        priority: 'p0',
+        estimate: '6.5'
+      };
+
+      var history = [];
+      var saveTimer = null;
+
+      var syncPill = document.getElementById('syncPill');
+      var syncText = document.getElementById('syncText');
+      var undoBtn = document.getElementById('undoBtn');
+      var logText = document.getElementById('logText');
+      var historyCount = document.getElementById('historyCount');
+
+      var titleBlock = document.getElementById('titleBlock');
+      var titleDisplay = document.getElementById('titleDisplay');
+      var titleText = document.getElementById('titleText');
+      var titleInput = document.getElementById('titleInput');
+
+      var descBlock = document.getElementById('descBlock');
+      var descDisplay = document.getElementById('descDisplay');
+      var descInput = document.getElementById('descInput');
+      var descCancel = document.getElementById('descCancel');
+      var descSave = document.getElementById('descSave');
+
+      var ownerTrigger = document.getElementById('ownerTrigger');
+      var ownerAvatar = document.getElementById('ownerAvatar');
+      var ownerName = document.getElementById('ownerName');
+      var ownerMenu = document.getElementById('ownerMenu');
+
+      var priorityGroup = document.getElementById('priorityGroup');
+      var estWrap = document.getElementById('estWrap');
+      var estDisplay = document.getElementById('estDisplay');
+      var estVal = document.getElementById('estVal');
+      var estInput = document.getElementById('estInput');
+
+      function cloneState() {
+        return {
+          title: state.title,
+          desc: state.desc,
+          ownerId: state.ownerId,
+          priority: state.priority,
+          estimate: state.estimate
+        };
+      }
+
+      function nowTime() {
+        var d = new Date();
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+      }
+
+      function triggerAutoSave(label) {
+        clearTimeout(saveTimer);
+        syncPill.className = 'sync-pill saving';
+        syncText.textContent = '保存中...';
+        logText.textContent = '正在同步：' + label;
+        saveTimer = setTimeout(function () {
+          syncPill.className = 'sync-pill saved';
+          syncText.textContent = '已保存 ' + nowTime().slice(0, 5);
+          logText.textContent = '已自动保存 · ' + label;
+        }, 420);
+      }
+
+      function commitChange(patch, label) {
+        history.push({ prev: cloneState(), label: label });
+        if (history.length > 20) history.shift();
+        Object.keys(patch).forEach(function (k) { state[k] = patch[k]; });
+        render();
+        triggerAutoSave(label);
+      }
+
+      function renderOwnerMenu() {
+        ownerMenu.innerHTML = '';
+        OWNERS.forEach(function (o) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'pop-opt' + (o.id === state.ownerId ? ' active' : '');
+          btn.setAttribute('role', 'option');
+          btn.setAttribute('aria-selected', o.id === state.ownerId ? 'true' : 'false');
+          btn.innerHTML =
+            '<span class="opt-left">' +
+              '<span class="avatar" style="background:' + o.color + ';">' + o.initial + '</span>' +
+              '<span>' + o.name + '</span>' +
+            '</span>' +
+            '<span class="opt-role">' + o.role + '</span>';
+          btn.addEventListener('click', function () {
+            ownerMenu.classList.remove('open');
+            ownerTrigger.setAttribute('aria-expanded', 'false');
+            if (o.id !== state.ownerId) {
+              commitChange({ ownerId: o.id }, '负责人 → ' + o.name);
+            }
+          });
+          ownerMenu.appendChild(btn);
+        });
+      }
+
+      function render() {
+        titleText.textContent = state.title;
+        if (state.desc.trim()) {
+          descDisplay.textContent = state.desc;
+          descDisplay.classList.remove('empty');
+        } else {
+          descDisplay.textContent = '点击添加背景说明与验收标准…';
+          descDisplay.classList.add('empty');
+        }
+
+        var owner = OWNERS.find(function (o) { return o.id === state.ownerId; }) || OWNERS[0];
+        ownerAvatar.textContent = owner.initial;
+        ownerAvatar.style.background = owner.color;
+        ownerName.textContent = owner.name;
+        renderOwnerMenu();
+
+        priorityGroup.querySelectorAll('.status-chip').forEach(function (btn) {
+          var active = btn.dataset.val === state.priority;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-checked', active ? 'true' : 'false');
+        });
+
+        estVal.textContent = state.estimate;
+        undoBtn.disabled = history.length === 0;
+        historyCount.textContent = '历史 ' + history.length;
+      }
+
+      // Title Inline Edit
+      function openTitleEdit() {
+        titleBlock.classList.add('editing');
+        titleInput.value = state.title;
+        titleInput.focus();
+        titleInput.select();
+      }
+
+      function saveTitleEdit() {
+        if (!titleBlock.classList.contains('editing')) return;
+        titleBlock.classList.remove('editing');
+        var next = titleInput.value.trim();
+        if (next && next !== state.title) {
+          commitChange({ title: next }, '更新标题');
+        }
+      }
+
+      titleDisplay.addEventListener('click', openTitleEdit);
+      titleDisplay.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openTitleEdit();
+        }
+      });
+      titleInput.addEventListener('blur', saveTitleEdit);
+      titleInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          titleInput.blur();
+        } else if (e.key === 'Escape') {
+          titleBlock.classList.remove('editing');
+        }
+      });
+
+      // Description Inline Edit
+      function openDescEdit() {
+        descBlock.classList.add('editing');
+        descInput.value = state.desc;
+        descInput.focus();
+      }
+
+      function saveDescEdit() {
+        descBlock.classList.remove('editing');
+        var next = descInput.value.trim();
+        if (next !== state.desc) {
+          commitChange({ desc: next }, '更新背景说明');
+        }
+      }
+
+      descDisplay.addEventListener('click', openDescEdit);
+      descDisplay.addEventListener('dblclick', openDescEdit);
+      descDisplay.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openDescEdit();
+        }
+      });
+      descCancel.addEventListener('click', function () {
+        descBlock.classList.remove('editing');
+      });
+      descSave.addEventListener('click', saveDescEdit);
+      descInput.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          saveDescEdit();
+        } else if (e.key === 'Escape') {
+          descBlock.classList.remove('editing');
+        }
+      });
+
+      // Owner Popover
+      ownerTrigger.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var open = !ownerMenu.classList.contains('open');
+        ownerMenu.classList.toggle('open', open);
+        ownerTrigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!ownerMenu.contains(e.target) && e.target !== ownerTrigger) {
+          ownerMenu.classList.remove('open');
+          ownerTrigger.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      // Priority Pills
+      var priMap = { p0: 'P0 紧急', p1: 'P1 高优', p2: 'P2 常规' };
+      priorityGroup.addEventListener('click', function (e) {
+        var btn = e.target.closest('.status-chip');
+        if (!btn) return;
+        var v = btn.dataset.val;
+        if (v !== state.priority) {
+          commitChange({ priority: v }, '优先级 → ' + priMap[v]);
+        }
+      });
+
+      // Estimate Inline Edit
+      function openEstEdit() {
+        estWrap.classList.add('editing');
+        estInput.value = state.estimate;
+        estInput.focus();
+        estInput.select();
+      }
+
+      function saveEstEdit() {
+        if (!estWrap.classList.contains('editing')) return;
+        estWrap.classList.remove('editing');
+        var num = parseFloat(estInput.value);
+        if (!isNaN(num) && num >= 0.5 && num <= 99) {
+          var fmt = String(Math.round(num * 2) / 2);
+          if (fmt !== state.estimate) {
+            commitChange({ estimate: fmt }, '预估工时 → ' + fmt + 'h');
+          }
+        }
+      }
+
+      estDisplay.addEventListener('click', openEstEdit);
+      estDisplay.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openEstEdit();
+        }
+      });
+      estInput.addEventListener('blur', saveEstEdit);
+      estInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          estInput.blur();
+        } else if (e.key === 'Escape') {
+          estWrap.classList.remove('editing');
+        }
+      });
+
+      // Undo Stack
+      undoBtn.addEventListener('click', function () {
+        if (!history.length) return;
+        var entry = history.pop();
+        state = entry.prev;
+        render();
+        triggerAutoSave('已撤销「' + entry.label + '」');
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

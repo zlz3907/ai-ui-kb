@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-15 · 会议室与排班时段矩阵选择器 — Time Slot Booking Grid | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-15-time-slot-booking-grid",
+    "num": "FM-15",
+    "category": "h5-forms",
+    "name": "会议室与排班时段矩阵选择器",
+    "en": "Time Slot Booking Matrix",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "cal-precision",
+    "scenarios": ["企业会议室与工位预约", "顾问/医生 1v1 档期预约（Cal.com 风格）", "客服与值班班次排班", "面试官日程空闲时段勾选"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-status-ok", "--kb-surface"],
+    "interactions": ["五日日期胶囊条与余量点状态联动", "30 分钟粒度时段矩阵（支持单选或连选多个连续时段）", "已占用时段自动锁定不可点与状态图例", "时区实时切换同步换算所有时段显示", "底部实时预约摘要与一键确认预约"],
+    "bestFor": "高频预约、档期排班与会议室占用选择，直观呈现忙闲分布并杜绝时间冲突",
+    "avoidWhen": "跨周/跨月的大范围日期区间筛选（请改用 FM-5 精密日期区间选择器）",
+    "pairsWith": ["FM-5", "FM-10", "OV-1"],
+    "reusableParts": ["DateStripSelector", "TimeSlotMatrix", "TimezoneTogglePill", "BookingSummaryBar"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --subtle-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --booked-bg: rgba(15, 23, 42, 0.04);
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --subtle-hover: #21293a;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.20);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.18);
+      --booked-bg: rgba(255, 255, 255, 0.04);
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 500px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 15.5px;
+      font-weight: 760;
+      letter-spacing: -0.015em;
+    }
+
+    .tz-btn {
+      appearance: none;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .tz-btn:hover { border-color: var(--border-strong); color: var(--ink); }
+
+    /* Room Tabs */
+    .room-bar {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .room-pill {
+      appearance: none;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .room-pill.active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    /* Date Strip (Multi-line buttons following contract) */
+    .date-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .date-btn {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: center;
+      text-align: center;
+      font: inherit;
+      padding: 8px 4px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      gap: 3px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 140ms ease;
+    }
+
+    .date-btn:hover { background: var(--subtle-hover); }
+
+    .date-btn.active {
+      background: var(--indigo);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .d-wk { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+    .date-btn.active .d-wk { color: rgba(255, 255, 255, 0.8); }
+    .d-num { font-family: var(--font-mono); font-size: 15px; font-weight: 760; font-variant-numeric: tabular-nums; }
+    .d-dot { width: 5px; height: 5px; border-radius: 99px; background: var(--emerald); }
+    .date-btn.active .d-dot { background: #ffffff; }
+
+    /* Legend */
+    .legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .leg-items {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .leg-i {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .sw {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+    }
+
+    .sw.sel { background: var(--indigo); border-color: var(--indigo); }
+    .sw.bk { background: var(--booked-bg); border-style: dashed; }
+
+    /* 30-Min Time Slot Grid */
+    .slot-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    @media (max-width: 380px) {
+      .slot-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+
+    .slot-btn {
+      appearance: none;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 680;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: all 130ms ease;
+    }
+
+    .slot-btn:hover:not(:disabled) {
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .slot-btn.selected {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .slot-btn:disabled {
+      background: var(--booked-bg);
+      border-style: dashed;
+      color: var(--muted);
+      opacity: 0.52;
+      text-decoration: line-through;
+      cursor: not-allowed;
+    }
+
+    /* Booking Summary */
+    .summary {
+      padding: 11px 12px;
+      border-radius: 13px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .summary.confirmed {
+      background: var(--emerald-soft);
+      border-color: transparent;
+    }
+
+    .sum-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .sum-t {
+      font-size: 13px;
+      font-weight: 720;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary.confirmed .sum-t { color: var(--emerald); }
+
+    .sum-s {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .book-btn {
+      appearance: none;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: none;
+      background: var(--indigo);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 680;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .book-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="会议室与排班时段矩阵选择器">
+      <div class="hd">
+        <h1 class="title">会议室档期预约</h1>
+        <button type="button" class="tz-btn" id="tzBtn" title="点击切换展示时区">
+          <span id="tzLabel">UTC+8 北京</span>
+        </button>
+      </div>
+
+      <div class="room-bar" id="roomBar" role="tablist" aria-label="选择会议室">
+        <button type="button" class="room-pill active" data-room="0" role="tab" aria-selected="true">A-301 玻璃房 (8人)</button>
+        <button type="button" class="room-pill" data-room="1" role="tab" aria-selected="false">B-204 路演厅 (20人)</button>
+      </div>
+
+      <div class="date-strip" id="dateStrip" role="tablist" aria-label="选择日期"></div>
+
+      <div class="legend">
+        <span>30 分钟/格（可连选多格）</span>
+        <span class="leg-items">
+          <span class="leg-i"><span class="sw"></span>可选</span>
+          <span class="leg-i"><span class="sw sel"></span>已选</span>
+          <span class="leg-i"><span class="sw bk"></span>已约</span>
+        </span>
+      </div>
+
+      <div class="slot-grid" id="slotGrid" role="group" aria-label="可选时间段"></div>
+
+      <div class="summary" id="summaryBox">
+        <div class="sum-info">
+          <div class="sum-t" id="sumTitle">请选择预约时段</div>
+          <div class="sum-s" id="sumSub">支持单次 30 至 120 分钟</div>
+        </div>
+        <button type="button" class="book-btn" id="bookBtn" disabled>确认预约</button>
+      </div>
+    </section>
+    <p class="hint">点选日期、房间与连续 30 分钟时段，右上角可切换时区换算</p>
+  </main>
+
+  <script>
+    (function () {
+      var ROOMS = [
+        { name: 'A-301 玻璃房', booked: [[1, 2, 7, 8], [0, 4, 5], [2, 3, 9], [1, 6, 7], [3, 4]] },
+        { name: 'B-204 路演厅', booked: [[0, 1, 5, 6], [2, 3, 8], [4, 5, 10], [0, 2, 9], [6, 7]] }
+      ];
+
+      var TZS = [
+        { label: 'UTC+8 北京', offset: 0 },
+        { label: 'UTC+9 东京', offset: 1 },
+        { label: 'UTC+0 伦敦', offset: -8 }
+      ];
+
+      // 12 slots starting from 09:00 Beijing time (30-min intervals up to 14:30)
+      var BASE_MINUTES = [540, 570, 600, 630, 660, 690, 720, 750, 780, 810, 840, 870];
+
+      var WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      var dates = [];
+      var today = new Date();
+      for (var i = 0; i < 5; i++) {
+        var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+        dates.push({
+          wk: i === 0 ? '今天' : WK[d.getDay()],
+          day: String(d.getDate()).padStart(2, '0'),
+          label: (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + (i === 0 ? '今天' : WK[d.getDay()])
+        });
+      }
+
+      var state = {
+        roomIdx: 0,
+        dayIdx: 0,
+        tzIdx: 0,
+        selected: [3, 4],
+        confirmed: false
+      };
+
+      var tzBtn = document.getElementById('tzBtn');
+      var tzLabel = document.getElementById('tzLabel');
+      var roomBar = document.getElementById('roomBar');
+      var dateStrip = document.getElementById('dateStrip');
+      var slotGrid = document.getElementById('slotGrid');
+      var summaryBox = document.getElementById('summaryBox');
+      var sumTitle = document.getElementById('sumTitle');
+      var sumSub = document.getElementById('sumSub');
+      var bookBtn = document.getElementById('bookBtn');
+
+      function fmtMin(totalMin) {
+        var offsetMin = TZS[state.tzIdx].offset * 60;
+        var m = (totalMin + offsetMin + 1440) % 1440;
+        var hh = String(Math.floor(m / 60)).padStart(2, '0');
+        var mm = String(m % 60).padStart(2, '0');
+        return hh + ':' + mm;
+      }
+
+      function renderDates() {
+        dateStrip.innerHTML = '';
+        dates.forEach(function (d, idx) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'date-btn' + (idx === state.dayIdx ? ' active' : '');
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', idx === state.dayIdx ? 'true' : 'false');
+          btn.innerHTML =
+            '<span class="d-wk">' + d.wk + '</span>' +
+            '<span class="d-num">' + d.day + '</span>' +
+            '<span class="d-dot"></span>';
+          btn.addEventListener('click', function () {
+            state.dayIdx = idx;
+            state.selected = [];
+            state.confirmed = false;
+            render();
+          });
+          dateStrip.appendChild(btn);
+        });
+      }
+
+      function toggleSlot(idx) {
+        state.confirmed = false;
+        var booked = ROOMS[state.roomIdx].booked[state.dayIdx];
+        if (booked.indexOf(idx) > -1) return;
+
+        var pos = state.selected.indexOf(idx);
+        if (pos > -1) {
+          // Only remove from ends, or reset to single
+          if (idx === state.selected[0] || idx === state.selected[state.selected.length - 1]) {
+            state.selected.splice(pos, 1);
+          } else {
+            state.selected = [idx];
+          }
+        } else if (!state.selected.length) {
+          state.selected = [idx];
+        } else {
+          var min = Math.min(state.selected[0], idx);
+          var max = Math.max(state.selected[state.selected.length - 1], idx);
+          var blocked = false;
+          for (var k = min; k <= max; k++) {
+            if (booked.indexOf(k) > -1) blocked = true;
+          }
+          if (!blocked && (max - min + 1) <= 4) {
+            state.selected = [];
+            for (var j = min; j <= max; j++) state.selected.push(j);
+          } else {
+            state.selected = [idx];
+          }
+        }
+        render();
+      }
+
+      function renderSlots() {
+        var booked = ROOMS[state.roomIdx].booked[state.dayIdx];
+        slotGrid.innerHTML = '';
+        BASE_MINUTES.forEach(function (mins, idx) {
+          var isBooked = booked.indexOf(idx) > -1;
+          var isSel = state.selected.indexOf(idx) > -1;
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'slot-btn' + (isSel ? ' selected' : '');
+          btn.disabled = isBooked;
+          btn.textContent = fmtMin(mins);
+          btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
+          btn.addEventListener('click', function () { toggleSlot(idx); });
+          slotGrid.appendChild(btn);
+        });
+      }
+
+      function renderSummary() {
+        summaryBox.classList.toggle('confirmed', state.confirmed);
+        if (!state.selected.length) {
+          sumTitle.textContent = '请选择预约时段';
+          sumSub.textContent = ROOMS[state.roomIdx].name + ' · ' + dates[state.dayIdx].label;
+          bookBtn.disabled = true;
+          bookBtn.textContent = '确认预约';
+          return;
+        }
+        var first = state.selected[0];
+        var last = state.selected[state.selected.length - 1];
+        var startStr = fmtMin(BASE_MINUTES[first]);
+        var endStr = fmtMin(BASE_MINUTES[last] + 30);
+        var dur = state.selected.length * 30;
+
+        if (state.confirmed) {
+          sumTitle.textContent = '已锁定时段 · ' + startStr + '–' + endStr;
+          sumSub.textContent = ROOMS[state.roomIdx].name + ' · ' + dates[state.dayIdx].label + ' (' + dur + '分钟)';
+          bookBtn.disabled = false;
+          bookBtn.textContent = '取消预约';
+        } else {
+          sumTitle.textContent = dates[state.dayIdx].label + ' ' + startStr + '–' + endStr;
+          sumSub.textContent = ROOMS[state.roomIdx].name + ' · 共 ' + dur + ' 分钟';
+          bookBtn.disabled = false;
+          bookBtn.textContent = '确认预约';
+        }
+      }
+
+      function render() {
+        tzLabel.textContent = TZS[state.tzIdx].label;
+        roomBar.querySelectorAll('.room-pill').forEach(function (btn) {
+          var active = parseInt(btn.dataset.room, 10) === state.roomIdx;
+          btn.classList.toggle('active', active);
+          btn.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+        renderDates();
+        renderSlots();
+        renderSummary();
+      }
+
+      tzBtn.addEventListener('click', function () {
+        state.tzIdx = (state.tzIdx + 1) % TZS.length;
+        render();
+      });
+
+      roomBar.addEventListener('click', function (e) {
+        var btn = e.target.closest('.room-pill');
+        if (!btn) return;
+        state.roomIdx = parseInt(btn.dataset.room, 10);
+        state.selected = [];
+        state.confirmed = false;
+        render();
+      });
+
+      bookBtn.addEventListener('click', function () {
+        if (!state.selected.length) return;
+        state.confirmed = !state.confirmed;
+        renderSummary();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

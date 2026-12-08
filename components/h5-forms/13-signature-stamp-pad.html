@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-13 · 手写电子签批与公章核验画板 — Signature &amp; Audit Stamp Pad | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-13-signature-stamp-pad",
+    "num": "FM-13",
+    "category": "h5-forms",
+    "name": "手写电子签批与公章核验画板",
+    "en": "Signature & Audit Stamp Pad",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "tactile-paper",
+    "scenarios": ["OA/企微合同与报销单签批", "物流签收与现场验收确认", "医疗/金融知情同意书电子签名", "法务用印与时间戳存证"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-status-ok", "--kb-surface"],
+    "interactions": ["鼠标与触控屏平滑贝塞尔手写签批画布（高分屏适配）", "三色笔墨与细/中/粗笔锋实时切换", "逐笔撤销（Undo）与一键清空重置", "可选加盖电子审核红章并自动生成时间戳核验哈希"],
+    "bestFor": "移动端审批签字、合同签署与带用印核验痕迹的业务表单",
+    "avoidWhen": "仅需勾选“我已阅读并同意”的普通注册协议",
+    "pairsWith": ["FM-6", "FM-12", "QW-3"],
+    "reusableParts": ["RetinaSignatureCanvas", "InkWeightToolbar", "ElectronicStampOverlay", "TimestampHashFooter"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --subtle-hover: #f1f5f9;
+      --canvas-bg: #fcfcfd;
+      --canvas-grid: rgba(15, 23, 42, 0.05);
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.20);
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --seal-red: #dc2626;
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --subtle-hover: #21293a;
+      --canvas-bg: #151b28;
+      --canvas-grid: rgba(255, 255, 255, 0.06);
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.18);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.18);
+      --seal-red: #f87171;
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 500px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .title {
+      font-size: 15.5px;
+      font-weight: 760;
+      letter-spacing: -0.015em;
+    }
+
+    .stroke-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Controls Bar */
+    .ctrl-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .ink-dot {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      border: 2px solid transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 120ms ease;
+    }
+
+    .ink-dot.active {
+      box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--indigo);
+      transform: scale(1.06);
+    }
+
+    .w-btn {
+      appearance: none;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .w-btn.active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    /* Signature Canvas Stage */
+    .pad-wrap {
+      position: relative;
+      width: 100%;
+      height: 188px;
+      border-radius: 15px;
+      border: 1.5px dashed var(--border-strong);
+      background-color: var(--canvas-bg);
+      background-image:
+        linear-gradient(var(--canvas-grid) 1px, transparent 1px),
+        linear-gradient(90deg, var(--canvas-grid) 1px, transparent 1px);
+      background-size: 22px 22px;
+      overflow: hidden;
+    }
+
+    .pad-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .pad-placeholder {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      pointer-events: none;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 550;
+      transition: opacity 150ms ease;
+    }
+
+    .pad-placeholder.hidden { opacity: 0; }
+
+    .baseline {
+      position: absolute;
+      left: 16px;
+      right: 16px;
+      bottom: 34px;
+      border-bottom: 1px solid var(--border);
+      pointer-events: none;
+    }
+
+    /* Electronic Audit Stamp Overlay */
+    .seal {
+      position: absolute;
+      right: 14px;
+      bottom: 12px;
+      width: 82px;
+      height: 82px;
+      pointer-events: none;
+      color: var(--seal-red);
+      opacity: 0;
+      transform: scale(1.25) rotate(-14deg);
+      transition: opacity 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .seal.visible {
+      opacity: 0.88;
+      transform: scale(1) rotate(-10deg);
+    }
+
+    /* Stamp Toggle & Action Row */
+    .stamp-row {
+      padding: 9px 11px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stamp-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stamp-lbl {
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .switch {
+      appearance: none;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      border: none;
+      background: var(--border-strong);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 150ms ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 150ms ease;
+    }
+
+    .switch[aria-checked="true"] { background: var(--seal-red); }
+    .switch[aria-checked="true"]::after { transform: translateX(16px); }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .act-left {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn:hover:not(:disabled) { background: var(--subtle-hover); }
+
+    .btn.primary {
+      background: var(--indigo);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .hash-bar {
+      padding: 9px 11px;
+      border-radius: 11px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .hash-bar.signed {
+      background: var(--emerald-soft);
+      border-color: transparent;
+      color: var(--emerald);
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="手写电子签批与公章核验画板">
+      <div class="hd">
+        <h1 class="title">电子签批与核验</h1>
+        <span class="stroke-badge" id="strokeBadge">0 笔画</span>
+      </div>
+
+      <div class="ctrl-bar">
+        <div class="ctrl-group" id="inkGroup" role="radiogroup" aria-label="笔墨颜色">
+          <button type="button" class="ink-dot active" data-color="auto" style="background:#0f172a;" aria-label="石墨黑"></button>
+          <button type="button" class="ink-dot" data-color="#1d4ed8" style="background:#1d4ed8;" aria-label="钢笔蓝"></button>
+          <button type="button" class="ink-dot" data-color="#dc2626" style="background:#dc2626;" aria-label="批注红"></button>
+        </div>
+        <div class="ctrl-group" id="weightGroup" role="radiogroup" aria-label="笔锋粗细">
+          <button type="button" class="w-btn" data-w="2">细</button>
+          <button type="button" class="w-btn active" data-w="3.4">中</button>
+          <button type="button" class="w-btn" data-w="5.2">粗</button>
+        </div>
+      </div>
+
+      <div class="pad-wrap" id="padWrap">
+        <canvas class="pad-canvas" id="padCanvas" aria-label="手写签名区域"></canvas>
+        <div class="baseline" aria-hidden="true"></div>
+        <div class="pad-placeholder" id="padHint">
+          <span>请在此区域手写签名</span>
+        </div>
+        <svg class="seal" id="sealSvg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="45" fill="none" stroke="currentColor" stroke-width="3.2" />
+          <circle cx="50" cy="50" r="39" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="2 2" />
+          <path d="M50 26l3.2 9.4h9.8l-7.9 5.7 3 9.4-8.1-5.8-8.1 5.8 3-9.4-7.9-5.7h9.8z" fill="currentColor" />
+          <text x="50" y="69" text-anchor="middle" fill="currentColor" font-size="11.5" font-weight="800">电子审核章</text>
+          <text x="50" y="81" text-anchor="middle" fill="currentColor" font-size="7.5" font-family="monospace">VERIFIED</text>
+        </svg>
+      </div>
+
+      <div class="stamp-row">
+        <div class="stamp-left">
+          <span class="stamp-lbl">加盖电子审核章</span>
+        </div>
+        <button type="button" class="switch" id="stampSwitch" role="switch" aria-checked="false" aria-label="加盖电子审核章"></button>
+      </div>
+
+      <div class="actions">
+        <div class="act-left">
+          <button type="button" class="btn" id="undoBtn" disabled>撤销一笔</button>
+          <button type="button" class="btn" id="clearBtn" disabled>清空</button>
+        </div>
+        <button type="button" class="btn primary" id="confirmBtn" disabled>确认签批</button>
+      </div>
+
+      <div class="hash-bar" id="hashBar">
+        <span id="hashVal">待签名存证</span>
+        <span id="timeVal">--:--:--</span>
+      </div>
+    </section>
+    <p class="hint">支持鼠标与触控屏平滑书写，可切换笔墨粗细并叠加电子审核章</p>
+  </main>
+
+  <script>
+    (function () {
+      var canvas = document.getElementById('padCanvas');
+      var ctx = canvas.getContext('2d');
+      var padWrap = document.getElementById('padWrap');
+      var padHint = document.getElementById('padHint');
+      var strokeBadge = document.getElementById('strokeBadge');
+      var inkGroup = document.getElementById('inkGroup');
+      var weightGroup = document.getElementById('weightGroup');
+      var stampSwitch = document.getElementById('stampSwitch');
+      var sealSvg = document.getElementById('sealSvg');
+      var undoBtn = document.getElementById('undoBtn');
+      var clearBtn = document.getElementById('clearBtn');
+      var confirmBtn = document.getElementById('confirmBtn');
+      var hashBar = document.getElementById('hashBar');
+      var hashVal = document.getElementById('hashVal');
+      var timeVal = document.getElementById('timeVal');
+
+      var strokes = [];
+      var currentStroke = null;
+      var drawing = false;
+      var activeColor = 'auto';
+      var activeWidth = 3.4;
+      var stamped = false;
+
+      function resolveColor(c) {
+        if (c !== 'auto') return c;
+        return document.documentElement.getAttribute('data-theme') === 'dark' ? '#f3f4f6' : '#0f172a';
+      }
+
+      function resizeCanvas() {
+        var rect = padWrap.getBoundingClientRect();
+        var dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        redraw();
+      }
+
+      function drawStroke(st) {
+        if (!st.pts.length) return;
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = resolveColor(st.color);
+        ctx.lineWidth = st.width;
+        ctx.beginPath();
+        ctx.moveTo(st.pts[0].x, st.pts[0].y);
+        if (st.pts.length === 1) {
+          ctx.lineTo(st.pts[0].x + 0.1, st.pts[0].y + 0.1);
+        } else {
+          for (var i = 1; i < st.pts.length - 1; i++) {
+            var midX = (st.pts[i].x + st.pts[i + 1].x) / 2;
+            var midY = (st.pts[i].y + st.pts[i + 1].y) / 2;
+            ctx.quadraticCurveTo(st.pts[i].x, st.pts[i].y, midX, midY);
+          }
+          var last = st.pts[st.pts.length - 1];
+          ctx.lineTo(last.x, last.y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function redraw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        strokes.forEach(drawStroke);
+        if (currentStroke) drawStroke(currentStroke);
+      }
+
+      function computeHash() {
+        var acc = 2166136261;
+        strokes.forEach(function (st) {
+          st.pts.forEach(function (pt) {
+            acc ^= Math.round(pt.x * 10) + Math.round(pt.y * 10);
+            acc = Math.imul(acc, 16777619);
+          });
+        });
+        if (stamped) acc ^= 0x5A3C9;
+        return 'SHA-' + (acc >>> 0).toString(16).toUpperCase().padStart(8, '0');
+      }
+
+      function updateStatus(signedNow) {
+        var hasInk = strokes.length > 0;
+        padHint.classList.toggle('hidden', hasInk);
+        strokeBadge.textContent = strokes.length + ' 笔画';
+        undoBtn.disabled = !hasInk;
+        clearBtn.disabled = !hasInk && !stamped;
+        confirmBtn.disabled = !hasInk;
+
+        if (!signedNow) {
+          hashBar.classList.remove('signed');
+          hashVal.textContent = hasInk ? '草稿哈希 · ' + computeHash() : '待签名存证';
+        }
+      }
+
+      function getPoint(ev) {
+        var rect = canvas.getBoundingClientRect();
+        return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+      }
+
+      canvas.addEventListener('pointerdown', function (ev) {
+        ev.preventDefault();
+        canvas.setPointerCapture(ev.pointerId);
+        drawing = true;
+        currentStroke = { color: activeColor, width: activeWidth, pts: [getPoint(ev)] };
+        padHint.classList.add('hidden');
+        redraw();
+      });
+
+      canvas.addEventListener('pointermove', function (ev) {
+        if (!drawing || !currentStroke) return;
+        currentStroke.pts.push(getPoint(ev));
+        redraw();
+      });
+
+      function endDraw() {
+        if (!drawing || !currentStroke) return;
+        drawing = false;
+        strokes.push(currentStroke);
+        currentStroke = null;
+        redraw();
+        updateStatus(false);
+      }
+
+      canvas.addEventListener('pointerup', endDraw);
+      canvas.addEventListener('pointercancel', endDraw);
+
+      inkGroup.addEventListener('click', function (e) {
+        var btn = e.target.closest('.ink-dot');
+        if (!btn) return;
+        activeColor = btn.dataset.color;
+        inkGroup.querySelectorAll('.ink-dot').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+      });
+
+      weightGroup.addEventListener('click', function (e) {
+        var btn = e.target.closest('.w-btn');
+        if (!btn) return;
+        activeWidth = parseFloat(btn.dataset.w);
+        weightGroup.querySelectorAll('.w-btn').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+      });
+
+      stampSwitch.addEventListener('click', function () {
+        stamped = !stamped;
+        stampSwitch.setAttribute('aria-checked', stamped ? 'true' : 'false');
+        sealSvg.classList.toggle('visible', stamped);
+        updateStatus(false);
+      });
+
+      undoBtn.addEventListener('click', function () {
+        strokes.pop();
+        redraw();
+        updateStatus(false);
+      });
+
+      clearBtn.addEventListener('click', function () {
+        strokes = [];
+        stamped = false;
+        stampSwitch.setAttribute('aria-checked', 'false');
+        sealSvg.classList.remove('visible');
+        timeVal.textContent = '--:--:--';
+        redraw();
+        updateStatus(false);
+      });
+
+      confirmBtn.addEventListener('click', function () {
+        var now = new Date();
+        var ts = String(now.getHours()).padStart(2, '0') + ':' +
+          String(now.getMinutes()).padStart(2, '0') + ':' +
+          String(now.getSeconds()).padStart(2, '0');
+        hashBar.classList.add('signed');
+        hashVal.textContent = (stamped ? '已签批+用印 · ' : '已签批存证 · ') + computeHash();
+        timeVal.textContent = ts;
+      });
+
+      // Theme change listener to re-render auto ink cleanly
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          setTimeout(redraw, 10);
+        }
+      });
+
+      window.addEventListener('resize', resizeCanvas);
+      resizeCanvas();
+      updateStatus(false);
+    })();
+  </script>
+</body>
+</html>

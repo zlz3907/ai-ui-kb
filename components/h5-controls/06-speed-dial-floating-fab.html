@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CT-6 · 悬浮快捷菜单扇形/纵向展开按钮 — Speed Dial FAB | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ct-06-speed-dial-floating-fab",
+    "num": "CT-6",
+    "category": "h5-controls",
+    "name": "悬浮快捷菜单扇形/纵向展开按钮（Speed Dial FAB）",
+    "en": "Speed Dial Floating Action Button",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-hig",
+    "scenarios": ["移动端主界面高频新建入口", "外勤/企微 H5 快捷记录工具", "画布/笔记应用悬浮操作台", "客服与 AI 助手常驻悬浮球"],
+    "tokens": ["--kb-accent-indigo", "--kb-surface-elevated", "--kb-font-mono", "--kb-motion-spring"],
+    "interactions": ["黑曜石 FAB 点击旋转 45° 为关闭态并错峰弹簧展开子动作", "支持纵向标签列表与扇形弧面两种展开布局实时切换", "点击遮罩层或按 Esc 自动收起菜单", "触发任意快捷操作即时写入画布事件流并弹出轻提示"],
+    "bestFor": "移动端工作台与内容创作 App 中聚合 3–5 个最高频创建/采集动作的右下角锚点",
+    "avoidWhen": "页面已有密集底部导航栏或单个主动作即可满足场景（避免多一层点击成本）",
+    "pairsWith": ["CT-1", "OV-1", "H5-1"],
+    "reusableParts": ["黑曜石悬浮主按钮 (.fab-main)", "错峰弹簧菜单项 (.dial-item)", "受限视口遮罩层 (.stage-scrim)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --canvas: #f1f4f9;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #4f46e5;
+      --fab-bg: #0f172a;
+      --fab-ink: #ffffff;
+      --scrim: rgba(15, 23, 42, 0.28);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --canvas: #0d111a;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.18);
+      --indigo: #818cf8;
+      --fab-bg: #f3f4f6;
+      --fab-ink: #090b10;
+      --scrim: rgba(4, 6, 12, 0.56);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 440px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .viewport-card {
+      position: relative;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 22px 46px -24px rgba(15, 23, 42, 0.18);
+      display: flex;
+      flex-direction: column;
+      min-height: 392px;
+    }
+
+    html[data-theme="dark"] .viewport-card {
+      box-shadow: 0 24px 50px -24px rgba(0, 0, 0, 0.68);
+    }
+
+    /* Top Bar inside Contained Viewport */
+    .vp-head {
+      position: relative;
+      z-index: 4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 13px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .vp-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+    }
+
+    .vp-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .layout-seg {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+
+    .seg-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .seg-btn.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Canvas Feed */
+    .vp-body {
+      position: relative;
+      flex: 1;
+      background: var(--canvas);
+      padding: 14px 16px 86px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .feed-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .clear-log {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      padding: 2px 6px;
+      border-radius: 6px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .clear-log:hover { color: var(--ink); background: var(--border); }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      list-style: none;
+    }
+
+    .log-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      animation: slideLog 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes slideLog {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .log-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .log-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .log-text {
+      color: var(--ink);
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .log-time {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Toast Pill */
+    .stage-toast {
+      position: absolute;
+      left: 16px;
+      bottom: 24px;
+      z-index: 3;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.25);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 200ms ease, transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: calc(100% - 96px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .stage-toast.is-show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Contained Scrim */
+    .stage-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 6;
+      background: var(--scrim);
+      backdrop-filter: blur(2px);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+    }
+
+    .viewport-card.is-open .stage-scrim {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Speed Dial Anchor */
+    .fab-anchor {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      z-index: 8;
+      width: 52px;
+      height: 52px;
+    }
+
+    .fab-main {
+      position: relative;
+      z-index: 3;
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
+      border: none;
+      background: var(--fab-bg);
+      color: var(--fab-ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      box-shadow: 0 12px 24px -8px rgba(15, 23, 42, 0.42), 0 2px 6px rgba(15, 23, 42, 0.16);
+      transition: transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 200ms ease;
+    }
+
+    .fab-main:active { transform: scale(0.92); }
+
+    .fab-plus {
+      width: 22px;
+      height: 22px;
+      transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .viewport-card.is-open .fab-plus {
+      transform: rotate(45deg);
+    }
+
+    /* Speed Dial Items */
+    .dial-list {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 52px;
+      height: 52px;
+      pointer-events: none;
+    }
+
+    .dial-item {
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 40px;
+      padding: 0 12px 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      pointer-events: none;
+      opacity: 0;
+      transform: translate3d(0, 0, 0) scale(0.6);
+      box-shadow: 0 10px 24px -10px rgba(15, 23, 42, 0.28);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition:
+        transform 320ms cubic-bezier(0.34, 1.48, 0.64, 1),
+        opacity 180ms ease,
+        background-color 140ms ease,
+        border-color 140ms ease;
+    }
+
+    .dial-item:hover {
+      border-color: var(--indigo);
+    }
+
+    .dial-ic {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .viewport-card.is-open .dial-item {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Vertical Stack Coordinates */
+    .viewport-card.is-open[data-layout="stack"] .dial-item[data-idx="0"] {
+      transform: translate3d(0, -60px, 0) scale(1);
+      transition-delay: 20ms;
+    }
+    .viewport-card.is-open[data-layout="stack"] .dial-item[data-idx="1"] {
+      transform: translate3d(0, -108px, 0) scale(1);
+      transition-delay: 55ms;
+    }
+    .viewport-card.is-open[data-layout="stack"] .dial-item[data-idx="2"] {
+      transform: translate3d(0, -156px, 0) scale(1);
+      transition-delay: 90ms;
+    }
+    .viewport-card.is-open[data-layout="stack"] .dial-item[data-idx="3"] {
+      transform: translate3d(0, -204px, 0) scale(1);
+      transition-delay: 125ms;
+    }
+
+    /* Radial Fan Mode (compact circular nodes + floating tooltip label on hover/focus) */
+    .viewport-card[data-layout="fan"] .dial-item {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      justify-content: center;
+      border-radius: 50%;
+    }
+
+    .viewport-card[data-layout="fan"] .dial-lbl {
+      display: none;
+    }
+
+    .viewport-card.is-open[data-layout="fan"] .dial-item[data-idx="0"] {
+      transform: translate3d(-96px, -6px, 0) scale(1);
+      transition-delay: 20ms;
+    }
+    .viewport-card.is-open[data-layout="fan"] .dial-item[data-idx="1"] {
+      transform: translate3d(-82px, -58px, 0) scale(1);
+      transition-delay: 55ms;
+    }
+    .viewport-card.is-open[data-layout="fan"] .dial-item[data-idx="2"] {
+      transform: translate3d(-44px, -96px, 0) scale(1);
+      transition-delay: 90ms;
+    }
+    .viewport-card.is-open[data-layout="fan"] .dial-item[data-idx="3"] {
+      transform: translate3d(4px, -110px, 0) scale(1);
+      transition-delay: 125ms;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="viewport-card" id="vpCard" data-layout="stack" aria-label="悬浮快捷菜单演示视口">
+      <header class="vp-head">
+        <div class="vp-title-wrap">
+          <div class="kicker">CT-6 · SPEED DIAL FAB</div>
+          <h1 class="vp-title">快捷动作画布</h1>
+        </div>
+        <div class="layout-seg" role="tablist" aria-label="展开模式">
+          <button type="button" class="seg-btn is-active" role="tab" aria-selected="true" data-mode="stack">纵向</button>
+          <button type="button" class="seg-btn" role="tab" aria-selected="false" data-mode="fan">扇形</button>
+        </div>
+      </header>
+
+      <div class="vp-body">
+        <div class="feed-head">
+          <span>快捷触发记录</span>
+          <button type="button" class="clear-log" id="clearLogBtn">清空</button>
+        </div>
+        <ul class="log-list" id="logList" aria-live="polite">
+          <li class="log-item">
+            <span class="log-left">
+              <span class="log-dot" style="background:#4f46e5;"></span>
+              <span class="log-text">点击右下角 + 展开悬浮快捷操作</span>
+            </span>
+            <span class="log-time">就绪</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="stage-toast" id="stageToast" role="status" aria-live="polite"></div>
+      <div class="stage-scrim" id="stageScrim" aria-hidden="true"></div>
+
+      <div class="fab-anchor">
+        <div class="dial-list" id="dialList" role="menu" aria-label="快捷新建操作">
+          <button type="button" class="dial-item" role="menuitem" data-idx="0" data-action="新建文档" data-color="#4f46e5" title="新建文档">
+            <span class="dial-ic" style="background:#4f46e5;" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 2H4.2A1.2 1.2 0 0 0 3 3.2v9.6A1.2 1.2 0 0 0 4.2 14h7.6a1.2 1.2 0 0 0 1.2-1.2V5.5L9.5 2Z"/><path d="M9.5 2v3.5H13"/></svg>
+            </span>
+            <span class="dial-lbl">新建文档</span>
+          </button>
+
+          <button type="button" class="dial-item" role="menuitem" data-idx="1" data-action="语音速记" data-color="#059669" title="语音速记">
+            <span class="dial-ic" style="background:#059669;" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="4" height="7.2" rx="2"/><path d="M3.5 7.6a4.5 4.5 0 0 0 9 0"/><path d="M8 12.1V14.5"/></svg>
+            </span>
+            <span class="dial-lbl">语音速记</span>
+          </button>
+
+          <button type="button" class="dial-item" role="menuitem" data-idx="2" data-action="扫码录入" data-color="#d97706" title="扫码录入">
+            <span class="dial-ic" style="background:#d97706;" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 5.5V3.5A1 1 0 0 1 3.5 2.5h2M10.5 2.5h2a1 1 0 0 1 1 1v2M13.5 10.5v2a1 1 0 0 1-1 1h-2M5.5 13.5h-2a1 1 0 0 1-1-1v-2"/><path d="M3.5 8h9"/></svg>
+            </span>
+            <span class="dial-lbl">扫码录入</span>
+          </button>
+
+          <button type="button" class="dial-item" role="menuitem" data-idx="3" data-action="AI 助手" data-color="#0f172a" title="AI 助手">
+            <span class="dial-ic" style="background:#0f172a;" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2l1.4 3.8L13.2 7.2 9.4 8.6 8 12.4 6.6 8.6 2.8 7.2 6.6 5.8 8 2Z"/></svg>
+            </span>
+            <span class="dial-lbl">AI 助手</span>
+          </button>
+        </div>
+
+        <button type="button" class="fab-main" id="fabMain" aria-expanded="false" aria-controls="dialList" aria-label="展开快捷菜单">
+          <svg class="fab-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <path d="M12 5v14M5 12h14"/>
+          </svg>
+        </button>
+      </div>
+    </section>
+
+    <p class="hint">切换「纵向 / 扇形」布局并点击黑曜石悬浮按钮体验弹簧错峰展开</p>
+  </main>
+
+  <script>
+    (function () {
+      var vpCard = document.getElementById('vpCard');
+      var fabMain = document.getElementById('fabMain');
+      var scrim = document.getElementById('stageScrim');
+      var logList = document.getElementById('logList');
+      var clearLogBtn = document.getElementById('clearLogBtn');
+      var toastEl = document.getElementById('stageToast');
+      var segBtns = Array.prototype.slice.call(document.querySelectorAll('.seg-btn'));
+      var dialItems = Array.prototype.slice.call(document.querySelectorAll('.dial-item'));
+      var isOpen = false;
+      var toastTimer = null;
+
+      function timeNow() {
+        var d = new Date();
+        return [d.getHours(), d.getMinutes(), d.getSeconds()]
+          .map(function (n) { return String(n).padStart(2, '0'); })
+          .join(':');
+      }
+
+      function setOpen(next) {
+        isOpen = next;
+        vpCard.classList.toggle('is-open', isOpen);
+        fabMain.setAttribute('aria-expanded', String(isOpen));
+        fabMain.setAttribute('aria-label', isOpen ? '收起快捷菜单' : '展开快捷菜单');
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('is-show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          toastEl.classList.remove('is-show');
+        }, 1800);
+      }
+
+      function appendLog(action, color) {
+        var li = document.createElement('li');
+        li.className = 'log-item';
+        li.innerHTML =
+          '<span class="log-left">' +
+            '<span class="log-dot" style="background:' + color + ';"></span>' +
+            '<span class="log-text">已触发 · ' + action + '</span>' +
+          '</span>' +
+          '<span class="log-time">' + timeNow() + '</span>';
+        logList.insertBefore(li, logList.firstChild);
+        while (logList.children.length > 4) {
+          logList.removeChild(logList.lastChild);
+        }
+      }
+
+      fabMain.addEventListener('click', function () {
+        setOpen(!isOpen);
+      });
+
+      scrim.addEventListener('click', function () {
+        setOpen(false);
+      });
+
+      window.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape' && isOpen) {
+          setOpen(false);
+          fabMain.focus();
+        }
+      });
+
+      dialItems.forEach(function (item) {
+        item.addEventListener('click', function () {
+          var action = item.dataset.action;
+          var color = item.dataset.color || '#4f46e5';
+          appendLog(action, color);
+          showToast('已打开「' + action + '」');
+          setOpen(false);
+        });
+      });
+
+      segBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          vpCard.setAttribute('data-layout', btn.dataset.mode);
+          segBtns.forEach(function (b) {
+            var on = b === btn;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', String(on));
+          });
+          if (!isOpen) setOpen(true);
+        });
+      });
+
+      clearLogBtn.addEventListener('click', function () {
+        logList.innerHTML =
+          '<li class="log-item">' +
+            '<span class="log-left">' +
+              '<span class="log-dot" style="background:#64748b;"></span>' +
+              '<span class="log-text">记录已清空，点击 + 再次触发</span>' +
+            '</span>' +
+            '<span class="log-time">' + timeNow() + '</span>' +
+          '</li>';
+      });
+    })();
+  </script>
+</body>
+</html>

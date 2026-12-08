@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CT-3 · 一键复制变形按钮与凭证短条 — Copy Morph Action Buttons | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ct-03-copy-morph-action-buttons",
+    "num": "CT-3",
+    "category": "h5-controls",
+    "name": "一键复制变形按钮与凭证短条",
+    "en": "Copy Morph Action Buttons",
+    "layout": "compact",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["开发者 CLI 命令一键复制", "API Key 密钥掩码查看与复制", "邀请链接/凭证短条分享", "文档代码块与配置参数复制"],
+    "tokens": ["--kb-accent-indigo", "--kb-semantic-pos", "--kb-font-mono", "--kb-surface-subtle"],
+    "interactions": ["点击平滑变形为绿色弹性对勾与已复制状态并自动回弹", "API 密钥脱敏掩码一键显隐切换", "多样式复制按钮独立状态管理与防抖计时器", "剪贴板 API 自动降级兼容与复制计数回显"],
+    "bestFor": "开发者控制台、SaaS 集成引导页、凭证/邀请码分享卡片与接口调试工具",
+    "avoidWhen": "需要复制整篇长文档且用户需要手动选取局部段落的富文本阅读区",
+    "pairsWith": ["FM-6", "CT-8", "CT-13"],
+    "reusableParts": ["图标弹簧变形容器 (.morph-icon)", "凭证短条壳体 (.cred-bar)", "独立复制状态机 (triggerCopy)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --code-bg: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.15);
+      --indigo: #4f46e5;
+      --pos: #059669;
+      --pos-bg: rgba(5, 150, 105, 0.11);
+      --pos-border: rgba(5, 150, 105, 0.28);
+      --obs-bg: #0f172a;
+      --obs-ink: #f8fafc;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #191f2d;
+      --code-bg: #0d1119;
+      --ink: #f3f4f6;
+      --ink-2: #a1a8b8;
+      --muted: #7c8599;
+      --border: rgba(255, 255, 255, 0.10);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --indigo: #818cf8;
+      --pos: #34d399;
+      --pos-bg: rgba(52, 211, 153, 0.14);
+      --pos-border: rgba(52, 211, 153, 0.34);
+      --obs-bg: #f3f4f6;
+      --obs-ink: #0b0e14;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 480px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    html[data-theme="dark"] .panel {
+      box-shadow: 0 22px 48px -24px rgba(0, 0, 0, 0.6);
+    }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .title {
+      font-size: 15.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      margin-top: 2px;
+      color: var(--ink);
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .stat-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--pos);
+    }
+
+    .block {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .sec-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .sec-tag {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      opacity: 0.85;
+    }
+
+    /* Credential Strip */
+    .cred-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 6px 6px 12px;
+      border-radius: 12px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      min-width: 0;
+      transition: border-color 220ms ease, background-color 220ms ease;
+    }
+
+    .cred-bar.is-flash {
+      border-color: var(--pos-border);
+      background: var(--pos-bg);
+    }
+
+    .prompt-sig {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--indigo);
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .cred-code {
+      flex: 1;
+      min-width: 0;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.01em;
+    }
+
+    .cred-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Base Tactile Button */
+    button {
+      font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 150ms ease, color 150ms ease, transform 120ms ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .icon-btn:active { transform: scale(0.93); }
+
+    /* Morph Copy Button */
+    .copy-btn {
+      position: relative;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background-color 180ms ease, border-color 180ms ease, color 180ms ease, transform 130ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .copy-btn:active {
+      transform: scale(0.95);
+    }
+
+    .copy-btn.is-icon-only {
+      width: 32px;
+      padding: 0;
+    }
+
+    .copy-btn.is-copied {
+      background: var(--pos-bg);
+      border-color: var(--pos-border);
+      color: var(--pos);
+    }
+
+    /* Primary Obsidian Variant */
+    .copy-btn.is-primary {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 10px;
+      background: var(--obs-bg);
+      border-color: transparent;
+      color: var(--obs-ink);
+      font-size: 13px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.14);
+    }
+
+    .copy-btn.is-primary:hover {
+      opacity: 0.92;
+      color: var(--obs-ink);
+    }
+
+    .copy-btn.is-primary.is-copied {
+      background: var(--pos);
+      border-color: var(--pos);
+      color: #ffffff;
+    }
+
+    /* Ghost Pill Variant */
+    .copy-btn.is-pill {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      background: var(--subtle);
+    }
+
+    /* Spring Morph Icon Stack */
+    .morph-icon {
+      position: relative;
+      width: 14px;
+      height: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .morph-icon svg {
+      position: absolute;
+      inset: 0;
+      width: 14px;
+      height: 14px;
+      transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 180ms ease;
+    }
+
+    .morph-icon .ic-copy {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    .morph-icon .ic-check {
+      opacity: 0;
+      transform: scale(0.4) rotate(-22deg);
+    }
+
+    .copy-btn.is-copied .morph-icon .ic-copy {
+      opacity: 0;
+      transform: scale(0.45) rotate(18deg);
+    }
+
+    .copy-btn.is-copied .morph-icon .ic-check {
+      opacity: 1;
+      transform: scale(1) rotate(0deg);
+    }
+
+    .copy-label {
+      display: inline-block;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .copy-btn.is-copied .copy-label {
+      animation: popText 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    @keyframes popText {
+      0% { transform: translateY(3px) scale(0.94); opacity: 0.6; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .divider {
+      height: 1px;
+      background: var(--border);
+    }
+
+    .cta-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .toast-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      min-width: 0;
+    }
+
+    .toast-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .toast-time {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 360px) {
+      .panel { padding: 14px; border-radius: 16px; }
+      .cred-bar { padding: 5px 5px 5px 10px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="panel" aria-label="一键复制变形按钮与凭证短条">
+      <header class="panel-head">
+        <div class="title-wrap">
+          <div class="kicker">CT-3 · CREDENTIAL COPY</div>
+          <h1 class="title">一键复制变形与凭证短条</h1>
+        </div>
+        <span class="stat-pill" aria-live="polite">
+          <span class="stat-dot"></span>
+          <span>已复制 <strong id="copyCount">0</strong> 次</span>
+        </span>
+      </header>
+
+      <!-- 1. CLI Command Bar -->
+      <div class="block">
+        <div class="sec-label">
+          <span>CLI 快速部署命令</span>
+          <span class="sec-tag">BASH</span>
+        </div>
+        <div class="cred-bar" data-bar="cli">
+          <span class="prompt-sig">$</span>
+          <code class="cred-code" id="valCli">npx @acme/cli deploy --env prod</code>
+          <div class="cred-actions">
+            <button type="button" class="copy-btn" data-copy-target="valCli" data-bar-ref="cli" data-idle="复制" data-done="已复制">
+              <span class="morph-icon" aria-hidden="true">
+                <svg class="ic-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/>
+                  <path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/>
+                </svg>
+                <svg class="ic-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3.2 8.5 6.4 11.7 12.8 4.8"/>
+                </svg>
+              </span>
+              <span class="copy-label">复制</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2. Secret API Key with Mask Toggle -->
+      <div class="block">
+        <div class="sec-label">
+          <span>生产环境 API Secret</span>
+          <span class="sec-tag">MASKED</span>
+        </div>
+        <div class="cred-bar" data-bar="api">
+          <code class="cred-code" id="valApi" data-secret="sk_live_94f8a21c7e09d4b183e2a">sk_live_••••••••••••3e2a</code>
+          <div class="cred-actions">
+            <button type="button" class="icon-btn" id="toggleMaskBtn" aria-label="显示或隐藏密钥" aria-pressed="false" title="显示密钥">
+              <svg id="eyeIcon" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M1.5 8s2.4-4.2 6.5-4.2S14.5 8 14.5 8s-2.4 4.2-6.5 4.2S1.5 8 1.5 8Z"/>
+                <circle cx="8" cy="8" r="1.9"/>
+              </svg>
+            </button>
+            <button type="button" class="copy-btn" data-copy-secret="valApi" data-bar-ref="api" data-idle="复制密钥" data-done="已复制">
+              <span class="morph-icon" aria-hidden="true">
+                <svg class="ic-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/>
+                  <path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/>
+                </svg>
+                <svg class="ic-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3.2 8.5 6.4 11.7 12.8 4.8"/>
+                </svg>
+              </span>
+              <span class="copy-label">复制密钥</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. Invite Link + Icon-Only Morph -->
+      <div class="block">
+        <div class="sec-label">
+          <span>协作邀请短链</span>
+          <span class="sec-tag">ICON MORPH</span>
+        </div>
+        <div class="cred-bar" data-bar="link">
+          <code class="cred-code" id="valLink">https://app.acme.dev/inv/k92x-8m4q</code>
+          <div class="cred-actions">
+            <button type="button" class="copy-btn is-icon-only" data-copy-target="valLink" data-bar-ref="link" aria-label="复制邀请链接">
+              <span class="morph-icon" aria-hidden="true">
+                <svg class="ic-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/>
+                  <path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/>
+                </svg>
+                <svg class="ic-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3.2 8.5 6.4 11.7 12.8 4.8"/>
+                </svg>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- 4. Standalone Morph CTA Variants -->
+      <div class="block">
+        <div class="sec-label">
+          <span>独立复制动作变体</span>
+          <span class="sec-tag">VARIANTS</span>
+        </div>
+        <div class="cta-row">
+          <button type="button" class="copy-btn is-primary" data-copy-raw="ACME-2026-PRO-8841" data-idle="复制授权码" data-done="已写入剪贴板">
+            <span class="morph-icon" aria-hidden="true">
+              <svg class="ic-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/>
+                <path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/>
+              </svg>
+              <svg class="ic-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.2 8.5 6.4 11.7 12.8 4.8"/>
+              </svg>
+            </span>
+            <span class="copy-label">复制授权码</span>
+          </button>
+
+          <button type="button" class="copy-btn is-pill" data-copy-raw="sha256:7f4c9a12e8b0" data-idle="复制指纹" data-done="指纹已复制">
+            <span class="morph-icon" aria-hidden="true">
+              <svg class="ic-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/>
+                <path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/>
+              </svg>
+              <svg class="ic-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.2 8.5 6.4 11.7 12.8 4.8"/>
+              </svg>
+            </span>
+            <span class="copy-label">复制指纹</span>
+          </button>
+
+          <button type="button" class="copy-btn is-pill" data-copy-raw="curl -sS https://api.acme.dev/health" data-idle="复制 cURL" data-done="已复制">
+            <span class="morph-icon" aria-hidden="true">
+              <svg class="ic-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5.5" y="5.5" width="8" height="8" rx="1.6"/>
+                <path d="M3.5 10.5H3a1.5 1.5 0 0 1-1.5-1.5V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5"/>
+              </svg>
+              <svg class="ic-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3.2 8.5 6.4 11.7 12.8 4.8"/>
+              </svg>
+            </span>
+            <span class="copy-label">复制 cURL</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Feedback Readout -->
+      <div class="toast-line" aria-live="polite">
+        <span class="toast-val" id="lastCopied">等待点击任意复制按钮…</span>
+        <span class="toast-time" id="lastTime">--:--:--</span>
+      </div>
+    </section>
+
+    <p class="hint">点击任意复制按钮体验图标弹簧变形，支持密钥明文/掩码即时切换</p>
+  </main>
+
+  <script>
+    (function () {
+      var copyCount = 0;
+      var timers = new WeakMap();
+      var countEl = document.getElementById('copyCount');
+      var lastCopiedEl = document.getElementById('lastCopied');
+      var lastTimeEl = document.getElementById('lastTime');
+      var apiCodeEl = document.getElementById('valApi');
+      var maskBtn = document.getElementById('toggleMaskBtn');
+      var eyeIcon = document.getElementById('eyeIcon');
+      var isRevealed = false;
+      var maskedText = 'sk_live_••••••••••••3e2a';
+
+      function formatTime() {
+        var d = new Date();
+        return [d.getHours(), d.getMinutes(), d.getSeconds()]
+          .map(function (n) { return String(n).padStart(2, '0'); })
+          .join(':');
+      }
+
+      function writeClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(function () {
+            fallbackCopy(text);
+          });
+        }
+        fallbackCopy(text);
+        return Promise.resolve();
+      }
+
+      function fallbackCopy(text) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+        } catch (e) {}
+      }
+
+      maskBtn.addEventListener('click', function () {
+        isRevealed = !isRevealed;
+        apiCodeEl.textContent = isRevealed ? apiCodeEl.getAttribute('data-secret') : maskedText;
+        maskBtn.setAttribute('aria-pressed', String(isRevealed));
+        maskBtn.title = isRevealed ? '隐藏密钥' : '显示密钥';
+        eyeIcon.innerHTML = isRevealed
+          ? '<path d="M2 2l12 12"/><path d="M6.4 6.4a2 2 0 0 0 2.8 2.8"/><path d="M3.6 5.2C2.3 6.3 1.5 8 1.5 8s2.4 4.2 6.5 4.2c1.2 0 2.3-.3 3.2-.8"/><path d="M6.2 4A6.8 6.8 0 0 1 8 3.8C12.1 3.8 14.5 8 14.5 8a9.8 9.8 0 0 1-1.7 2.1"/>'
+          : '<path d="M1.5 8s2.4-4.2 6.5-4.2S14.5 8 14.5 8s-2.4 4.2-6.5 4.2S1.5 8 1.5 8Z"/><circle cx="8" cy="8" r="1.9"/>';
+      });
+
+      var buttons = document.querySelectorAll('.copy-btn');
+      buttons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var text = '';
+          if (btn.dataset.copyTarget) {
+            var target = document.getElementById(btn.dataset.copyTarget);
+            text = target ? target.textContent.trim() : '';
+          } else if (btn.dataset.copySecret) {
+            var secEl = document.getElementById(btn.dataset.copySecret);
+            text = secEl ? secEl.getAttribute('data-secret') : '';
+          } else if (btn.dataset.copyRaw) {
+            text = btn.dataset.copyRaw;
+          }
+
+          writeClipboard(text);
+          copyCount += 1;
+          countEl.textContent = String(copyCount);
+          lastCopiedEl.textContent = '已复制: ' + text;
+          lastTimeEl.textContent = formatTime();
+
+          var labelEl = btn.querySelector('.copy-label');
+          var barRef = btn.dataset.barRef
+            ? document.querySelector('[data-bar="' + btn.dataset.barRef + '"]')
+            : null;
+
+          if (timers.has(btn)) {
+            clearTimeout(timers.get(btn));
+          }
+
+          btn.classList.add('is-copied');
+          if (labelEl && btn.dataset.done) {
+            labelEl.textContent = btn.dataset.done;
+          }
+          if (barRef) {
+            barRef.classList.add('is-flash');
+          }
+
+          var tid = setTimeout(function () {
+            btn.classList.remove('is-copied');
+            if (labelEl && btn.dataset.idle) {
+              labelEl.textContent = btn.dataset.idle;
+            }
+            if (barRef) {
+              barRef.classList.remove('is-flash');
+            }
+            timers.delete(btn);
+          }, 1850);
+
+          timers.set(btn, tid);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

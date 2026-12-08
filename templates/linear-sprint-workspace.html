@@ -1,0 +1,1469 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-5 · Linear 极简研发迭代与工单指挥台 — Linear Sprint Workspace | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-05-linear-sprint-workspace",
+    "num": "TPL-5",
+    "category": "templates",
+    "name": "Linear 极简研发迭代与工单指挥台",
+    "en": "Linear Sprint Workspace",
+    "layout": "wide",
+    "stageBg": "#f4f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["研发迭代排期与燃尽追踪", "产品需求池与缺陷分诊工作台", "高密度 SaaS 工单检视与流转后台"],
+    "tokens": ["--kb-accent-indigo", "--kb-surface", "--kb-border", "--kb-font-mono"],
+    "interactions": ["可折叠多维筛选栏（优先级/负责人/关键词）", "Cycle 燃起曲线 SVG（含范围基准与悬停游标）", "行内极速创建工单（回车即刻入组并刷新曲线）", "点击工单平滑展开右侧元数据检视面板并实时变更状态与优先级"],
+    "bestFor": "需要极致信息密度、极低视觉噪音与高频键盘/单点流转的研发协同或工单运营系统",
+    "avoidWhen": "面向强营销图文展示或需要复杂甘特图拖拽跨月排期的重型项目管理场景",
+    "pairsWith": ["FM-6", "OV-3", "DV-4"],
+    "reusableParts": ["Cycle 燃起曲线 SVG 引擎", "状态/优先级分组折叠工单列表", "右侧联动工单检视抽屉", "行内快速创建工单条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f8;
+      --surface: #ffffff;
+      --surface-2: #f8f9fb;
+      --subtle: #eef0f5;
+      --hover: #f3f5fa;
+      --selected: rgba(94, 106, 210, 0.08);
+      --ink: #111318;
+      --ink-2: #4b5262;
+      --muted: #767f92;
+      --border: rgba(15, 23, 42, 0.09);
+      --border-strong: rgba(15, 23, 42, 0.16);
+      --indigo: #5e6ad2;
+      --indigo-soft: rgba(94, 106, 210, 0.12);
+      --emerald: #0f9d68;
+      --emerald-soft: rgba(15, 157, 104, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --rose: #dc3545;
+      --rose-soft: rgba(220, 53, 69, 0.12);
+      --sky: #2563eb;
+      --sky-soft: rgba(37, 99, 235, 0.11);
+      --shadow: 0 20px 48px -24px rgba(15, 23, 42, 0.14), 0 1px 3px rgba(15, 23, 42, 0.04);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #11141c;
+      --surface-2: #151924;
+      --subtle: #1c2230;
+      --hover: #191f2d;
+      --selected: rgba(129, 140, 248, 0.13);
+      --ink: #f3f4f6;
+      --ink-2: #a4acc0;
+      --muted: #788298;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.17);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --sky: #60a5fa;
+      --sky-soft: rgba(96, 165, 250, 0.15);
+      --shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 1020px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .app {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .crumbs {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .ws-mark {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--indigo);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .crumb-team {
+      font-size: 13px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .crumb-sep {
+      color: var(--muted);
+      opacity: 0.5;
+      font-size: 12px;
+    }
+
+    .crumb-cycle {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .cycle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 10px;
+      border-radius: 7px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .btn:hover {
+      background: var(--hover);
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .btn.is-active {
+      background: var(--indigo-soft);
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    .btn-primary {
+      background: var(--indigo);
+      border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: #4e5bc4;
+      border-color: #4e5bc4;
+      color: #ffffff;
+    }
+
+    html[data-theme="dark"] .btn-primary {
+      color: #0b0d12;
+      font-weight: 600;
+    }
+
+    html[data-theme="dark"] .btn-primary:hover {
+      background: #939dfb;
+      border-color: #939dfb;
+      color: #0b0d12;
+    }
+
+    /* Collapsible Filter Bar */
+    .filter-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .filter-bar.is-open { display: flex; }
+
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 140ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .chip:hover { border-color: var(--border-strong); color: var(--ink); }
+    .chip.is-on {
+      background: var(--ink);
+      border-color: var(--ink);
+      color: var(--surface);
+    }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 4px 9px;
+      min-width: 0;
+      flex: 1 1 180px;
+      max-width: 260px;
+    }
+
+    .search-box:focus-within {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 2px var(--indigo-soft);
+    }
+
+    .search-box input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+    }
+
+    .search-box input::placeholder { color: var(--muted); }
+
+    /* Cycle Burn-up Telemetry Band */
+    .telemetry-band {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+
+    .telemetry-band.is-collapsed { display: none; }
+
+    .burn-card {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .burn-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .burn-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .burn-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .lg-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .lg-swatch {
+      width: 10px;
+      height: 2px;
+      border-radius: 2px;
+      display: inline-block;
+    }
+
+    .svg-wrap {
+      width: 100%;
+      min-width: 0;
+      position: relative;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--surface);
+      padding: 8px 10px 6px;
+    }
+
+    .svg-wrap svg {
+      display: block;
+      width: 100%;
+      height: 116px;
+      overflow: visible;
+    }
+
+    .burn-readout {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      margin-top: 4px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      align-content: stretch;
+    }
+
+    .stat-cell {
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .stat-k {
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .stat-v {
+      font-size: 19px;
+      font-weight: 650;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-sub.pos { color: var(--emerald); }
+    .stat-sub.warn { color: var(--amber); }
+
+    /* Quick Create Bar */
+    .quick-create {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .qc-input-wrap {
+      flex: 1 1 200px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      background: var(--surface-2);
+    }
+
+    .qc-input-wrap:focus-within {
+      border-color: var(--indigo);
+      background: var(--surface);
+      box-shadow: 0 0 0 2px var(--indigo-soft);
+    }
+
+    .qc-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+
+    .qc-input::placeholder { color: var(--muted); }
+
+    .qc-select {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 6px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .qc-select:focus { outline: none; border-color: var(--indigo); }
+
+    /* Main Split Workspace */
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 316px;
+      min-height: 440px;
+    }
+
+    .workspace.inspector-closed {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .issue-pane {
+      min-width: 0;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .workspace.inspector-closed .issue-pane { border-right: none; }
+
+    .group-block {
+      border-bottom: 1px solid var(--border);
+    }
+
+    .group-block:last-child { border-bottom: none; }
+
+    .group-head {
+      width: 100%;
+      appearance: none;
+      border: none;
+      background: var(--surface-2);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--ink);
+      font-family: inherit;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .group-head:hover { background: var(--hover); }
+
+    .group-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .group-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .group-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--subtle);
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .group-pts {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .group-list {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .group-block.is-collapsed .group-list { display: none; }
+
+    .issue-row {
+      width: 100%;
+      appearance: none;
+      border: none;
+      border-top: 1px solid var(--border);
+      background: transparent;
+      padding: 9px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 120ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .issue-row:hover { background: var(--hover); }
+    .issue-row.is-selected {
+      background: var(--selected);
+      box-shadow: inset 2px 0 0 var(--indigo);
+    }
+
+    .issue-main {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .issue-lead {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .issue-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .issue-title {
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .issue-meta {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .tag-pill {
+      font-size: 10.5px;
+      font-weight: 500;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+      background: var(--surface);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pt-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      padding: 2px 5px;
+      border-radius: 4px;
+      background: var(--subtle);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+      font-size: 10px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Right Metadata Inspector */
+    .inspector {
+      min-width: 0;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      padding: 14px 16px;
+      gap: 14px;
+    }
+
+    .workspace.inspector-closed .inspector { display: none; }
+
+    .insp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .insp-id {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--indigo);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .insp-title {
+      font-size: 14.5px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--ink);
+    }
+
+    .insp-desc {
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-2);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 11px;
+    }
+
+    .prop-list {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .prop-row {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr);
+      align-items: center;
+      gap: 8px;
+    }
+
+    .prop-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .prop-select {
+      width: 100%;
+      min-width: 0;
+      appearance: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+    }
+
+    .prop-select:focus {
+      outline: none;
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 2px var(--indigo-soft);
+    }
+
+    .activity-box {
+      border-top: 1px solid var(--border);
+      padding-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .activity-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .act-item {
+      font-size: 11.5px;
+      color: var(--ink-2);
+      line-height: 1.45;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .act-time {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      padding: 28px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+    }
+
+    @media (max-width: 820px) {
+      .telemetry-band {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .workspace {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .issue-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+    }
+
+    @media (max-width: 520px) {
+      .topbar, .filter-bar, .telemetry-band, .quick-create, .inspector {
+        padding-left: 12px;
+        padding-right: 12px;
+      }
+      .tag-pill { display: none; }
+      .stat-v { font-size: 16px; }
+      .search-box { max-width: none; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="app" aria-label="Linear 极简研发迭代与工单指挥台">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="crumbs">
+          <span class="ws-mark" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none">
+              <circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.8" stroke-dasharray="22 8" />
+              <path d="M5.5 8.2L7.3 10L10.8 6.3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
+          <span class="crumb-team">核心产品研发</span>
+          <span class="crumb-sep">/</span>
+          <span class="crumb-cycle">Cycle 24 · 支付与结算重构</span>
+          <span class="cycle-pill" id="cycleProgressPill">68% · 剩 4 天</span>
+        </div>
+        <div class="top-actions">
+          <button type="button" class="btn is-active" id="toggleFilterBtn">筛选器</button>
+          <button type="button" class="btn is-active" id="toggleChartBtn">燃起曲线</button>
+          <button type="button" class="btn" id="toggleInspectorBtn">检视面板</button>
+        </div>
+      </header>
+
+      <!-- Collapsible Filter Bar -->
+      <div class="filter-bar is-open" id="filterBar">
+        <div class="filter-chips" id="priorityFilters" role="group" aria-label="按优先级筛选">
+          <button type="button" class="chip is-on" data-prio="all">全部优先级</button>
+          <button type="button" class="chip" data-prio="urgent">紧急</button>
+          <button type="button" class="chip" data-prio="high">高优</button>
+          <button type="button" class="chip" data-prio="medium">中等</button>
+        </div>
+        <label class="search-box">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M10.8 10.8L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <input type="text" id="searchInput" placeholder="搜索工单号或标题..." autocomplete="off" />
+        </label>
+      </div>
+
+      <!-- Cycle Burn-up SVG & KPIs -->
+      <section class="telemetry-band" id="telemetryBand" aria-label="迭代燃起曲线">
+        <div class="burn-card">
+          <div class="burn-head">
+            <span class="burn-title">Cycle 24 燃起曲线（Story Points）</span>
+            <div class="burn-legend">
+              <span class="lg-dot"><i class="lg-swatch" style="background:var(--muted);"></i>总范围</span>
+              <span class="lg-dot"><i class="lg-swatch" style="background:var(--indigo);"></i>已完成</span>
+              <span class="lg-dot"><i class="lg-swatch" style="background:var(--emerald);"></i>理想线</span>
+            </div>
+          </div>
+          <div class="svg-wrap">
+            <svg id="burnSvg" viewBox="0 0 420 116" preserveAspectRatio="none" role="img" aria-label="迭代燃起趋势图"></svg>
+            <div class="burn-readout" id="burnReadout">
+              <span>Day 10 / 14</span>
+              <span>点击或悬停节点查看每日完成点</span>
+            </div>
+          </div>
+        </div>
+        <div class="metrics-grid">
+          <div class="stat-cell">
+            <span class="stat-k">迭代总范围</span>
+            <span class="stat-v" id="statScope">42 pt</span>
+            <span class="stat-sub warn" id="statScopeDelta">含中期新增 +5 pt</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">已交付点数</span>
+            <span class="stat-v" id="statDone">29 pt</span>
+            <span class="stat-sub pos" id="statDoneRate">达成率 69.0%</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">进行中 / 验收</span>
+            <span class="stat-v" id="statActive">10 pt</span>
+            <span class="stat-sub" id="statActiveCnt">4 项推进中</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-k">紧急阻塞项</span>
+            <span class="stat-v" id="statUrgent">2 项</span>
+            <span class="stat-sub" id="statUrgentSub">需今日收口</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Inline Quick-Create Issue Bar -->
+      <form class="quick-create" id="quickCreateForm">
+        <div class="qc-input-wrap">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="color:var(--indigo);flex-shrink:0;">
+            <path d="M8 3.2V12.8M3.2 8H12.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+          <input class="qc-input" id="qcTitle" type="text" placeholder="快速新建工单（输入标题后回车，直接写入当前 Cycle）..." autocomplete="off" />
+        </div>
+        <select class="qc-select" id="qcStatus" aria-label="初始状态">
+          <option value="urgent_todo">紧急待办</option>
+          <option value="in_progress" selected>进行中</option>
+          <option value="in_review">待验收</option>
+          <option value="done">已完成</option>
+        </select>
+        <select class="qc-select" id="qcPrio" aria-label="优先级">
+          <option value="urgent">紧急</option>
+          <option value="high" selected>高优</option>
+          <option value="medium">中等</option>
+        </select>
+        <button type="submit" class="btn btn-primary">创建工单</button>
+      </form>
+
+      <!-- Main Split Workspace -->
+      <div class="workspace" id="workspace">
+        <div class="issue-pane" id="issuePane" aria-label="工单分组列表"></div>
+
+        <!-- Right-side Metadata Inspector -->
+        <aside class="inspector" id="inspector" aria-label="工单元数据检视面板">
+          <div class="insp-head">
+            <span class="insp-id" id="inspId">ENG-412</span>
+            <button type="button" class="btn" id="closeInspectorBtn">收起</button>
+          </div>
+          <h2 class="insp-title" id="inspTitle">—</h2>
+          <p class="insp-desc" id="inspDesc">—</p>
+
+          <div class="prop-list">
+            <label class="prop-row">
+              <span class="prop-label">当前状态</span>
+              <select class="prop-select" id="inspStatus">
+                <option value="urgent_todo">紧急待办</option>
+                <option value="in_progress">进行中</option>
+                <option value="in_review">待验收</option>
+                <option value="done">已完成</option>
+              </select>
+            </label>
+            <label class="prop-row">
+              <span class="prop-label">优先级</span>
+              <select class="prop-select" id="inspPrio">
+                <option value="urgent">紧急 · P0</option>
+                <option value="high">高优 · P1</option>
+                <option value="medium">中等 · P2</option>
+              </select>
+            </label>
+            <label class="prop-row">
+              <span class="prop-label">负责人</span>
+              <select class="prop-select" id="inspOwner">
+                <option value="林致远">林致远 (后端)</option>
+                <option value="周明哲">周明哲 (架构)</option>
+                <option value="苏婉清">苏婉清 (前端)</option>
+                <option value="陈思远">陈思远 (QA)</option>
+              </select>
+            </label>
+            <label class="prop-row">
+              <span class="prop-label">故事点</span>
+              <select class="prop-select" id="inspPoints">
+                <option value="1">1 pt</option>
+                <option value="2">2 pt</option>
+                <option value="3">3 pt</option>
+                <option value="5">5 pt</option>
+                <option value="8">8 pt</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="activity-box">
+            <span class="activity-title">流转记录</span>
+            <div class="activity-list" id="inspActivity"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+    <p class="hint">点击任意工单展开右侧检视器，实时修改状态或优先级；也可在上方输入框直接新建工单联动燃起曲线。</p>
+  </main>
+
+  <script>
+    (function () {
+      var GROUPS = [
+        { key: 'urgent_todo', label: '紧急待办', color: 'var(--rose)' },
+        { key: 'in_progress', label: '进行中', color: 'var(--amber)' },
+        { key: 'in_review', label: '待验收', color: 'var(--indigo)' },
+        { key: 'done', label: '已完成', color: 'var(--emerald)' }
+      ];
+
+      var PRIO_META = {
+        urgent: { label: '紧急', color: 'var(--rose)', bars: 3, urgent: true },
+        high: { label: '高优', color: 'var(--amber)', bars: 3, urgent: false },
+        medium: { label: '中等', color: 'var(--sky)', bars: 2, urgent: false }
+      };
+
+      var nextSeq = 421;
+      var state = {
+        filterPrio: 'all',
+        search: '',
+        selectedId: 'ENG-412',
+        inspectorOpen: true,
+        collapsedGroups: {},
+        issues: [
+          {
+            id: 'ENG-412',
+            title: '修复微信支付回调幂等锁在高并发下的死锁重试',
+            desc: '商户大促高峰期同一笔订单回调 30ms 内并发到达，需将 Redis 分布式锁粒度收敛至 out_trade_no 并补齐熔断降级单元测试。',
+            status: 'urgent_todo',
+            prio: 'urgent',
+            owner: '林致远',
+            tag: '支付核心',
+            points: 5,
+            logs: [
+              { text: '周明哲 标记为 紧急 · P0', time: '10:14' },
+              { text: '已关联告警单 INC-0841', time: '09:42' }
+            ]
+          },
+          {
+            id: 'ENG-415',
+            title: '多币种对账单汇率尾差自动冲正规则校验',
+            desc: '美元与港币 T+1 结算单在 4 位小数截断后出现 0.01 元尾差，需在总账入账前自动归集至汇兑损益科目。',
+            status: 'urgent_todo',
+            prio: 'urgent',
+            owner: '周明哲',
+            tag: '财务总账',
+            points: 3,
+            logs: [{ text: '苏婉清 补充了验收样例数据', time: '昨天' }]
+          },
+          {
+            id: 'ENG-408',
+            title: '重构租户账单明细虚拟滚动列表与导出 CSV',
+            desc: '单租户月度账单可达 20,000 行，采用定高虚拟列表消除卡顿，并支持前端流式生成 UTF-8 BOM CSV。',
+            status: 'in_progress',
+            prio: 'high',
+            owner: '苏婉清',
+            tag: '前端体验',
+            points: 5,
+            logs: [{ text: '苏婉清 将状态移至 进行中', time: '今天 11:05' }]
+          },
+          {
+            id: 'ENG-411',
+            title: '商户 Webhook 签名校验升级至 Ed25519 双密钥轮换',
+            desc: '支持新旧密钥 72 小时平滑过渡窗口，并在控制台暴露最近 20 次投递耗时与重试响应码。',
+            status: 'in_progress',
+            prio: 'high',
+            owner: '林致远',
+            tag: '开放平台',
+            points: 3,
+            logs: [{ text: 'PR #1284 已通过 CI 扫描', time: '今天 09:20' }]
+          },
+          {
+            id: 'ENG-403',
+            title: '发票 OCR 识别结果行内双击纠偏交互组件',
+            desc: '针对税号与金额字段支持回车保存、ESC 撤销与高亮差异标记，减少财务复核点击路径。',
+            status: 'in_review',
+            prio: 'medium',
+            owner: '陈思远',
+            tag: '工作流',
+            points: 2,
+            logs: [{ text: '已部署 Staging 环境等待 QA 签收', time: '今天 14:12' }]
+          },
+          {
+            id: 'ENG-398',
+            title: '统一 SaaS 订阅升级按天折算（Proration）计费引擎',
+            desc: '完成按小时/按天双模式折算核心算法及 46 组边界用例回归测试，生产灰度零异常。',
+            status: 'done',
+            prio: 'high',
+            owner: '周明哲',
+            tag: '计费引擎',
+            points: 8,
+            logs: [{ text: '陈思远 验收通过并合入 main', time: '2天前' }]
+          },
+          {
+            id: 'ENG-394',
+            title: '企微审批流自动同步大额退款单据状态',
+            desc: '审批回调延迟降低至 800ms 内，补齐超时人工补偿入口。',
+            status: 'done',
+            prio: 'medium',
+            owner: '苏婉清',
+            tag: '协同集成',
+            points: 5,
+            logs: [{ text: '已完成全量灰度发布', time: '3天前' }]
+          },
+          {
+            id: 'ENG-389',
+            title: '接入分库分表只读实例慢查询自动告警看板',
+            desc: 'P99 SQL 超过 120ms 自动抓取执行计划并推送至研发值班群。',
+            status: 'done',
+            prio: 'high',
+            owner: '林致远',
+            tag: '可观测性',
+            points: 8,
+            logs: [{ text: '已上线生产集群', time: '4天前' }]
+          }
+        ]
+      };
+
+      var $issuePane = document.getElementById('issuePane');
+      var $workspace = document.getElementById('workspace');
+      var $filterBar = document.getElementById('filterBar');
+      var $telemetryBand = document.getElementById('telemetryBand');
+      var $burnSvg = document.getElementById('burnSvg');
+      var $burnReadout = document.getElementById('burnReadout');
+
+      function prioIcon(prio) {
+        var meta = PRIO_META[prio] || PRIO_META.medium;
+        if (meta.urgent) {
+          return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="color:' + meta.color + ';flex-shrink:0;"><rect x="2" y="2" width="12" height="12" rx="3" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.3"/><path d="M8 5V8.6M8 11.1H8.01" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>';
+        }
+        var b3 = prio === 'high' ? 'currentColor' : 'var(--border-strong)';
+        return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="color:' + meta.color + ';flex-shrink:0;"><rect x="2.5" y="9.5" width="2.4" height="4" rx="0.8" fill="currentColor"/><rect x="6.8" y="6.5" width="2.4" height="7" rx="0.8" fill="currentColor"/><rect x="11.1" y="3.5" width="2.4" height="10" rx="0.8" fill="' + b3 + '"/></svg>';
+      }
+
+      function statusIcon(status) {
+        if (status === 'done') {
+          return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="color:var(--emerald);flex-shrink:0;"><circle cx="8" cy="8" r="6" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.4"/><path d="M5.5 8.1L7.2 9.8L10.6 6.3" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        }
+        if (status === 'in_review') {
+          return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="color:var(--indigo);flex-shrink:0;"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 2A6 6 0 1 1 2.8 11L8 8Z" fill="currentColor" fill-opacity="0.8"/></svg>';
+        }
+        if (status === 'in_progress') {
+          return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="color:var(--amber);flex-shrink:0;"><circle cx="8" cy="8" r="6" stroke="currentColor" stroke-width="1.4"/><path d="M8 2A6 6 0 0 1 8 14Z" fill="currentColor" fill-opacity="0.85"/></svg>';
+        }
+        return '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" style="color:var(--rose);flex-shrink:0;"><circle cx="8" cy="8" r="5.8" stroke="currentColor" stroke-width="1.4" stroke-dasharray="2.5 2"/></svg>';
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (c) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+      }
+
+      function filteredIssues() {
+        var q = state.search.trim().toLowerCase();
+        return state.issues.filter(function (item) {
+          if (state.filterPrio !== 'all' && item.prio !== state.filterPrio) return false;
+          if (q && (item.title.toLowerCase().indexOf(q) === -1 && item.id.toLowerCase().indexOf(q) === -1 && item.tag.toLowerCase().indexOf(q) === -1)) return false;
+          return true;
+        });
+      }
+
+      function renderBurnup() {
+        var totalPts = state.issues.reduce(function (s, i) { return s + i.points; }, 0);
+        var donePts = state.issues.filter(function (i) { return i.status === 'done'; }).reduce(function (s, i) { return s + i.points; }, 0);
+        var activeIssues = state.issues.filter(function (i) { return i.status === 'in_progress' || i.status === 'in_review'; });
+        var activePts = activeIssues.reduce(function (s, i) { return s + i.points; }, 0);
+        var urgentCnt = state.issues.filter(function (i) { return i.prio === 'urgent' && i.status !== 'done'; }).length;
+        var pct = totalPts ? Math.round((donePts / totalPts) * 100) : 0;
+
+        document.getElementById('cycleProgressPill').textContent = pct + '% · 剩 4 天';
+        document.getElementById('statScope').textContent = totalPts + ' pt';
+        document.getElementById('statDone').textContent = donePts + ' pt';
+        document.getElementById('statDoneRate').textContent = '达成率 ' + (totalPts ? ((donePts / totalPts) * 100).toFixed(1) : '0.0') + '%';
+        document.getElementById('statActive').textContent = activePts + ' pt';
+        document.getElementById('statActiveCnt').textContent = activeIssues.length + ' 项推进中';
+        document.getElementById('statUrgent').textContent = urgentCnt + ' 项';
+        document.getElementById('statUrgentSub').textContent = urgentCnt > 0 ? '需今日收口' : '高危阻塞已清零';
+
+        // Build 10-day historical points dynamically scaled to totalPts & donePts
+        var baseScope = Math.max(totalPts - 5, 10);
+        var scopeArr = [baseScope, baseScope, baseScope + 2, baseScope + 2, baseScope + 2, totalPts - 2, totalPts - 2, totalPts, totalPts, totalPts];
+        var ratios = [0.06, 0.14, 0.22, 0.34, 0.44, 0.56, 0.68, 0.78, 0.90, 1.0];
+        var doneArr = ratios.map(function (r) { return Math.round(donePts * r); });
+
+        var W = 420, H = 116, padL = 10, padR = 10, padT = 12, padB = 18;
+        var maxY = Math.max(totalPts * 1.12, 20);
+        var stepX = (W - padL - padR) / 13; // 14-day cycle
+
+        function xOf(dayIdx) { return padL + dayIdx * stepX; }
+        function yOf(val) { return H - padB - (val / maxY) * (H - padT - padB); }
+
+        var scopePts = scopeArr.map(function (v, idx) { return xOf(idx).toFixed(1) + ',' + yOf(v).toFixed(1); }).join(' ');
+        var doneLinePts = doneArr.map(function (v, idx) { return xOf(idx).toFixed(1) + ',' + yOf(v).toFixed(1); }).join(' ');
+        var areaPts = xOf(0).toFixed(1) + ',' + yOf(0).toFixed(1) + ' ' + doneLinePts + ' ' + xOf(doneArr.length - 1).toFixed(1) + ',' + yOf(0).toFixed(1);
+
+        var gridLines = [0.25, 0.5, 0.75, 1].map(function (f) {
+          var y = yOf(maxY * f).toFixed(1);
+          return '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--border)" stroke-width="1" />';
+        }).join('');
+
+        var dots = doneArr.map(function (v, idx) {
+          var cx = xOf(idx).toFixed(1);
+          var cy = yOf(v).toFixed(1);
+          return '<circle class="burn-pt" data-day="' + (idx + 1) + '" data-done="' + v + '" data-scope="' + scopeArr[idx] + '" cx="' + cx + '" cy="' + cy + '" r="' + (idx === 9 ? 4 : 3) + '" fill="var(--surface)" stroke="var(--indigo)" stroke-width="2" style="cursor:pointer;" />';
+        }).join('');
+
+        $burnSvg.innerHTML =
+          '<defs><linearGradient id="burnFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="var(--indigo)" stop-opacity="0.24"/><stop offset="100%" stop-color="var(--indigo)" stop-opacity="0.01"/></linearGradient></defs>' +
+          gridLines +
+          '<line x1="' + xOf(0).toFixed(1) + '" y1="' + yOf(0).toFixed(1) + '" x2="' + xOf(13).toFixed(1) + '" y2="' + yOf(totalPts).toFixed(1) + '" stroke="var(--emerald)" stroke-width="1.2" stroke-dasharray="3 3" opacity="0.7" />' +
+          '<polyline points="' + scopePts + '" fill="none" stroke="var(--muted)" stroke-width="1.4" stroke-dasharray="4 3" />' +
+          '<polygon points="' + areaPts + '" fill="url(#burnFill)" />' +
+          '<polyline points="' + doneLinePts + '" fill="none" stroke="var(--indigo)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />' +
+          dots +
+          '<text x="' + padL + '" y="' + (H - 3) + '" fill="var(--muted)" font-size="9.5" font-family="var(--font-mono)">D1</text>' +
+          '<text x="' + xOf(9).toFixed(1) + '" y="' + (H - 3) + '" fill="var(--indigo)" font-size="9.5" font-family="var(--font-mono)" text-anchor="middle">D10 (今日)</text>' +
+          '<text x="' + (W - padR) + '" y="' + (H - 3) + '" fill="var(--muted)" font-size="9.5" font-family="var(--font-mono)" text-anchor="end">D14</text>';
+
+        $burnReadout.innerHTML = '<span>Day 10 / 14</span><span>已完成 ' + donePts + ' pt / 总范围 ' + totalPts + ' pt</span>';
+      }
+
+      function renderList() {
+        var items = filteredIssues();
+        if (!items.length) {
+          $issuePane.innerHTML = '<div class="empty-state">当前筛选条件下暂无工单，可清空搜索或直接新建。</div>';
+          return;
+        }
+        var html = GROUPS.map(function (g) {
+          var list = items.filter(function (i) { return i.status === g.key; });
+          var pts = list.reduce(function (s, i) { return s + i.points; }, 0);
+          var collapsed = !!state.collapsedGroups[g.key];
+          var rows = list.map(function (item) {
+            var isSel = item.id === state.selectedId;
+            return '<button type="button" class="issue-row' + (isSel ? ' is-selected' : '') + '" data-id="' + item.id + '">' +
+              '<span class="issue-main">' +
+                '<span class="issue-lead">' +
+                  prioIcon(item.prio) +
+                  '<span class="issue-id">' + item.id + '</span>' +
+                  statusIcon(item.status) +
+                  '<span class="issue-title">' + escapeHtml(item.title) + '</span>' +
+                '</span>' +
+                '<span class="issue-meta">' +
+                  '<span class="tag-pill">' + escapeHtml(item.tag) + '</span>' +
+                  '<span class="pt-badge">' + item.points + 'pt</span>' +
+                  '<span class="avatar" title="' + escapeHtml(item.owner) + '">' + escapeHtml(item.owner.slice(0, 1)) + '</span>' +
+                '</span>' +
+              '</span>' +
+            '</button>';
+          }).join('');
+
+          return '<div class="group-block' + (collapsed ? ' is-collapsed' : '') + '" data-group="' + g.key + '">' +
+            '<button type="button" class="group-head" data-toggle-group="' + g.key + '">' +
+              '<span class="group-left">' +
+                statusIcon(g.key) +
+                '<span class="group-title">' + g.label + '</span>' +
+                '<span class="group-count">' + list.length + '</span>' +
+              '</span>' +
+              '<span class="group-pts">' + pts + ' pt</span>' +
+            '</button>' +
+            '<div class="group-list">' + (rows || '<div class="empty-state" style="padding:12px;">暂无此状态工单</div>') + '</div>' +
+          '</div>';
+        }).join('');
+        $issuePane.innerHTML = html;
+      }
+
+      function renderInspector() {
+        var issue = state.issues.find(function (i) { return i.id === state.selectedId; }) || state.issues[0];
+        $workspace.classList.toggle('inspector-closed', !state.inspectorOpen);
+        document.getElementById('toggleInspectorBtn').classList.toggle('is-active', state.inspectorOpen);
+        if (!issue) return;
+        state.selectedId = issue.id;
+        document.getElementById('inspId').textContent = issue.id;
+        document.getElementById('inspTitle').textContent = issue.title;
+        document.getElementById('inspDesc').textContent = issue.desc;
+        document.getElementById('inspStatus').value = issue.status;
+        document.getElementById('inspPrio').value = issue.prio;
+        document.getElementById('inspOwner').value = issue.owner;
+        document.getElementById('inspPoints').value = String(issue.points);
+        document.getElementById('inspActivity').innerHTML = issue.logs.slice(0, 5).map(function (l) {
+          return '<div class="act-item"><span>' + escapeHtml(l.text) + '</span><span class="act-time">' + escapeHtml(l.time) + '</span></div>';
+        }).join('');
+      }
+
+      function renderAll() {
+        renderBurnup();
+        renderList();
+        renderInspector();
+      }
+
+      function nowHm() {
+        var d = new Date();
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      // Event bindings
+      document.getElementById('toggleFilterBtn').addEventListener('click', function () {
+        var on = $filterBar.classList.toggle('is-open');
+        this.classList.toggle('is-active', on);
+      });
+
+      document.getElementById('toggleChartBtn').addEventListener('click', function () {
+        var collapsed = $telemetryBand.classList.toggle('is-collapsed');
+        this.classList.toggle('is-active', !collapsed);
+      });
+
+      document.getElementById('toggleInspectorBtn').addEventListener('click', function () {
+        state.inspectorOpen = !state.inspectorOpen;
+        renderInspector();
+      });
+
+      document.getElementById('closeInspectorBtn').addEventListener('click', function () {
+        state.inspectorOpen = false;
+        renderInspector();
+      });
+
+      document.getElementById('priorityFilters').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-prio]');
+        if (!btn) return;
+        state.filterPrio = btn.getAttribute('data-prio');
+        Array.prototype.forEach.call(this.querySelectorAll('.chip'), function (c) {
+          c.classList.toggle('is-on', c === btn);
+        });
+        renderList();
+      });
+
+      document.getElementById('searchInput').addEventListener('input', function () {
+        state.search = this.value;
+        renderList();
+      });
+
+      $issuePane.addEventListener('click', function (ev) {
+        var grpBtn = ev.target.closest('[data-toggle-group]');
+        if (grpBtn) {
+          var gk = grpBtn.getAttribute('data-toggle-group');
+          state.collapsedGroups[gk] = !state.collapsedGroups[gk];
+          renderList();
+          return;
+        }
+        var row = ev.target.closest('[data-id]');
+        if (row) {
+          state.selectedId = row.getAttribute('data-id');
+          state.inspectorOpen = true;
+          renderList();
+          renderInspector();
+        }
+      });
+
+      $burnSvg.addEventListener('mouseover', function (ev) {
+        var pt = ev.target.closest('.burn-pt');
+        if (!pt) return;
+        $burnReadout.innerHTML = '<span>Day ' + pt.getAttribute('data-day') + ' / 14</span><span>完成 ' + pt.getAttribute('data-done') + ' pt · 范围 ' + pt.getAttribute('data-scope') + ' pt</span>';
+      });
+
+      function updateSelected(field, val, labelText) {
+        var issue = state.issues.find(function (i) { return i.id === state.selectedId; });
+        if (!issue) return;
+        issue[field] = val;
+        issue.logs.unshift({ text: labelText, time: nowHm() });
+        renderAll();
+      }
+
+      document.getElementById('inspStatus').addEventListener('change', function () {
+        var lbl = this.options[this.selectedIndex].text;
+        updateSelected('status', this.value, '状态变更为 ' + lbl);
+      });
+
+      document.getElementById('inspPrio').addEventListener('change', function () {
+        var lbl = this.options[this.selectedIndex].text;
+        updateSelected('prio', this.value, '优先级调整为 ' + lbl);
+      });
+
+      document.getElementById('inspOwner').addEventListener('change', function () {
+        updateSelected('owner', this.value, '负责人指派给 ' + this.value);
+      });
+
+      document.getElementById('inspPoints').addEventListener('change', function () {
+        updateSelected('points', Number(this.value), '故事点更新为 ' + this.value + ' pt');
+      });
+
+      document.getElementById('quickCreateForm').addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var titleInput = document.getElementById('qcTitle');
+        var title = titleInput.value.trim();
+        if (!title) {
+          titleInput.focus();
+          return;
+        }
+        var status = document.getElementById('qcStatus').value;
+        var prio = document.getElementById('qcPrio').value;
+        var newIssue = {
+          id: 'ENG-' + (nextSeq++),
+          title: title,
+          desc: '通过 Cycle 24 指挥台行内快速创建的迭代工单，可在右侧直接流转状态与指派故事点。',
+          status: status,
+          prio: prio,
+          owner: '林致远',
+          tag: '迭代新增',
+          points: 3,
+          logs: [{ text: '新建并纳入 Cycle 24', time: nowHm() }]
+        };
+        state.issues.unshift(newIssue);
+        state.selectedId = newIssue.id;
+        state.inspectorOpen = true;
+        titleInput.value = '';
+        renderAll();
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
