@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-01 · 流式思考与引用回复 — AI Streaming &amp; Reasoning | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: ai-01-thinking-stream
+    category: h5-ai
+    name: AI 流式思考与引用回复
+    scenarios: AI 对话助手、深度思考 Reasoning 展示、知识库 RAG 溯源回答
+    interactions: 可折叠思考时间轴、模拟逐字流式输出（可重播）、内联角标点击高亮引用来源、一键复制与点赞
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f5f6f8;
+      --surface: #ffffff;
+      --subtle: #f3f4f6;
+      --ink: #111827;
+      --ink-2: #4b5563;
+      --muted: #6b7280;
+      --indigo: #4f46e5;
+      --indigo-soft: rgba(79, 70, 229, 0.10);
+      --border: rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 364px;
+    }
+
+    .ai-bubble {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: 0 14px 32px -14px rgba(15, 23, 42, 0.12);
+    }
+
+    .ai-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .ai-id {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .spark-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #4f46e5, #06b6d4);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+    }
+
+    .replay-btn {
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      border-radius: 999px;
+      padding: 5px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .replay-btn:active { transform: scale(0.95); }
+
+    /* Collapsible Reasoning Panel */
+    .thought-box {
+      border-radius: 14px;
+      background: #f8f9fc;
+      border: 1px solid rgba(79, 70, 229, 0.14);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    .thought-trigger {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--indigo);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .thought-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--indigo);
+    }
+
+    .is-thinking .pulse-dot {
+      animation: blink 1s ease-in-out infinite;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .chev {
+      transition: transform 200ms ease;
+    }
+
+    .thought-box.open .chev {
+      transform: rotate(180deg);
+    }
+
+    .thought-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 240ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .thought-box.open .thought-drawer {
+      grid-template-rows: 1fr;
+    }
+
+    .thought-inner {
+      overflow: hidden;
+    }
+
+    .thought-steps {
+      padding: 0 12px 12px 24px;
+      border-left: 2px solid rgba(79, 70, 229, 0.22);
+      margin-left: 15px;
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--ink-2);
+    }
+
+    /* Streamed Response Copy */
+    .answer {
+      font-size: 14px;
+      line-height: 1.72;
+      color: var(--ink);
+      min-height: 84px;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 14px;
+      background: var(--indigo);
+      margin-left: 2px;
+      vertical-align: -2px;
+      animation: caret 0.8s steps(1) infinite;
+    }
+
+    @keyframes caret {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .cite-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      margin: 0 2px;
+      border-radius: 6px;
+      border: none;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      vertical-align: 1px;
+    }
+
+    /* Citation source strip */
+    .sources {
+      margin-top: 14px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .source-card {
+      padding: 9px 10px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1.5px solid transparent;
+      text-align: left;
+      transition: border-color 180ms ease, background 180ms ease;
+    }
+
+    .source-card.highlight {
+      border-color: var(--indigo);
+      background: var(--indigo-soft);
+    }
+
+    .src-num {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .src-title {
+      margin-top: 2px;
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Footer feedback bar */
+    .foot-bar {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .foot-actions {
+      display: flex;
+      gap: 6px;
+    }
+
+    .micro-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .micro-btn.active {
+      border-color: var(--indigo);
+      color: var(--indigo);
+      background: var(--indigo-soft);
+    }
+
+    .token-stat {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .pulse-dot, .cursor { animation: none !important; }
+    }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <article class="ai-bubble" aria-label="AI 流式思考与引用回复组件">
+      <header class="ai-header">
+        <span class="ai-id">
+          <span class="spark-badge" aria-hidden="true">✦</span>
+          <span>AI 设计顾问</span>
+        </span>
+        <button class="replay-btn" id="replayBtn" type="button">↻ 重播流式输出</button>
+      </header>
+
+      <section class="thought-box open" id="thoughtBox">
+        <button class="thought-trigger" id="thoughtTrigger" type="button" aria-expanded="true">
+          <span class="thought-left">
+            <span class="pulse-dot"></span>
+            <span id="thoughtLabel">已深度思考 1.4s · 命中 2 条规范</span>
+          </span>
+          <svg class="chev" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </button>
+        <div class="thought-drawer">
+          <div class="thought-inner">
+            <div class="thought-steps">
+              1. 检索 <code>ai-ui-kb/llms.txt</code> 确认移动端 H5 场景<br />
+              2. 匹配防滚动误触规范（&gt;8px 取消按压）与 Safari 磨砂兜底
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="answer" id="answerEl" aria-live="polite"></div>
+
+      <div class="sources" id="sourcesEl">
+        <div class="source-card" data-src="1">
+          <p class="src-num">[1] INTERACTIONS</p>
+          <p class="src-title">mobile-h5-patterns.md</p>
+        </div>
+        <div class="source-card" data-src="2">
+          <p class="src-num">[2] TOKENS</p>
+          <p class="src-title">tokens/tokens.css</p>
+        </div>
+      </div>
+
+      <footer class="foot-bar">
+        <div class="foot-actions">
+          <button class="micro-btn" id="copyBtn" type="button">复制回答</button>
+          <button class="micro-btn" id="upBtn" type="button" aria-pressed="false">👍 有帮助</button>
+        </div>
+        <span class="token-stat" id="speedStat">48 tok/s</span>
+      </footer>
+    </article>
+
+    <p class="hint">点击折叠思考过程 · 点击角标 [1][2] 高亮溯源 · 点击右上角重播流式打字</p>
+  </main>
+
+  <script>
+    (function () {
+      const thoughtBox = document.getElementById('thoughtBox');
+      const thoughtTrigger = document.getElementById('thoughtTrigger');
+      const thoughtLabel = document.getElementById('thoughtLabel');
+      const answerEl = document.getElementById('answerEl');
+      const replayBtn = document.getElementById('replayBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const upBtn = document.getElementById('upBtn');
+      const sourceCards = Array.from(document.querySelectorAll('.source-card'));
+
+      const segments = [
+        { type: 'text', value: '移动端 H5 卡片交互建议采用 Pointer 防滚动误触按压' },
+        { type: 'cite', id: '1' },
+        { type: 'text', value: '，手指移动超过 8px 自动取消缩放；同时统一使用同心圆角与 ' },
+        { type: 'cite', id: '2' },
+        { type: 'text', value: ' 中的 --kb-* 弹簧曲线，保证 60fps 顺滑回弹。' }
+      ];
+
+      let timer = null;
+
+      function highlightSource(id) {
+        sourceCards.forEach((c) => c.classList.toggle('highlight', c.dataset.src === id));
+      }
+
+      function renderComplete() {
+        clearInterval(timer);
+        thoughtBox.classList.remove('is-thinking');
+        thoughtLabel.textContent = '已深度思考 1.4s · 命中 2 条规范';
+        answerEl.innerHTML = segments.map((s) =>
+          s.type === 'cite'
+            ? '<button type="button" class="cite-pill" data-cite="' + s.id + '">' + s.id + '</button>'
+            : s.value
+        ).join('');
+      }
+
+      function playStream() {
+        clearInterval(timer);
+        highlightSource(null);
+        thoughtBox.classList.add('is-thinking');
+        thoughtLabel.textContent = '正在检索知识库并推理…';
+
+        // Flatten to tokens for realistic streaming
+        const queue = [];
+        segments.forEach((s) => {
+          if (s.type === 'cite') {
+            queue.push(s);
+          } else {
+            for (const ch of s.value) queue.push({ type: 'text', value: ch });
+          }
+        });
+
+        let idx = 0;
+        let html = '';
+        answerEl.innerHTML = '<span class="cursor"></span>';
+
+        timer = setInterval(() => {
+          if (idx >= queue.length) {
+            renderComplete();
+            return;
+          }
+          const item = queue[idx++];
+          html += item.type === 'cite'
+            ? '<button type="button" class="cite-pill" data-cite="' + item.id + '">' + item.id + '</button>'
+            : item.value;
+          answerEl.innerHTML = html + '<span class="cursor"></span>';
+        }, 28);
+      }
+
+      thoughtTrigger.addEventListener('click', () => {
+        const open = thoughtBox.classList.toggle('open');
+        thoughtTrigger.setAttribute('aria-expanded', String(open));
+      });
+
+      answerEl.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-cite]');
+        if (!btn) return;
+        highlightSource(btn.dataset.cite);
+      });
+
+      replayBtn.addEventListener('click', playStream);
+
+      copyBtn.addEventListener('click', () => {
+        const plain = segments.filter((s) => s.type === 'text').map((s) => s.value).join('');
+        navigator.clipboard?.writeText(plain).catch(() => {});
+        copyBtn.textContent = '✓ 已复制';
+        setTimeout(() => { copyBtn.textContent = '复制回答'; }, 1500);
+      });
+
+      upBtn.addEventListener('click', () => {
+        const active = upBtn.classList.toggle('active');
+        upBtn.setAttribute('aria-pressed', String(active));
+      });
+
+      renderComplete();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-03 · 流光生成骨架屏过渡 — AI Shimmer Skeleton | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: ai-03-shimmer-skeleton
+    category: h5-ai
+    name: AI 流光生成骨架屏过渡
+    scenarios: AI 摘要卡片生成态、智能周报加载、多步骤 Agent 任务等待态
+    interactions: 斜向极光流光骨架屏、三阶段进度胶囊、平滑渐显过渡至真实结果卡片（支持重播）
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f8;
+      --card: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --indigo: #4f46e5;
+      --border: rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 364px;
+    }
+
+    .gen-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: 0 16px 36px -16px rgba(15, 23, 42, 0.14);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Top phase bar */
+    .phase-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .phase-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 650;
+      background: rgba(79, 70, 229, 0.10);
+      color: var(--indigo);
+    }
+
+    .phase-pill.done {
+      background: rgba(16, 185, 129, 0.12);
+      color: #047857;
+    }
+
+    .spin {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      border: 2px solid rgba(79, 70, 229, 0.25);
+      border-top-color: var(--indigo);
+      animation: rot 0.8s linear infinite;
+    }
+
+    @keyframes rot { to { transform: rotate(360deg); } }
+
+    .toggle-btn {
+      border: 1px solid var(--border);
+      background: #f8f9fb;
+      color: var(--ink);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .toggle-btn:active { transform: scale(0.95); }
+
+    /* Shimmer Skeleton Blocks */
+    .skel-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .skel {
+      position: relative;
+      overflow: hidden;
+      border-radius: 10px;
+      background: #eceef4;
+    }
+
+    .skel::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      transform: translateX(-100%);
+      background: linear-gradient(
+        105deg,
+        transparent 20%,
+        rgba(99, 102, 241, 0.16) 45%,
+        rgba(56, 189, 248, 0.20) 55%,
+        transparent 80%
+      );
+      animation: shimmer 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    }
+
+    @keyframes shimmer {
+      100% { transform: translateX(100%); }
+    }
+
+    .skel-hero { height: 76px; border-radius: 16px; }
+    .skel-line { height: 14px; }
+    .skel-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .skel-tile { height: 64px; border-radius: 14px; }
+
+    /* Revealed Result View */
+    .result-wrap {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      animation: reveal 320ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .gen-card.is-ready .skel-wrap { display: none; }
+    .gen-card.is-ready .result-wrap { display: flex; }
+
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-hero {
+      padding: 14px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, #eef2ff, #ecfeff);
+      border: 1px solid rgba(79, 70, 229, 0.12);
+    }
+
+    .result-hero h2 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .result-hero p {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: #4b5563;
+      line-height: 1.5;
+    }
+
+    .result-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .res-metric {
+      padding: 12px;
+      border-radius: 14px;
+      background: #f6f7fa;
+      border: 1px solid var(--border);
+    }
+
+    .res-metric small {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .res-metric strong {
+      display: block;
+      margin-top: 4px;
+      font-size: 19px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .skel::after, .spin { animation: none !important; }
+    }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="gen-card" id="genCard" aria-label="AI 流光骨架屏生成卡片">
+      <div class="phase-row">
+        <span class="phase-pill" id="phasePill">
+          <span class="spin" id="spinIcon"></span>
+          <span id="phaseText">解析用户意图…</span>
+        </span>
+        <button class="toggle-btn" id="replayBtn" type="button">重新生成</button>
+      </div>
+
+      <!-- Loading Shimmer Skeleton -->
+      <div class="skel-wrap" aria-hidden="true">
+        <div class="skel skel-hero"></div>
+        <div class="skel skel-line" style="width: 82%;"></div>
+        <div class="skel skel-line" style="width: 60%;"></div>
+        <div class="skel-grid">
+          <div class="skel skel-tile"></div>
+          <div class="skel skel-tile"></div>
+        </div>
+      </div>
+
+      <!-- Smoothly Revealed AI Result -->
+      <div class="result-wrap">
+        <div class="result-hero">
+          <h2>AI 今日洞察摘要已完成</h2>
+          <p>已聚合 14 条关键信号，推荐优先推进移动端 H5 交互升级与视觉规范沉淀。</p>
+        </div>
+        <div class="result-grid">
+          <div class="res-metric">
+            <small>转化预估提升</small>
+            <strong style="color:#4f46e5;">+24.8%</strong>
+          </div>
+          <div class="res-metric">
+            <small>视觉一致度</small>
+            <strong>98 / 100</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <p class="hint">自动演示三阶段流光骨架屏 → 平滑渐显结果，点击「重新生成」可循环观看</p>
+  </main>
+
+  <script>
+    (function () {
+      const card = document.getElementById('genCard');
+      const pill = document.getElementById('phasePill');
+      const phaseText = document.getElementById('phaseText');
+      const spinIcon = document.getElementById('spinIcon');
+      const replayBtn = document.getElementById('replayBtn');
+      let timers = [];
+
+      function runSequence() {
+        timers.forEach(clearTimeout);
+        timers = [];
+        card.classList.remove('is-ready');
+        pill.classList.remove('done');
+        spinIcon.style.display = 'inline-block';
+        phaseText.textContent = '1/3 解析业务语义…';
+
+        timers.push(setTimeout(() => {
+          phaseText.textContent = '2/3 匹配 Design Tokens…';
+        }, 900));
+
+        timers.push(setTimeout(() => {
+          phaseText.textContent = '3/3 渲染结果卡片…';
+        }, 1800));
+
+        timers.push(setTimeout(() => {
+          card.classList.add('is-ready');
+          pill.classList.add('done');
+          spinIcon.style.display = 'none';
+          phaseText.textContent = '✓ 生成完成 · 2.4s';
+        }, 2500));
+      }
+
+      replayBtn.addEventListener('click', runSequence);
+      runSequence();
+    })();
+  </script>
+</body>
+</html>

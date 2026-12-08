@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-03 · 灵动岛式胶囊通知 — Dynamic Island Toast | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: ov-03-dynamic-island-toast
+    category: h5-overlays
+    name: 灵动岛式胶囊通知
+    scenarios: 异步保存反馈、AI 任务完成通知、离线重连提示、复制成功轻提示
+    interactions: 顶部悬浮胶囊弹簧形变（宽窄/图标/状态平滑过渡）、多状态实时切换与自动回缩
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --ink: #111827;
+      --muted: #6b7280;
+      --border: rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 364px;
+    }
+
+    .canvas-box {
+      position: relative;
+      height: 440px;
+      border-radius: 28px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.14);
+      padding: 96px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    /* Dynamic Island Capsule */
+    .island-wrap {
+      position: absolute;
+      top: 18px;
+      left: 0;
+      right: 0;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .island {
+      pointer-events: auto;
+      min-width: 122px;
+      max-width: 326px;
+      min-height: 36px;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: #0d0f14;
+      color: #f9fafb;
+      box-shadow: 0 14px 30px -8px rgba(0, 0, 0, 0.35);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      font-size: 12.5px;
+      font-weight: 600;
+      transition:
+        padding 280ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        border-radius 260ms ease,
+        transform 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .island.expanded {
+      padding: 11px 16px;
+      border-radius: 22px;
+    }
+
+    .island.pop {
+      transform: scale(1.04);
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      background: #10b981;
+    }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #38bdf8;
+      animation: spin 0.75s linear infinite;
+      flex-shrink: 0;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .intro h1 {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .intro p {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+
+    .trigger-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .t-btn {
+      height: 46px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: #f8f9fb;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 130ms ease, background 150ms ease;
+    }
+
+    .t-btn:active { transform: scale(0.95); background: #eef1f6; }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="canvas-box" aria-label="灵动岛胶囊通知演示">
+      <div class="island-wrap">
+        <div class="island" id="island" role="status" aria-live="polite">
+          <span class="dot"></span>
+          <span>已就绪</span>
+        </div>
+      </div>
+
+      <div class="intro">
+        <h1>灵动岛式胶囊 Toast</h1>
+        <p>替代传统生硬的黑底居中方框提示：顶部胶囊按消息形态弹性伸缩，不遮挡页面核心操作区，3 秒后自动回缩。</p>
+      </div>
+
+      <div class="trigger-grid">
+        <button class="t-btn" type="button" data-kind="loading">⏳ 同步云端中</button>
+        <button class="t-btn" type="button" data-kind="success">✓ 已复制源码</button>
+        <button class="t-btn" type="button" data-kind="ai">✦ AI 生成完成</button>
+        <button class="t-btn" type="button" data-kind="warn">⚠ 网络不稳定</button>
+      </div>
+    </section>
+
+    <p class="hint">点击下方 4 个按钮观察顶部胶囊的弹性形变与状态切换</p>
+  </main>
+
+  <script>
+    (function () {
+      const island = document.getElementById('island');
+      let resetTimer = null;
+
+      const states = {
+        loading: {
+          html: '<span class="spinner"></span><span>正在同步 Design Tokens…</span>',
+          expanded: true
+        },
+        success: {
+          html: '<span class="dot" style="background:#10b981;"></span><span>已复制纯卡片片段到剪贴板</span>',
+          expanded: true
+        },
+        ai: {
+          html: '<span class="dot" style="background:#818cf8;box-shadow:0 0 10px #818cf8;"></span><span>AI 已按曜石黑金规范完成生成</span>',
+          expanded: true
+        },
+        warn: {
+          html: '<span class="dot" style="background:#f59e0b;"></span><span>当前弱网 · 已切换离线兜底</span>',
+          expanded: true
+        }
+      };
+
+      function trigger(kind) {
+        const cfg = states[kind];
+        if (!cfg) return;
+        clearTimeout(resetTimer);
+        island.innerHTML = cfg.html;
+        island.classList.add('expanded', 'pop');
+        setTimeout(() => island.classList.remove('pop'), 220);
+
+        resetTimer = setTimeout(() => {
+          island.classList.remove('expanded');
+          island.innerHTML = '<span class="dot"></span><span>已就绪</span>';
+        }, 3000);
+      }
+
+      document.querySelectorAll('[data-kind]').forEach((btn) => {
+        btn.addEventListener('click', () => trigger(btn.dataset.kind));
+      });
+    })();
+  </script>
+</body>
+</html>
