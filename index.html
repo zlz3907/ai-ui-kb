@@ -739,55 +739,95 @@
 
     .swatch-row {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(188px, 1fr));
       border-top: 1px solid var(--wb-border);
       border-left: 1px solid var(--wb-border);
     }
 
     .swatch-item {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
       border: none;
       border-right: 1px solid var(--wb-border);
       border-bottom: 1px solid var(--wb-border);
       background: var(--wb-bg);
-      padding: 12px;
+      padding: 13px;
       text-align: left;
       cursor: pointer;
       color: inherit;
+      min-width: 0;
     }
 
     .swatch-item:hover { background: var(--wb-bg-subtle); }
 
     .swatch-bar {
-      height: 36px;
-      border-radius: 6px;
+      height: 40px;
+      border-radius: 8px;
       border: 1px solid rgba(128, 128, 128, 0.2);
-      margin-bottom: 8px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
     }
 
-    .swatch-label { font-size: 12.5px; font-weight: 700; }
-    .swatch-code {
-      margin-top: 2px;
+    .swatch-meta {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .swatch-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .swatch-hex {
       font-family: var(--kb-font-mono);
       font-size: 10.5px;
       color: var(--wb-text-3);
-      word-break: break-all;
+      flex-shrink: 0;
+    }
+
+    .swatch-code {
+      margin-top: 4px;
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      color: var(--wb-text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .radius-demo {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(146px, 1fr));
+      gap: 12px;
     }
 
     .radius-sample {
-      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 76px;
+      padding: 14px 10px;
       border: 1.5px solid var(--wb-accent);
       background: var(--wb-accent-soft);
+      color: inherit;
       text-align: center;
       font-family: var(--kb-font-mono);
-      font-size: 11.5px;
-      font-weight: 600;
+      font-size: 11px;
+      font-weight: 650;
+      white-space: nowrap;
+      cursor: pointer;
     }
+
+    .radius-sample:hover { filter: brightness(0.97); }
 
     .spec-table {
       width: 100%;
@@ -1512,9 +1552,9 @@
               '<h2 class="doc-block-title">核心色彩与材质色板</h2>' +
               '<div class="swatch-row">' +
                 SWATCHES.map((s) =>
-                  '<button type="button" class="swatch-item" data-copy-var="' + s.varName + '">' +
+                  '<button type="button" class="swatch-item" data-copy-var="' + s.varName + '" title="' + s.varName + '">' +
                     '<div class="swatch-bar" style="background:' + s.hex + ';"></div>' +
-                    '<div class="swatch-label">' + s.name + '</div>' +
+                    '<div class="swatch-meta"><span class="swatch-label">' + s.name + '</span><span class="swatch-hex">' + s.hex + '</span></div>' +
                     '<div class="swatch-code">' + s.varName + '</div>' +
                   '</button>'
                 ).join('') +
@@ -1525,7 +1565,7 @@
               '<h2 class="doc-block-title">圆角梯阶与同心圆角规律（inner = outer - padding）</h2>' +
               '<div class="radius-demo">' +
                 [['xs', '6px'], ['sm', '10px'], ['md', '16px'], ['lg', '24px'], ['xl', '32px'], ['pill', '9999px']].map(([k, v]) =>
-                  '<div class="radius-sample" style="border-radius:' + v + ';">--kb-radius-' + k + '<br><span style="opacity:.7">' + v + '</span></div>'
+                  '<button type="button" class="radius-sample" data-copy-var="--kb-radius-' + k + '" style="border-radius:' + v + ';"><span>--kb-radius-' + k + '</span><span style="opacity:.7;font-size:11px;">' + v + '</span></button>'
                 ).join('') +
               '</div>' +
             '</section>' +

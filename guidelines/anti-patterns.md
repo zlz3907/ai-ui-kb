@@ -67,4 +67,4 @@
      - 顶栏标题、卡片副标题、编号、文件名：单行截断（`.kb-truncate`：`white-space: nowrap; overflow: hidden; text-overflow: ellipsis;`）；
      - 卡片摘要与列表主标题：限 2 行（`.kb-clamp-2` + `overflow-wrap: anywhere`）；
      - 正文说明：允许安全折行（`.kb-safe-wrap`）。
-  4. **同排卡片底线对齐**：Grid 同行卡片保持默认 `align-items: stretch`，卡片内部用 `display: flex; flex-direction: column;`，底部操作栏或副信息加 `margin-top: auto`，无论上方标题 1 行还是 2 行，底线始终严丝合缝。
+  4. **同排卡片顶线与底线双对齐**：Grid 同行卡片保持默认 `align-items: stretch`，卡片容器（**尤其是用原生 `<button>` 做卡片时，浏览器默认垂直居中！**）必须显式写 `display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;`；底部操作栏或副信息加 `margin-top: auto`，且变量名/英文禁止使用 `word-break: break-all` 从单词中间硬劈断。
