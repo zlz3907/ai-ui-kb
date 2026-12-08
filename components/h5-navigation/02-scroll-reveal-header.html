@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NV-02 · 滚动渐隐折叠磨砂顶栏 — Scroll-Aware Frosted Header | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: nv-02-scroll-reveal-header
+    category: h5-navigation
+    name: 滚动渐隐折叠磨砂顶栏
+    scenarios: iOS 风格大标题详情页、企微项目详情页、长列表顶部吸顶栏
+    interactions: 向下滚动时大标题平滑渐隐为吸顶磨砂小标题、底部细线渐显、一键平滑回到顶部
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #eef0f5;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --border: rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 364px;
+    }
+
+    .phone-box {
+      position: relative;
+      height: 452px;
+      border-radius: 28px;
+      overflow: hidden;
+      background: #f6f7fa;
+      border: 1px solid var(--border);
+      box-shadow: 0 20px 42px -18px rgba(15, 23, 42, 0.16);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Sticky Scroll-Aware Header */
+    .sticky-header {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 52px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 10;
+      border-bottom: 1px solid transparent;
+      background: rgba(246, 247, 250, 0);
+      transition: background 200ms ease, border-color 200ms ease;
+    }
+
+    .sticky-header.scrolled {
+      background: rgba(255, 255, 255, 0.90);
+      border-bottom-color: var(--border);
+    }
+
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .sticky-header.scrolled {
+        background: rgba(255, 255, 255, 0.72);
+        -webkit-backdrop-filter: blur(16px) saturate(170%);
+        backdrop-filter: blur(16px) saturate(170%);
+      }
+    }
+
+    .nav-pill {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.85);
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    .compact-title {
+      font-size: 14px;
+      font-weight: 750;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 200ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .sticky-header.scrolled .compact-title {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Scrollable Area */
+    .scroll-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 58px 16px 24px;
+      scroll-behavior: smooth;
+    }
+
+    .hero-title {
+      font-size: 26px;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      margin-bottom: 4px;
+    }
+
+    .hero-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      margin-bottom: 16px;
+    }
+
+    .feed-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .feed-item {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px 14px;
+    }
+
+    .feed-item strong { font-size: 13.5px; display: block; }
+    .feed-item span { font-size: 12px; color: var(--muted); margin-top: 4px; display: block; line-height: 1.5; }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="phone-box" aria-label="滚动渐隐折叠磨砂顶栏演示">
+      <header class="sticky-header" id="header">
+        <button class="nav-pill" id="scrollDemoBtn" type="button">↓ 演示滚动</button>
+        <span class="compact-title">项目运行日志</span>
+        <button class="nav-pill" id="topBtn" type="button">↑ 置顶</button>
+      </header>
+
+      <div class="scroll-area" id="scrollArea">
+        <h1 class="hero-title">项目运行日志</h1>
+        <p class="hero-sub">向下滑动内容区，观察大标题自然过渡为顶部磨砂吸顶导航</p>
+
+        <div class="feed-list">
+          <div class="feed-item"><strong>10:42 · ERP 审批流联调通过</strong><span>预算超支拦截规则已上线，响应延迟 14ms。</span></div>
+          <div class="feed-item"><strong>10:18 · GPU-Node-01 显存释放</strong><span>AI 巡检 Agent 回收闲置推理实例，节省 64GB 显存。</span></div>
+          <div class="feed-item"><strong>09:55 · 企微机器人巡检推送</strong><span>已完成早间 12 个核心服务健康度扫描，全部 200 OK。</span></div>
+          <div class="feed-item"><strong>09:12 · 数据库只读副本自动扩容</strong><span>高峰读流量切换至 2 号从库，主库 CPU 维持在 38%。</span></div>
+          <div class="feed-item"><strong>08:40 · 夜间构建镜像安全扫描</strong><span>0 高危漏洞，已自动签发生产部署凭证。</span></div>
+          <div class="feed-item"><strong>08:05 · 每日预算台账汇总完成</strong><span>同步更新 28 个在建项目的工时与采购消耗数据。</span></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="hint">在卡片内上下滚动（或点「演示滚动 / 置顶」）感受 iOS 级折叠磨砂顶栏</p>
+  </main>
+
+  <script>
+    (function () {
+      const header = document.getElementById('header');
+      const area = document.getElementById('scrollArea');
+      const demoBtn = document.getElementById('scrollDemoBtn');
+      const topBtn = document.getElementById('topBtn');
+
+      const sync = () => header.classList.toggle('scrolled', area.scrollTop > 36);
+      area.addEventListener('scroll', sync, { passive: true });
+
+      demoBtn.addEventListener('click', () => {
+        area.scrollTo({ top: area.scrollTop > 40 ? 0 : 180, behavior: 'smooth' });
+      });
+      topBtn.addEventListener('click', () => area.scrollTo({ top: 0, behavior: 'smooth' }));
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NV-03 · 弹簧胶囊滑动 TabBar — Spring Capsule TabBar | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: nv-03-capsule-tabbar
+    category: h5-navigation
+    name: 弹簧胶囊滑动 TabBar
+    scenarios: 多分类内容频道、ERP 单据状态页签、企微多维监控分类切换
+    interactions: 动态测量不等宽页签宽度与偏移量、弹簧指示器平滑追踪滑动、内容区无闪烁渐入切换
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --border: rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 372px;
+    }
+
+    .tab-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 16px;
+      box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    /* Horizontally scrollable variable-width tab strip */
+    .tab-strip-wrap {
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tab-strip-wrap::-webkit-scrollbar { display: none; }
+
+    .tab-strip {
+      position: relative;
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background: #eef1f6;
+      min-width: 100%;
+    }
+
+    .capsule-indicator {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 0;
+      border-radius: 999px;
+      background: #0f172a;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+      transform: translateX(var(--tx, 4px));
+      width: var(--tw, 72px);
+      transition:
+        transform 300ms cubic-bezier(0.34, 1.4, 0.64, 1),
+        width 280ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      height: 34px;
+      padding: 0 13px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 180ms ease;
+    }
+
+    .tab-btn.active { color: #ffffff; }
+
+    /* Panel Body */
+    .tab-panel {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: 16px;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      min-height: 156px;
+      animation: panelIn 220ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-kicker {
+      font-family: "SF Mono", ui-monospace, Menlo, monospace;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--indigo);
+    }
+
+    .panel-title {
+      margin-top: 5px;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .panel-desc {
+      margin-top: 6px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="tab-shell" aria-label="弹簧胶囊滑动 TabBar 演示">
+      <div class="tab-strip-wrap">
+        <div class="tab-strip" id="tabStrip" role="tablist">
+          <span class="capsule-indicator" id="indicator" aria-hidden="true"></span>
+          <button class="tab-btn active" type="button" data-idx="0">全部</button>
+          <button class="tab-btn" type="button" data-idx="1">AI 员工协同</button>
+          <button class="tab-btn" type="button" data-idx="2">GPU 算力</button>
+          <button class="tab-btn" type="button" data-idx="3">ERP 审批</button>
+        </div>
+      </div>
+
+      <div id="panelMount"></div>
+    </section>
+
+    <p class="hint">点击任意不等宽页签，观察黑色胶囊自动测量宽度并弹性滑移</p>
+  </main>
+
+  <script>
+    (function () {
+      const DATA = [
+        { k: 'ALL STREAMS · 14', t: '全站实时动态汇总', d: '黑色胶囊指示器会自动测量每个不等宽按钮的真实 offsetLeft 与 offsetWidth，实现丝滑的弹簧宽度形变。' },
+        { k: 'AI COLLAB · 4 ONLINE', t: 'AI 员工并行任务队列', d: '适合企微多频道切换：点击页签后同步自动滚动居中，确保移动端单手操作顺畅。' },
+        { k: 'GPU POOL · 74% VRAM', t: '8×H100 推理集群状态', d: '所有页签切换仅操作 transform 与 width 合成友好属性，60fps 无卡顿。' },
+        { k: 'ERP APPROVAL · 2 PENDING', t: '待审批预算与立项单', d: '点击即可无缝切换业务视角，配合 tabular-nums 数字徽标信息密度极高。' }
+      ];
+
+      const strip = document.getElementById('tabStrip');
+      const indicator = document.getElementById('indicator');
+      const mount = document.getElementById('panelMount');
+      const btns = Array.from(strip.querySelectorAll('.tab-btn'));
+
+      function select(i) {
+        const btn = btns[i];
+        btns.forEach((b, idx) => b.classList.toggle('active', idx === i));
+        indicator.style.setProperty('--tx', btn.offsetLeft + 'px');
+        indicator.style.setProperty('--tw', btn.offsetWidth + 'px');
+        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+
+        const item = DATA[i];
+        mount.innerHTML =
+          '<article class="tab-panel">' +
+            '<p class="panel-kicker">' + item.k + '</p>' +
+            '<h2 class="panel-title">' + item.t + '</h2>' +
+            '<p class="panel-desc">' + item.d + '</p>' +
+          '</article>';
+      }
+
+      btns.forEach((b) => b.addEventListener('click', () => select(Number(b.dataset.idx))));
+      requestAnimationFrame(() => select(0));
+    })();
+  </script>
+</body>
+</html>

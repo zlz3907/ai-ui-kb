@@ -1,8 +1,8 @@
 # ai-ui-kb · AI 视觉与 UI 知识库
 
 <p align="center">
-  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v1.4）</strong><br/>
-  <em>AI-Native Visual &amp; UI Knowledge Base — 20 Zero-Dependency Motion Demos (Cards · AI Collab · Overlays · Topology &amp; Hardware Monitor · ERP Workspace) + Tailwind / Headless / Vue 3 Adapters + Agent Skill &amp; CLI</em>
+  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v1.5 · 5 层架构全量落地）</strong><br/>
+  <em>AI-Native Visual &amp; UI Knowledge Base — 24 Zero-Dependency Motion Demos (Cards · AI Collab · Overlays · Navigation · Topology &amp; Hardware Monitor · ERP &amp; WeCom Full-Page Templates) + Tailwind / Headless / Vue 3 + Agent Skill &amp; CLI</em>
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 
 ## 核心亮点
 
-- **20 套零依赖单文件高动效范本**：覆盖 **7 套流行卡片** + **4 套 AI 协同与对话组件** + **3 套手势弹层** + **3 套部署拓扑/智能数据表/硬件 GPU 监控** + **2 套动效按钮与表单** + **1 套 ERP 高密度 Master-Detail 整页模板**，离线双击即跑。
+- **24 套零依赖单文件高动效范本（5 层架构 0 空位）**：覆盖 **7 套流行卡片** + **4 套 AI 协同与对话** + **3 套手势弹层** + **3 套拓扑/表格/GPU 硬件监控** + **2 套动效按钮与表单** + **3 套导航容器** + **2 套完整业务整页模板（ERP + 企微 AI 监控）**。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
 - **开箱即用的 AI 集成**：内置 [`llms.txt`](./llms.txt)、[`guidelines/anti-patterns.md`](./guidelines/anti-patterns.md)（8 大反面教材红线）、可安装 [`skills/ai-ui-kb/SKILL.md`](./skills/ai-ui-kb/SKILL.md) 与零依赖 CLI [`bin/ai-ui-kb.mjs`](./bin/ai-ui-kb.mjs)。
@@ -38,14 +38,16 @@ ai-ui-kb/
 │   └── anti-patterns.md                 # 8 大 Do / Don't 正反对照规范
 ├── interactions/                        # 02 Interactions：移动端 H5 工程规范
 │   └── mobile-h5-patterns.md            # 防滚动误触按压、rAF 3D 扫光、Safari 毛玻璃兜底
-├── components/                          # 03 Components：19 套零依赖单文件基准件
+├── components/                          # 03 Components：22 套零依赖单文件基准件
 │   ├── h5-cards/                        # 7 套 H5 流行风格卡片 + 场景选型指南
 │   ├── h5-ai/                           # 4 套 AI 组件（流式思考、多模态输入/声波、流光骨架屏、AI 员工协同看板）
 │   ├── h5-overlays/                     # 3 套 H5 手势与弹层（阻尼抽屉、毛玻璃 ActionSheet、灵动岛 Toast）
 │   ├── data-viz/                        # 3 套宽幅可视化（软件部署拓扑图、智能数据表、硬件/GPU 资源监控面板）
-│   └── h5-controls/                     # 2 套特色动效控件（旋转流光/磁吸/变形按钮组、浮动标签微交互表单）
-├── templates/                           # 04 Templates：整页业务样板
-│   └── erp-project-workspace.html       # ERP 高密度 Master-Detail 项目工作台（密度切换 + 批量浮条 + 右侧滑出审批抽屉）
+│   ├── h5-controls/                     # 2 套特色动效控件（旋转流光/磁吸/变形按钮组、浮动标签微交互表单）
+│   └── h5-navigation/                   # 3 套导航与容器（安全区悬浮 Dock、滚动折叠磨砂顶栏、弹簧胶囊 TabBar）
+├── templates/                           # 04 Templates：2 套真实业务整页样板
+│   ├── erp-project-workspace.html       # ERP 高密度 Master-Detail 项目工作台
+│   └── wecom-ai-ops-console.html        # 企微自建应用 AI 协同与硬件资源监控整页工作台
 ├── adapters/                            # 05 Engineering：主流前端框架适配层
 │   ├── headless/                        # 零依赖 ESM 交互原语 + TypeScript 声明
 │   ├── tailwind/                        # Tailwind CSS v4 (@theme) & v3 Preset
