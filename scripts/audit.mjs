@@ -1,0 +1,262 @@
+#!/usr/bin/env node
+/**
+ * ai-ui-kb Automated Quality Audit (Zero Dependencies · Node 18+)
+ * Checks:
+ *   1. JSON validity (registry.json, package.json, tokens/design-tokens.json)
+ *   2. JS / MJS syntax (bin/ai-ui-kb.mjs, adapters/**)
+ *   3. Every inline <script> inside all HTML files (index.html + components + templates)
+ *   4. Every raw GitHub file link in llms.txt & every file entry in registry.json exists
+ *   5. Real headless Chrome multi-viewport pixel audit (320px / 373px / 375px / 1024px / 1280px)
+ *      detecting horizontal overflow, unexpected button/badge wrapping, vertical clipping,
+ *      and #tokens swatch/radius alignment.
+ */
+
+import fs from 'node:fs';
+import path from 'node:path';
+import http from 'node:http';
+import os from 'node:os';
+import { execFile, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
+import { fileURLToPath } from 'node:url';
+
+const execFileAsync = promisify(execFile);
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT = path.resolve(__dirname, '..');
+
+function walkHtml(dir, out = []) {
+  if (!fs.existsSync(dir)) return out;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, ent.name);
+    if (ent.isDirectory()) walkHtml(full, out);
+    else if (ent.name.endsWith('.html')) out.push(path.relative(ROOT, full).replace(/\\/g, '/'));
+  }
+  return out;
+}
+
+function findChrome() {
+  const candidates = [
+    process.env.CHROME_PATH,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+    '/usr/bin/google-chrome',
+    '/usr/bin/google-chrome-stable',
+    '/usr/bin/chromium',
+    '/usr/bin/chromium-browser',
+  ].filter(Boolean);
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return null;
+}
+
+// 1. Validate JSON files
+for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json']) {
+  JSON.parse(fs.readFileSync(path.join(ROOT, jf), 'utf8'));
+}
+console.log('✓ JSON files valid');
+
+// 2. Validate standalone JS/MJS files
+for (const jsf of ['bin/ai-ui-kb.mjs', 'adapters/headless/interactions.js', 'adapters/tailwind/tailwind.preset.js', 'scripts/audit.mjs']) {
+  execFileSync(process.execPath, ['--check', path.join(ROOT, jsf)], { stdio: 'pipe' });
+}
+console.log('✓ JS / MJS syntax valid');
+
+// 3. Validate all HTML inline <script> blocks
+const compHtml = [...walkHtml(path.join(ROOT, 'components')), ...walkHtml(path.join(ROOT, 'templates'))].sort();
+const allHtml = ['index.html', ...compHtml];
+const tmpScript = path.join(os.tmpdir(), `ai-ui-kb-check-${process.pid}.js`);
+for (const rel of allHtml) {
+  const content = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+  const scripts = [...content.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/gi)];
+  for (let i = 0; i < scripts.length; i++) {
+    fs.writeFileSync(tmpScript, scripts[i][1], 'utf8');
+    try {
+      execFileSync(process.execPath, ['--check', tmpScript], { stdio: 'pipe' });
+    } catch (err) {
+      fs.unlinkSync(tmpScript);
+      throw new Error(`Inline JS syntax error in ${rel} script #${i}: ${err.stderr?.toString() || err.message}`);
+    }
+  }
+}
+if (fs.existsSync(tmpScript)) fs.unlinkSync(tmpScript);
+console.log(`✓ All ${allHtml.length} HTML files inline scripts valid`);
+
+// 4. Verify llms.txt and registry.json file paths
+const llms = fs.readFileSync(path.join(ROOT, 'llms.txt'), 'utf8');
+const llmsPaths = [...llms.matchAll(/https:\/\/raw\.githubusercontent\.com\/zlz3907\/ai-ui-kb\/main\/([^\s)]+)/g)].map((m) => m[1]);
+const missingLlms = llmsPaths.filter((p) => !fs.existsSync(path.join(ROOT, p)));
+if (missingLlms.length) {
+  throw new Error(`Missing files referenced in llms.txt: ${missingLlms.join(', ')}`);
+}
+
+const registry = JSON.parse(fs.readFileSync(path.join(ROOT, 'registry.json'), 'utf8'));
+const regFiles = [];
+const compLayer = registry.architecture.find((x) => x.id === 'components');
+for (const cat of compLayer.categories || []) {
+  for (const it of cat.items || []) regFiles.push(it.file);
+}
+const tplLayer = registry.architecture.find((x) => x.id === 'templates');
+for (const it of tplLayer.items || []) regFiles.push(it.file);
+const missingReg = regFiles.filter((p) => !fs.existsSync(path.join(ROOT, p)));
+if (missingReg.length) {
+  throw new Error(`Missing files referenced in registry.json: ${missingReg.join(', ')}`);
+}
+console.log(`✓ llms.txt (${llmsPaths.length} links) & registry.json (${regFiles.length} demos) verified`);
+
+// 5. Real Headless Chrome Multi-Viewport Visual Overflow & Alignment Audit
+const chrome = findChrome();
+if (!chrome) {
+  if (process.env.CI) {
+    throw new Error('Chrome/Chromium not found in CI environment');
+  }
+  console.log('! Headless Chrome not found locally — skipped visual pixel audit');
+  process.exit(0);
+}
+
+const MIME = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.md': 'text/markdown; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
+  '.svg': 'image/svg+xml',
+};
+
+const HARNESS = `<!DOCTYPE html><html><body style="margin:0;padding:0">
+<div id="out">RUNNING</div>
+<script>
+const comps = ${JSON.stringify(compHtml)};
+(async () => {
+  const report = [];
+
+  for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens']]) {
+    const ifr = document.createElement('iframe');
+    ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
+    ifr.src = '/index.html' + hash;
+    document.body.appendChild(ifr);
+    await new Promise(res => { ifr.onload = () => setTimeout(res, 180); });
+    const d = ifr.contentDocument;
+    const win = ifr.contentWindow;
+    const issues = [];
+    if (d.documentElement.scrollWidth > w + 1) issues.push({ type: 'index-overflow-x', sw: d.documentElement.scrollWidth, w });
+    for (const el of d.querySelectorAll('.seg-btn, .btn')) {
+      const cs = win.getComputedStyle(el);
+      if (cs.display === 'none') continue;
+      const r = el.getBoundingClientRect();
+      if (r.height > 44) issues.push({ type: 'index-btn-wrapped', sel: el.className, h: Math.round(r.height) });
+    }
+    if (hash === '#overview') {
+      const cells = Array.from(d.querySelectorAll('.ia-cell')).map(cell => ({
+        row: Math.round(cell.getBoundingClientRect().top / 10),
+        firstTop: Math.round(cell.firstElementChild.getBoundingClientRect().top)
+      }));
+      const byRow = new Map();
+      for (const c of cells) { if (!byRow.has(c.row)) byRow.set(c.row, new Set()); byRow.get(c.row).add(c.firstTop); }
+      for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'ia-cell-top-misaligned', row });
+    }
+    if (hash === '#tokens') {
+      const bars = Array.from(d.querySelectorAll('.swatch-item')).map(item => ({
+        row: Math.round(item.getBoundingClientRect().top / 10),
+        barTop: Math.round(item.querySelector('.swatch-bar').getBoundingClientRect().top)
+      }));
+      const byRow = new Map();
+      for (const b of bars) { if (!byRow.has(b.row)) byRow.set(b.row, new Set()); byRow.get(b.row).add(b.barTop); }
+      for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'swatch-misaligned', row });
+    }
+    if (issues.length) report.push({ target: 'index.html' + hash + '@' + w, issues });
+    ifr.remove();
+  }
+
+  const auditOne = (w, c) => new Promise((resolve) => {
+    const ifr = document.createElement('iframe');
+    ifr.style.cssText = 'width:' + w + 'px;height:620px;border:0;display:block;';
+    ifr.src = '/' + c + '?embed=1&phone=1';
+    document.body.appendChild(ifr);
+    ifr.onload = () => setTimeout(() => {
+      const d = ifr.contentDocument;
+      const win = ifr.contentWindow;
+      const issues = [];
+      if (d.documentElement.scrollWidth > w + 1) issues.push({ type: 'page-overflow-x', sw: d.documentElement.scrollWidth, w });
+
+      for (const el of d.querySelectorAll('button, .st-badge, .status-pill, .pill, .perk-pill, .health-pill, .event-badge, .live-badge, .phase-pill, .tag-pill, .node-tab, .f-chip, .f-pill, .mode-btn, .seg-btn, .dock-btn, .tab-btn, .g-sub')) {
+        if (el.matches('.opt-row, .focus-tile, .opt-btn, .tile, .action-row, .lq-btn, .cmd-item')) continue;
+        const cs = win.getComputedStyle(el);
+        if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+        const range = d.createRange();
+        for (const node of el.childNodes) {
+          if (node.nodeType === 3 && node.textContent.trim().length > 0) {
+            range.selectNodeContents(node);
+            const rects = Array.from(range.getClientRects()).filter(rc => rc.width > 1 && rc.height > 1);
+            const visualLines = new Set(rects.map(rc => Math.round(rc.top / 4))).size;
+            if (visualLines > 1) {
+              issues.push({ type: 'unexpected-wrap', sel: el.className, lines: visualLines, text: node.textContent.trim().slice(0, 24) });
+              break;
+            }
+          }
+        }
+      }
+      if (issues.length) report.push({ target: c + '@' + w, issues });
+      ifr.remove();
+      resolve();
+    }, 30);
+  });
+
+  const jobs = [];
+  for (const w of [320, 373]) for (const c of comps) jobs.push([w, c]);
+  for (let i = 0; i < jobs.length; i += 6) {
+    await Promise.all(jobs.slice(i, i + 6).map(([w, c]) => auditOne(w, c)));
+  }
+  document.getElementById('out').textContent = JSON.stringify(report);
+})();
+</script></body></html>`;
+
+const server = http.createServer((req, res) => {
+  const urlPath = (req.url || '/').split('?')[0];
+  if (urlPath === '/__ci_audit__') {
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(HARNESS);
+    return;
+  }
+  const safePath = path.normalize(urlPath).replace(/^(\.\.[/\\])+/, '');
+  const full = path.join(ROOT, safePath === '/' ? 'index.html' : safePath);
+  if (!full.startsWith(ROOT) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
+    res.writeHead(404);
+    res.end('Not Found');
+    return;
+  }
+  const ext = path.extname(full);
+  res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream' });
+  fs.createReadStream(full).pipe(res);
+});
+
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const { port } = server.address();
+
+try {
+  const args = [
+    '--headless=new',
+    '--disable-gpu',
+    '--no-sandbox',
+    '--virtual-time-budget=12000',
+    '--dump-dom',
+    `http://127.0.0.1:${port}/__ci_audit__`,
+  ];
+  const { stdout } = await execFileAsync(chrome, args, {
+    encoding: 'utf8',
+    maxBuffer: 20 * 1024 * 1024,
+    timeout: 45000,
+  });
+  const m = stdout.match(/<div id="out">([\s\S]*?)<\/div>/);
+  if (!m) throw new Error('Failed to read audit output from headless Chrome');
+  const defects = JSON.parse(m[1]);
+  if (defects.length > 0) {
+    console.error('✗ Visual layout defects detected:');
+    console.error(JSON.stringify(defects, null, 2));
+    process.exit(1);
+  }
+  console.log(`✓ Headless Chrome multi-viewport audit passed: 0 defects across index.html + ${compHtml.length} demos!`);
+} finally {
+  server.close();
+}

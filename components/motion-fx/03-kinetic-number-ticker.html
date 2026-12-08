@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-03 · 机械滚轮数字计数器 — Kinetic Number Ticker | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: fx-03-kinetic-number-ticker
+    category: motion-fx
+    name: 机械滚轮数字计数器
+    scenarios: 实时交易额/QPS 看板、营销增长指标、AI Token 消耗统计、资产余额卡片
+    interactions: 逐位垂直滚轮弹性翻页（带位序错峰延迟）、支持增量叠加与实时自动增长开关、无障碍 aria-live 播报
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --emerald: #059669;
+      --border: rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 364px;
+    }
+
+    .ticker-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 22px 20px;
+      box-shadow: 0 20px 44px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    .top-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--muted);
+    }
+
+    .delta-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(5, 150, 105, 0.12);
+      color: var(--emerald);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Rolling Odometer Display */
+    .odometer {
+      margin: 18px 0 8px;
+      display: flex;
+      align-items: baseline;
+      font-family: var(--font-mono);
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .prefix {
+      font-size: 24px;
+      color: var(--muted);
+      margin-right: 4px;
+    }
+
+    .digit-slot {
+      display: inline-block;
+      height: 1.15em;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .digit-reel {
+      display: flex;
+      flex-direction: column;
+      transform: translateY(calc(var(--d, 0) * -1.15em));
+      transition: transform 540ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition-delay: var(--delay, 0ms);
+      will-change: transform;
+    }
+
+    .digit-reel span {
+      height: 1.15em;
+      display: grid;
+      place-items: center;
+    }
+
+    .comma {
+      display: inline-block;
+      color: var(--muted);
+      margin: 0 1px;
+    }
+
+    .sub-note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 18px;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+    }
+
+    .act-btn {
+      height: 40px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 130ms ease, background 150ms ease;
+    }
+
+    .act-btn:active { transform: scale(0.95); }
+
+    .act-btn.primary {
+      background: var(--indigo);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .digit-reel { transition: none !important; }
+    }
+  </style>
+  <script>
+    const __p = new URLSearchParams(location.search);
+    if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="ticker-card" aria-label="机械滚轮数字计数器">
+      <div class="top-meta">
+        <span class="eyebrow">今日 AI 推理调用量</span>
+        <span class="delta-pill" id="deltaPill">+18.4% ↑</span>
+      </div>
+
+      <div class="odometer" id="odometer" aria-live="polite"></div>
+      <p class="sub-note">采用独立数字纵轴滚轮 + 位序错峰回弹，无水平抖动</p>
+
+      <div class="btn-row">
+        <button class="act-btn primary" id="addBtn" type="button">+1,284</button>
+        <button class="act-btn" id="randBtn" type="button">随机跳变</button>
+        <button class="act-btn" id="autoBtn" type="button" aria-pressed="false">自动增长</button>
+      </div>
+    </section>
+
+    <p class="hint">点击「+1,284」或「随机跳变」感受逐位机械滚轮弹簧减速动效</p>
+  </main>
+
+  <script>
+    (function () {
+      const odo = document.getElementById('odometer');
+      const addBtn = document.getElementById('addBtn');
+      const randBtn = document.getElementById('randBtn');
+      const autoBtn = document.getElementById('autoBtn');
+
+      let value = 128496;
+      let autoTimer = null;
+
+      // Build fixed 6-digit odometer structure with comma separator
+      const reels = [];
+      const prefix = document.createElement('span');
+      prefix.className = 'prefix';
+      prefix.textContent = '#';
+      odo.appendChild(prefix);
+
+      for (let i = 0; i < 6; i++) {
+        if (i === 3) {
+          const comma = document.createElement('span');
+          comma.className = 'comma';
+          comma.textContent = ',';
+          odo.appendChild(comma);
+        }
+        const slot = document.createElement('span');
+        slot.className = 'digit-slot';
+        const reel = document.createElement('span');
+        reel.className = 'digit-reel';
+        reel.style.setProperty('--delay', (i * 35) + 'ms');
+        for (let d = 0; d <= 9; d++) {
+          const cell = document.createElement('span');
+          cell.textContent = String(d);
+          reel.appendChild(cell);
+        }
+        slot.appendChild(reel);
+        odo.appendChild(slot);
+        reels.push(reel);
+      }
+
+      function setValue(next) {
+        value = Math.max(0, Math.min(999999, next));
+        const str = String(value).padStart(6, '0');
+        reels.forEach((reel, idx) => {
+          reel.style.setProperty('--d', str[idx]);
+        });
+      }
+
+      addBtn.addEventListener('click', () => setValue(value + 1284));
+      randBtn.addEventListener('click', () => setValue(Math.floor(100000 + Math.random() * 880000)));
+      autoBtn.addEventListener('click', () => {
+        if (autoTimer) {
+          clearInterval(autoTimer);
+          autoTimer = null;
+          autoBtn.textContent = '自动增长';
+          autoBtn.setAttribute('aria-pressed', 'false');
+        } else {
+          autoBtn.textContent = '暂停增长';
+          autoBtn.setAttribute('aria-pressed', 'true');
+          autoTimer = setInterval(() => setValue(value + Math.floor(47 + Math.random() * 290)), 1400);
+        }
+      });
+
+      // Animate from initial lower number on mount for crisp entrance
+      setValue(102400);
+      requestAnimationFrame(() => setTimeout(() => setValue(128496), 120));
+    })();
+  </script>
+</body>
+</html>

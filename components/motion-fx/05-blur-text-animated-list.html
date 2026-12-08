@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-05 · 文字模糊渐显 &amp; 弹性动态流 — BlurText + Animated Feed | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: fx-05-blur-text-animated-list
+    category: motion-fx
+    name: 文字模糊渐显与弹性动态流
+    scenarios: 产品发布 Hero 标题、AI 实时事件推送流、订单/告警动态通知栏
+    interactions: React Bits 风格逐词模糊→锐利上浮入场（支持重播）、Magic UI 风格顶部弹性插入消息流
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f8;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --border: rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 372px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px 18px;
+      box-shadow: 0 20px 44px -18px rgba(15, 23, 42, 0.14);
+    }
+
+    /* Kinetic BlurText Headline */
+    .blur-headline {
+      font-size: 22px;
+      font-weight: 850;
+      letter-spacing: -0.03em;
+      line-height: 1.28;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0 4px;
+    }
+
+    .b-word {
+      display: inline-block;
+      opacity: 0;
+      filter: blur(8px);
+      transform: translateY(10px);
+      animation: blurReveal 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      animation-delay: var(--d, 0ms);
+    }
+
+    @keyframes blurReveal {
+      to {
+        opacity: 1;
+        filter: blur(0px);
+        transform: translateY(0);
+      }
+    }
+
+    .ctrl-row {
+      margin: 14px 0 16px;
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      flex: 1;
+      height: 38px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 130ms ease;
+    }
+
+    .btn:active { transform: scale(0.95); }
+
+    .btn.primary {
+      background: var(--indigo);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    /* Staggered Animated List */
+    .feed {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      overflow: hidden;
+    }
+
+    .feed-card {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 11px 12px;
+      border-radius: 15px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      animation: springIn 360ms cubic-bezier(0.34, 1.45, 0.64, 1);
+    }
+
+    @keyframes springIn {
+      from {
+        opacity: 0;
+        transform: translateY(-14px) scale(0.94);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+
+    .f-ic {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-size: 15px;
+      flex-shrink: 0;
+    }
+
+    .f-main {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .f-title {
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .f-sub {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .f-time {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .b-word { opacity: 1; filter: none; transform: none; animation: none !important; }
+      .feed-card { animation: none !important; }
+    }
+  </style>
+  <script>
+    const __p = new URLSearchParams(location.search);
+    if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="panel" aria-label="文字模糊渐显与弹性动态消息流">
+      <h1 class="blur-headline" id="headline"></h1>
+
+      <div class="ctrl-row">
+        <button class="btn primary" id="pushBtn" type="button">+ 推送新事件</button>
+        <button class="btn" id="replayBtn" type="button">↻ 重播文字入场</button>
+      </div>
+
+      <div class="feed" id="feed" aria-live="polite"></div>
+    </section>
+
+    <p class="hint">点击「+ 推送新事件」感受顶部弹性挤入动画 · 点击「重播文字入场」看逐词去模糊</p>
+  </main>
+
+  <script>
+    (function () {
+      const headline = document.getElementById('headline');
+      const feed = document.getElementById('feed');
+      const pushBtn = document.getElementById('pushBtn');
+      const replayBtn = document.getElementById('replayBtn');
+
+      const words = ['让', '每', '一', '次', '数', '据', '到', '达', '都', '有', '呼', '吸', '感'];
+
+      function playText() {
+        headline.innerHTML = words.map((w, i) =>
+          '<span class="b-word" style="--d:' + (i * 42) + 'ms;">' + w + '</span>'
+        ).join('');
+      }
+
+      const POOL = [
+        { ic: '✦', bg: 'rgba(79,70,229,0.12)', title: 'AI 员工完成验收巡检', sub: '24 套组件零横向溢出通过', time: '刚刚' },
+        { ic: '⚡', bg: 'rgba(16,185,129,0.14)', title: 'ERP 预算单已自动放行', sub: 'PRJ-2026-041 · ¥128万', time: '12s前' },
+        { ic: '🖥', bg: 'rgba(56,189,248,0.15)', title: 'GPU-Node-01 显存释放', sub: '已回收 64GB 空闲显存', time: '1m前' },
+        { ic: '🔔', bg: 'rgba(245,158,11,0.15)', title: '企微群机器人推送成功', sub: '今日项目健康度 99.4%', time: '3m前' }
+      ];
+
+      let ptr = 0;
+
+      function pushItem(item) {
+        const el = document.createElement('div');
+        el.className = 'feed-card';
+        el.innerHTML =
+          '<span class="f-ic" style="background:' + item.bg + ';">' + item.ic + '</span>' +
+          '<div class="f-main"><div class="f-title">' + item.title + '</div><div class="f-sub">' + item.sub + '</div></div>' +
+          '<span class="f-time">' + item.time + '</span>';
+        feed.prepend(el);
+        while (feed.children.length > 3) {
+          feed.lastElementChild.remove();
+        }
+      }
+
+      pushBtn.addEventListener('click', () => {
+        const item = POOL[ptr++ % POOL.length];
+        pushItem({ ...item, time: '刚刚' });
+      });
+
+      replayBtn.addEventListener('click', playText);
+
+      playText();
+      POOL.slice(0, 3).reverse().forEach(pushItem);
+    })();
+  </script>
+</body>
+</html>

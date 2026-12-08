@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-06 · 3D 堆叠手势切卡 — Stacked Swipeable Card Deck | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: fx-06-swipe-card-deck
+    category: motion-fx
+    name: 3D 堆叠手势切卡
+    scenarios: 移动 H5 推荐卡片流、新手引导、每日 AI 卡片简报、卡包切换
+    interactions: Pointer 左右跟手拖拽（带比例倾角旋转）、超过阈值飞出并循环回到底部、前后切换按钮无障碍兜底
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #eef1f6;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 356px;
+    }
+
+    .deck-stage {
+      position: relative;
+      height: 292px;
+      margin-bottom: 18px;
+      touch-action: pan-y;
+    }
+
+    .deck-card {
+      position: absolute;
+      inset: 0;
+      border-radius: 26px;
+      padding: 22px;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      user-select: none;
+      -webkit-user-select: none;
+      box-shadow: 0 22px 44px -16px rgba(15, 23, 42, 0.34);
+      transform-origin: center 80%;
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease;
+      will-change: transform;
+      cursor: grab;
+    }
+
+    .deck-card.dragging {
+      transition: none;
+      cursor: grabbing;
+    }
+
+    .card-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      opacity: 0.8;
+    }
+
+    .card-title {
+      margin-top: 8px;
+      font-size: 22px;
+      font-weight: 850;
+      letter-spacing: -0.025em;
+      line-height: 1.24;
+    }
+
+    .card-desc {
+      margin-top: 8px;
+      font-size: 13px;
+      line-height: 1.58;
+      opacity: 0.88;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      opacity: 0.85;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .nav-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .nav-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 13px;
+      border: 1px solid rgba(15, 23, 42, 0.10);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 130ms ease;
+    }
+
+    .nav-btn:active { transform: scale(0.95); }
+
+    .counter {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+  </style>
+  <script>
+    const __p = new URLSearchParams(location.search);
+    if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <div class="deck-stage" id="deckStage" aria-label="3D 堆叠手势切卡"></div>
+
+    <div class="nav-row">
+      <button class="nav-btn" id="prevBtn" type="button">← 上一张</button>
+      <span class="counter" id="counter">1 / 4</span>
+      <button class="nav-btn" id="nextBtn" type="button">下一张 →</button>
+    </div>
+
+    <p class="hint">按住顶层卡片左右拖动切卡（滑出 85px 自动循环），或点击按钮切换</p>
+  </main>
+
+  <script>
+    (function () {
+      const CARDS = [
+        { k: '01 · MOTION PHYSICS', t: '真实物理跟手切卡', d: '拖拽时按水平位移实时计算偏转倾角，松手不足阈值弹簧回正，超过 85px 平滑飞出并循环回到底部。', bg: 'linear-gradient(145deg, #1e1b4b, #4f46e5)' },
+        { k: '02 · DEPTH STACK', t: '三层空间纵深堆叠', d: '后方卡片按层级自动缩放与下移，无需 3D 库即可呈现 Apple Wallet 级别的立体层次感。', bg: 'linear-gradient(145deg, #082f49, #0284c7)' },
+        { k: '03 · TOUCH SAFE', t: '移动端纵向滚动友好', d: '通过 touch-action: pan-y 保留页面上下滑动，仅拦截左右横滑手势，防误触零冲突。', bg: 'linear-gradient(145deg, #064e3b, #059669)' },
+        { k: '04 · ZERO DEPS', t: '单文件离线即插即用', d: '纯原生 Pointer Events + CSS Transform，支持按钮无障碍切换与键盘交互扩展。', bg: 'linear-gradient(145deg, #3b0764, #9333ea)' }
+      ];
+
+      let order = [0, 1, 2, 3];
+      const stage = document.getElementById('deckStage');
+      const counter = document.getElementById('counter');
+
+      function render() {
+        stage.innerHTML = '';
+        counter.textContent = (order[0] + 1) + ' / ' + CARDS.length;
+
+        // Render back-to-front so top card is last in DOM
+        [...order].reverse().forEach((cardIdx, revPos) => {
+          const depth = order.length - 1 - revPos;
+          const c = CARDS[cardIdx];
+          const el = document.createElement('article');
+          el.className = 'deck-card';
+          el.style.background = c.bg;
+          const scale = 1 - depth * 0.045;
+          const ty = depth * 12;
+          const op = Math.max(0.45, 1 - depth * 0.18);
+          el.style.transform = 'translate3d(0,' + ty + 'px,0) scale(' + scale.toFixed(3) + ')';
+          el.style.opacity = String(op);
+          el.style.zIndex = String(10 - depth);
+
+          el.innerHTML =
+            '<div><p class="card-kicker">' + c.k + '</p><h2 class="card-title">' + c.t + '</h2><p class="card-desc">' + c.d + '</p></div>' +
+            '<div class="card-foot"><span>SWIPE LEFT / RIGHT</span><span>' + (cardIdx + 1) + ' / 4</span></div>';
+
+          if (depth === 0) bindDrag(el);
+          stage.appendChild(el);
+        });
+      }
+
+      function swipeNext(dir = 1) {
+        const top = stage.lastElementChild;
+        if (top) {
+          top.style.transform = 'translate3d(' + (dir * 320) + 'px, -18px, 0) rotate(' + (dir * 16) + 'deg)';
+          top.style.opacity = '0';
+        }
+        setTimeout(() => {
+          order.push(order.shift());
+          render();
+        }, 210);
+      }
+
+      function swipePrev() {
+        order.unshift(order.pop());
+        render();
+      }
+
+      function bindDrag(el) {
+        let sx = 0, dx = 0, active = false;
+        el.addEventListener('pointerdown', (e) => {
+          active = true;
+          sx = e.clientX;
+          dx = 0;
+          el.classList.add('dragging');
+          el.setPointerCapture(e.pointerId);
+        });
+        el.addEventListener('pointermove', (e) => {
+          if (!active) return;
+          dx = e.clientX - sx;
+          const rot = dx * 0.06;
+          el.style.transform = 'translate3d(' + dx.toFixed(1) + 'px, 0, 0) rotate(' + rot.toFixed(2) + 'deg)';
+        });
+        const finish = () => {
+          if (!active) return;
+          active = false;
+          el.classList.remove('dragging');
+          if (Math.abs(dx) > 85) {
+            swipeNext(dx > 0 ? 1 : -1);
+          } else {
+            el.style.transform = 'translate3d(0,0,0) scale(1)';
+          }
+        };
+        el.addEventListener('pointerup', finish);
+        el.addEventListener('pointercancel', finish);
+      }
+
+      document.getElementById('nextBtn').addEventListener('click', () => swipeNext(-1));
+      document.getElementById('prevBtn').addEventListener('click', swipePrev);
+
+      render();
+    })();
+  </script>
+</body>
+</html>

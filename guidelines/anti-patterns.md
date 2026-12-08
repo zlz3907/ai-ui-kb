@@ -1,4 +1,4 @@
-# AI 写移动端 H5 的 9 大反面教材（Do / Don't 对照规范）
+# AI 写移动端 H5 的 10 大反面教材（Do / Don't 对照规范）
 
 > 大模型在无约束状态下生成 H5 UI，极易产出「廉价塑料感 Demo」。本规范用正反对照明确**严禁项（DON'T）**与**推荐项（DO）**，建议直接挂载给 Cursor / Claude / Gemini 作为生成前自检底线。
 
@@ -68,3 +68,25 @@
      - 卡片摘要与列表主标题：限 2 行（`.kb-clamp-2` + `overflow-wrap: anywhere`）；
      - 正文说明：允许安全折行（`.kb-safe-wrap`）。
   4. **同排卡片顶线与底线双对齐**：Grid 同行卡片保持默认 `align-items: stretch`，卡片容器（**尤其是用原生 `<button>` 做卡片时，浏览器默认垂直居中！**）必须显式写 `display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;`；底部操作栏或副信息加 `margin-top: auto`，且变量名/英文禁止使用 `word-break: break-all` 从单词中间硬劈断。
+
+## 10. 用原生 `<button>` 做多行卡片/格子未重置浏览器默认样式
+
+为了无障碍和键盘焦点，语义上确实应该优先用 `<button>` 做可点卡片，但必须清除浏览器的 4 个默认样式坑：
+
+- **❌ DON'T**：直接 `<button class="grid-cell">...</button>` 只写 `padding` 和 `border`，导致同行里文字少的格子被浏览器默认垂直居中压下去，标题顶线参差不齐。
+- **✅ DO**：所有多行 `<button>` 卡片/单元格/列表项统一套用 [`.kb-card-btn`](../tokens/tokens.css) 规范重置：
+  ```css
+  .kb-card-btn {
+    appearance: none;
+    font: inherit;
+    color: inherit;
+    text-align: left;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start; /* 关键：彻底覆盖原生 button 默认垂直居中 */
+    align-items: stretch;
+    min-width: 0;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  ```
