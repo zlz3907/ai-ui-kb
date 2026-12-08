@@ -467,11 +467,34 @@
       tbody td:nth-child(5) { grid-column: 2 / 4; grid-row: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px; }
       .budget-bar { flex: 1; width: auto; margin-top: 0; }
     }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10; --surface: #121620; --subtle: #171c28; --ink: #f3f4f6;
+      --ink-2: #a1a8b8; --muted: #7c8599; --border: rgba(255,255,255,0.10);
+      --indigo: #818cf8; --emerald: #34d399; --amber: #fbbf24; --rose: #fb7185;
+    }
+    html[data-theme="dark"] .drawer, html[data-theme="dark"] .search-inp, html[data-theme="dark"] .f-chip, html[data-theme="dark"] .d-btn { background: #171c28; color: #f3f4f6; border-color: rgba(255,255,255,0.12); }
+    html[data-theme="dark"] .f-chip.active, html[data-theme="dark"] .d-btn.active { background: #f3f4f6; color: #090b10; }
+    html[data-theme="dark"] tbody tr:hover { background: #1a2030; }
+    html[data-theme="dark"] .ms-item { background: #191f2d; border-color: rgba(255,255,255,0.09); }
+  
   </style>
   <script>
     const __p = new URLSearchParams(location.search);
     if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
     if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+  </script>
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
+    })();
   </script>
 </head>
 <body>

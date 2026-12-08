@@ -244,11 +244,30 @@
     }
 
     html.is-embed .hint { display: none; }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --paper: #11100e; --paper-card: #1a1815; --ink: #f3ede2; --ink-soft: #b6afa2;
+      --vermilion: #e55b46; --rule: rgba(243, 237, 226, 0.14);
+    }
+    html[data-theme="dark"] .cover-art, html[data-theme="dark"] .excerpt-box { background: #23201b; }
+  
   </style>
   <script>
     if (new URLSearchParams(location.search).get('embed') === '1') {
       document.documentElement.classList.add('is-embed');
     }
+  </script>
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
+    })();
   </script>
 </head>
 <body>

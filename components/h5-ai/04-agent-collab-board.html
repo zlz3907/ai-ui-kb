@@ -291,11 +291,32 @@
       .dispatch-btn { width: 100%; }
       .filter-bar { padding: 10px 12px; }
     }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10; --surface: #121620; --subtle: #191f2d; --ink: #f3f4f6;
+      --ink-2: #a1a8b8; --muted: #7c8599; --indigo: #818cf8; --emerald: #34d399;
+      --border: rgba(255,255,255,0.10);
+    }
+    html[data-theme="dark"] .task-card, html[data-theme="dark"] .agent-pill, html[data-theme="dark"] .f-btn { background: #171c28; border-color: rgba(255,255,255,0.10); color: #f3f4f6; }
+    html[data-theme="dark"] .task-card.need-approval { background: rgba(245,158,11,0.10); border-color: rgba(245,158,11,0.34); }
+  
   </style>
   <script>
     const __p = new URLSearchParams(location.search);
     if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
     if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+  </script>
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
+    })();
   </script>
 </head>
 <body>

@@ -470,12 +470,33 @@
       .lead-row { grid-template-columns: 30px minmax(0, 1fr) auto; }
       .lead-bar { display: none; }
     }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --canvas: #090b10; --tile: #121620; --ink: #f3f4f6; --ink-2: #a1a8b8;
+      --muted: #7c8599; --border: rgba(255,255,255,0.09); --indigo: #818cf8;
+    }
+    html[data-theme="dark"] .ribbon { background: rgba(18,22,32,0.88); border-color: rgba(255,255,255,0.10); }
+    html[data-theme="dark"] .scope-pills { background: #1b2232; }
+    html[data-theme="dark"] .sc-btn.active { background: #f3f4f6; color: #090b10; }
+    html[data-theme="dark"] .tile:not(.tile-hero) { box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 16px 34px -18px rgba(0,0,0,0.65); }
+    html[data-theme="dark"] .mini-chip, html[data-theme="dark"] .alloc-row, html[data-theme="dark"] .mile-row, html[data-theme="dark"] .lead-row { background: #191f2d; }
+    html[data-theme="dark"] .mile-row.done { background: #141925; }
+    html[data-theme="dark"] .lead-bar { background: #263044; }
+  
   </style>
   <script>
     (function () {
       var p = new URLSearchParams(location.search);
       if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
       if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
     })();
   </script>
 </head>

@@ -19,6 +19,8 @@
       --wb-border-strong: rgba(15, 23, 42, 0.16);
       --wb-accent: #4f46e5;
       --wb-accent-soft: rgba(79, 70, 229, 0.09);
+      --wb-danger: #dc2626;
+      --wb-success: #059669;
       --wb-code-bg: #0f131a;
       --wb-code-text: #e2e8f0;
     }
@@ -34,6 +36,8 @@
       --wb-border-strong: rgba(255, 255, 255, 0.16);
       --wb-accent: #818cf8;
       --wb-accent-soft: rgba(129, 140, 248, 0.14);
+      --wb-danger: #fb7185;
+      --wb-success: #34d399;
       --wb-code-bg: #07090d;
       --wb-code-text: #e2e8f0;
     }
@@ -1669,6 +1673,53 @@
         };
       }
 
+      function getTheme() {
+        return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      }
+
+      function getStageBg(card, theme) {
+        const t = theme || getTheme();
+        if (t === 'dark' && card.themeSupport !== 'light-only') {
+          return card.stageBgDark || (card.stageTone === 'dark' ? card.stageBg : '#090b10');
+        }
+        return card.stageBg;
+      }
+
+      function isCardDarkInTheme(card, theme) {
+        const t = theme || getTheme();
+        return card.stageTone === 'dark' || (t === 'dark' && card.themeSupport !== 'light-only');
+      }
+
+      function syncIframeThemes(theme) {
+        document.querySelectorAll('iframe').forEach((ifr) => {
+          try {
+            if (ifr.contentDocument && ifr.contentDocument.documentElement) {
+              ifr.contentDocument.documentElement.setAttribute('data-theme', theme);
+            }
+          } catch {
+            // ignore cross-origin
+          }
+          try {
+            ifr.contentWindow && ifr.contentWindow.postMessage({ type: 'ai-ui-kb-theme', theme }, '*');
+          } catch {
+            // ignore
+          }
+        });
+        document.querySelectorAll('[data-bg-light]').forEach((el) => {
+          el.style.background = theme === 'dark' ? el.dataset.bgDark : el.dataset.bgLight;
+        });
+        document.querySelectorAll('[data-phone-status]').forEach((el) => {
+          const dark = el.dataset.fixedDark === '1' || theme === 'dark';
+          el.style.color = dark ? '#f8fafc' : '#111827';
+        });
+        document.querySelectorAll('[data-phone-home]').forEach((el) => {
+          const dark = el.dataset.fixedDark === '1' || theme === 'dark';
+          el.style.background = theme === 'dark' ? el.dataset.bgDark : el.dataset.bgLight;
+          const bar = el.querySelector('span');
+          if (bar) bar.style.background = dark ? '#ffffff' : '#111827';
+        });
+      }
+
       function showToast(msg) {
         toastEl.textContent = msg;
         toastEl.classList.add('show');
@@ -1941,23 +1992,29 @@
           '</section>' +
 
           '<section class="wall-grid" aria-label="去盒化组件展墙">' +
-            visibleItems.map((c) =>
-              '<article class="wall-cell' + (c.layout === 'wide' ? ' is-wide' : '') + '">' +
-                '<div class="wall-viewport" style="background:' + c.stageBg + ';">' +
-                  '<iframe src="./' + c.file + '?embed=1" data-autofit="1" scrolling="no" loading="lazy" title="' + c.name + '"></iframe>' +
-                '</div>' +
-                '<div class="wall-caption">' +
-                  '<div>' +
-                    '<div class="wall-title"><span class="nav-num">' + c.num + '</span>' + c.name + '</div>' +
-                    '<div class="wall-sub">' + c.categoryLabel + ' · ' + c.scenarios.slice(0, 2).join(' / ') + '</div>' +
+            visibleItems.map((c) => {
+              const curTheme = getTheme();
+              const bgLight = c.stageBg;
+              const bgDark = getStageBg(c, 'dark');
+              const bgNow = getStageBg(c, curTheme);
+              return (
+                '<article class="wall-cell' + (c.layout === 'wide' ? ' is-wide' : '') + '">' +
+                  '<div class="wall-viewport" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
+                    '<iframe src="./' + c.file + '?embed=1&theme=' + curTheme + '" data-autofit="1" scrolling="no" loading="lazy" title="' + c.name + '"></iframe>' +
                   '</div>' +
-                  '<div class="wall-actions">' +
-                    '<button class="btn ' + (state.cart.has(c.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (state.cart.has(c.id) ? '✓ 已选' : '+ 选品') + '</button>' +
-                    '<button class="btn" type="button" data-route="card:' + c.id + '">展台 →</button>' +
+                  '<div class="wall-caption">' +
+                    '<div>' +
+                      '<div class="wall-title"><span class="nav-num">' + c.num + '</span>' + c.name + '</div>' +
+                      '<div class="wall-sub">' + c.categoryLabel + ' · ' + c.scenarios.slice(0, 2).join(' / ') + '</div>' +
+                    '</div>' +
+                    '<div class="wall-actions">' +
+                      '<button class="btn ' + (state.cart.has(c.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (state.cart.has(c.id) ? '✓ 已选' : '+ 选品') + '</button>' +
+                      '<button class="btn" type="button" data-route="card:' + c.id + '">展台 →</button>' +
+                    '</div>' +
                   '</div>' +
-                '</div>' +
-              '</article>'
-            ).join('') +
+                '</article>'
+              );
+            }).join('') +
           '</section>';
 
         document.getElementById('ovCopyLlms').addEventListener('click', () => {
@@ -1982,23 +2039,29 @@
         const next = ALL_ITEMS[(idx + 1) % ALL_ITEMS.length];
         const hasVue = Boolean(card.adapters && card.adapters.vue3);
 
-        const isDark = card.stageTone === 'dark';
+        const curTheme = getTheme();
+        const isDark = isCardDarkInTheme(card, curTheme);
+        const bgLight = card.stageBg;
+        const bgDark = getStageBg(card, 'dark');
+        const bgNow = getStageBg(card, curTheme);
+        const fixedDark = card.stageTone === 'dark' ? '1' : '0';
         const statusColor = isDark ? '#f8fafc' : '#111827';
         const homeBarColor = isDark ? '#ffffff' : '#111827';
+        const themeTag = card.themeSupport === 'dark-only' || card.stageTone === 'dark' ? '🌙 暗色专属流派' : '🌓 支持明暗双态';
 
         const stageContent = state.viewTab === 'preview'
           ? (state.stageMode === 'canvas'
-              ? '<div class="stage-canvas mode-canvas" style="background:' + card.stageBg + ';">' +
-                  '<iframe src="./' + card.file + '" data-autofit="1" scrolling="no" title="' + card.name + ' 纯净展台"></iframe>' +
+              ? '<div class="stage-canvas mode-canvas" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
+                  '<iframe src="./' + card.file + '?theme=' + curTheme + '" data-autofit="1" scrolling="no" title="' + card.name + ' 纯净展台"></iframe>' +
                 '</div>'
               : '<div class="stage-canvas mode-phone">' +
                   '<div class="phone-bezel">' +
-                    '<div class="phone-screen" style="background:' + card.stageBg + ';">' +
-                      '<div class="phone-status" style="color:' + statusColor + ';">' +
+                    '<div class="phone-screen" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
+                      '<div class="phone-status" data-phone-status="1" data-fixed-dark="' + fixedDark + '" style="color:' + statusColor + ';">' +
                         '<span>09:41</span><div class="phone-island"></div><span>5G · 100%</span>' +
                       '</div>' +
-                      '<iframe src="./' + card.file + '?embed=1&phone=1" title="' + card.name + ' 手机真机框预览"></iframe>' +
-                      '<div class="phone-home" style="background:' + card.stageBg + ';"><span style="background:' + homeBarColor + ';"></span></div>' +
+                      '<iframe src="./' + card.file + '?embed=1&phone=1&theme=' + curTheme + '" title="' + card.name + ' 手机真机框预览"></iframe>' +
+                      '<div class="phone-home" data-phone-home="1" data-fixed-dark="' + fixedDark + '" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';"><span style="background:' + homeBarColor + ';"></span></div>' +
                     '</div>' +
                   '</div>' +
                 '</div>')
@@ -2042,7 +2105,10 @@
                   '</div>'
                 : '') +
             '</div>' +
-            '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:var(--wb-text-3);">' + card.file + '</span>' +
+            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+              '<span class="pill">' + themeTag + '</span>' +
+              '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:var(--wb-text-3);">' + card.file + '</span>' +
+            '</div>' +
           '</div>' +
 
           stageContent +
@@ -2052,7 +2118,7 @@
               '<p class="spec-label">适用场景与选型边界</p>' +
               '<div class="spec-pills">' + card.scenarios.map((s) => '<span class="pill">' + s + '</span>').join('') + '</div>' +
               (card.bestFor ? '<p style="margin-top:10px;font-size:12px;color:var(--wb-text-2);line-height:1.5;"><strong>推荐：</strong>' + escapeHtml(card.bestFor) + '</p>' : '') +
-              (card.avoidWhen ? '<p style="margin-top:4px;font-size:12px;color:#dc2626;line-height:1.5;"><strong>慎用：</strong>' + escapeHtml(card.avoidWhen) + '</p>' : '') +
+              (card.avoidWhen ? '<p style="margin-top:4px;font-size:12px;color:var(--wb-danger);line-height:1.5;"><strong>慎用：</strong>' + escapeHtml(card.avoidWhen) + '</p>' : '') +
             '</div>' +
             '<div class="spec-col">' +
               '<p class="spec-label">核心 Tokens &amp; 可拆解子模块</p>' +
@@ -2534,7 +2600,7 @@
               '<thead><tr><th>高频问题</th><th>❌ DON\'T（禁止写法）</th><th>✅ DO（推荐标准）</th></tr></thead>' +
               '<tbody>' +
                 rules.map(([t, bad, good]) =>
-                  '<tr><td><strong>' + escapeHtml(t) + '</strong></td><td style="color:#dc2626;">' + escapeHtml(bad) + '</td><td style="color:#059669;">' + escapeHtml(good) + '</td></tr>'
+                  '<tr><td><strong>' + escapeHtml(t) + '</strong></td><td style="color:var(--wb-danger);">' + escapeHtml(bad) + '</td><td style="color:var(--wb-success);">' + escapeHtml(good) + '</td></tr>'
                 ).join('') +
               '</tbody>' +
             '</table>' +
@@ -2762,19 +2828,32 @@
         renderSidebar();
       });
 
-      // Theme switching
+      // Theme switching (persisted + live zero-reload sync to all embedded iframes)
       const syncThemeBtns = (theme) => {
         const icon = theme === 'dark' ? '☀️' : '🌙';
         document.getElementById('themeBtn').textContent = icon;
         document.getElementById('mobileThemeBtn').textContent = icon;
       };
+      const applyTheme = (theme) => {
+        document.documentElement.setAttribute('data-theme', theme);
+        syncThemeBtns(theme);
+        syncIframeThemes(theme);
+        try { localStorage.setItem('ai-ui-kb-theme', theme); } catch {}
+      };
       const toggleTheme = () => {
-        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        document.documentElement.setAttribute('data-theme', next);
-        syncThemeBtns(next);
+        const next = getTheme() === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
       };
       document.getElementById('themeBtn').addEventListener('click', toggleTheme);
       document.getElementById('mobileThemeBtn').addEventListener('click', toggleTheme);
+
+      try {
+        const savedTheme = localStorage.getItem('ai-ui-kb-theme');
+        if (savedTheme === 'dark' || savedTheme === 'light') {
+          document.documentElement.setAttribute('data-theme', savedTheme);
+          syncThemeBtns(savedTheme);
+        }
+      } catch {}
 
       // Mobile drawer
       document.getElementById('menuBtn').addEventListener('click', () => {

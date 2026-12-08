@@ -336,12 +336,34 @@
         flex-shrink: 0;
       }
     }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10; --surface: #121620; --subtle: #171c28; --ink: #f3f4f6;
+      --ink-2: #a1a8b8; --muted: #7c8599; --border: rgba(255,255,255,0.10);
+      --indigo: #818cf8; --indigo-soft: rgba(129,140,248,0.16);
+    }
+    html[data-theme="dark"] .seg { background: #1f2636; }
+    html[data-theme="dark"] table.mx th { background: #151a26; }
+    html[data-theme="dark"] table.mx tbody tr:hover { background: #1a2030; }
+    html[data-theme="dark"] .grp-row td { background: #1b2233 !important; color: #cbd5e1; }
+    html[data-theme="dark"] .inline-input { background: #0e121b; color: #f3f4f6; }
+    html[data-theme="dark"] .prog-track { background: #263044; }
+    html[data-theme="dark"] .sum-bar { background: #151a26; }
+  
   </style>
   <script>
     (function () {
       var p = new URLSearchParams(location.search);
       if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
       if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
     })();
   </script>
 </head>

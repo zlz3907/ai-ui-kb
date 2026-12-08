@@ -532,12 +532,35 @@
       .matrix-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
       .vu-row { grid-template-columns: 62px minmax(0, 1fr) 38px; gap: 6px; }
     }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --chassis: #191c21; --chassis-hi: #22262d; --chassis-edge: rgba(255,255,255,0.12);
+      --keycap: #262b33; --ink: #f3f4f6; --ink-2: #a1a8b8; --muted: #7c8599;
+    }
+    html[data-theme="dark"] body { background: #0d0f12; }
+    html[data-theme="dark"] .unit { box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 28px 56px -20px rgba(0,0,0,0.8); }
+    html[data-theme="dark"] .rocker { background: #101216; }
+    html[data-theme="dark"] .rock-btn.active:not([data-mode="peak"]) { background: #2e3440; color: #f8fafc; border-color: rgba(255,255,255,0.14); box-shadow: 0 2px 0 #090a0d; }
+    html[data-theme="dark"] .vu-panel, html[data-theme="dark"] .dial-row { box-shadow: inset 0 1px 0 rgba(255,255,255,0.08); }
+    html[data-theme="dark"] .dial-kv { border-color: rgba(255,255,255,0.12); }
+    html[data-theme="dark"] .tape-bay { background: #13161a; }
+    html[data-theme="dark"] .hw-key { border-color: rgba(255,255,255,0.16); box-shadow: 0 3px 0 #0b0d10, inset 0 1px 0 rgba(255,255,255,0.1); }
+    html[data-theme="dark"] .hint { color: #8b95a9; }
+  
   </style>
   <script>
     (function () {
       var p = new URLSearchParams(location.search);
       if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
       if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
     })();
   </script>
 </head>
@@ -759,11 +782,11 @@
         const nx = cx + Math.cos(needleAng) * (r - 10), ny = cy + Math.sin(needleAng) * (r - 10);
 
         document.getElementById('dialSvg').innerHTML =
-          '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="#d5d2c9" stroke-width="4" stroke-linecap="round"/>' +
+          '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="var(--chassis-edge)" stroke-width="4" stroke-linecap="round"/>' +
           ticks +
           '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#ff4f00" stroke-width="2.4" stroke-linecap="round"/>' +
-          '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#1a1b1d"/>' +
-          '<text x="' + cx + '" y="' + (cy + 15) + '" text-anchor="middle" fill="#1a1b1d" font-size="11" font-weight="800" font-family="ui-monospace,monospace">' + avgLoad + '%</text>';
+          '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="var(--ink)"/>' +
+          '<text x="' + cx + '" y="' + (cy + 15) + '" text-anchor="middle" fill="var(--ink)" font-size="11" font-weight="800" font-family="ui-monospace,monospace">' + avgLoad + '%</text>';
 
         // 4. 70-Pip LED Matrix
         document.getElementById('matrixGrid').innerHTML = racks.map((rk, i) => {

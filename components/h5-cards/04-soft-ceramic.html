@@ -254,11 +254,32 @@
     }
 
     html.is-embed .hint { display: none; }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --clay-bg: #15171b; --clay-surface: #1d2026; --ink: #f3f4f6; --muted: #94a3b8;
+      --terracotta: #f08a66;
+      --shadow-out: 10px 10px 22px rgba(0,0,0,0.55), -8px -8px 18px rgba(255,255,255,0.04), inset 0 1px 0 rgba(255,255,255,0.08);
+      --shadow-in: inset 4px 4px 10px rgba(0,0,0,0.58), inset -4px -4px 8px rgba(255,255,255,0.04);
+    }
+    html[data-theme="dark"] .pill-btn, html[data-theme="dark"] .scene-btn, html[data-theme="dark"] .slider-track { background: #191c22; }
+  
   </style>
   <script>
     if (new URLSearchParams(location.search).get('embed') === '1') {
       document.documentElement.classList.add('is-embed');
     }
+  </script>
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
+    })();
   </script>
 </head>
 <body>

@@ -354,12 +354,30 @@
       .card { padding: 15px; }
       .radio-grid { grid-template-columns: minmax(0, 1fr); }
     }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10; --surface: #121620; --subtle: #191f2d; --ink: #f3f4f6;
+      --ink-2: #a1a8b8; --muted: #7c8599; --border: rgba(255,255,255,0.11); --indigo: #818cf8;
+      --indigo-soft: rgba(129,140,248,0.14);
+    }
+    html[data-theme="dark"] .dropzone { background: #161b28; border-color: rgba(129,140,248,0.38); }
+    html[data-theme="dark"] .f-prog { background: #232b3e; }
+    html[data-theme="dark"] .dz-btn.primary { background: #f3f4f6; color: #090b10; }
+  
   </style>
   <script>
     (function () {
       var p = new URLSearchParams(location.search);
       if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
       if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
     })();
   </script>
 </head>

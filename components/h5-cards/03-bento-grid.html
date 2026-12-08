@@ -305,11 +305,32 @@
     }
 
     html.is-embed .hint { display: none; }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10; --shell: #121620; --tile: #1a202e; --ink: #f3f4f6; --muted: #8b95a9;
+      --indigo: #818cf8; --emerald: #34d399; --amber: #fbbf24;
+    }
+    html[data-theme="dark"] .bento-shell { border-color: rgba(255,255,255,0.09); box-shadow: 0 24px 48px -18px rgba(0,0,0,0.65); }
+    html[data-theme="dark"] .tile { border-color: rgba(255,255,255,0.07); }
+    html[data-theme="dark"] .toggle-knob { background: #f8fafc; }
+  
   </style>
   <script>
     if (new URLSearchParams(location.search).get('embed') === '1') {
       document.documentElement.classList.add('is-embed');
     }
+  </script>
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
+    })();
   </script>
 </head>
 <body>

@@ -177,11 +177,28 @@
     }
 
     html.is-embed .hint { display: none; }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] { --bg: #090b10; --ink: #f3f4f6; --muted: #8b95a9; --border: rgba(255,255,255,0.11); }
+    html[data-theme="dark"] .phone, html[data-theme="dark"] .demo-shell, html[data-theme="dark"] .trigger-btn { background: #121620; border-color: rgba(255,255,255,0.11); color: #f3f4f6; }
+    html[data-theme="dark"] .trigger-btn:hover { background: #1c2333; }
+  
   </style>
   <script>
     const __p = new URLSearchParams(location.search);
     if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
     if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+  </script>
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
+    })();
   </script>
 </head>
 <body>

@@ -171,11 +171,29 @@
     }
 
     html.is-embed .hint { display: none; }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] { --bg: #090b10; --ink: #f3f4f6; --muted: #8b95a9; --indigo: #818cf8; --border: rgba(255,255,255,0.10); }
+    html[data-theme="dark"] .phone, html[data-theme="dark"] .scroll-area { background: #11151f; border-color: rgba(255,255,255,0.10); }
+    html[data-theme="dark"] .sticky-bar { background: rgba(17,21,31,0.82); border-color: rgba(255,255,255,0.10); }
+    html[data-theme="dark"] .log-card, html[data-theme="dark"] .item-card, html[data-theme="dark"] .top-btn { background: #181e2c; border-color: rgba(255,255,255,0.09); color: #f3f4f6; }
+  
   </style>
   <script>
     const __p = new URLSearchParams(location.search);
     if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
     if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+  </script>
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
+    })();
   </script>
 </head>
 <body>

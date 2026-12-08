@@ -435,12 +435,31 @@
         flex-shrink: 0;
       }
     }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --paper: #151412; --paper-tint: #201e1a; --ink: #f3eee3; --ink-2: #b8b2a5;
+      --muted: #8a8478; --rule: rgba(243,238,227,0.16); --rule-heavy: #dcd5c5;
+      --vermilion: #e55b46; --forest: #34d399;
+    }
+    html[data-theme="dark"] body { background: #0c0c0a; }
+    html[data-theme="dark"] .sim-pane { background: rgba(255,255,255,0.03); }
+    html[data-theme="dark"] .wf-svg text { fill: #d6d0c4; }
+    html[data-theme="dark"] .hint { color: #8a8478; }
+  
   </style>
   <script>
     (function () {
       var p = new URLSearchParams(location.search);
       if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
       if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
     })();
   </script>
 </head>
@@ -673,23 +692,23 @@
           const y1 = yAt(Math.max(st.start, st.end));
           const y2 = yAt(Math.min(st.start, st.end));
           const bh = Math.max(3, y2 - y1);
-          const fill = st.kind === 'total' ? '#141413' : st.kind === 'cost' ? '#c83e2b' : (c.profit >= 0 ? '#1b6b4a' : '#c83e2b');
+          const fill = st.kind === 'total' ? 'var(--ink)' : st.kind === 'cost' ? 'var(--vermilion)' : (c.profit >= 0 ? 'var(--forest)' : 'var(--vermilion)');
 
           if (i < steps.length - 1) {
             const nextX = pL + slot * (i + 1) + slot / 2 - bw / 2;
             const cy = yAt(st.end);
-            connectors += '<line x1="' + (bx + bw).toFixed(1) + '" y1="' + cy.toFixed(1) + '" x2="' + nextX.toFixed(1) + '" y2="' + cy.toFixed(1) + '" stroke="rgba(20,20,19,0.28)" stroke-dasharray="3 3"/>';
+            connectors += '<line x1="' + (bx + bw).toFixed(1) + '" y1="' + cy.toFixed(1) + '" x2="' + nextX.toFixed(1) + '" y2="' + cy.toFixed(1) + '" stroke="var(--rule)" stroke-dasharray="3 3"/>';
           }
           const valStr = (st.val >= 0 ? '' : '-') + Math.abs(st.val).toLocaleString('en-US');
           return (
             '<rect x="' + bx.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="' + fill + '"/>' +
             '<text x="' + cx.toFixed(1) + '" y="' + (y1 - 7).toFixed(1) + '" text-anchor="middle" fill="' + fill + '" font-size="10.5" font-weight="800" font-family="ui-monospace,monospace">' + valStr + '</text>' +
-            '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" fill="#46443e" font-size="11" font-weight="600">' + st.label + '</text>'
+            '<text x="' + cx.toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle" fill="var(--ink-2)" font-size="11" font-weight="600">' + st.label + '</text>'
           );
         }).join('');
 
         document.getElementById('wfSvg').innerHTML =
-          '<line x1="' + pL + '" y1="' + (pT + pH) + '" x2="' + (W - pR) + '" y2="' + (pT + pH) + '" stroke="#141413" stroke-width="1.2"/>' +
+          '<line x1="' + pL + '" y1="' + (pT + pH) + '" x2="' + (W - pR) + '" y2="' + (pT + pH) + '" stroke="var(--rule-heavy)" stroke-width="1.2"/>' +
           connectors + bars;
 
         // 2. 2D CFO Sensitivity Matrix

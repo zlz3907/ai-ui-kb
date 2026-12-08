@@ -173,16 +173,25 @@ const comps = ${JSON.stringify(compHtml)};
     ifr.remove();
   }
 
-  const auditOne = (w, c) => new Promise((resolve) => {
+  const auditOne = (w, c, dark) => new Promise((resolve) => {
     const ifr = document.createElement('iframe');
     ifr.style.cssText = 'width:' + w + 'px;height:620px;border:0;display:block;';
-    ifr.src = '/' + c + '?embed=1&phone=1';
+    ifr.src = '/' + c + '?embed=1&phone=1' + (dark ? '&theme=dark' : '');
     document.body.appendChild(ifr);
     ifr.onload = () => setTimeout(() => {
       const d = ifr.contentDocument;
       const win = ifr.contentWindow;
       const issues = [];
       if (d.documentElement.scrollWidth > w + 1) issues.push({ type: 'page-overflow-x', sw: d.documentElement.scrollWidth, w });
+
+      if (dark) {
+        const bg = win.getComputedStyle(d.body).backgroundColor || '';
+        const m = bg.match(/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)/);
+        if (m) {
+          const lum = (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]) / 255;
+          if (lum > 0.28) issues.push({ type: 'dark-mode-bg-too-bright', bg, lum: +lum.toFixed(2) });
+        }
+      }
 
       for (const el of d.querySelectorAll('button, .st-badge, .status-pill, .pill, .perk-pill, .health-pill, .event-badge, .live-badge, .phase-pill, .tag-pill, .node-tab, .f-chip, .f-pill, .mode-btn, .seg-btn, .dock-btn, .tab-btn, .g-sub')) {
         if (el.matches('.opt-row, .focus-tile, .opt-btn, .tile, .action-row, .lq-btn, .cmd-item')) continue;
@@ -201,16 +210,19 @@ const comps = ${JSON.stringify(compHtml)};
           }
         }
       }
-      if (issues.length) report.push({ target: c + '@' + w, issues });
+      if (issues.length) report.push({ target: c + '@' + w + (dark ? ':dark' : ''), issues });
       ifr.remove();
       resolve();
     }, 30);
   });
 
   const jobs = [];
-  for (const w of [320, 373]) for (const c of comps) jobs.push([w, c]);
-  for (let i = 0; i < jobs.length; i += 6) {
-    await Promise.all(jobs.slice(i, i + 6).map(([w, c]) => auditOne(w, c)));
+  for (const c of comps) {
+    jobs.push([320, c, false]);
+    jobs.push([373, c, true]);
+  }
+  for (let i = 0; i < jobs.length; i += 8) {
+    await Promise.all(jobs.slice(i, i + 8).map(([w, c, dk]) => auditOne(w, c, dk)));
   }
   document.getElementById('out').textContent = JSON.stringify(report);
 })();
@@ -243,7 +255,7 @@ try {
     '--headless=new',
     '--disable-gpu',
     '--no-sandbox',
-    '--virtual-time-budget=12000',
+    '--virtual-time-budget=24000',
     '--dump-dom',
     `http://127.0.0.1:${port}/__ci_audit__`,
   ];

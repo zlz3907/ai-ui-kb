@@ -275,11 +275,32 @@
       .glow-wrap::before, .mini-spin { animation: none !important; }
       .mag-btn { transform: none !important; }
     }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --bg: #090b10; --surface: #121620; --ink: #f3f4f6; --muted: #8b95a9;
+      --indigo: #818cf8; --border: rgba(255,255,255,0.10);
+    }
+    html[data-theme="dark"] .seg-control, html[data-theme="dark"] .seg-wrap { background: #1b2232; }
+    html[data-theme="dark"] .seg-pill, html[data-theme="dark"] .seg-thumb { background: #2c354b; }
+    html[data-theme="dark"] .btn-brutal { color: #111111; }
+  
   </style>
   <script>
     if (new URLSearchParams(location.search).get('embed') === '1') {
       document.documentElement.classList.add('is-embed');
     }
+  </script>
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
+    })();
   </script>
 </head>
 <body>

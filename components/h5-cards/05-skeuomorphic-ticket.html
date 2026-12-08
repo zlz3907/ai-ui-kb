@@ -239,11 +239,31 @@
     }
 
     html.is-embed .hint { display: none; }
+  
+    /* Native Dark Theme Support */
+    html[data-theme="dark"] {
+      --canvas: #0d1016; --ticket: #171c26; --ink: #f4f5f8; --muted: #94a3b8;
+      --cobalt: #60a5fa; --stamp: #fb7185;
+    }
+    html[data-theme="dark"] .ticket-stub, html[data-theme="dark"] .meta-strip { background: #1d2330; border-color: rgba(255,255,255,0.1); }
+    html[data-theme="dark"] .barcode rect { fill: #e2e8f0; }
+  
   </style>
   <script>
     if (new URLSearchParams(location.search).get('embed') === '1') {
       document.documentElement.classList.add('is-embed');
     }
+  </script>
+  <script>
+    (function () {
+      var t = new URLSearchParams(location.search).get("theme");
+      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
+      window.addEventListener("message", function (ev) {
+        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
+          document.documentElement.setAttribute("data-theme", ev.data.theme);
+        }
+      });
+    })();
   </script>
 </head>
 <body>
