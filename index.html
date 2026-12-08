@@ -157,7 +157,7 @@
       padding: 12px 10px 24px;
       display: flex;
       flex-direction: column;
-      gap: 18px;
+      gap: 16px;
     }
 
     .nav-group-label {
@@ -178,6 +178,75 @@
       flex-direction: column;
       gap: 2px;
     }
+
+    /* Collapsible Component Category Folders */
+    .cat-folder {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .cat-toggle {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--wb-text);
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 140ms ease;
+    }
+
+    .cat-toggle:hover { background: var(--wb-bg-hover); }
+
+    .cat-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .cat-chev {
+      display: inline-block;
+      font-size: 10px;
+      color: var(--wb-text-3);
+      transition: transform 180ms ease;
+      width: 12px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .cat-folder.open .cat-chev { transform: rotate(90deg); color: var(--wb-accent); }
+
+    .cat-count {
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      color: var(--wb-text-3);
+      background: var(--wb-bg);
+      border: 1px solid var(--wb-border);
+      padding: 0 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    .cat-children {
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 14px;
+      margin-left: 11px;
+      border-left: 1px solid var(--wb-border);
+      margin-bottom: 4px;
+    }
+
+    .cat-folder.open .cat-children { display: flex; }
 
     .nav-item {
       width: 100%;
@@ -1099,7 +1168,8 @@
         stageMode: 'canvas', // canvas | phone
         viewTab: 'preview', // preview | code
         codeTab: 'snippet', // snippet | full | vue3
-        search: ''
+        search: '',
+        openGroups: new Set(['h5-cards', 'motion-fx'])
       };
 
       const sidebarNav = document.getElementById('sidebarNav');
@@ -1136,7 +1206,7 @@
 
       async function fetchFile(path) {
         if (sourceCache.has(path)) return sourceCache.get(path);
-        const res = await fetch('./' + path);
+        const res = await fetch('./' + path, { cache: 'no-cache' });
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const txt = await res.text();
         sourceCache.set(path, txt);
@@ -1229,6 +1299,10 @@
         state.route = route;
         state.viewTab = 'preview';
         state.codeTab = 'snippet';
+        if (route.startsWith('card:')) {
+          const item = ALL_ITEMS.find((x) => x.id === route.slice(5));
+          if (item && item.categoryId) state.openGroups.add(item.categoryId);
+        }
         if (location.hash !== '#' + route) {
           history.replaceState(null, '', '#' + route);
         }
@@ -1243,43 +1317,68 @@
 
         const itemBtn = (route, label, extra = '', cls = '') =>
           '<button type="button" class="nav-item ' + cls + (state.route === route ? ' active' : '') + '" data-route="' + route + '">' +
-            '<span>' + label + '</span>' + extra +
+            '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + label + '</span>' + extra +
           '</button>';
 
-        const readyCatBlocks = READY_CATS.map((cat) => {
+        const compCats = READY_CATS.filter((c) => c.id !== 'templates');
+        const tplCat = READY_CATS.find((c) => c.id === 'templates');
+        const totalCompCount = compCats.reduce((sum, c) => sum + c.items.length, 0);
+
+        const compFolders = compCats.map((cat) => {
           const list = cat.items.filter((c) => {
             if (!q) return true;
             return (c.name + ' ' + c.en + ' ' + c.scenarios.join(' ') + ' ' + cat.label).toLowerCase().includes(q);
           });
           if (q && !list.length) return '';
+          const isOpen = Boolean(q) || state.openGroups.has(cat.id);
           return (
-            '<div>' +
-              '<div class="nav-group-label"><span>' + cat.label + '</span><span>' + list.length + '</span></div>' +
-              '<div class="nav-list">' +
+            '<div class="cat-folder ' + (isOpen ? 'open' : '') + '">' +
+              '<button type="button" class="cat-toggle" data-toggle-cat="' + cat.id + '" aria-expanded="' + isOpen + '">' +
+                '<span class="cat-left"><span class="cat-chev">▸</span><span>' + cat.label + '</span></span>' +
+                '<span class="cat-count">' + list.length + '</span>' +
+              '</button>' +
+              '<div class="cat-children">' +
                 list.map((c) => itemBtn('card:' + c.id, '<span class="nav-num">' + c.num + '</span>' + c.name)).join('') +
               '</div>' +
             '</div>'
           );
         }).join('');
 
+        const tplList = tplCat
+          ? tplCat.items.filter((c) => !q || (c.name + ' ' + c.en + ' ' + c.scenarios.join(' ')).toLowerCase().includes(q))
+          : [];
+
         sidebarNav.innerHTML =
           '<div>' +
-            '<div class="nav-group-label"><span>工作台 Workbench</span></div>' +
             '<div class="nav-list">' +
-              itemBtn('overview', '总览与去盒化展墙 (' + ALL_ITEMS.length + ')') +
+              itemBtn('overview', '✦ 总览与去盒化展墙 (' + ALL_ITEMS.length + ')') +
             '</div>' +
           '</div>' +
 
           '<div>' +
-            '<div class="nav-group-label"><span>01 · 基础与规范</span></div>' +
+            '<div class="nav-group-label"><span>01 · 规范与底座</span></div>' +
             '<div class="nav-list">' +
               itemBtn('tokens', 'Design Tokens 变量') +
-              itemBtn('anti-patterns', 'Do / Don\'t 反面教材') +
+              itemBtn('anti-patterns', 'Do / Don\'t 反面教材 (10)') +
               itemBtn('interactions', 'H5 交互与兼容规范') +
             '</div>' +
           '</div>' +
 
-          (readyCatBlocks || '<p style="padding:8px;font-size:12px;color:var(--wb-text-3);">无匹配组件</p>') +
+          '<div>' +
+            '<div class="nav-group-label"><span>02 · 组件与动效</span><span>' + totalCompCount + '</span></div>' +
+            '<div class="nav-list">' +
+              (compFolders || '<p style="padding:8px;font-size:12px;color:var(--wb-text-3);">无匹配组件</p>') +
+            '</div>' +
+          '</div>' +
+
+          (tplList.length
+            ? '<div>' +
+                '<div class="nav-group-label"><span>03 · 整页业务模板</span><span>' + tplList.length + '</span></div>' +
+                '<div class="nav-list">' +
+                  tplList.map((c) => itemBtn('card:' + c.id, '<span class="nav-num">' + c.num + '</span>' + c.name)).join('') +
+                '</div>' +
+              '</div>'
+            : '') +
 
           (PLANNED_CATS.length
             ? '<div>' +
@@ -1293,7 +1392,7 @@
             : '') +
 
           '<div>' +
-            '<div class="nav-group-label"><span>05 · 工程与 AI 接入</span></div>' +
+            '<div class="nav-group-label"><span>04 · 工程与 AI 接入</span></div>' +
             '<div class="nav-list">' +
               itemBtn('adapters', '框架适配层 (Tailwind/Vue 3)') +
               itemBtn('ai', 'Agent Skill / CLI & llms.txt') +
@@ -1845,8 +1944,16 @@
         renderOverview();
       }
 
-      // Delegate route clicks inside sidebar & main
+      // Delegate route & folder-toggle clicks inside sidebar & main
       document.addEventListener('click', (e) => {
+        const folderBtn = e.target.closest('[data-toggle-cat]');
+        if (folderBtn) {
+          const id = folderBtn.dataset.toggleCat;
+          if (state.openGroups.has(id)) state.openGroups.delete(id);
+          else state.openGroups.add(id);
+          renderSidebar();
+          return;
+        }
         const trigger = e.target.closest('[data-route]');
         if (trigger) {
           e.preventDefault();
@@ -1891,10 +1998,10 @@
         }
       });
 
-      // Bootstrap registry
+      // Bootstrap registry (no-cache so new releases show up immediately)
       async function init() {
         try {
-          const res = await fetch('./registry.json');
+          const res = await fetch('./registry.json', { cache: 'no-cache' });
           if (res.ok) REGISTRY = await res.json();
         } catch {
           // fallback already set
@@ -1919,6 +2026,10 @@
 
         const initial = location.hash.replace(/^#/, '') || 'overview';
         state.route = initial;
+        if (initial.startsWith('card:')) {
+          const hit = ALL_ITEMS.find((x) => x.id === initial.slice(5));
+          if (hit && hit.categoryId) state.openGroups.add(hit.categoryId);
+        }
         renderSidebar();
         renderMain();
       }
