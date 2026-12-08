@@ -131,7 +131,7 @@ const comps = ${JSON.stringify(compHtml)};
 (async () => {
   const report = [];
 
-  for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens']]) {
+  for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#anti-patterns']]) {
     const ifr = document.createElement('iframe');
     ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
     ifr.src = '/index.html' + hash;
@@ -164,6 +164,10 @@ const comps = ${JSON.stringify(compHtml)};
       const byRow = new Map();
       for (const b of bars) { if (!byRow.has(b.row)) byRow.set(b.row, new Set()); byRow.get(b.row).add(b.barTop); }
       for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'swatch-misaligned', row });
+    }
+    if (hash === '#anti-patterns') {
+      const rogueBtns = d.querySelectorAll('.spec-table button');
+      if (rogueBtns.length > 0) issues.push({ type: 'unescaped-html-button-in-table', count: rogueBtns.length });
     }
     if (issues.length) report.push({ target: 'index.html' + hash + '@' + w, issues });
     ifr.remove();
