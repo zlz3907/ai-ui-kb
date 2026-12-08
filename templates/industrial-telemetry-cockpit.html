@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-04 · 德系工业精密仪器驾驶舱 — Dieter Rams × Teenage Engineering Cockpit | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: tpl-04-industrial-telemetry-cockpit
+    category: templates
+    name: 德系工业精密仪器驾驶舱
+    layout: wide
+    scenarios: GPU 算力集群监控、智能制造/工厂产线大屏、IoT 设备中控台、研发效能精密遥测
+    interactions: 暖铝灰哑光机壳 + 凹陷式 OLED 示波窗、博朗安全橙精密指针表盘、70 颗点阵 LED 机架热力矩阵逐颗探针读数、物理推子实时调节限流红线并触发安全橙过载告警
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --chassis: #e6e4dd;
+      --chassis-hi: #f2f1ec;
+      --chassis-edge: #c7c4ba;
+      --keycap: #f7f6f2;
+      --oled: #141618;
+      --oled-grid: rgba(255, 255, 255, 0.08);
+      --ink: #1a1b1d;
+      --ink-2: #57585b;
+      --muted: #76777a;
+      --braun-orange: #ff4f00;
+      --led-green: #22c55e;
+      --led-amber: #f59e0b;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #d8d5cc;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 1000px;
+    }
+
+    /* Anodized Aluminum Hardware Enclosure */
+    .unit {
+      width: 100%;
+      min-width: 0;
+      background: linear-gradient(180deg, var(--chassis-hi) 0%, var(--chassis) 100%);
+      border: 1px solid var(--chassis-edge);
+      border-radius: 18px;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.85),
+        0 24px 50px -20px rgba(26, 27, 29, 0.28),
+        0 2px 0 #b8b5aa;
+      overflow: hidden;
+    }
+
+    /* Engraved Top Faceplate */
+    .face-top {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--chassis-edge);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .model-plate {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .screw {
+      width: 12px;
+      height: 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #d0cdc3, #f3f2ed);
+      border: 1px solid #b3b0a6;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .screw::after {
+      content: "";
+      position: absolute;
+      inset: 5px 2px;
+      background: #8e8b82;
+      transform: rotate(-32deg);
+    }
+
+    .model-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      color: var(--ink);
+    }
+
+    .model-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.05em;
+    }
+
+    /* Physical 3-Way Tactile Rocker Switch */
+    .rocker {
+      display: inline-flex;
+      flex-wrap: wrap;
+      padding: 3px;
+      border-radius: 9px;
+      background: #d5d2c9;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.18);
+      gap: 3px;
+    }
+
+    .rock-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 130ms ease;
+    }
+
+    .rock-btn.active {
+      background: var(--keycap);
+      color: var(--ink);
+      border-color: rgba(0, 0, 0, 0.12);
+      box-shadow: 0 2px 0 #b8b5aa, inset 0 1px 0 #ffffff;
+    }
+
+    .rock-btn.active[data-mode="peak"] {
+      background: var(--braun-orange);
+      color: #ffffff;
+      border-color: #d64200;
+      box-shadow: 0 2px 0 #b83800, inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    /* Main Instrument Bay */
+    .bay {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      border-bottom: 1px solid var(--chassis-edge);
+    }
+
+    .bay-left {
+      padding: 18px 20px;
+      border-right: 1px solid var(--chassis-edge);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bay-right {
+      padding: 18px 20px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .engraved-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--ink-2);
+      text-transform: uppercase;
+    }
+
+    /* Recessed Dark OLED Oscilloscope Window */
+    .oled-screen {
+      background: var(--oled);
+      border-radius: 12px;
+      padding: 14px 16px 12px;
+      border: 1px solid #090a0b;
+      box-shadow:
+        inset 0 2px 8px rgba(0, 0, 0, 0.75),
+        0 1px 0 rgba(255, 255, 255, 0.7);
+      color: #f4f4f5;
+    }
+
+    .oled-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-family: var(--font-mono);
+    }
+
+    .oled-big {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: #ffffff;
+    }
+
+    .oled-unit {
+      font-size: 12px;
+      color: #9ca3af;
+      margin-left: 4px;
+    }
+
+    .oled-badge {
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .oled-badge.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
+    .oled-badge.warn { background: rgba(255, 79, 0, 0.22); color: #ff783d; }
+
+    .scope-svg {
+      width: 100%;
+      height: 138px;
+      display: block;
+    }
+
+    .oled-metrics {
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      font-family: var(--font-mono);
+    }
+
+    .om-k { font-size: 9.5px; color: #8b919c; letter-spacing: 0.06em; }
+    .om-v { margin-top: 2px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* Right Side: Braun Rotary Dial + 14x5 Dot-Matrix LED Array */
+    .dial-row {
+      display: grid;
+      grid-template-columns: 126px minmax(0, 1fr);
+      gap: 14px;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--keycap);
+      border: 1px solid var(--chassis-edge);
+      box-shadow: inset 0 1px 0 #ffffff;
+    }
+
+    .dial-svg {
+      width: 126px;
+      height: 92px;
+      display: block;
+    }
+
+    .dial-stats {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .dial-kv {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding-bottom: 5px;
+      border-bottom: 1px dashed #d5d2c9;
+    }
+
+    .dial-kv:last-child { border-bottom: none; padding-bottom: 0; }
+    .dial-kv span { color: var(--muted); }
+    .dial-kv strong { font-variant-numeric: tabular-nums; }
+
+    /* 70-Pip Dot Matrix LED Cluster */
+    .matrix-well {
+      background: #1b1d20;
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(14, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .led-pip {
+      aspect-ratio: 1;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 120ms ease;
+    }
+
+    .led-pip:hover { transform: scale(1.28); }
+    .led-pip.is-sel { outline: 2px solid #ffffff; outline-offset: 1px; }
+
+    .matrix-readout {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: #a1a1aa;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Bottom Hardware Fader & Mechanical Keycaps */
+    .deck {
+      padding: 14px 20px 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: center;
+    }
+
+    .fader-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .fader-range {
+      width: 100%;
+      appearance: none;
+      -webkit-appearance: none;
+      height: 24px;
+      background: transparent;
+      cursor: ew-resize;
+      outline: none;
+    }
+
+    .fader-range::-webkit-slider-runnable-track {
+      height: 6px;
+      border-radius: 999px;
+      background: #232528;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.7);
+    }
+
+    .fader-range::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 24px;
+      height: 16px;
+      margin-top: -5px;
+      border-radius: 4px;
+      background: var(--braun-orange);
+      border: 1px solid #b83800;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .key-deck {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    .hw-key {
+      appearance: none;
+      border: 1px solid #bab7ac;
+      background: var(--keycap);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 13px;
+      border-radius: 8px;
+      box-shadow: 0 3px 0 #b8b5aa, inset 0 1px 0 #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 90ms ease, box-shadow 90ms ease;
+    }
+
+    .hw-key:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #b8b5aa;
+    }
+
+    .hw-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: #9ca3af;
+    }
+
+    .hw-key.on .hw-dot { background: var(--braun-orange); box-shadow: 0 0 6px var(--braun-orange); }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: #57585b;
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (max-width: 820px) {
+      .bay, .deck { grid-template-columns: minmax(0, 1fr); }
+      .bay-left { border-right: none; border-bottom: 1px solid var(--chassis-edge); }
+      .key-deck { justify-content: flex-start; }
+    }
+
+    @media (max-width: 520px) {
+      .face-top, .bay-left, .bay-right, .deck { padding-left: 14px; padding-right: 14px; }
+      .dial-row { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+      .dial-stats { width: 100%; }
+      .matrix-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="unit" aria-label="德系工业精密仪器驾驶舱">
+      <header class="face-top">
+        <div class="model-plate">
+          <span class="screw" aria-hidden="true"></span>
+          <div style="min-width:0;">
+            <div class="model-id">KB-04 // CLUSTER TELEMETRY CONSOLE</div>
+            <div class="model-sub">BRAUN × FIELD INDUSTRIAL INSTRUMENTATION · 70 RACKS</div>
+          </div>
+        </div>
+        <div class="rocker" role="tablist" aria-label="运行模式拨片" id="rocker">
+          <button type="button" class="rock-btn active" data-mode="norm">NORM 标准</button>
+          <button type="button" class="rock-btn" data-mode="peak">PEAK 高载</button>
+          <button type="button" class="rock-btn" data-mode="safe">ECO 节能</button>
+        </div>
+      </header>
+
+      <div class="bay">
+        <!-- Left Recessed OLED Scope -->
+        <div class="bay-left">
+          <div class="engraved-hd">
+            <span>01 · REAL-TIME THROUGHPUT OSCILLOSCOPE</span>
+            <span id="oledCapLabel">LIMIT 82%</span>
+          </div>
+          <div class="oled-screen">
+            <div class="oled-top">
+              <div>
+                <span class="oled-big" id="qpsVal">18,420</span>
+                <span class="oled-unit">REQ/S</span>
+              </div>
+              <span class="oled-badge ok" id="oledState">NOMINAL · 正常</span>
+            </div>
+            <svg class="scope-svg" id="scopeSvg" viewBox="0 0 460 138" preserveAspectRatio="none" role="img" aria-label="实时算力吞吐示波曲线"></svg>
+            <div class="oled-metrics">
+              <div><div class="om-k">P99 LATENCY</div><div class="om-v" id="omLat">18.4 ms</div></div>
+              <div><div class="om-k">POWER DRAW</div><div class="om-v" id="omPwr">41.2 kW</div></div>
+              <div><div class="om-k">OVERLOAD RACKS</div><div class="om-v" id="omOver" style="color:#4ade80;">0 / 70</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Precision Rotary Gauge + 70-Pip Dot Matrix -->
+        <div class="bay-right">
+          <div class="engraved-hd">
+            <span>02 · LOAD DIAL &amp; RACK MATRIX</span>
+            <span style="color:var(--braun-orange);">SAFETY ORANGE = ALERT</span>
+          </div>
+
+          <div class="dial-row">
+            <svg class="dial-svg" id="dialSvg" viewBox="0 0 126 92" role="img" aria-label="集群负载指针仪表盘"></svg>
+            <div class="dial-stats">
+              <div class="dial-kv"><span>GPU 均值负载</span><strong id="stLoad">74.2%</strong></div>
+              <div class="dial-kv"><span>显存占用水位</span><strong id="stVram">68.5%</strong></div>
+              <div class="dial-kv"><span>机房进风温度</span><strong id="stTemp">22.8 °C</strong></div>
+            </div>
+          </div>
+
+          <div class="matrix-well">
+            <div class="matrix-grid" id="matrixGrid"></div>
+            <div class="matrix-readout">
+              <span id="pipInfo" style="color:#f4f4f5;">RACK-14 · 76% LOAD · 58°C</span>
+              <span>点击任意 LED 探针读数</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Physical Fader & Mechanical Keys -->
+      <footer class="deck">
+        <div class="fader-box">
+          <div class="engraved-hd">
+            <span>ALERT THRESHOLD FADER · 拖动限流预警红线</span>
+            <span id="faderVal" style="color:var(--braun-orange);font-variant-numeric:tabular-nums;">82%</span>
+          </div>
+          <input class="fader-range" id="threshFader" type="range" min="55" max="95" value="82" aria-label="过载预警阈值推子" />
+        </div>
+        <div class="key-deck">
+          <button type="button" class="hw-key on" id="btnAutoScale"><span class="hw-dot"></span>AUTO-SCALE</button>
+          <button type="button" class="hw-key" id="btnSample"><span class="hw-dot"></span>重新采样</button>
+        </div>
+      </footer>
+    </section>
+
+    <p class="hint">借鉴 Dieter Rams (Braun) × Teenage Engineering 的德系工业精密美学：暖铝机身、凹陷 OLED 示波窗、点阵 LED 热力阵、物理按键与博朗安全橙告警。</p>
+  </main>
+
+  <script>
+    (function () {
+      const MODES = {
+        norm: { base: 64, spread: 22, qps: 18420, lat: '18.4 ms', pwr: '41.2 kW', vram: '68.5%', temp: '22.8 °C' },
+        peak: { base: 78, spread: 20, qps: 29840, lat: '34.6 ms', pwr: '63.8 kW', vram: '89.1%', temp: '26.4 °C' },
+        safe: { base: 42, spread: 18, qps: 11260, lat: '11.2 ms', pwr: '24.5 kW', vram: '44.0%', temp: '20.1 °C' }
+      };
+
+      let mode = 'norm';
+      let threshold = 82;
+      let autoScale = true;
+      let selectedRack = 13;
+      let racks = [];
+      let wave = [];
+
+      function seedData() {
+        const m = MODES[mode];
+        racks = Array.from({ length: 70 }, (_, i) => {
+          const load = Math.max(18, Math.min(98, Math.round(m.base + Math.sin(i * 0.7) * (m.spread * 0.6) + (Math.random() - 0.45) * m.spread)));
+          const temp = Math.round(38 + load * 0.36);
+          return { id: 'RACK-' + String(i + 1).padStart(2, '0'), load, temp };
+        });
+        wave = Array.from({ length: 24 }, (_, i) => {
+          return Math.max(20, Math.min(98, Math.round(m.base + Math.sin(i * 0.55) * 11 + (Math.random() - 0.5) * 12)));
+        });
+      }
+
+      function render() {
+        const m = MODES[mode];
+        const avgLoad = (racks.reduce((s, r) => s + r.load, 0) / racks.length).toFixed(1);
+        const overCount = racks.filter((r) => r.load >= threshold).length;
+        const isAlert = overCount > 0;
+
+        document.getElementById('oledCapLabel').textContent = 'LIMIT ' + threshold + '%';
+        document.getElementById('faderVal').textContent = threshold + '%';
+        document.getElementById('qpsVal').textContent = (m.qps + (autoScale ? 1240 : 0)).toLocaleString('en-US');
+        document.getElementById('omLat').textContent = m.lat;
+        document.getElementById('omPwr').textContent = m.pwr;
+        const omOver = document.getElementById('omOver');
+        omOver.textContent = overCount + ' / 70';
+        omOver.style.color = isAlert ? '#ff4f00' : '#4ade80';
+
+        const stBadge = document.getElementById('oledState');
+        stBadge.textContent = isAlert ? 'OVERLOAD · ' + overCount + ' 节点越界' : 'NOMINAL · 正常';
+        stBadge.className = 'oled-badge ' + (isAlert ? 'warn' : 'ok');
+
+        document.getElementById('stLoad').textContent = avgLoad + '%';
+        document.getElementById('stVram').textContent = m.vram;
+        document.getElementById('stTemp').textContent = m.temp;
+
+        // 1. OLED Oscilloscope SVG
+        const W = 460, H = 138, pL = 8, pR = 8, pT = 12, pB = 14;
+        const pW = W - pL - pR, pH = H - pT - pB;
+        const yOf = (v) => pT + pH - (v / 100) * pH;
+        const limY = yOf(threshold);
+
+        const gridH = [25, 50, 75].map((v) =>
+          '<line x1="' + pL + '" y1="' + yOf(v).toFixed(1) + '" x2="' + (W - pR) + '" y2="' + yOf(v).toFixed(1) + '" stroke="rgba(255,255,255,0.07)"/>'
+        ).join('');
+
+        const pts = wave.map((v, i) => [pL + (i / (wave.length - 1)) * pW, yOf(v)]);
+        const poly = pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
+        const bars = pts.map((p, i) => {
+          const hot = wave[i] >= threshold;
+          return '<rect x="' + (p[0] - 4).toFixed(1) + '" y="' + p[1].toFixed(1) + '" width="8" height="' + Math.max(2, pT + pH - p[1]).toFixed(1) + '" rx="1.5" fill="' + (hot ? 'rgba(255,79,0,0.42)' : 'rgba(255,255,255,0.12)') + '"/>';
+        }).join('');
+
+        document.getElementById('scopeSvg').innerHTML =
+          gridH +
+          bars +
+          '<line x1="' + pL + '" y1="' + limY.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + limY.toFixed(1) + '" stroke="#ff4f00" stroke-width="1.3" stroke-dasharray="4 3"/>' +
+          '<polyline fill="none" stroke="#f4f4f5" stroke-width="1.8" stroke-linejoin="round" points="' + poly + '"/>' +
+          '<circle cx="' + pts[pts.length - 1][0].toFixed(1) + '" cy="' + pts[pts.length - 1][1].toFixed(1) + '" r="3.5" fill="#ff4f00"/>';
+
+        // 2. Braun Rotary Gauge SVG (180° arc)
+        const cx = 63, cy = 74, r = 48;
+        const ticks = Array.from({ length: 11 }, (_, i) => {
+          const ang = Math.PI + (i / 10) * Math.PI;
+          const x1 = cx + Math.cos(ang) * (r - 6), y1 = cy + Math.sin(ang) * (r - 6);
+          const x2 = cx + Math.cos(ang) * r, y2 = cy + Math.sin(ang) * r;
+          const hot = i * 10 >= threshold;
+          return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + (hot ? '#ff4f00' : '#76777a') + '" stroke-width="' + (i % 5 === 0 ? '2' : '1.2') + '"/>';
+        }).join('');
+        const needleAng = Math.PI + (Number(avgLoad) / 100) * Math.PI;
+        const nx = cx + Math.cos(needleAng) * (r - 10), ny = cy + Math.sin(needleAng) * (r - 10);
+
+        document.getElementById('dialSvg').innerHTML =
+          '<path d="M ' + (cx - r) + ' ' + cy + ' A ' + r + ' ' + r + ' 0 0 1 ' + (cx + r) + ' ' + cy + '" fill="none" stroke="#d5d2c9" stroke-width="4" stroke-linecap="round"/>' +
+          ticks +
+          '<line x1="' + cx + '" y1="' + cy + '" x2="' + nx.toFixed(1) + '" y2="' + ny.toFixed(1) + '" stroke="#ff4f00" stroke-width="2.4" stroke-linecap="round"/>' +
+          '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#1a1b1d"/>' +
+          '<text x="' + cx + '" y="' + (cy + 15) + '" text-anchor="middle" fill="#1a1b1d" font-size="11" font-weight="800" font-family="ui-monospace,monospace">' + avgLoad + '%</text>';
+
+        // 3. 70-Pip LED Matrix
+        document.getElementById('matrixGrid').innerHTML = racks.map((rk, i) => {
+          const hot = rk.load >= threshold;
+          const mid = rk.load >= threshold - 12;
+          const bg = hot ? '#ff4f00' : mid ? '#d4d4d8' : '#3f4248';
+          const shadow = hot ? 'box-shadow:0 0 7px rgba(255,79,0,0.85);' : '';
+          return '<button type="button" class="led-pip' + (i === selectedRack ? ' is-sel' : '') + '" data-rk="' + i + '" style="background:' + bg + ';' + shadow + '" title="' + rk.id + ' · ' + rk.load + '%" aria-label="' + rk.id + '"></button>';
+        }).join('');
+
+        const sel = racks[selectedRack] || racks[0];
+        document.getElementById('pipInfo').textContent = sel.id + ' · ' + sel.load + '% LOAD · ' + sel.temp + '°C';
+      }
+
+      document.getElementById('rocker').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-mode]');
+        if (!b) return;
+        mode = b.dataset.mode;
+        document.querySelectorAll('#rocker .rock-btn').forEach((x) => x.classList.toggle('active', x === b));
+        seedData();
+        render();
+      });
+
+      document.getElementById('threshFader').addEventListener('input', (e) => {
+        threshold = Number(e.target.value);
+        render();
+      });
+
+      document.getElementById('matrixGrid').addEventListener('click', (e) => {
+        const pip = e.target.closest('[data-rk]');
+        if (!pip) return;
+        selectedRack = Number(pip.dataset.rk);
+        render();
+      });
+
+      document.getElementById('btnAutoScale').addEventListener('click', (e) => {
+        autoScale = !autoScale;
+        e.currentTarget.classList.toggle('on', autoScale);
+        render();
+      });
+
+      document.getElementById('btnSample').addEventListener('click', () => {
+        seedData();
+        render();
+      });
+
+      seedData();
+      render();
+    })();
+  </script>
+</body>
+</html>
