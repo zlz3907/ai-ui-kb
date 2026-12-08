@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-04 · AI 员工协同项目管理看板 — AI Agent Collab Board | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: ai-04-agent-collab-board
+    category: h5-ai
+    name: AI 员工协同项目管理看板
+    layout: wide
+    scenarios: 企业微信自建应用、AI 员工多 Agent 协同调度、人工审批拦截 (Human-in-the-Loop)、研发与运维项目巡检
+    interactions: 状态筛选（待审批/运行中/已完成）、点击「批准放行」触发实时进度推进、点击「人工接管」切换责任人、一键派发新 AI 任务
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f9;
+      --surface: #ffffff;
+      --subtle: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --border: rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 22px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 820px;
+    }
+
+    .board {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 18px 42px -20px rgba(15, 23, 42, 0.14);
+    }
+
+    /* Top Summary Strip */
+    .board-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .head-left h1 {
+      font-size: 16.5px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-inline {
+      margin-top: 4px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-inline strong { color: var(--ink); }
+
+    .dispatch-btn {
+      border: none;
+      border-radius: 10px;
+      background: var(--indigo);
+      color: #ffffff;
+      padding: 8px 14px;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 130ms ease;
+    }
+
+    .dispatch-btn:active { transform: scale(0.95); }
+
+    /* Filter Bar */
+    .filter-bar {
+      padding: 10px 18px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .f-pill {
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink-2);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .f-pill.active {
+      background: var(--ink);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    /* Agent Task Grid */
+    .task-grid {
+      padding: 16px 18px 18px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .agent-card {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      transition: border-color 180ms ease, background 180ms ease;
+    }
+
+    .agent-card.need-approval {
+      background: #fffbeb;
+      border-color: rgba(245, 158, 11, 0.42);
+    }
+
+    .agent-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .agent-who {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .avatar {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .who-name {
+      font-size: 13px;
+      font-weight: 750;
+    }
+
+    .who-proj {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .st-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .st-approval { background: rgba(245, 158, 11, 0.18); color: #b45309; }
+    .st-running { background: rgba(79, 70, 229, 0.12); color: #4338ca; }
+    .st-done { background: rgba(16, 185, 129, 0.14); color: #047857; }
+    .st-human { background: rgba(15, 23, 42, 0.10); color: #334155; }
+
+    .task-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink);
+      font-weight: 500;
+    }
+
+    /* Progress bar */
+    .prog-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prog-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.08);
+      overflow: hidden;
+    }
+
+    .prog-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--indigo);
+      transition: width 360ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .prog-fill.done { background: var(--emerald); }
+    .prog-fill.warn { background: var(--amber); }
+
+    .card-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .act-btn {
+      flex: 1;
+      height: 34px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 120ms ease;
+    }
+
+    .act-btn:active { transform: scale(0.96); }
+
+    .act-btn.primary {
+      background: var(--ink);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (max-width: 660px) {
+      .task-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="board" aria-label="AI 员工协同项目管理看板">
+      <header class="board-head">
+        <div class="head-left">
+          <h1>AI 员工协同项目中心 · 企微工作台</h1>
+          <div class="kpi-inline" id="kpiInline"></div>
+        </div>
+        <button class="dispatch-btn" id="dispatchBtn" type="button">+ 派发新 AI 任务</button>
+      </header>
+
+      <div class="filter-bar" id="filterBar">
+        <button class="f-pill active" type="button" data-f="all">全部任务</button>
+        <button class="f-pill" type="button" data-f="approval">待我审批</button>
+        <button class="f-pill" type="button" data-f="running">执行中</button>
+        <button class="f-pill" type="button" data-f="done">已完成</button>
+      </div>
+
+      <div class="task-grid" id="taskGrid"></div>
+    </section>
+
+    <p class="hint">点击「批准放行」体验 Human-in-the-Loop AI 接续执行 · 或点击右上角动态派发新任务</p>
+  </main>
+
+  <script>
+    (function () {
+      const TASKS = [
+        {
+          id: 't1', agent: '发布运维 Agent', avatar: 'OP', color: '#f59e0b',
+          project: 'PRJ-ERP · 生产发布', status: 'approval', pct: 68, elapsed: '02:14',
+          desc: '已完成灰度验证，申请将 erp-order-svc v3.4 放量至 100% 流量（需主管审批）'
+        },
+        {
+          id: 't2', agent: '资源巡检 Agent', avatar: 'MN', color: '#4f46e5',
+          project: 'GPU-Cluster · 算力调度', status: 'running', pct: 76, elapsed: '04:08',
+          desc: '正在自动回收 2 个闲置推理容器并释放 64GB 显存给训练队列'
+        },
+        {
+          id: 't3', agent: '财务对账 Agent', avatar: 'FN', color: '#0ea5e9',
+          project: 'PRJ-2026-019 · 月度结算', status: 'approval', pct: 85, elapsed: '06:32',
+          desc: '检测到 1 笔外包工时单超预算 8.4%，已生成差异说明等待项目经理确认'
+        },
+        {
+          id: 't4', agent: '周报汇总 Agent', avatar: 'PM', color: '#10b981',
+          project: '研发部 · 全员同步', status: 'done', pct: 100, elapsed: '01:05',
+          desc: '已汇总 12 个子项目风险与交付进度，并推送至企微项目群'
+        }
+      ];
+
+      let filter = 'all';
+      let seq = 5;
+
+      const kpiInline = document.getElementById('kpiInline');
+      const taskGrid = document.getElementById('taskGrid');
+
+      function badgeInfo(st) {
+        if (st === 'approval') return ['st-approval', '待人工审批'];
+        if (st === 'running') return ['st-running', 'AI 执行中'];
+        if (st === 'human') return ['st-human', '已人工接管'];
+        return ['st-done', '已完成'];
+      }
+
+      function render() {
+        const waitCnt = TASKS.filter((t) => t.status === 'approval').length;
+        const runCnt = TASKS.filter((t) => t.status === 'running').length;
+        const doneCnt = TASKS.filter((t) => t.status === 'done').length;
+
+        kpiInline.innerHTML =
+          '<span>在线 AI 员工 <strong>4</strong></span>' +
+          '<span>待审批 <strong style="color:#d97706;">' + waitCnt + '</strong></span>' +
+          '<span>执行中 <strong style="color:#4f46e5;">' + runCnt + '</strong></span>' +
+          '<span>已完成 <strong style="color:#059669;">' + doneCnt + '</strong></span>';
+
+        const list = TASKS.filter((t) => filter === 'all' || t.status === filter);
+        if (!list.length) {
+          taskGrid.innerHTML = '<p style="grid-column:1/-1;text-align:center;padding:24px;font-size:13px;color:#64748b;">当前筛选下暂无任务</p>';
+          return;
+        }
+
+        taskGrid.innerHTML = list.map((t) => {
+          const [bCls, bText] = badgeInfo(t.status);
+          const fillCls = t.status === 'done' ? 'done' : t.status === 'approval' ? 'warn' : '';
+          return (
+            '<article class="agent-card ' + (t.status === 'approval' ? 'need-approval' : '') + '">' +
+              '<div class="agent-top">' +
+                '<div class="agent-who">' +
+                  '<span class="avatar" style="background:' + t.color + ';">' + t.avatar + '</span>' +
+                  '<div><div class="who-name">' + t.agent + '</div><div class="who-proj">' + t.project + '</div></div>' +
+                '</div>' +
+                '<span class="st-badge ' + bCls + '">' + bText + '</span>' +
+              '</div>' +
+              '<p class="task-desc">' + t.desc + '</p>' +
+              '<div class="prog-row">' +
+                '<div class="prog-track"><div class="prog-fill ' + fillCls + '" style="width:' + t.pct + '%;"></div></div>' +
+                '<span>' + t.pct + '% · ' + t.elapsed + '</span>' +
+              '</div>' +
+              (t.status === 'approval'
+                ? '<div class="card-actions">' +
+                    '<button class="act-btn primary" type="button" data-approve="' + t.id + '">✓ 批准放行</button>' +
+                    '<button class="act-btn" type="button" data-takeover="' + t.id + '">人工接管</button>' +
+                  '</div>'
+                : '') +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      taskGrid.addEventListener('click', (e) => {
+        const app = e.target.closest('[data-approve]');
+        if (app) {
+          const task = TASKS.find((t) => t.id === app.dataset.approve);
+          if (!task) return;
+          task.status = 'running';
+          task.pct = 86;
+          render();
+          setTimeout(() => {
+            task.status = 'done';
+            task.pct = 100;
+            render();
+          }, 950);
+          return;
+        }
+        const take = e.target.closest('[data-takeover]');
+        if (take) {
+          const task = TASKS.find((t) => t.id === take.dataset.takeover);
+          if (!task) return;
+          task.status = 'human';
+          render();
+        }
+      });
+
+      document.getElementById('filterBar').addEventListener('click', (e) => {
+        const pill = e.target.closest('.f-pill');
+        if (!pill) return;
+        document.querySelectorAll('.f-pill').forEach((p) => p.classList.remove('active'));
+        pill.classList.add('active');
+        filter = pill.dataset.f;
+        render();
+      });
+
+      document.getElementById('dispatchBtn').addEventListener('click', () => {
+        const id = 't' + (seq++);
+        TASKS.unshift({
+          id,
+          agent: '安全审计 Agent',
+          avatar: 'SC',
+          color: '#6366f1',
+          project: 'PRJ-NEW-0' + seq + ' · 依赖扫描',
+          status: 'running',
+          pct: 22,
+          elapsed: '00:03',
+          desc: '刚派发：正在扫描新提交的容器镜像 CVE 漏洞并生成企微合规报告'
+        });
+        render();
+        setTimeout(() => {
+          const item = TASKS.find((t) => t.id === id);
+          if (item && item.status === 'running') {
+            item.pct = 100;
+            item.status = 'done';
+            item.elapsed = '00:18';
+            render();
+          }
+        }, 1600);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

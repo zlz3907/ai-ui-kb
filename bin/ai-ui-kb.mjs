@@ -38,12 +38,18 @@ async function loadRegistry() {
 }
 
 function getAllItems(registry) {
-  const compLayer = registry.architecture.find((x) => x.id === 'components');
   const items = [];
+  const compLayer = registry.architecture.find((x) => x.id === 'components');
   for (const cat of compLayer?.categories || []) {
     if (cat.status !== 'ready') continue;
     for (const item of cat.items || []) {
       items.push({ ...item, categoryId: cat.id, categoryLabel: cat.label });
+    }
+  }
+  const tplLayer = registry.architecture.find((x) => x.id === 'templates');
+  if (tplLayer?.status === 'ready') {
+    for (const item of tplLayer.items || []) {
+      items.push({ ...item, categoryId: 'templates', categoryLabel: '整页模板' });
     }
   }
   return items;
