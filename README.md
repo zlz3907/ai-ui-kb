@@ -1,8 +1,8 @@
 # ai-ui-kb · AI 视觉与 UI 知识库
 
 <p align="center">
-  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v2.0 · 30 套全量 CI 质检）</strong><br/>
-  <em>AI-Native Visual &amp; UI Knowledge Base — 30 Zero-Dependency Motion Demos (Cards · Trending Motion FX · AI Collab · Overlays · Navigation · Topology &amp; Hardware Monitor · ERP &amp; WeCom Templates) + Tailwind / Headless / Vue 3 + Agent Skill &amp; CLI</em>
+  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v2.1 · 32 套全量 CI 质检）</strong><br/>
+  <em>AI-Native Visual &amp; UI Knowledge Base — W3C DTCG Design Tokens + 32 Zero-Dependency Demos (Cards · Trending Motion FX · AI Collab · Overlays · Navigation · Topology &amp; Hardware Monitor · BI Dashboards, Executive Cockpit, ERP &amp; WeCom Templates) + Tailwind / Headless / Vue 3 + Agent Skill &amp; CLI</em>
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 
 ## 核心亮点
 
-- **30 套零依赖单文件高动效范本（全量自动化像素质检）**：覆盖 **7 套流行卡片** + **6 套潮流微交互（聚光灯/⌘K/滚轮数字/液态玻璃 2.0/BlurText 动态流/3D 堆叠切卡）** + **4 套 AI 协同与对话** + **3 套手势弹层** + **3 套拓扑/表格/GPU 硬件监控** + **2 套动效按钮与表单** + **3 套导航容器** + **2 套完整业务整页模板**。
+- **32 套零依赖单文件高动效范本（全量自动化像素质检）**：覆盖 **W3C DTCG 行业标准 Design Tokens** + **7 套流行卡片** + **6 套潮流微交互** + **4 套 AI 协同与对话** + **3 套手势弹层** + **3 套拓扑/表格/GPU 硬件监控** + **2 套动效按钮与表单** + **3 套导航容器** + **4 套完整业务整页模板（ERP、企微 AI 监控、浅色 BI 看板、暗黑高管驾驶舱）**。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
 - **开箱即用的 AI 集成**：内置 [`llms.txt`](./llms.txt)、[`guidelines/anti-patterns.md`](./guidelines/anti-patterns.md)（8 大反面教材红线）、可安装 [`skills/ai-ui-kb/SKILL.md`](./skills/ai-ui-kb/SKILL.md) 与零依赖 CLI [`bin/ai-ui-kb.mjs`](./bin/ai-ui-kb.mjs)。
@@ -46,9 +46,11 @@ ai-ui-kb/
 │   ├── data-viz/                        # 3 套宽幅可视化（软件部署拓扑图、智能数据表、硬件/GPU 资源监控面板）
 │   ├── h5-controls/                     # 2 套特色动效控件（旋转流光/磁吸/变形按钮组、浮动标签微交互表单）
 │   └── h5-navigation/                   # 3 套导航与容器（安全区悬浮 Dock、滚动折叠磨砂顶栏、弹簧胶囊 TabBar）
-├── templates/                           # 04 Templates：2 套真实业务整页样板
+├── templates/                           # 04 Templates：4 套真实业务整页样板
 │   ├── erp-project-workspace.html       # ERP 高密度 Master-Detail 项目工作台
-│   └── wecom-ai-ops-console.html        # 企微自建应用 AI 协同与硬件资源监控整页工作台
+│   ├── wecom-ai-ops-console.html        # 企微自建应用 AI 协同与硬件资源监控整页工作台
+│   ├── saas-bi-dashboard.html           # 极简高信噪比 BI 经营看板（Stripe / Vercel Analytics 风）
+│   └── executive-cockpit.html           # 曜石暗黑高管经营驾驶舱（Linear / Ramp 去科幻大屏味）
 ├── scripts/audit.mjs                    # 自动化语法、链接与无头 Chrome 多断点溢出/对齐质检脚本
 ├── .github/workflows/ci.yml             # GitHub Actions 自动质检 CI
 ├── adapters/                            # 05 Engineering：主流前端框架适配层
