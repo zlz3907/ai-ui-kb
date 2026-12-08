@@ -3,77 +3,95 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>TPL-03 · AI 研发协作工作台（工单总览 + 团队首页）| ai-ui-kb</title>
+  <title>TPL-03 · 墨玉金章 AI 研发协作工作台 | ai-ui-kb</title>
   <!--
     ai-ui-kb Component Metadata
     id: tpl-03-ai-rd-workbench
     category: templates
     name: AI 研发协作工作台（东方工程主题）
     layout: wide
-    scenarios: 企业微信内部 AI 研发协作（工单总览 + 团队首页）、320px/390px 零横滑适配、完整加载/失败重试/空态反馈
-    interactions: 浅/深色主题记忆、零横滑移动导航与卡片行、内置正常/加载/失败重试/无结果四态模拟器、验收趋势展开、工单与成员只读详情抽屉
+    scenarios: 企业微信内部 AI 研发协作（工单总览 + 团队协同）、桌面与 320px/390px 移动 H5 双端自适应
+    interactions: 宣纸青瓷/墨玉夜览双主题记忆、弹簧胶囊导航、KPI 卡片联动筛选、Linear 级精密工单流、桌面侧抽屉↔移动 Bottom Sheet 自适应、可交互面积趋势图、轻量态预览菜单
     brandPalette: 墨蓝 #081D29 · 青玉 #33947B · 细金 #C8A16F · 浅色主色 #0D625E · 深色主色 #80DBCB
     dependencies: Zero (Single-file HTML/CSS/JS/SVG)
   -->
   <style>
-    /* ========================================================================
-       Oriental Engineering Theme Tokens (墨蓝 / 青玉 / 细金)
-       ======================================================================== */
     :root {
-      --ink-navy: #081d29;
+      --navy: #081d29;
       --jade: #33947b;
       --gold: #c8a16f;
+      --gold-dim: rgba(200, 161, 111, 0.36);
 
-      /* Light mode semantic tokens */
-      --bg: #f3f6f7;
+      /* Light — 宣纸青瓷 */
+      --canvas: #eef2f1;
       --surface: #ffffff;
-      --subtle: #f7f9fa;
-      --text: #081d29;
-      --text-2: #3d525e;
-      --muted: #5d727e;
-      --border: rgba(8, 29, 41, 0.11);
-      --border-strong: rgba(8, 29, 41, 0.22);
+      --surface-2: #f6f8f7;
+      --surface-hover: #f0f5f3;
+      --ink: #081d29;
+      --ink-2: #384e59;
+      --muted: #607580;
+      --border: rgba(8, 29, 41, 0.085);
+      --border-strong: rgba(8, 29, 41, 0.17);
       --action: #0d625e;
-      --action-soft: rgba(13, 98, 94, 0.10);
-      --gold-soft: rgba(200, 161, 111, 0.14);
-      --focus-ring: 0 0 0 3px rgba(13, 98, 94, 0.34);
+      --action-ink: #ffffff;
+      --action-soft: rgba(13, 98, 94, 0.09);
+      --mist-top: radial-gradient(ellipse 75% 42% at 50% 0%, rgba(51, 148, 123, 0.11), transparent 72%);
+      --shadow-frame: 0 28px 64px -28px rgba(8, 29, 41, 0.22), 0 2px 8px rgba(8, 29, 41, 0.05);
+      --shadow-lift: 0 12px 26px -12px rgba(8, 29, 41, 0.16);
+      --focus-ring: 0 0 0 3px rgba(13, 98, 94, 0.30);
 
-      /* Status semantics (always paired with text!) */
-      --st-review-bg: rgba(200, 161, 111, 0.18);
-      --st-review-fg: #7b5620;
-      --st-run-bg: rgba(13, 98, 94, 0.12);
-      --st-run-fg: #0d625e;
-      --st-warn-bg: rgba(194, 65, 12, 0.12);
-      --st-warn-fg: #b43403;
-      --st-pass-bg: rgba(51, 148, 123, 0.14);
-      --st-pass-fg: #1d6b58;
+      /* Status Dual-Encoded Tokens */
+      --s-review-bar: #c8a16f;
+      --s-review-bg: rgba(200, 161, 111, 0.15);
+      --s-review-fg: #7e5822;
+      --s-run-bar: #0d625e;
+      --s-run-bg: rgba(13, 98, 94, 0.11);
+      --s-run-fg: #0d625e;
+      --s-warn-bar: #d95d2b;
+      --s-warn-bg: rgba(217, 93, 43, 0.12);
+      --s-warn-fg: #b43c12;
+      --s-pass-bar: #33947b;
+      --s-pass-bg: rgba(51, 148, 123, 0.13);
+      --s-pass-fg: #1d6b57;
 
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-serif: "Iowan Old Style", Georgia, "Songti SC", "Noto Serif SC", serif;
       --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+      --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-bouncy: cubic-bezier(0.34, 1.45, 0.64, 1);
     }
 
     [data-theme="dark"] {
-      --bg: #051118;
+      /* Dark — 墨玉夜览 */
+      --canvas: #040e14;
       --surface: #081d29;
-      --subtle: #0c2635;
-      --text: #edf4f6;
-      --text-2: #b4c7d1;
-      --muted: #849eab;
-      --border: rgba(128, 219, 203, 0.14);
-      --border-strong: rgba(128, 219, 203, 0.28);
+      --surface-2: #0c2635;
+      --surface-hover: #103042;
+      --ink: #eef5f6;
+      --ink-2: #b4c8d1;
+      --muted: #7c97a4;
+      --border: rgba(128, 219, 203, 0.12);
+      --border-strong: rgba(128, 219, 203, 0.26);
       --action: #80dbcb;
-      --action-soft: rgba(128, 219, 203, 0.14);
-      --gold-soft: rgba(200, 161, 111, 0.16);
-      --focus-ring: 0 0 0 3px rgba(128, 219, 203, 0.42);
+      --action-ink: #05161f;
+      --action-soft: rgba(128, 219, 203, 0.13);
+      --mist-top: radial-gradient(ellipse 75% 44% at 50% 0%, rgba(128, 219, 203, 0.12), transparent 70%);
+      --shadow-frame: 0 32px 72px -24px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(128, 219, 203, 0.14);
+      --shadow-lift: 0 14px 30px -12px rgba(0, 0, 0, 0.55);
+      --focus-ring: 0 0 0 3px rgba(128, 219, 203, 0.38);
 
-      --st-review-bg: rgba(200, 161, 111, 0.20);
-      --st-review-fg: #ebd0a8;
-      --st-run-bg: rgba(128, 219, 203, 0.16);
-      --st-run-fg: #80dbcb;
-      --st-warn-bg: rgba(251, 146, 60, 0.18);
-      --st-warn-fg: #fdba74;
-      --st-pass-bg: rgba(51, 148, 123, 0.24);
-      --st-pass-fg: #7ce2c8;
+      --s-review-bar: #d8b584;
+      --s-review-bg: rgba(200, 161, 111, 0.18);
+      --s-review-fg: #ebd0a8;
+      --s-run-bar: #80dbcb;
+      --s-run-bg: rgba(128, 219, 203, 0.14);
+      --s-run-fg: #80dbcb;
+      --s-warn-bar: #fb923c;
+      --s-warn-bg: rgba(251, 146, 60, 0.16);
+      --s-warn-fg: #fdba74;
+      --s-pass-bar: #4ec4a5;
+      --s-pass-bg: rgba(51, 148, 123, 0.22);
+      --s-pass-fg: #7ce2c8;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -81,25 +99,23 @@
     html, body {
       min-height: 100vh;
       min-height: 100dvh;
-      background: var(--bg);
-      color: var(--text);
+      background: var(--canvas);
+      color: var(--ink);
       font-family: var(--font-sans);
       -webkit-font-smoothing: antialiased;
-      transition: background 200ms ease, color 200ms ease;
+      transition: background 240ms ease, color 220ms ease;
     }
 
     body {
-      padding: 18px 12px;
+      padding: 20px 14px;
       display: grid;
       place-items: start center;
     }
 
-    html.is-embed body { padding: 10px; }
+    html.is-embed body { padding: 12px; }
 
-    /* Clear keyboard focus everywhere */
-    button:focus-visible,
-    input:focus-visible,
-    [tabindex]:focus-visible {
+    button { font-family: inherit; }
+    button:focus-visible, input:focus-visible {
       outline: none;
       box-shadow: var(--focus-ring);
     }
@@ -109,248 +125,377 @@
       max-width: 960px;
     }
 
-    .app-frame {
+    /* Main Architectural Frame */
+    .shell {
       position: relative;
-      background: var(--surface);
+      background: var(--mist-top), var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
+      border-radius: 22px;
       overflow: hidden;
-      box-shadow: 0 18px 42px -24px rgba(8, 29, 41, 0.22);
+      box-shadow: var(--shadow-frame);
+    }
+
+    /* Subtle gold kintsugi top hairline accent */
+    .shell::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 24px;
+      right: 24px;
+      height: 1.5px;
+      background: linear-gradient(90deg, transparent, var(--gold) 28%, rgba(51, 148, 123, 0.65) 72%, transparent);
+      opacity: 0.72;
+      pointer-events: none;
     }
 
     /* ========================================================================
-       Top Header + Zero-Horizontal-Scroll Navigation (Works cleanly at 320px!)
+       Masthead & Spring-Sliding Navigation
        ======================================================================== */
-    .top-bar {
-      padding: 12px 16px;
+    .masthead {
+      padding: 16px 22px;
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      background: var(--surface);
+      gap: 12px;
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 12px;
     }
 
-    /* Restrained linear dragon-seal emblem in subtle gold on ink navy */
-    .emblem {
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      background: var(--ink-navy);
-      border: 1px solid rgba(200, 161, 111, 0.55);
+    .seal {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      background: linear-gradient(145deg, #0b2636, #06151f);
+      border: 1px solid rgba(200, 161, 111, 0.52);
+      box-shadow: 0 8px 18px -8px rgba(8, 29, 41, 0.5), inset 0 1px 0 rgba(200, 161, 111, 0.35);
       display: grid;
       place-items: center;
       flex-shrink: 0;
     }
 
-    .brand-name {
-      font-size: 14.5px;
+    .brand-title {
+      font-size: 15px;
       font-weight: 800;
-      letter-spacing: -0.01em;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 7px;
     }
 
-    .brand-sub {
-      font-size: 11px;
+    .gold-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+
+    .brand-meta {
+      margin-top: 2px;
+      font-size: 11.5px;
       color: var(--muted);
     }
 
-    .top-right {
+    .mast-right {
       display: flex;
       align-items: center;
       gap: 8px;
     }
 
-    /* Zero-horizontal-scroll full-fit segmented navigation */
-    .main-nav {
+    /* Spring Sliding Segmented Nav — zero horizontal scroll at 320px */
+    .nav-pill {
+      position: relative;
       display: grid;
       grid-template-columns: 1fr 1fr;
       padding: 3px;
-      border-radius: 10px;
-      background: var(--subtle);
+      border-radius: 12px;
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      gap: 3px;
     }
 
-    .nav-tab {
+    .nav-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      width: calc(50% - 3px);
+      border-radius: 9px;
+      background: var(--action);
+      box-shadow: 0 4px 12px -4px rgba(13, 98, 94, 0.45);
+      transform: translateX(calc(var(--nav-i, 0) * 100%));
+      transition: transform 280ms var(--ease-bouncy);
+      pointer-events: none;
+    }
+
+    .nav-btn {
+      position: relative;
+      z-index: 1;
       min-height: 38px;
-      padding: 0 12px;
+      padding: 0 14px;
       border: none;
-      border-radius: 7px;
       background: transparent;
-      color: var(--text-2);
+      color: var(--ink-2);
       font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       white-space: nowrap;
       -webkit-tap-highlight-color: transparent;
-      transition: background 150ms ease, color 150ms ease;
+      transition: color 180ms ease;
     }
 
-    .nav-tab.active {
-      background: var(--action);
-      color: var(--surface);
-    }
+    .nav-btn.active { color: var(--action-ink); }
 
-    .theme-toggle {
+    .ctrl-icon {
+      position: relative;
       min-width: 44px;
       min-height: 44px;
-      border-radius: 10px;
+      border-radius: 12px;
       border: 1px solid var(--border);
-      background: var(--subtle);
-      color: var(--text);
-      font-size: 15px;
-      cursor: pointer;
+      background: var(--surface-2);
+      color: var(--ink);
       display: grid;
       place-items: center;
+      cursor: pointer;
       -webkit-tap-highlight-color: transparent;
+      transition: background 150ms ease, transform 140ms var(--ease-spring);
     }
 
-    /* Demo State Verification Bar (for testing Loading / Error / Empty / Ready) */
-    .state-sim {
-      padding: 8px 16px;
-      background: var(--subtle);
-      border-bottom: 1px solid var(--border);
+    .ctrl-icon:hover { background: var(--surface-hover); }
+    .ctrl-icon:active { transform: scale(0.94); }
+
+    /* Subtle popover menu for previewing Loading / Error states without cluttering UI */
+    .sim-pop {
+      position: absolute;
+      top: 66px;
+      right: 22px;
+      width: 196px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 6px;
+      box-shadow: var(--shadow-lift);
+      z-index: 30;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      animation: popDown 180ms var(--ease-spring);
+    }
+
+    .sim-pop.open { display: flex; }
+
+    @keyframes popDown {
+      from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .sim-pop-title {
+      padding: 6px 10px 4px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .sim-opt {
+      width: 100%;
+      min-height: 36px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 0 10px;
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 11.5px;
-      color: var(--muted);
     }
 
-    .sim-btns {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
-    }
+    .sim-opt:hover { background: var(--surface-2); color: var(--ink); }
+    .sim-opt.active { background: var(--action-soft); color: var(--action); font-weight: 700; }
 
-    .sim-btn {
-      min-height: 28px;
-      padding: 0 9px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text-2);
-      font-size: 11.5px;
-      font-weight: 650;
-      cursor: pointer;
-    }
-
-    .sim-btn.active {
-      border-color: var(--action);
-      color: var(--action);
-      background: var(--action-soft);
-    }
-
-    /* Main Content Container */
-    .page-body {
-      padding: 18px 16px 24px;
+    /* ========================================================================
+       Main Workspace Body
+       ======================================================================== */
+    .workspace {
+      padding: 22px 22px 26px;
       display: flex;
       flex-direction: column;
-      gap: 16px;
+      gap: 18px;
     }
 
-    /* Visible Page Header (Solves sr-only h1 pain point!) */
-    .page-header {
+    /* Editorial Page Header */
+    .hero-head {
       display: flex;
       flex-wrap: wrap;
       align-items: flex-end;
       justify-content: space-between;
-      gap: 10px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border);
+      gap: 14px;
     }
 
-    .page-kicker {
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
       font-family: var(--font-mono);
       font-size: 10.5px;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.1em;
       color: var(--gold);
       text-transform: uppercase;
     }
 
-    .page-h1 {
-      margin-top: 3px;
-      font-size: 20px;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+    .hero-eyebrow::before {
+      content: "";
+      width: 14px;
+      height: 1.5px;
+      background: var(--gold);
     }
 
-    .page-desc {
-      margin-top: 3px;
-      font-size: 12.5px;
+    .hero-h1 {
+      margin-top: 6px;
+      font-size: clamp(21px, 2.8vw, 26px);
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      line-height: 1.2;
+    }
+
+    .hero-sub {
+      margin-top: 4px;
+      font-size: 13px;
       color: var(--muted);
     }
 
-    /* Pending Notice Banner */
-    .pending-banner {
-      padding: 11px 14px;
-      border-radius: 12px;
-      background: var(--gold-soft);
-      border: 1px solid rgba(200, 161, 111, 0.36);
-      display: flex;
-      flex-wrap: wrap;
+    /* Soft Gold Focus Pill (Replaces bulky alert banner) */
+    .focus-pill {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
       gap: 10px;
-      font-size: 13px;
+      padding: 8px 10px 8px 14px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(200, 161, 111, 0.14), rgba(51, 148, 123, 0.08));
+      border: 1px solid var(--gold-dim);
+      font-size: 12.5px;
+      color: var(--ink);
     }
 
-    .pending-banner strong { font-weight: 750; }
+    .focus-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px rgba(200, 161, 111, 0.7);
+      flex-shrink: 0;
+    }
 
-    .link-action {
-      min-height: 36px;
-      padding: 0 12px;
-      border-radius: 8px;
-      border: 1px solid var(--action);
-      background: transparent;
-      color: var(--action);
-      font-size: 12.5px;
+    .focus-cta {
+      min-height: 32px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: none;
+      background: var(--action);
+      color: var(--action-ink);
+      font-size: 12px;
       font-weight: 700;
       cursor: pointer;
+      white-space: nowrap;
+      transition: transform 130ms var(--ease-spring);
     }
 
-    /* 4-Cell Compact KPI Strip */
-    .stats-grid {
+    .focus-cta:active { transform: scale(0.95); }
+
+    /* Interactive 4-Cell KPI Bento Strip (Stats double as tactile filters!) */
+    .kpi-bento {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 10px;
     }
 
-    .stat-tile {
-      padding: 12px 13px;
-      border-radius: 12px;
-      background: var(--subtle);
+    .kpi-card {
+      position: relative;
       border: 1px solid var(--border);
+      background: var(--surface-2);
+      border-radius: 16px;
+      padding: 13px 15px;
+      text-align: left;
+      color: inherit;
+      cursor: pointer;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        transform 180ms var(--ease-spring),
+        border-color 180ms ease,
+        background 180ms ease,
+        box-shadow 180ms ease;
     }
 
-    .stat-tile small {
-      display: block;
-      font-size: 11.5px;
+    .kpi-card:hover {
+      background: var(--surface-hover);
+      transform: translateY(-2px);
+    }
+
+    .kpi-card:active { transform: scale(0.97); }
+
+    .kpi-card.active {
+      background: var(--surface);
+      border-color: var(--action);
+      box-shadow: 0 10px 24px -14px rgba(13, 98, 94, 0.35), 0 0 0 1px var(--action) inset;
+    }
+
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 650;
       color: var(--muted);
-      font-weight: 600;
     }
 
-    .stat-tile strong {
-      display: block;
-      margin-top: 4px;
+    .kpi-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+    }
+
+    .kpi-val {
+      margin-top: 8px;
       font-family: var(--font-mono);
-      font-size: 20px;
+      font-size: 25px;
       font-weight: 800;
+      letter-spacing: -0.03em;
       font-variant-numeric: tabular-nums;
+      line-height: 1;
     }
 
-    /* Filter + Search Toolbar (Wraps cleanly on 320px without horizontal scroll!) */
-    .filter-toolbar {
+    .kpi-bar {
+      margin-top: 10px;
+      height: 3px;
+      border-radius: 99px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .kpi-bar i {
+      display: block;
+      height: 100%;
+      border-radius: 99px;
+      transition: width 360ms var(--ease-spring);
+    }
+
+    /* Command Search & Filter Strip */
+    .command-bar {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -358,367 +503,530 @@
       gap: 10px;
     }
 
-    .chip-wrap {
+    .search-wrap {
+      position: relative;
+      flex: 1 1 240px;
+      max-width: 340px;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 13px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 0 14px 0 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 13.5px;
+      transition: border-color 160ms ease, background 160ms ease;
+    }
+
+    .search-input:focus {
+      background: var(--surface);
+      border-color: var(--action);
+    }
+
+    .filter-pills {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
     }
 
-    .f-chip {
+    .pill-btn {
       min-height: 36px;
-      padding: 0 11px;
+      padding: 0 12px;
       border-radius: 999px;
       border: 1px solid var(--border);
-      background: var(--subtle);
-      color: var(--text-2);
+      background: transparent;
+      color: var(--ink-2);
       font-size: 12px;
       font-weight: 650;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
+      transition: all 150ms ease;
     }
 
-    .f-chip.active {
-      background: var(--action);
-      border-color: transparent;
-      color: var(--surface);
+    .pill-btn:hover { background: var(--surface-2); }
+    .pill-btn.active {
+      background: var(--action-soft);
+      border-color: var(--action);
+      color: var(--action);
     }
 
-    .search-box {
-      min-height: 44px;
-      flex: 1 1 210px;
-      max-width: 280px;
-      border-radius: 10px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--text);
-      padding: 0 12px;
-      font-size: 13.5px;
-    }
-
-    /* Status Pill (Always color + text!) */
-    .st-pill {
+    /* Dual-encoded Status Badge */
+    .badge {
       display: inline-flex;
       align-items: center;
       gap: 5px;
-      padding: 3px 9px;
+      padding: 4px 10px;
       border-radius: 999px;
       font-size: 11.5px;
       font-weight: 700;
       white-space: nowrap;
     }
 
-    .st-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
-    .st-review { background: var(--st-review-bg); color: var(--st-review-fg); }
-    .st-running { background: var(--st-run-bg); color: var(--st-run-fg); }
-    .st-warn { background: var(--st-warn-bg); color: var(--st-warn-fg); }
-    .st-passed { background: var(--st-pass-bg); color: var(--st-pass-fg); }
+    .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .b-review { background: var(--s-review-bg); color: var(--s-review-fg); }
+    .b-running { background: var(--s-run-bg); color: var(--s-run-fg); }
+    .b-warn { background: var(--s-warn-bg); color: var(--s-warn-fg); }
+    .b-passed { background: var(--s-pass-bg); color: var(--s-pass-fg); }
 
     /* ========================================================================
-       Responsive Zero-Horizontal-Scroll Ticket List
-       Desktop: clean hairline table | <= 640px (320px/390px): native card rows
+       Linear-Inspired Tactile Ticket Stream (Zero Horizontal Scroll!)
        ======================================================================== */
-    .ticket-list {
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      overflow: hidden;
+    .stream {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    .ticket-head {
-      display: grid;
-      grid-template-columns: 112px 1.6fr 96px 104px 86px;
-      gap: 10px;
-      padding: 10px 14px;
-      background: var(--subtle);
-      border-bottom: 1px solid var(--border);
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      font-weight: 700;
-      color: var(--muted);
-    }
-
-    .ticket-row {
+    .t-row {
+      position: relative;
       width: 100%;
-      border: none;
-      border-bottom: 1px solid var(--border);
+      border: 1px solid var(--border);
+      border-radius: 15px;
       background: var(--surface);
       color: inherit;
       text-align: left;
-      padding: 12px 14px;
-      min-height: 52px;
+      padding: 13px 16px 13px 20px;
+      min-height: 58px;
       display: grid;
-      grid-template-columns: 112px 1.6fr 96px 104px 86px;
-      gap: 10px;
+      grid-template-columns: 96px minmax(0, 1fr) auto auto auto;
+      gap: 12px;
       align-items: center;
       cursor: pointer;
+      overflow: hidden;
       -webkit-tap-highlight-color: transparent;
-      transition: background 140ms ease;
+      transition:
+        transform 170ms var(--ease-spring),
+        border-color 170ms ease,
+        background 170ms ease,
+        box-shadow 170ms ease;
     }
 
-    .ticket-row:last-child { border-bottom: none; }
-    .ticket-row:hover { background: var(--subtle); }
-    .ticket-row:active { background: var(--action-soft); }
+    /* Left semantic jade/gold accent hairline */
+    .t-row::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 10px;
+      bottom: 10px;
+      width: 3px;
+      border-radius: 0 3px 3px 0;
+      background: var(--bar-color, var(--jade));
+    }
+
+    .t-row:hover {
+      background: var(--surface-hover);
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-lift);
+      transform: translateY(-1px);
+    }
+
+    .t-row:active { transform: scale(0.99); }
 
     .t-code {
       font-family: var(--font-mono);
       font-size: 12px;
       font-weight: 700;
-      color: var(--action);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .t-main {
+      min-width: 0;
     }
 
     .t-title {
-      font-size: 13.5px;
+      font-size: 14px;
       font-weight: 700;
-      line-height: 1.35;
+      color: var(--ink);
+      line-height: 1.38;
     }
 
-    .t-owner {
-      font-size: 12.5px;
-      color: var(--text-2);
+    .t-sub {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
     }
 
-    /* Always visible explicit detail affordance! */
-    .detail-cue {
-      justify-self: end;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--action);
+    .owner-chip {
       display: inline-flex;
       align-items: center;
-      gap: 3px;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
       white-space: nowrap;
     }
 
-    /* Expandable Acceptance Trend Accordion */
-    .trend-card {
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--subtle);
-      overflow: hidden;
-    }
-
-    .trend-trigger {
-      width: 100%;
-      min-height: 46px;
-      padding: 0 14px;
-      border: none;
-      background: transparent;
-      color: var(--text);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .trend-body {
-      padding: 4px 14px 14px;
-      display: none;
-    }
-
-    .trend-card.open .trend-body { display: block; }
-
-    /* ========================================================================
-       Team Directory Cards (Always-visible detail affordance, no hover-only!)
-       ======================================================================== */
-    .member-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-
-    .member-card {
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      background: var(--subtle);
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .m-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .m-id {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .m-avatar {
-      width: 38px;
-      height: 38px;
-      border-radius: 11px;
-      background: var(--ink-navy);
-      border: 1px solid rgba(200, 161, 111, 0.55);
+    .mini-seal {
+      width: 24px;
+      height: 24px;
+      border-radius: 7px;
+      background: var(--navy);
+      border: 1px solid rgba(200, 161, 111, 0.45);
       color: var(--gold);
-      font-size: 13px;
+      font-size: 11px;
       font-weight: 800;
       display: grid;
       place-items: center;
       flex-shrink: 0;
     }
 
-    .m-name { font-size: 14.5px; font-weight: 800; }
-    .m-role { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
-
-    .m-duty {
-      font-size: 12.5px;
-      line-height: 1.55;
-      color: var(--text-2);
+    .t-cue {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--action);
+      white-space: nowrap;
+      transition: transform 180ms var(--ease-spring);
     }
 
-    .m-foot {
-      padding-top: 10px;
-      border-top: 1px solid var(--border);
+    .t-row:hover .t-cue { transform: translateX(3px); }
+
+    /* ========================================================================
+       Expandable Area-Spline Acceptance Trend Module
+       ======================================================================== */
+    .trend-box {
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .trend-head {
+      width: 100%;
+      min-height: 48px;
+      padding: 0 16px;
+      border: none;
+      background: transparent;
+      color: var(--ink);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      font-size: 12px;
-    }
-
-    /* Always visible >=44px detail button (Fixes desktop hidden hover icon!) */
-    .m-detail-btn {
-      min-height: 36px;
-      padding: 0 11px;
-      border-radius: 8px;
-      border: 1px solid var(--border-strong);
-      background: var(--surface);
-      color: var(--action);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    /* ========================================================================
-       Loading Skeleton / Error Retry / Empty States
-       ======================================================================== */
-    .state-panel {
-      border: 1px dashed var(--border-strong);
-      border-radius: 14px;
-      padding: 32px 16px;
-      text-align: center;
-      background: var(--subtle);
-    }
-
-    .state-panel h3 { font-size: 15px; font-weight: 750; }
-    .state-panel p { margin-top: 6px; font-size: 13px; color: var(--muted); }
-
-    .retry-btn {
-      margin-top: 14px;
-      min-height: 44px;
-      padding: 0 18px;
-      border-radius: 10px;
-      border: none;
-      background: var(--action);
-      color: var(--surface);
       font-size: 13px;
-      font-weight: 700;
+      font-weight: 750;
       cursor: pointer;
     }
 
-    .skel-row {
-      height: 52px;
-      border-bottom: 1px solid var(--border);
-      padding: 12px 14px;
+    .trend-drawer {
       display: grid;
-      grid-template-columns: 90px 1fr 74px;
-      gap: 12px;
-      align-items: center;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 280ms var(--ease-spring);
     }
 
-    .skel-bar {
-      height: 14px;
-      border-radius: 6px;
-      background: linear-gradient(90deg, var(--border) 25%, var(--action-soft) 50%, var(--border) 75%);
-      background-size: 200% 100%;
-      animation: skel 1.3s linear infinite;
+    .trend-box.open .trend-drawer { grid-template-rows: 1fr; }
+    .trend-inner { overflow: hidden; }
+
+    .trend-content {
+      padding: 2px 16px 16px;
     }
 
-    @keyframes skel { to { background-position: -200% 0; } }
+    .trend-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
 
     /* ========================================================================
-       Read-Only Slide-Over Detail Drawer (Accessible, >=44px close button)
+       Team Directory Bento Cards (Oriental Seal Avatars + Always-Visible CTA)
        ======================================================================== */
-    .scrim {
-      position: absolute;
-      inset: 0;
-      background: rgba(5, 17, 24, 0.45);
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 200ms ease;
-      z-index: 20;
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
     }
 
-    .app-frame.drawer-open .scrim { opacity: 1; pointer-events: auto; }
-
-    .drawer {
-      position: absolute;
-      top: 0;
-      right: 0;
-      bottom: 0;
-      width: 360px;
-      max-width: 100%;
+    .m-card {
+      border: 1px solid var(--border);
+      border-radius: 18px;
       background: var(--surface);
-      border-left: 1px solid var(--border);
-      transform: translateX(102%);
-      transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
-      z-index: 25;
+      padding: 16px;
       display: flex;
       flex-direction: column;
+      gap: 12px;
+      transition: transform 180ms var(--ease-spring), border-color 180ms ease, box-shadow 180ms ease;
     }
 
-    .app-frame.drawer-open .drawer { transform: translateX(0); }
+    .m-card:hover {
+      border-color: var(--border-strong);
+      box-shadow: var(--shadow-lift);
+      transform: translateY(-2px);
+    }
 
-    .dr-head {
-      padding: 14px 16px;
-      border-bottom: 1px solid var(--border);
+    .m-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .m-person {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .m-seal {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: linear-gradient(145deg, #0b2738, #06151f);
+      border: 1px solid rgba(200, 161, 111, 0.55);
+      color: var(--gold);
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .m-name { font-size: 15px; font-weight: 800; }
+    .m-role { margin-top: 2px; font-size: 12px; color: var(--muted); }
+
+    .m-duty {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--ink-2);
+    }
+
+    .m-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
     }
 
-    .dr-close {
-      min-width: 44px;
-      min-height: 44px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--subtle);
-      color: var(--text);
-      font-size: 16px;
-      cursor: pointer;
+    .m-count {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
     }
 
-    .dr-body {
+    .m-open-btn {
+      min-height: 38px;
+      padding: 0 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-2);
+      color: var(--action);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: background 150ms ease, transform 140ms var(--ease-spring);
+    }
+
+    .m-open-btn:hover { background: var(--action-soft); border-color: var(--action); }
+    .m-open-btn:active { transform: scale(0.95); }
+
+    /* ========================================================================
+       Loading Skeleton / Error Retry / Empty State
+       ======================================================================== */
+    .skel-card {
+      height: 62px;
+      border-radius: 15px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      padding: 0 16px;
+      display: grid;
+      grid-template-columns: 86px 1fr 78px;
+      gap: 14px;
+      align-items: center;
+    }
+
+    .skel-line {
+      height: 13px;
+      border-radius: 99px;
+      background: linear-gradient(100deg, var(--border) 25%, var(--action-soft) 50%, var(--border) 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s linear infinite;
+    }
+
+    @keyframes shimmer { to { background-position: -200% 0; } }
+
+    .feedback-box {
+      border: 1px dashed var(--border-strong);
+      border-radius: 18px;
+      padding: 36px 20px;
+      text-align: center;
+      background: var(--surface-2);
+    }
+
+    .feedback-box h3 { font-size: 15.5px; font-weight: 800; }
+    .feedback-box p { margin-top: 6px; font-size: 13px; color: var(--muted); }
+
+    .primary-btn {
+      margin-top: 16px;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 12px;
+      border: none;
+      background: var(--action);
+      color: var(--action-ink);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 140ms var(--ease-spring);
+    }
+
+    .primary-btn:active { transform: scale(0.96); }
+
+    /* ========================================================================
+       Adaptive Inspector: Desktop Right Drawer <-> Mobile Native Bottom Sheet
+       ======================================================================== */
+    .scrim {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 14, 20, 0.48);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms ease;
+      z-index: 40;
+    }
+
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .scrim {
+        -webkit-backdrop-filter: blur(4px);
+        backdrop-filter: blur(4px);
+      }
+    }
+
+    .shell.drawer-open .scrim { opacity: 1; pointer-events: auto; }
+
+    .inspector {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 392px;
+      max-width: 100%;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      box-shadow: -20px 0 48px rgba(4, 14, 20, 0.24);
+      transform: translateX(104%);
+      transition: transform 300ms var(--ease-spring);
+      z-index: 45;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .shell.drawer-open .inspector { transform: translateX(0); }
+
+    .sheet-grab {
+      display: none;
+      padding: 10px 0 2px;
+      place-items: center;
+    }
+
+    .sheet-grab span {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--border-strong);
+    }
+
+    .ins-head {
+      padding: 16px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .ins-close {
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-size: 16px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .ins-body {
       flex: 1;
       overflow-y: auto;
-      padding: 16px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Golden-Jade Acceptance Timeline */
+    .timeline {
+      position: relative;
+      padding-left: 18px;
       display: flex;
       flex-direction: column;
       gap: 14px;
     }
 
-    .rec-item {
-      padding: 10px 12px;
-      border-radius: 10px;
-      background: var(--subtle);
+    .timeline::before {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 6px;
+      bottom: 6px;
+      width: 1.5px;
+      background: linear-gradient(180deg, var(--gold), var(--jade));
+      opacity: 0.55;
+    }
+
+    .tl-item {
+      position: relative;
+      padding: 11px 13px;
+      border-radius: 12px;
+      background: var(--surface-2);
       border: 1px solid var(--border);
       font-size: 12.5px;
       line-height: 1.55;
     }
 
-    .rec-meta {
+    .tl-item::before {
+      content: "";
+      position: absolute;
+      left: -17px;
+      top: 15px;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2px solid var(--gold);
+    }
+
+    .tl-time {
       font-family: var(--font-mono);
       font-size: 10.5px;
       color: var(--muted);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .hint {
@@ -731,32 +1039,49 @@
     html.is-embed .hint { display: none; }
 
     /* ========================================================================
-       Mobile Responsive (320px & 390px: ZERO Horizontal Scroll!)
+       Mobile Responsive (320px & 390px: Zero Horizontal Scroll + Bottom Sheet)
        ======================================================================== */
     @media (max-width: 680px) {
-      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .member-grid { grid-template-columns: 1fr; }
-      .search-box { max-width: none; width: 100%; }
-      .top-bar { flex-direction: column; align-items: stretch; }
-      .top-right { justify-content: space-between; }
-      .main-nav { flex: 1; }
+      .masthead, .workspace { padding-left: 14px; padding-right: 14px; }
+      .masthead { flex-direction: column; align-items: stretch; }
+      .mast-right { justify-content: space-between; }
+      .nav-pill { flex: 1; }
+      .kpi-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .team-grid { grid-template-columns: 1fr; }
+      .search-wrap { max-width: none; width: 100%; }
 
-      /* Transform table rows into crisp stacked mobile rows — Detail cue ALWAYS visible! */
-      .ticket-head { display: none; }
-      .ticket-row {
+      /* Mobile Card Row Layout */
+      .t-row {
         grid-template-columns: 1fr auto;
         grid-template-areas:
           "code status"
-          "title title"
+          "main main"
           "owner cue";
-        gap: 6px 10px;
-        padding: 13px 14px;
+        gap: 7px 10px;
+        padding: 13px 14px 13px 18px;
       }
       .t-code { grid-area: code; }
       .t-status { grid-area: status; justify-self: end; }
-      .t-title { grid-area: title; }
-      .t-owner { grid-area: owner; }
-      .detail-cue { grid-area: cue; }
+      .t-main { grid-area: main; }
+      .owner-chip { grid-area: owner; }
+      .t-cue { grid-area: cue; justify-self: end; }
+
+      /* Transform Right Drawer into Native Mobile Bottom Sheet */
+      .inspector {
+        top: auto;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        width: 100%;
+        max-height: 82%;
+        border-left: none;
+        border-top: 1px solid var(--border);
+        border-radius: 22px 22px 0 0;
+        padding-bottom: env(safe-area-inset-bottom);
+        transform: translateY(105%);
+      }
+      .shell.drawer-open .inspector { transform: translateY(0); }
+      .sheet-grab { display: grid; }
     }
   </style>
   <script>
@@ -773,430 +1098,495 @@
 </head>
 <body>
   <main class="stage">
-    <div class="app-frame" id="appFrame">
-      <!-- Top Brand & Zero-Horizontal-Scroll Navigation -->
-      <header class="top-bar">
+    <div class="shell" id="shell">
+      <header class="masthead">
         <div class="brand">
-          <span class="emblem" aria-hidden="true">
-            <!-- Restrained linear dragon-seal motif in subtle gold #C8A16F -->
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#C8A16F" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 17c0-4 3-5 6-5s5-1.5 5-5c0-1.8-1.4-3-3.2-3-2 0-3.3 1.3-3.3 3 0 2.4 2.8 3.2 5.5 4.2 2.4.9 4 2.2 4 4.8 0 2.2-1.8 4-4.5 4H7.5" />
-              <circle cx="13.5" cy="6.5" r="0.8" fill="#C8A16F" />
+          <span class="seal" aria-hidden="true">
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#C8A16F" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 17.5c0-3.8 2.8-5 5.8-5s5.2-1.4 5.2-5c0-1.9-1.4-3.2-3.3-3.2-2 0-3.2 1.3-3.2 3 0 2.4 2.8 3.2 5.4 4.2 2.5.9 4.1 2.2 4.1 4.9 0 2.1-1.7 3.8-4.4 3.8H7.2" />
+              <circle cx="13.2" cy="6.4" r="0.85" fill="#C8A16F" />
             </svg>
           </span>
           <div>
-            <div class="brand-name">AI 研发协作工作台</div>
-            <div class="brand-sub">墨蓝 · 青玉 · 细金 · 企微 H5 &amp; 桌面自适应</div>
+            <div class="brand-title">AI 研发协作工作台 <span class="gold-tag">墨玉金章</span></div>
+            <div class="brand-meta">清晰 · 可靠 · 克制的企微研发协同空间</div>
           </div>
         </div>
 
-        <div class="top-right">
-          <nav class="main-nav" aria-label="主页面切换">
-            <button class="nav-tab active" type="button" data-page="tickets">工单总览</button>
-            <button class="nav-tab" type="button" data-page="team">团队首页</button>
+        <div class="mast-right">
+          <nav class="nav-pill" id="navPill" aria-label="主导航">
+            <span class="nav-thumb" aria-hidden="true"></span>
+            <button class="nav-btn active" type="button" data-page="tickets">工单总览</button>
+            <button class="nav-btn" type="button" data-page="team">团队协同</button>
           </nav>
-          <button class="theme-toggle" id="themeBtn" type="button" aria-label="切换浅色或深色模式">◐</button>
+
+          <button class="ctrl-icon" id="simMenuBtn" type="button" aria-label="切换数据态预览" title="预览加载态/失败重试态">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="3"></circle>
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 .99-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51.99H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+            </svg>
+          </button>
+
+          <button class="ctrl-icon" id="themeBtn" type="button" aria-label="切换浅色或深色主题" title="切换浅色 / 深色模式">◐</button>
+        </div>
+
+        <div class="sim-pop" id="simPop" role="menu">
+          <div class="sim-pop-title">数据状态预览</div>
+          <button class="sim-opt active" type="button" data-sim="ready"><span>正常真实数据</span><span>●</span></button>
+          <button class="sim-opt" type="button" data-sim="loading"><span>加载骨架屏</span><span>◌</span></button>
+          <button class="sim-opt" type="button" data-sim="error"><span>请求失败 &amp; 重试</span><span>!</span></button>
         </div>
       </header>
 
-      <!-- Verification State Simulator Bar -->
-      <div class="state-sim">
-        <span>验证态模拟（补齐真实请求反馈）：</span>
-        <div class="sim-btns" id="simBtns">
-          <button class="sim-btn active" type="button" data-sim="ready">正常数据</button>
-          <button class="sim-btn" type="button" data-sim="loading">加载骨架态</button>
-          <button class="sim-btn" type="button" data-sim="error">请求失败 &amp; 重试</button>
-        </div>
-      </div>
+      <div class="workspace" id="workspace"></div>
 
-      <div class="page-body" id="pageBody"></div>
-
-      <!-- Read-Only Slide-Over Drawer -->
       <div class="scrim" id="scrim"></div>
-      <aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="详情抽屉"></aside>
+      <aside class="inspector" id="inspector" role="dialog" aria-modal="true" aria-label="详情抽屉"></aside>
     </div>
 
-    <p class="hint">切换到「📱 375px 手机框」验证零横滑工单列表 · 切换浅/深色主题记忆 · 点击顶部验证「加载 / 失败重试」态</p>
+    <p class="hint">点击顶部 4 个 KPI 卡片直接筛选 · 点右上角齿轮切换「加载骨架 / 失败重试」态 · 切至 375px 手机框体验原生 Bottom Sheet</p>
   </main>
 
   <script>
     (function () {
       const TICKETS = [
         {
-          id: 'DEMO-001', title: '首页验收与企微扫码回跳校验', owner: '成员 A', status: 'review', statusLabel: '待验收', updated: '10:24',
+          id: 'DEMO-001', title: '首页验收与企微扫码认证回跳校验', owner: '成员 A', seal: '墨',
+          status: 'review', label: '待验收', updated: '10:24', module: '企微鉴权 · H5 路由',
           records: [
-            { time: '10:24 · 自动构建', text: '预渲染 HTML 检查通过，企微鉴权回调路径保持原路由不变。' },
-            { time: '09:50 · 成员 A', text: '已修复 320px 视口横滑溢出，提交验收人复核。' }
+            { time: '今日 10:24 · 自动预渲染校验', text: 'Vite 按路由预渲染通过，认证后回跳原路径完整保留。' },
+            { time: '今日 09:50 · 成员 A', text: '已消除 320px/390px 视口横向滚动，提交验收复核。' }
           ]
         },
         {
-          id: 'DEMO-002', title: '工单列表异步加载与失败重试反馈', owner: '成员 B', status: 'running', statusLabel: '运行中', updated: '10:12',
+          id: 'DEMO-002', title: '工单异步请求骨架屏与超时重试闭环', owner: '成员 B', seal: '青',
+          status: 'running', label: '运行中', updated: '10:12', module: '状态反馈 · 容错',
           records: [
-            { time: '10:12 · AI 研发助手', text: '正在补齐骨架屏占位与网络超时重试按钮。' }
+            { time: '今日 10:12 · 成员 B', text: '接入统一请求状态机，失败重试时自动保留当前筛选条件。' }
           ]
         },
         {
-          id: 'DEMO-003', title: '深色模式下状态徽章对比度复检', owner: '成员 C', status: 'warn', statusLabel: '需注意', updated: '09:40',
+          id: 'DEMO-003', title: '墨玉深色主题下状态文字对比度核验', owner: '成员 C', seal: '玉',
+          status: 'warn', label: '需注意', updated: '09:40', module: '无障碍 · 主题',
           records: [
-            { time: '09:40 · 验收巡检', text: '深色底 #081D29 上需注意橙色文字对比度需 ≥ 4.5:1。' }
+            { time: '今日 09:40 · 验收巡检', text: '需注意徽章在 #081D29 深色底上已调亮至 #FDBA74，对比度达标。' }
           ]
         },
         {
-          id: 'DEMO-004', title: '成员详情返回保留筛选条件联调', owner: '成员 A', status: 'passed', statusLabel: '已通过', updated: '昨日 18:30',
+          id: 'DEMO-004', title: '团队详情返回保留分组筛选与关键字', owner: '成员 A', seal: '墨',
+          status: 'passed', label: '已通过', updated: '昨日 18:30', module: '路由状态 · 协作',
           records: [
-            { time: '昨日 18:30 · 验收人', text: '分组筛选与关键字在详情返回后完整保留，验收通过。' }
+            { time: '昨日 18:30 · 验收人', text: '来回切换详情抽屉与分组筛选均无状态丢失，验收通过。' }
           ]
         }
       ];
 
       const MEMBERS = [
         {
-          id: 'm1', avatar: '墨', name: '成员 A', group: '协作与交付组', role: 'AI 前端验收 Agent 协同人',
-          duty: '负责企微 H5 路由预渲染、移动端零横滑布局验收与视觉回归。',
-          ticketStatus: 'review', ticketStatusLabel: '待验收', count: 14,
-          handover: '交接说明：所有工单详情保持只读验收视图；认证回跳逻辑请勿改动。'
+          id: 'm1', seal: '墨', name: '成员 A', group: '交付协作组', role: 'AI 前端验收协同',
+          duty: '负责企微 H5 窄屏自适应、路由预渲染验收与视觉一致性回归。',
+          status: 'review', statusLabel: '待验收', count: 14,
+          handover: '交接说明：工单页保持只读验收定位；认证回跳逻辑请勿覆盖。'
         },
         {
-          id: 'm2', avatar: '青', name: '成员 B', group: '平台架构组', role: '工单调度与接口工程',
-          duty: '负责工单状态流转、真实请求异常重试策略与权限校验中间件。',
-          ticketStatus: 'running', ticketStatusLabel: '运行中', count: 9,
-          handover: '交接说明：接口异常统一返回可重试错误码，前端展示重试按钮。'
+          id: 'm2', seal: '青', name: '成员 B', group: '平台架构组', role: '工单调度与接口工程',
+          duty: '负责工单接口聚合、请求异常重试策略与权限拦截中间件。',
+          status: 'running', statusLabel: '运行中', count: 9,
+          handover: '交接说明：接口异常统一透传可重试状态，切勿静默吞掉错误。'
         },
         {
-          id: 'm3', avatar: '玉', name: '成员 C', group: '质量验收组', role: '无障碍与视觉规范核验',
-          duty: '负责 44px 触控热区、键盘焦点可见性与浅/深色对比度核查。',
-          ticketStatus: 'warn', ticketStatusLabel: '需注意', count: 18,
-          handover: '交接说明：所有状态必须「颜色 + 文字」双表达，禁止仅靠悬停露出入口。'
+          id: 'm3', seal: '玉', name: '成员 C', group: '质量验收组', role: '视觉与无障碍核验',
+          duty: '负责 44px 触控热区、键盘焦点环可见性与浅深色对比度把关。',
+          status: 'warn', statusLabel: '需注意', count: 18,
+          handover: '交接说明：状态必须「颜色 + 文字」双重表达，详情入口严禁仅悬停出现。'
         },
         {
-          id: 'm4', avatar: '金', name: '成员 D', group: '协作与交付组', role: 'AI 协同编排助理',
-          duty: '负责跨团队工单分发、每日验收趋势汇总与未分配任务提醒。',
-          ticketStatus: 'unassigned', ticketStatusLabel: '未分配', count: 6,
-          handover: '交接说明：当前暂无绑定进行中工单，可随时承接紧急验收任务。'
+          id: 'm4', seal: '金', name: '成员 D', group: '交付协作组', role: 'AI 编排调度助理',
+          duty: '负责跨组工单分派、每日验收趋势汇总与空闲算力协调。',
+          status: 'unassigned', statusLabel: '未分配', count: 6,
+          handover: '交接说明：当前处于空闲待命状态，可随时承接紧急工单核验。'
         }
       ];
 
-      // Preserved filter state across drawer open/close and tab return
+      const BAR_COLOR = {
+        review: 'var(--s-review-bar)',
+        running: 'var(--s-run-bar)',
+        warn: 'var(--s-warn-bar)',
+        passed: 'var(--s-pass-bar)'
+      };
+
+      const BADGE_CLS = {
+        review: 'b-review',
+        running: 'b-running',
+        warn: 'b-warn',
+        passed: 'b-passed',
+        unassigned: 'b-review'
+      };
+
       let state = {
-        page: 'tickets', // tickets | team
-        sim: 'ready',    // ready | loading | error
+        page: 'tickets',
+        sim: 'ready',
         ticketFilter: 'all',
         ticketQuery: '',
         trendOpen: false,
         teamGroup: 'all',
         teamQuery: '',
-        drawer: null     // { type: 'ticket'|'member', id: string }
+        drawer: null
       };
 
-      const appFrame = document.getElementById('appFrame');
-      const pageBody = document.getElementById('pageBody');
-      const drawerEl = document.getElementById('drawer');
+      const shell = document.getElementById('shell');
+      const workspace = document.getElementById('workspace');
+      const inspector = document.getElementById('inspector');
       const scrim = document.getElementById('scrim');
+      const navPill = document.getElementById('navPill');
+      const simPop = document.getElementById('simPop');
 
-      function pillClass(st) {
-        if (st === 'review') return 'st-review';
-        if (st === 'running') return 'st-running';
-        if (st === 'warn') return 'st-warn';
-        if (st === 'passed') return 'st-passed';
-        return 'st-review';
-      }
-
-      function renderDrawer() {
+      function renderInspector() {
         if (!state.drawer) {
-          appFrame.classList.remove('drawer-open');
+          shell.classList.remove('drawer-open');
           return;
         }
-        appFrame.classList.add('drawer-open');
+        shell.classList.add('drawer-open');
 
         if (state.drawer.type === 'ticket') {
           const t = TICKETS.find((x) => x.id === state.drawer.id);
           if (!t) return;
-          drawerEl.innerHTML =
-            '<div class="dr-head">' +
-              '<div><div class="t-code">' + t.id + ' · 只读验收详情</div><div style="font-size:15px;font-weight:800;margin-top:2px;">' + t.title + '</div></div>' +
-              '<button class="dr-close" id="drClose" type="button" aria-label="返回列表">×</button>' +
-            '</div>' +
-            '<div class="dr-body">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;font-size:13px;">' +
-                '<span style="color:var(--muted);">当前状态（只读）</span>' +
-                '<span class="st-pill ' + pillClass(t.status) + '"><span class="st-dot"></span>' + t.statusLabel + '</span>' +
+          inspector.innerHTML =
+            '<div class="sheet-grab"><span></span></div>' +
+            '<div class="ins-head">' +
+              '<div>' +
+                '<div style="display:flex;align-items:center;gap:8px;">' +
+                  '<span class="t-code" style="color:var(--action);">' + t.id + '</span>' +
+                  '<span class="badge ' + BADGE_CLS[t.status] + '"><span class="badge-dot"></span>' + t.label + '</span>' +
+                '</div>' +
+                '<h2 style="font-size:16px;font-weight:800;margin-top:6px;line-height:1.35;">' + t.title + '</h2>' +
+                '<p style="font-size:12px;color:var(--muted);margin-top:4px;">' + t.module + ' · 只读验收视图</p>' +
               '</div>' +
-              '<div style="font-size:12.5px;color:var(--text-2);">负责人：<strong>' + t.owner + '</strong> · 最近更新：' + t.updated + '</div>' +
-              '<div style="font-size:12px;font-weight:750;color:var(--muted);">验收记录时间线</div>' +
-              t.records.map((r) => '<div class="rec-item"><div class="rec-meta">' + r.time + '</div><div>' + r.text + '</div></div>').join('') +
+              '<button class="ins-close" id="insClose" type="button" aria-label="关闭详情">×</button>' +
+            '</div>' +
+            '<div class="ins-body">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:12.5px;">' +
+                '<span class="owner-chip"><span class="mini-seal">' + t.seal + '</span>负责人：<strong>' + t.owner + '</strong></span>' +
+                '<span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">' + t.updated + '</span>' +
+              '</div>' +
+              '<div style="font-size:12px;font-weight:750;color:var(--muted);">验收记录时间轴</div>' +
+              '<div class="timeline">' +
+                t.records.map((r) => '<div class="tl-item"><div class="tl-time">' + r.time + '</div><div>' + r.text + '</div></div>').join('') +
+              '</div>' +
             '</div>';
         } else {
           const m = MEMBERS.find((x) => x.id === state.drawer.id);
           if (!m) return;
-          drawerEl.innerHTML =
-            '<div class="dr-head">' +
-              '<div><div class="t-code">' + m.group + '</div><div style="font-size:15px;font-weight:800;margin-top:2px;">' + m.name + ' · 成员详情</div></div>' +
-              '<button class="dr-close" id="drClose" type="button" aria-label="返回团队列表">×</button>' +
+          inspector.innerHTML =
+            '<div class="sheet-grab"><span></span></div>' +
+            '<div class="ins-head">' +
+              '<div class="m-person">' +
+                '<span class="m-seal">' + m.seal + '</span>' +
+                '<div><div style="font-size:16px;font-weight:800;">' + m.name + '</div><div class="m-role">' + m.group + ' · ' + m.role + '</div></div>' +
+              '</div>' +
+              '<button class="ins-close" id="insClose" type="button" aria-label="关闭成员详情">×</button>' +
             '</div>' +
-            '<div class="dr-body">' +
-              '<div class="rec-item"><div class="rec-meta">AI 岗位与核心职责</div><div><strong>' + m.role + '</strong><br/>' + m.duty + '</div></div>' +
-              '<div class="rec-item"><div class="rec-meta">协作交接说明</div><div>' + m.handover + '</div></div>' +
-              '<div style="font-size:12px;color:var(--muted);">返回团队首页后将自动保留你当前的分组筛选与搜索关键字。</div>' +
+            '<div class="ins-body">' +
+              '<div class="tl-item"><div class="tl-time">核心职责</div><div>' + m.duty + '</div></div>' +
+              '<div class="tl-item"><div class="tl-time">协作交接说明</div><div>' + m.handover + '</div></div>' +
+              '<p style="font-size:12px;color:var(--muted);">关闭后将保留你当前的分组筛选与搜索条件。</p>' +
             '</div>';
         }
 
-        document.getElementById('drClose').addEventListener('click', () => {
+        document.getElementById('insClose').onclick = () => {
           state.drawer = null;
-          renderDrawer();
-        });
+          renderInspector();
+        };
       }
 
-      function renderTicketsPage() {
-        const reviewCnt = TICKETS.filter((t) => t.status === 'review').length;
-        const runCnt = TICKETS.filter((t) => t.status === 'running').length;
-        const warnCnt = TICKETS.filter((t) => t.status === 'warn').length;
-        const passCnt = TICKETS.filter((t) => t.status === 'passed').length;
+      function renderTickets() {
+        const total = TICKETS.length;
+        const counts = {
+          review: TICKETS.filter((t) => t.status === 'review').length,
+          running: TICKETS.filter((t) => t.status === 'running').length,
+          warn: TICKETS.filter((t) => t.status === 'warn').length,
+          passed: TICKETS.filter((t) => t.status === 'passed').length
+        };
 
-        const filtered = TICKETS.filter((t) => {
+        const list = TICKETS.filter((t) => {
           if (state.ticketFilter !== 'all' && t.status !== state.ticketFilter) return false;
           const q = state.ticketQuery.trim().toLowerCase();
           if (q && !(t.id + ' ' + t.title + ' ' + t.owner).toLowerCase().includes(q)) return false;
           return true;
         });
 
-        let listHtml = '';
+        let streamHtml = '';
         if (state.sim === 'loading') {
-          listHtml =
-            '<div class="ticket-list" aria-busy="true">' +
-              '<div class="skel-row"><span class="skel-bar"></span><span class="skel-bar"></span><span class="skel-bar"></span></div>' +
-              '<div class="skel-row"><span class="skel-bar"></span><span class="skel-bar"></span><span class="skel-bar"></span></div>' +
-              '<div class="skel-row"><span class="skel-bar"></span><span class="skel-bar"></span><span class="skel-bar"></span></div>' +
+          streamHtml =
+            '<div class="stream" aria-busy="true">' +
+              '<div class="skel-card"><span class="skel-line"></span><span class="skel-line"></span><span class="skel-line"></span></div>' +
+              '<div class="skel-card"><span class="skel-line"></span><span class="skel-line"></span><span class="skel-line"></span></div>' +
+              '<div class="skel-card"><span class="skel-line"></span><span class="skel-line"></span><span class="skel-line"></span></div>' +
             '</div>';
         } else if (state.sim === 'error') {
-          listHtml =
-            '<div class="state-panel" role="alert">' +
-              '<h3>工单数据加载失败</h3>' +
-              '<p>企微接口请求超时，请检查网络连接后重试（筛选条件已为你保留）。</p>' +
-              '<button class="retry-btn" id="retryBtn" type="button">重新加载工单</button>' +
+          streamHtml =
+            '<div class="feedback-box" role="alert">' +
+              '<h3>工单同步暂时中断</h3>' +
+              '<p>企微接口请求超时，当前筛选条件已为你保留，可一键重新拉取。</p>' +
+              '<button class="primary-btn" id="retryBtn" type="button">重新拉取工单</button>' +
             '</div>';
-        } else if (!filtered.length) {
-          listHtml =
-            '<div class="state-panel">' +
-              '<h3>无匹配工单</h3>' +
-              '<p>未找到符合当前筛选或关键字的工单记录。</p>' +
-              '<button class="retry-btn" id="clearTicketFilter" type="button">清空筛选条件</button>' +
+        } else if (!list.length) {
+          streamHtml =
+            '<div class="feedback-box">' +
+              '<h3>暂无匹配工单</h3>' +
+              '<p>尝试更换状态或清空关键字重新检索。</p>' +
+              '<button class="primary-btn" id="clearTicketBtn" type="button">显示全部工单</button>' +
             '</div>';
         } else {
-          listHtml =
-            '<div class="ticket-list">' +
-              '<div class="ticket-head"><span>编号</span><span>工单标题</span><span>负责人</span><span>状态</span><span style="text-align:right;">操作</span></div>' +
-              filtered.map((t) =>
-                '<button class="ticket-row" type="button" data-open-ticket="' + t.id + '">' +
+          streamHtml =
+            '<div class="stream">' +
+              list.map((t) =>
+                '<button class="t-row" type="button" style="--bar-color:' + BAR_COLOR[t.status] + ';" data-ticket="' + t.id + '">' +
                   '<span class="t-code">' + t.id + '</span>' +
-                  '<span class="t-title">' + t.title + '</span>' +
-                  '<span class="t-owner">' + t.owner + '</span>' +
-                  '<span class="t-status"><span class="st-pill ' + pillClass(t.status) + '"><span class="st-dot"></span>' + t.statusLabel + '</span></span>' +
-                  '<span class="detail-cue">详情 ›</span>' +
+                  '<div class="t-main"><div class="t-title">' + t.title + '</div><div class="t-sub">' + t.module + ' · ' + t.updated + '</div></div>' +
+                  '<span class="owner-chip"><span class="mini-seal">' + t.seal + '</span>' + t.owner + '</span>' +
+                  '<span class="t-status"><span class="badge ' + BADGE_CLS[t.status] + '"><span class="badge-dot"></span>' + t.label + '</span></span>' +
+                  '<span class="t-cue">验收详情 ›</span>' +
                 '</button>'
               ).join('') +
             '</div>';
         }
 
-        pageBody.innerHTML =
-          '<section class="page-header">' +
+        const kpiDefs = [
+          { key: 'review', label: '待验收', val: counts.review, color: 'var(--s-review-bar)' },
+          { key: 'running', label: '运行中', val: counts.running, color: 'var(--s-run-bar)' },
+          { key: 'warn', label: '需注意', val: counts.warn, color: 'var(--s-warn-bar)' },
+          { key: 'passed', label: '已通过', val: counts.passed, color: 'var(--s-pass-bar)' }
+        ];
+
+        workspace.innerHTML =
+          '<section class="hero-head">' +
             '<div>' +
-              '<p class="page-kicker">TICKET OVERVIEW · 工单总览</p>' +
-              '<h1 class="page-h1">研发协作工单总览</h1>' +
-              '<p class="page-desc">跟踪工单流转与验收记录；320px/390px 视口下整行直接查看详情，无需横向滚动。</p>' +
+              '<div class="hero-eyebrow">WORKBENCH · 工单总览</div>' +
+              '<h1 class="hero-h1">研发协同工单与验收台账</h1>' +
+              '<p class="hero-sub">点击下方任意统计指标可直接联动筛选 · 窄屏自动流式重排零横滑</p>' +
+            '</div>' +
+            '<div class="focus-pill">' +
+              '<span class="focus-dot"></span>' +
+              '<span><strong>' + counts.review + '</strong> 条待验收 · <strong>' + counts.warn + '</strong> 条需注意</span>' +
+              '<button class="focus-cta" id="quickReviewBtn" type="button">聚焦待验收</button>' +
             '</div>' +
           '</section>' +
 
-          '<div class="pending-banner">' +
-            '<span><strong>待处理提示：</strong>当前有 <strong>' + reviewCnt + '</strong> 条待验收、<strong>' + warnCnt + '</strong> 条需注意工单等待核对。</span>' +
-            '<button class="link-action" id="jumpReviewBtn" type="button">只看待验收</button>' +
-          '</div>' +
-
-          '<section class="stats-grid" aria-label="工单统计">' +
-            '<div class="stat-tile"><small>待验收</small><strong style="color:var(--gold);">' + reviewCnt + '</strong></div>' +
-            '<div class="stat-tile"><small>运行中</small><strong style="color:var(--action);">' + runCnt + '</strong></div>' +
-            '<div class="stat-tile"><small>需注意</small><strong style="color:var(--st-warn-fg);">' + warnCnt + '</strong></div>' +
-            '<div class="stat-tile"><small>已通过</small><strong style="color:var(--jade);">' + passCnt + '</strong></div>' +
+          '<section class="kpi-bento" aria-label="工单状态统计与快捷筛选">' +
+            kpiDefs.map((k) =>
+              '<button class="kpi-card ' + (state.ticketFilter === k.key ? 'active' : '') + '" type="button" data-kpi="' + k.key + '">' +
+                '<div class="kpi-top"><span>' + k.label + '</span><span class="kpi-dot" style="background:' + k.color + ';"></span></div>' +
+                '<div class="kpi-val">' + k.val + '</div>' +
+                '<div class="kpi-bar"><i style="width:' + Math.round((k.val / total) * 100) + '%;background:' + k.color + ';"></i></div>' +
+              '</button>'
+            ).join('') +
           '</section>' +
 
-          '<div class="filter-toolbar">' +
-            '<div class="chip-wrap" id="ticketChips">' +
-              [['all', '全部'], ['review', '待验收'], ['running', '运行中'], ['warn', '需注意'], ['passed', '已通过']].map(([k, l]) =>
-                '<button class="f-chip ' + (state.ticketFilter === k ? 'active' : '') + '" type="button" data-tf="' + k + '">' + l + '</button>'
+          '<div class="command-bar">' +
+            '<div class="search-wrap">' +
+              '<svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>' +
+              '<input class="search-input" id="tSearch" type="search" value="' + state.ticketQuery + '" placeholder="搜索编号、标题或负责人（如 DEMO-001）" aria-label="搜索工单" />' +
+            '</div>' +
+            '<div class="filter-pills">' +
+              [['all', '全部 (' + total + ')'], ['review', '待验收'], ['running', '运行中'], ['warn', '需注意'], ['passed', '已通过']].map(([k, l]) =>
+                '<button class="pill-btn ' + (state.ticketFilter === k ? 'active' : '') + '" type="button" data-tf="' + k + '">' + l + '</button>'
               ).join('') +
             '</div>' +
-            '<input class="search-box" id="ticketSearch" type="search" value="' + state.ticketQuery + '" placeholder="按编号或名称搜索（如 DEMO-001）" aria-label="搜索工单" />' +
           '</div>' +
 
-          listHtml +
+          streamHtml +
 
-          '<section class="trend-card ' + (state.trendOpen ? 'open' : '') + '" id="trendCard">' +
-            '<button class="trend-trigger" id="trendToggle" type="button" aria-expanded="' + state.trendOpen + '">' +
-              '<span>近 7 日验收通过趋势（点击展开 / 收起）</span>' +
-              '<span style="font-family:var(--font-mono);color:var(--action);">' + (state.trendOpen ? '收起 ▲' : '展开 ▼') + '</span>' +
+          '<section class="trend-box ' + (state.trendOpen ? 'open' : '') + '">' +
+            '<button class="trend-head" id="trendToggle" type="button" aria-expanded="' + state.trendOpen + '">' +
+              '<span>近 7 日验收通过趋势</span>' +
+              '<span style="font-family:var(--font-mono);font-size:11.5px;color:var(--action);">' + (state.trendOpen ? '收起 ▲' : '展开趋势 ▼') + '</span>' +
             '</button>' +
-            '<div class="trend-body">' +
-              '<svg viewBox="0 0 420 76" width="100%" height="76" role="img" aria-label="近 7 日验收趋势折线图">' +
-                '<path d="M12 58 L76 48 L142 52 L208 32 L274 36 L340 20 L408 14" fill="none" stroke="var(--jade)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />' +
-                '<circle cx="408" cy="14" r="4" fill="var(--gold)" />' +
-                '<text x="12" y="72" font-size="10" fill="var(--muted)" font-family="ui-monospace,monospace">MON</text>' +
-                '<text x="200" y="72" font-size="10" fill="var(--muted)" font-family="ui-monospace,monospace">THU</text>' +
-                '<text x="382" y="72" font-size="10" fill="var(--muted)" font-family="ui-monospace,monospace">SUN</text>' +
+            '<div class="trend-drawer"><div class="trend-inner"><div class="trend-content">' +
+              '<div class="trend-meta"><span>周累计通过：42 单</span><span style="color:var(--jade);">通过率 93.4% ↑</span></div>' +
+              '<svg viewBox="0 0 480 86" width="100%" height="86" role="img" aria-label="近 7 日验收趋势面积图">' +
+                '<defs><linearGradient id="jadeArea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#33947B" stop-opacity="0.34" /><stop offset="100%" stop-color="#33947B" stop-opacity="0" /></linearGradient></defs>' +
+                '<path d="M14 62 C 62 56, 72 48, 92 50 C 130 52, 146 34, 174 38 C 216 44, 240 24, 290 28 C 344 32, 392 14, 466 12 L 466 74 L 14 74 Z" fill="url(#jadeArea)" />' +
+                '<path d="M14 62 C 62 56, 72 48, 92 50 C 130 52, 146 34, 174 38 C 216 44, 240 24, 290 28 C 344 32, 392 14, 466 12" fill="none" stroke="var(--jade)" stroke-width="2.4" stroke-linecap="round" />' +
+                '<circle cx="174" cy="38" r="3.5" fill="var(--surface)" stroke="var(--jade)" stroke-width="2" />' +
+                '<circle cx="290" cy="28" r="3.5" fill="var(--surface)" stroke="var(--jade)" stroke-width="2" />' +
+                '<circle cx="466" cy="12" r="4.5" fill="var(--gold)" />' +
               '</svg>' +
-            '</div>' +
+            '</div></div></div>' +
           '</section>';
 
-        document.getElementById('jumpReviewBtn').onclick = () => {
+        document.getElementById('quickReviewBtn').onclick = () => {
           state.ticketFilter = 'review';
           state.sim = 'ready';
-          syncSimBtns();
+          syncSimUI();
           render();
         };
 
-        document.getElementById('ticketChips').addEventListener('click', (e) => {
-          const b = e.target.closest('[data-tf]');
-          if (!b) return;
-          state.ticketFilter = b.dataset.tf;
-          render();
+        workspace.querySelectorAll('[data-kpi]').forEach((card) => {
+          card.addEventListener('click', () => {
+            const k = card.dataset.kpi;
+            state.ticketFilter = state.ticketFilter === k ? 'all' : k;
+            render();
+          });
         });
 
-        const searchEl = document.getElementById('ticketSearch');
-        searchEl.addEventListener('input', (e) => {
+        workspace.querySelectorAll('[data-tf]').forEach((b) => {
+          b.addEventListener('click', () => { state.ticketFilter = b.dataset.tf; render(); });
+        });
+
+        const sInput = document.getElementById('tSearch');
+        sInput.addEventListener('input', (e) => {
           state.ticketQuery = e.target.value;
           render();
-          const nextEl = document.getElementById('ticketSearch');
-          if (nextEl) { nextEl.focus(); nextEl.setSelectionRange(nextEl.value.length, nextEl.value.length); }
+          const el = document.getElementById('tSearch');
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
         });
 
-        pageBody.querySelectorAll('[data-open-ticket]').forEach((row) => {
-          row.addEventListener('click', () => {
-            state.drawer = { type: 'ticket', id: row.dataset.openTicket };
-            renderDrawer();
+        workspace.querySelectorAll('[data-ticket]').forEach((r) => {
+          r.addEventListener('click', () => {
+            state.drawer = { type: 'ticket', id: r.dataset.ticket };
+            renderInspector();
           });
         });
 
         const retry = document.getElementById('retryBtn');
-        if (retry) retry.onclick = () => { state.sim = 'ready'; syncSimBtns(); render(); };
+        if (retry) retry.onclick = () => { state.sim = 'ready'; syncSimUI(); render(); };
 
-        const clr = document.getElementById('clearTicketFilter');
+        const clr = document.getElementById('clearTicketBtn');
         if (clr) clr.onclick = () => { state.ticketFilter = 'all'; state.ticketQuery = ''; render(); };
 
-        document.getElementById('trendToggle').onclick = () => {
-          state.trendOpen = !state.trendOpen;
-          render();
-        };
+        document.getElementById('trendToggle').onclick = () => { state.trendOpen = !state.trendOpen; render(); };
       }
 
-      function renderTeamPage() {
-        const filtered = MEMBERS.filter((m) => {
+      function renderTeam() {
+        const list = MEMBERS.filter((m) => {
           if (state.teamGroup !== 'all' && m.group !== state.teamGroup) return false;
           const q = state.teamQuery.trim().toLowerCase();
           if (q && !(m.name + ' ' + m.role + ' ' + m.group).toLowerCase().includes(q)) return false;
           return true;
         });
 
-        const bodyContent = state.sim === 'loading'
-          ? '<div class="ticket-list"><div class="skel-row"><span class="skel-bar"></span><span class="skel-bar"></span><span class="skel-bar"></span></div><div class="skel-row"><span class="skel-bar"></span><span class="skel-bar"></span><span class="skel-bar"></span></div></div>'
-          : state.sim === 'error'
-            ? '<div class="state-panel" role="alert"><h3>团队成员列表加载失败</h3><p>请检查企微会话或网络后点击重试。</p><button class="retry-btn" id="teamRetryBtn" type="button">重新加载</button></div>'
-            : !filtered.length
-              ? '<div class="state-panel"><h3>未找到匹配成员</h3><p>可清空筛选条件重新查看全部协作角色。</p><button class="retry-btn" id="teamClearBtn" type="button">清空筛选</button></div>'
-              : '<div class="member-grid">' +
-                  filtered.map((m) =>
-                    '<article class="member-card">' +
-                      '<div class="m-top">' +
-                        '<div class="m-id">' +
-                          '<span class="m-avatar" aria-hidden="true">' + m.avatar + '</span>' +
-                          '<div><div class="m-name">' + m.name + '</div><div class="m-role">' + m.group + ' · ' + m.role + '</div></div>' +
-                        '</div>' +
-                        '<span class="st-pill ' + pillClass(m.ticketStatus) + '"><span class="st-dot"></span>' + m.ticketStatusLabel + '</span>' +
-                      '</div>' +
-                      '<p class="m-duty">' + m.duty + '</p>' +
-                      '<div class="m-foot">' +
-                        '<span style="color:var(--muted);font-family:var(--font-mono);font-variant-numeric:tabular-nums;">累计验收 ' + m.count + ' 单</span>' +
-                        '<button class="m-detail-btn" type="button" data-open-member="' + m.id + '">查看详情 ›</button>' +
-                      '</div>' +
-                    '</article>'
-                  ).join('') +
-                '</div>';
+        let bodyHtml = '';
+        if (state.sim === 'loading') {
+          bodyHtml = '<div class="stream"><div class="skel-card"><span class="skel-line"></span><span class="skel-line"></span><span class="skel-line"></span></div><div class="skel-card"><span class="skel-line"></span><span class="skel-line"></span><span class="skel-line"></span></div></div>';
+        } else if (state.sim === 'error') {
+          bodyHtml = '<div class="feedback-box" role="alert"><h3>成员分工加载失败</h3><p>网络连接异常，请点击下方按钮重试。</p><button class="primary-btn" id="teamRetry" type="button">重新加载成员</button></div>';
+        } else if (!list.length) {
+          bodyHtml = '<div class="feedback-box"><h3>未找到匹配成员</h3><p>可清空分组或关键词重新查看全部协作角色。</p><button class="primary-btn" id="teamClear" type="button">重置筛选</button></div>';
+        } else {
+          bodyHtml =
+            '<div class="team-grid">' +
+              list.map((m) =>
+                '<article class="m-card">' +
+                  '<div class="m-head">' +
+                    '<div class="m-person">' +
+                      '<span class="m-seal" aria-hidden="true">' + m.seal + '</span>' +
+                      '<div><div class="m-name">' + m.name + '</div><div class="m-role">' + m.group + ' · ' + m.role + '</div></div>' +
+                    '</div>' +
+                    '<span class="badge ' + BADGE_CLS[m.status] + '"><span class="badge-dot"></span>' + m.statusLabel + '</span>' +
+                  '</div>' +
+                  '<p class="m-duty">' + m.duty + '</p>' +
+                  '<div class="m-foot">' +
+                    '<span class="m-count">累计核验 ' + m.count + ' 单</span>' +
+                    '<button class="m-open-btn" type="button" data-member="' + m.id + '">职责与交接 ›</button>' +
+                  '</div>' +
+                '</article>'
+              ).join('') +
+            '</div>';
+        }
 
-        pageBody.innerHTML =
-          '<section class="page-header">' +
+        workspace.innerHTML =
+          '<section class="hero-head">' +
             '<div>' +
-              '<p class="page-kicker">TEAM DIRECTORY · 团队首页</p>' +
-              '<h1 class="page-h1">AI 研发协作团队分工</h1>' +
-              '<p class="page-desc">常驻显式「查看详情」入口（不再仅悬停可见），从详情返回自动保留当前分组与搜索条件。</p>' +
+              '<div class="hero-eyebrow">DIRECTORY · 团队协同</div>' +
+              '<h1 class="hero-h1">研发角色分工与交接说明</h1>' +
+              '<p class="hero-sub">东方印章角色头像 · 常驻显式详情入口 · 返回时自动保留分组与检索条件</p>' +
             '</div>' +
           '</section>' +
 
-          '<div class="filter-toolbar">' +
-            '<div class="chip-wrap" id="teamChips">' +
-              [['all', '全部分组'], ['协作与交付组', '协作与交付组'], ['平台架构组', '平台架构组'], ['质量验收组', '质量验收组']].map(([k, l]) =>
-                '<button class="f-chip ' + (state.teamGroup === k ? 'active' : '') + '" type="button" data-tg="' + k + '">' + l + '</button>'
+          '<div class="command-bar">' +
+            '<div class="search-wrap">' +
+              '<svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>' +
+              '<input class="search-input" id="mSearch" type="search" value="' + state.teamQuery + '" placeholder="搜索成员姓名、分组或 AI 岗位" aria-label="搜索成员" />' +
+            '</div>' +
+            '<div class="filter-pills">' +
+              [['all', '全部分组'], ['交付协作组', '交付协作组'], ['平台架构组', '平台架构组'], ['质量验收组', '质量验收组']].map(([k, l]) =>
+                '<button class="pill-btn ' + (state.teamGroup === k ? 'active' : '') + '" type="button" data-tg="' + k + '">' + l + '</button>'
               ).join('') +
             '</div>' +
-            '<input class="search-box" id="teamSearch" type="search" value="' + state.teamQuery + '" placeholder="搜索成员姓名或 AI 岗位" aria-label="搜索成员" />' +
           '</div>' +
 
-          bodyContent;
+          bodyHtml;
 
-        document.getElementById('teamChips').addEventListener('click', (e) => {
-          const b = e.target.closest('[data-tg]');
-          if (!b) return;
-          state.teamGroup = b.dataset.tg;
-          render();
+        workspace.querySelectorAll('[data-tg]').forEach((b) => {
+          b.addEventListener('click', () => { state.teamGroup = b.dataset.tg; render(); });
         });
 
-        const ts = document.getElementById('teamSearch');
-        ts.addEventListener('input', (e) => {
+        const ms = document.getElementById('mSearch');
+        ms.addEventListener('input', (e) => {
           state.teamQuery = e.target.value;
           render();
-          const nextEl = document.getElementById('teamSearch');
-          if (nextEl) { nextEl.focus(); nextEl.setSelectionRange(nextEl.value.length, nextEl.value.length); }
+          const el = document.getElementById('mSearch');
+          if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
         });
 
-        pageBody.querySelectorAll('[data-open-member]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            state.drawer = { type: 'member', id: btn.dataset.openMember };
-            renderDrawer();
+        workspace.querySelectorAll('[data-member]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.drawer = { type: 'member', id: b.dataset.member };
+            renderInspector();
           });
         });
 
-        const rBtn = document.getElementById('teamRetryBtn');
-        if (rBtn) rBtn.onclick = () => { state.sim = 'ready'; syncSimBtns(); render(); };
+        const tr = document.getElementById('teamRetry');
+        if (tr) tr.onclick = () => { state.sim = 'ready'; syncSimUI(); render(); };
 
-        const cBtn = document.getElementById('teamClearBtn');
-        if (cBtn) cBtn.onclick = () => { state.teamGroup = 'all'; state.teamQuery = ''; render(); };
+        const tc = document.getElementById('teamClear');
+        if (tc) tc.onclick = () => { state.teamGroup = 'all'; state.teamQuery = ''; render(); };
       }
 
-      function syncSimBtns() {
-        document.querySelectorAll('#simBtns .sim-btn').forEach((b) => {
+      function syncSimUI() {
+        simPop.querySelectorAll('.sim-opt').forEach((b) => {
           b.classList.toggle('active', b.dataset.sim === state.sim);
         });
       }
 
       function render() {
-        document.querySelectorAll('.nav-tab').forEach((t) => {
-          t.classList.toggle('active', t.dataset.page === state.page);
-        });
-        if (state.page === 'tickets') renderTicketsPage();
-        else renderTeamPage();
-        renderDrawer();
+        const navBtns = Array.from(navPill.querySelectorAll('.nav-btn'));
+        const idx = state.page === 'tickets' ? 0 : 1;
+        navPill.style.setProperty('--nav-i', idx);
+        navBtns.forEach((b, i) => b.classList.toggle('active', i === idx));
+
+        if (state.page === 'tickets') renderTickets();
+        else renderTeam();
+        renderInspector();
       }
 
-      document.querySelectorAll('.nav-tab').forEach((t) => {
-        t.addEventListener('click', () => {
-          state.page = t.dataset.page;
+      navPill.querySelectorAll('.nav-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          state.page = b.dataset.page;
           state.drawer = null;
           render();
         });
       });
 
-      document.getElementById('simBtns').addEventListener('click', (e) => {
-        const b = e.target.closest('.sim-btn');
-        if (!b) return;
-        state.sim = b.dataset.sim;
-        syncSimBtns();
+      document.getElementById('simMenuBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        simPop.classList.toggle('open');
+      });
+
+      simPop.addEventListener('click', (e) => {
+        const opt = e.target.closest('.sim-opt');
+        if (!opt) return;
+        state.sim = opt.dataset.sim;
+        syncSimUI();
+        simPop.classList.remove('open');
         render();
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#simPop') && !e.target.closest('#simMenuBtn')) {
+          simPop.classList.remove('open');
+        }
       });
 
       document.getElementById('themeBtn').addEventListener('click', () => {
@@ -1208,7 +1598,7 @@
 
       scrim.addEventListener('click', () => {
         state.drawer = null;
-        renderDrawer();
+        renderInspector();
       });
 
       render();
