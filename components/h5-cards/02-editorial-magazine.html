@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>02 · 杂志编辑风卡片 — Editorial Magazine | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: 02-editorial-magazine
+    name: 杂志编辑风卡片 (Editorial Magazine)
+    scenarios: 深度阅读专栏、艺术展览导览、播客专访、设计周刊、品牌故事
+    interactions: 书签丝带收藏、摘要展开抽屉、细线出版物网格排版
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --paper: #f7f3eb;
+      --paper-card: #fcfaf5;
+      --ink: #171512;
+      --ink-soft: #57524a;
+      --vermilion: #c83e2b;
+      --rule: rgba(23, 21, 18, 0.16);
+      --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Songti SC", "Noto Serif SC", serif;
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+      background-image:
+        radial-gradient(rgba(23, 21, 18, 0.04) 1px, transparent 0);
+      background-size: 18px 18px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 356px;
+    }
+
+    .editorial-card {
+      background: var(--paper-card);
+      border: 1px solid var(--ink);
+      box-shadow: 0 20px 40px -24px rgba(23, 21, 18, 0.28);
+      position: relative;
+      overflow: hidden;
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Issue header strip */
+    .masthead {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--ink);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .issue-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .issue-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--vermilion);
+      display: inline-block;
+    }
+
+    .bookmark-btn {
+      background: none;
+      border: none;
+      color: var(--ink);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      padding: 4px 2px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .bookmark-btn.saved {
+      color: var(--vermilion);
+    }
+
+    /* Editorial visual plate */
+    .plate-wrap {
+      padding: 18px 18px 0;
+    }
+
+    .plate {
+      position: relative;
+      height: 152px;
+      border: 1px solid var(--rule);
+      background: #eee7d8;
+      overflow: hidden;
+    }
+
+    .plate svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .plate-caption {
+      position: absolute;
+      right: 10px;
+      bottom: 8px;
+      background: var(--paper-card);
+      border: 1px solid var(--ink);
+      padding: 3px 7px;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.06em;
+    }
+
+    /* Body copy */
+    .content {
+      padding: 18px;
+    }
+
+    .kicker {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      color: var(--vermilion);
+      text-transform: uppercase;
+      margin-bottom: 8px;
+    }
+
+    .headline {
+      font-family: var(--font-serif);
+      font-size: 25px;
+      font-weight: 700;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .deck {
+      margin-top: 10px;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--ink-soft);
+    }
+
+    /* Expandable pull-quote drawer */
+    .drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 280ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .drawer.open {
+      grid-template-rows: 1fr;
+    }
+
+    .drawer-inner {
+      overflow: hidden;
+    }
+
+    .pull-quote {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-left: 2px solid var(--vermilion);
+      background: rgba(200, 62, 43, 0.045);
+      font-family: var(--font-serif);
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: var(--ink);
+    }
+
+    /* Footer colophon */
+    .colophon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 18px;
+      border-top: 1px solid var(--rule);
+      font-size: 11.5px;
+      color: var(--ink-soft);
+    }
+
+    .byline {
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+
+    .read-toggle {
+      appearance: none;
+      border: 1px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      padding: 7px 12px;
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 160ms ease, color 160ms ease, transform 120ms ease;
+    }
+
+    .read-toggle:hover,
+    .read-toggle.active {
+      background: var(--ink);
+      color: var(--paper-card);
+    }
+
+    .read-toggle:active { transform: scale(0.96); }
+
+    .hint {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--ink-soft);
+    }
+
+    html.is-embed .hint { display: none; }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <article class="editorial-card" aria-label="杂志编辑风文章卡片">
+      <header class="masthead">
+        <span class="issue-tag"><span class="issue-dot"></span>ISSUE 042 · WINTER</span>
+        <button class="bookmark-btn" id="bookmarkBtn" type="button" aria-pressed="false">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <span id="bookmarkText">SAVE</span>
+        </button>
+      </header>
+
+      <div class="plate-wrap">
+        <div class="plate" aria-hidden="true">
+          <svg viewBox="0 0 320 156" preserveAspectRatio="xMidYMid slice">
+            <rect width="320" height="156" fill="#ede4d3" />
+            <!-- Swiss architectural geometric illustration -->
+            <line x1="0" y1="78" x2="320" y2="78" stroke="#171512" stroke-opacity="0.14" stroke-width="1" />
+            <line x1="160" y1="0" x2="160" y2="156" stroke="#171512" stroke-opacity="0.14" stroke-width="1" />
+            <circle cx="116" cy="84" r="52" fill="#c83e2b" />
+            <rect x="136" y="24" width="96" height="106" fill="#171512" />
+            <circle cx="184" cy="77" r="28" fill="#f7f3eb" />
+            <path d="M40 130 L116 32 L192 130 Z" fill="none" stroke="#171512" stroke-width="1.5" />
+          </svg>
+          <span class="plate-caption">FIG. 01 · FORM &amp; SILENCE</span>
+        </div>
+      </div>
+
+      <div class="content">
+        <p class="kicker">Visual Essay · 设计评论</p>
+        <h1 class="headline">留白的克制：当界面重新学会呼吸</h1>
+        <p class="deck">在信息过载的移动端屏幕中，回归纸媒的细线网格、衬线节奏与温润纸感，反而能建立最强的阅读停驻力。</p>
+
+        <div class="drawer" id="drawer">
+          <div class="drawer-inner">
+            <blockquote class="pull-quote">
+              “好的排版从不喧哗。它用 1px 的黑线切分秩序，用温暖的米白承托目光，让每一次停顿都像翻开精装画册。”
+            </blockquote>
+          </div>
+        </div>
+      </div>
+
+      <footer class="colophon">
+        <span class="byline">MIN READ · 06:00</span>
+        <button class="read-toggle" id="toggleBtn" type="button" aria-expanded="false">展开摘录</button>
+      </footer>
+    </article>
+
+    <p class="hint">点击「展开摘录」查看抽屉排印 · 点击右上角收藏书签</p>
+  </main>
+
+  <script>
+    (function () {
+      const toggleBtn = document.getElementById('toggleBtn');
+      const drawer = document.getElementById('drawer');
+      const bookmarkBtn = document.getElementById('bookmarkBtn');
+      const bookmarkText = document.getElementById('bookmarkText');
+
+      toggleBtn.addEventListener('click', () => {
+        const open = drawer.classList.toggle('open');
+        toggleBtn.classList.toggle('active', open);
+        toggleBtn.setAttribute('aria-expanded', String(open));
+        toggleBtn.textContent = open ? '收起摘录' : '展开摘录';
+      });
+
+      bookmarkBtn.addEventListener('click', () => {
+        const saved = bookmarkBtn.classList.toggle('saved');
+        bookmarkBtn.setAttribute('aria-pressed', String(saved));
+        bookmarkText.textContent = saved ? 'SAVED' : 'SAVE';
+        bookmarkBtn.querySelector('path').setAttribute('fill', saved ? 'currentColor' : 'none');
+      });
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>03 · 轻便当盒 Bento 卡片 — Light Bento Grid | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: 03-bento-grid
+    name: 轻便当盒 Bento 卡片 (Light Bento Grid)
+    scenarios: AI 效率看板、健康数据汇总、周报卡片、个人主页信息矩阵
+    interactions: 同心圆角模块布局、防误触触控按压、专注模式切换与进度环实时更新
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --shell: #ffffff;
+      --tile: #f6f7fa;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --border: rgba(15, 23, 42, 0.07);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+      /* Concentric radii: outer 26px - padding 10px = inner 16px */
+      --r-outer: 26px;
+      --r-inner: 16px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 26px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 356px;
+    }
+
+    .bento-shell {
+      background: var(--shell);
+      border-radius: var(--r-outer);
+      padding: 10px;
+      border: 1px solid var(--border);
+      box-shadow:
+        0 18px 40px -16px rgba(15, 23, 42, 0.12),
+        0 2px 6px rgba(15, 23, 42, 0.04);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .tile {
+      background: var(--tile);
+      border-radius: var(--r-inner);
+      padding: 14px;
+      border: 1px solid rgba(15, 23, 42, 0.045);
+      position: relative;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      user-select: none;
+      transition:
+        transform 160ms cubic-bezier(0.22, 1, 0.36, 1),
+        background 180ms ease,
+        border-color 180ms ease;
+    }
+
+    .tile.pressable { cursor: pointer; }
+    .tile.pressable:active,
+    .tile.is-pressed { transform: scale(0.965); }
+
+    .tile-wide { grid-column: span 2; }
+
+    /* Hero KPI cell */
+    .hero-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .hero-value {
+      margin-top: 4px;
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .hero-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--emerald);
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .ring-box {
+      position: relative;
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+    }
+
+    .ring-box svg { transform: rotate(-90deg); }
+
+    .ring-track {
+      fill: none;
+      stroke: rgba(79, 70, 229, 0.12);
+      stroke-width: 7;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--indigo);
+      stroke-width: 7;
+      stroke-linecap: round;
+      stroke-dasharray: 163.36;
+      stroke-dashoffset: 32;
+      transition: stroke-dashoffset 420ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .ring-label {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--indigo);
+    }
+
+    /* Metric tile */
+    .metric-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .badge-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: rgba(79, 70, 229, 0.10);
+      color: var(--indigo);
+    }
+
+    .badge-icon.amber {
+      background: rgba(245, 158, 11, 0.14);
+      color: #d97706;
+    }
+
+    .metric-num {
+      margin-top: 12px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-unit {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-left: 2px;
+    }
+
+    .sparkline {
+      margin-top: 8px;
+      width: 100%;
+      height: 24px;
+      display: block;
+    }
+
+    /* Interactive focus toggle tile */
+    .focus-tile {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .focus-tile.active {
+      background: linear-gradient(145deg, #4f46e5, #6366f1);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .focus-tile.active .eyebrow,
+    .focus-tile.active .focus-desc {
+      color: rgba(255, 255, 255, 0.8);
+    }
+
+    .switch-pill {
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.14);
+      padding: 3px;
+      display: flex;
+      align-items: center;
+      transition: background 200ms ease;
+    }
+
+    .focus-tile.active .switch-pill {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .switch-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.15);
+      transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .focus-tile.active .switch-dot {
+      transform: translateX(16px);
+    }
+
+    .focus-title {
+      margin-top: 12px;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .focus-desc {
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    /* Bottom streak bar */
+    .streak-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+
+    .streak-days {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+
+    .day-chip {
+      height: 30px;
+      border-radius: 9px;
+      background: #ffffff;
+      border: 1px solid var(--border);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 160ms ease;
+    }
+
+    .day-chip.done {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: #047857;
+    }
+
+    .hint {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="bento-shell" aria-label="轻便当盒 Bento 数据看板卡片">
+      <!-- Cell 1: Hero KPI -->
+      <div class="tile tile-wide pressable" id="heroTile">
+        <div class="hero-row">
+          <div>
+            <p class="eyebrow">AI 今日专注指数 · 点击模拟增量</p>
+            <p class="hero-value" id="scoreVal">82<span style="font-size:15px;font-weight:500;color:#64748b;"> / 100</span></p>
+            <p class="hero-sub">↑ 较昨日提升 14% · 深度心流</p>
+          </div>
+          <div class="ring-box">
+            <svg width="68" height="68" viewBox="0 0 68 68">
+              <circle class="ring-track" cx="34" cy="34" r="26"></circle>
+              <circle class="ring-progress" id="ringProgress" cx="34" cy="34" r="26"></circle>
+            </svg>
+            <span class="ring-label" id="ringLabel">82%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cell 2: Sparkline metric -->
+      <div class="tile">
+        <div class="metric-top">
+          <span class="eyebrow">有效时长</span>
+          <span class="badge-icon amber">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15.5 14"></polyline>
+            </svg>
+          </span>
+        </div>
+        <p class="metric-num">4.6<span class="metric-unit">h</span></p>
+        <svg class="sparkline" viewBox="0 0 120 26" preserveAspectRatio="none" aria-hidden="true">
+          <path d="M2 20 L22 15 L42 18 L64 9 L86 12 L118 4" fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="118" cy="4" r="3" fill="#4f46e5" />
+        </svg>
+      </div>
+
+      <!-- Cell 3: Interactive Focus Mode Switch -->
+      <button class="tile pressable focus-tile" id="focusTile" type="button" aria-pressed="false" style="text-align:left;">
+        <div class="metric-top">
+          <span class="eyebrow">免打扰</span>
+          <span class="switch-pill"><span class="switch-dot"></span></span>
+        </div>
+        <div>
+          <p class="focus-title" id="focusTitle">静默模式</p>
+          <p class="focus-desc" id="focusDesc">轻点开启心流屏蔽</p>
+        </div>
+      </button>
+
+      <!-- Cell 4: 7-day interactive streak -->
+      <div class="tile tile-wide">
+        <div class="streak-head">
+          <span class="eyebrow">本周打卡节奏（点击任意日期切换）</span>
+          <span class="eyebrow" id="streakCount" style="color:#047857;font-variant-numeric:tabular-nums;">5 / 7 天</span>
+        </div>
+        <div class="streak-days" id="streakDays"></div>
+      </div>
+    </section>
+
+    <p class="hint">轻点进度卡片增加专注值 · 切换「静默模式」或打卡日期</p>
+  </main>
+
+  <script>
+    (function () {
+      const heroTile = document.getElementById('heroTile');
+      const scoreVal = document.getElementById('scoreVal');
+      const ringProgress = document.getElementById('ringProgress');
+      const ringLabel = document.getElementById('ringLabel');
+      const focusTile = document.getElementById('focusTile');
+      const focusTitle = document.getElementById('focusTitle');
+      const focusDesc = document.getElementById('focusDesc');
+      const streakDays = document.getElementById('streakDays');
+      const streakCount = document.getElementById('streakCount');
+
+      const C = 2 * Math.PI * 26;
+      let score = 82;
+
+      function renderRing(val) {
+        const offset = C * (1 - val / 100);
+        ringProgress.style.strokeDasharray = C.toFixed(2);
+        ringProgress.style.strokeDashoffset = offset.toFixed(2);
+        ringLabel.textContent = val + '%';
+        scoreVal.innerHTML = val + '<span style="font-size:15px;font-weight:500;color:#64748b;"> / 100</span>';
+      }
+      renderRing(score);
+
+      heroTile.addEventListener('click', () => {
+        score = score >= 98 ? 64 : score + 6;
+        renderRing(score);
+      });
+
+      focusTile.addEventListener('click', () => {
+        const active = focusTile.classList.toggle('active');
+        focusTile.setAttribute('aria-pressed', String(active));
+        focusTitle.textContent = active ? '心流已开启' : '静默模式';
+        focusDesc.textContent = active ? '已拦截 12 条通知' : '轻点开启心流屏蔽';
+      });
+
+      const days = ['一', '二', '三', '四', '五', '六', '日'];
+      const state = [true, true, true, true, true, false, false];
+
+      function renderDays() {
+        streakDays.innerHTML = '';
+        state.forEach((done, idx) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'day-chip' + (done ? ' done' : '');
+          btn.textContent = days[idx];
+          btn.setAttribute('aria-pressed', String(done));
+          btn.addEventListener('click', () => {
+            state[idx] = !state[idx];
+            renderDays();
+          });
+          streakDays.appendChild(btn);
+        });
+        const total = state.filter(Boolean).length;
+        streakCount.textContent = total + ' / 7 天';
+      }
+      renderDays();
+    })();
+  </script>
+</body>
+</html>

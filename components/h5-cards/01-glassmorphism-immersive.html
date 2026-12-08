@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>01 · 毛玻璃沉浸卡片 — Glassmorphism Immersive | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: 01-glassmorphism-immersive
+    name: 毛玻璃沉浸卡片 (Glassmorphism Immersive)
+    scenarios: 音乐/播客播放器、空间天气、旅行目的地氛围卡、夜游活动头图
+    interactions: 3D 微光倾斜 (Pointer Tilt + Specular Sheen)、播放声波切换、心动弹性反馈、毛玻璃 @supports 兼容兜底
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --kb-font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --kb-font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+      --kb-radius-lg: 28px;
+      --kb-radius-md: 18px;
+      --kb-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --kb-ease-bouncy: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--kb-font-sans);
+      color: #f8fafc;
+      background: #070b14;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 28px 18px;
+      position: relative;
+      isolation: isolate;
+    }
+
+    html.is-embed body {
+      padding: 16px 14px;
+    }
+
+    /* Ambient aurora backdrop */
+    .aurora-bg {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.38), transparent 46%),
+        radial-gradient(circle at 84% 28%, rgba(139, 92, 246, 0.42), transparent 50%),
+        radial-gradient(circle at 52% 86%, rgba(244, 114, 182, 0.28), transparent 52%),
+        linear-gradient(160deg, #070b14 0%, #0d1528 55%, #110f24 100%);
+    }
+
+    .orb {
+      position: absolute;
+      border-radius: 999px;
+      filter: blur(42px);
+      opacity: 0.72;
+      animation: drift 10s ease-in-out infinite alternate;
+      will-change: transform;
+    }
+
+    .orb-1 {
+      width: 240px;
+      height: 240px;
+      background: radial-gradient(circle, #38bdf8, #2563eb);
+      top: 12%;
+      left: 8%;
+    }
+
+    .orb-2 {
+      width: 220px;
+      height: 220px;
+      background: radial-gradient(circle, #c084fc, #6366f1);
+      bottom: 10%;
+      right: 6%;
+      animation-delay: -3.5s;
+    }
+
+    @keyframes drift {
+      0% { transform: translate3d(0, 0, 0) scale(1); }
+      100% { transform: translate3d(18px, -16px, 0) scale(1.08); }
+    }
+
+    .stage {
+      width: 100%;
+      max-width: 356px;
+      perspective: 960px;
+    }
+
+    /* Frosted Glass Card with @supports fallback */
+    .glass-card {
+      position: relative;
+      border-radius: var(--kb-radius-lg);
+      padding: 20px;
+      background: rgba(18, 25, 43, 0.88); /* fallback */
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow:
+        0 28px 56px -14px rgba(2, 6, 23, 0.65),
+        inset 0 1px 0 rgba(255, 255, 255, 0.42),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+      isolation: isolate;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 320ms var(--kb-ease-spring);
+      will-change: transform;
+    }
+
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .glass-card {
+        background: linear-gradient(
+          145deg,
+          rgba(255, 255, 255, 0.20) 0%,
+          rgba(255, 255, 255, 0.09) 48%,
+          rgba(15, 23, 42, 0.34) 100%
+        );
+        -webkit-backdrop-filter: blur(22px) saturate(185%);
+        backdrop-filter: blur(22px) saturate(185%);
+      }
+    }
+
+    .glass-card.is-tilting {
+      transition: transform 65ms linear;
+    }
+
+    /* Specular pointer sheen */
+    .sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: var(--sheen, 0);
+      background: radial-gradient(
+        circle 210px at var(--mx, 50%) var(--my, 50%),
+        rgba(255, 255, 255, 0.30),
+        rgba(255, 255, 255, 0.07) 44%,
+        transparent 72%
+      );
+      transition: opacity 260ms ease;
+    }
+
+    /* Top bar */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .pill-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: #e0f2fe;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #38bdf8;
+      box-shadow: 0 0 10px #38bdf8;
+      animation: pulse 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    .icon-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 180ms var(--kb-ease-bouncy), background 180ms ease;
+    }
+
+    .icon-btn:active { transform: scale(0.9); }
+
+    .icon-btn.liked {
+      background: rgba(244, 63, 94, 0.28);
+      border-color: rgba(251, 113, 133, 0.58);
+      color: #fda4af;
+      transform: scale(1.06);
+    }
+
+    /* Visual cover tile (concentric radius: 28 - 10 = 18px) */
+    .cover {
+      position: relative;
+      height: 158px;
+      border-radius: var(--kb-radius-md);
+      overflow: hidden;
+      margin-bottom: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background:
+        radial-gradient(circle at 75% 24%, rgba(251, 191, 36, 0.45), transparent 36%),
+        radial-gradient(circle at 22% 78%, rgba(56, 189, 248, 0.55), transparent 50%),
+        linear-gradient(135deg, #1e1b4b 0%, #312e81 48%, #0f172a 100%);
+    }
+
+    .cover svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .cover-badge {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-family: var(--kb-font-mono);
+      background: rgba(15, 23, 42, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.20);
+      color: rgba(248, 250, 252, 0.92);
+    }
+
+    /* Meta */
+    .title {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      color: #ffffff;
+    }
+
+    .subtitle {
+      margin-top: 5px;
+      font-size: 13px;
+      color: rgba(226, 232, 240, 0.78);
+      line-height: 1.45;
+    }
+
+    /* Interactive waveform + progress */
+    .player-panel {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: var(--kb-radius-md);
+      background: rgba(10, 15, 29, 0.36);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .play-btn {
+      width: 46px;
+      height: 46px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      border: none;
+      background: linear-gradient(145deg, #ffffff, #dbeafe);
+      color: #0f172a;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(56, 189, 248, 0.35);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 150ms var(--kb-ease-spring);
+    }
+
+    .play-btn:active { transform: scale(0.92); }
+
+    .wave-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .bars {
+      height: 24px;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .bar {
+      flex: 1;
+      height: var(--h, 40%);
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.32);
+      transition: background 220ms ease;
+    }
+
+    .bar.active {
+      background: linear-gradient(180deg, #7dd3fc, #a78bfa);
+    }
+
+    .is-playing .bar {
+      animation: eq 0.9s ease-in-out infinite alternate;
+      animation-delay: var(--d, 0ms);
+    }
+
+    @keyframes eq {
+      0% { transform: scaleY(0.45); }
+      100% { transform: scaleY(1.15); }
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      font-family: var(--kb-font-mono);
+      font-variant-numeric: tabular-nums;
+      color: rgba(226, 232, 240, 0.72);
+    }
+
+    .hint {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(226, 232, 240, 0.56);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .orb, .live-dot, .is-playing .bar { animation: none !important; }
+      .glass-card { transform: none !important; }
+    }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <div class="aurora-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+  </div>
+
+  <main class="stage">
+    <article class="glass-card" id="glassCard" aria-label="毛玻璃沉浸音景卡片">
+      <div class="sheen" aria-hidden="true"></div>
+
+      <div class="top-bar">
+        <span class="pill-live">
+          <span class="live-dot"></span>
+          SPATIAL AUDIO · 冰岛极光
+        </span>
+        <button class="icon-btn" id="likeBtn" type="button" aria-label="收藏音景" aria-pressed="false">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="cover" aria-hidden="true">
+        <svg viewBox="0 0 320 160" preserveAspectRatio="xMidYMid slice">
+          <defs>
+            <linearGradient id="ribbon" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.85" />
+              <stop offset="50%" stop-color="#a78bfa" stop-opacity="0.65" />
+              <stop offset="100%" stop-color="#f472b6" stop-opacity="0.4" />
+            </linearGradient>
+          </defs>
+          <path d="M-20 112 C 48 48, 120 128, 198 62 C 250 18, 290 64, 340 42 L 340 160 L -20 160 Z" fill="url(#ribbon)" opacity="0.52" />
+          <path d="M-10 132 C 76 74, 152 146, 232 86 C 276 54, 304 82, 336 68 L 336 160 L -10 160 Z" fill="rgba(15,23,42,0.48)" />
+          <circle cx="246" cy="40" r="18" fill="rgba(255,255,255,0.22)" />
+          <circle cx="246" cy="40" r="10" fill="rgba(255,255,255,0.68)" />
+        </svg>
+        <span class="cover-badge">64.1466° N · -21.9426° W</span>
+      </div>
+
+      <h1 class="title">午夜极光与冰川呼吸</h1>
+      <p class="subtitle">沉浸式空间白噪音 · 适配深色渐变背景与 Safari 磨砂高光规范</p>
+
+      <section class="player-panel" id="playerPanel">
+        <div class="player-row">
+          <button class="play-btn" id="playBtn" type="button" aria-label="播放或暂停">
+            <svg id="playIcon" width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="7 4 20 12 7 20 7 4"></polygon>
+            </svg>
+          </button>
+          <div class="wave-wrap">
+            <div class="bars" id="bars"></div>
+            <div class="time-row">
+              <span id="elapsed">01:24</span>
+              <span>04:18 · 48kHz</span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </article>
+
+    <p class="hint">轻移手指 / 鼠标感受 3D 微光折射 · 点击播放声波或收藏</p>
+  </main>
+
+  <script>
+    (function () {
+      const card = document.getElementById('glassCard');
+      const barsEl = document.getElementById('bars');
+      const playBtn = document.getElementById('playBtn');
+      const playIcon = document.getElementById('playIcon');
+      const playerPanel = document.getElementById('playerPanel');
+      const elapsedEl = document.getElementById('elapsed');
+      const likeBtn = document.getElementById('likeBtn');
+
+      // Generate equalizer bars
+      const heights = [36, 62, 48, 86, 70, 96, 52, 76, 92, 58, 44, 80, 64, 90, 50, 38, 68, 46];
+      heights.forEach((h, i) => {
+        const bar = document.createElement('span');
+        bar.className = 'bar' + (i < 7 ? ' active' : '');
+        bar.style.setProperty('--h', h + '%');
+        bar.style.setProperty('--d', (i * 65) + 'ms');
+        barsEl.appendChild(bar);
+      });
+
+      // Play / pause state with simulated timer
+      let playing = false;
+      let seconds = 84;
+      let timer = null;
+
+      function formatTime(s) {
+        const m = String(Math.floor(s / 60)).padStart(2, '0');
+        const sec = String(s % 60).padStart(2, '0');
+        return m + ':' + sec;
+      }
+
+      playBtn.addEventListener('click', () => {
+        playing = !playing;
+        playerPanel.classList.toggle('is-playing', playing);
+        playIcon.innerHTML = playing
+          ? '<rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect>'
+          : '<polygon points="7 4 20 12 7 20 7 4"></polygon>';
+
+        clearInterval(timer);
+        if (playing) {
+          timer = setInterval(() => {
+            seconds = seconds >= 258 ? 0 : seconds + 1;
+            elapsedEl.textContent = formatTime(seconds);
+            const activeCount = Math.max(1, Math.round((seconds / 258) * heights.length));
+            Array.from(barsEl.children).forEach((b, idx) => {
+              b.classList.toggle('active', idx < activeCount);
+            });
+          }, 1000);
+        }
+      });
+
+      // Like button toggle
+      likeBtn.addEventListener('click', () => {
+        const liked = likeBtn.classList.toggle('liked');
+        likeBtn.setAttribute('aria-pressed', String(liked));
+        const path = likeBtn.querySelector('path');
+        path.setAttribute('fill', liked ? 'currentColor' : 'none');
+      });
+
+      // 3D shimmer & tilt (prefers-reduced-motion safe)
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let rafId = 0;
+        const updateTilt = (x, y) => {
+          const rect = card.getBoundingClientRect();
+          const px = Math.min(Math.max((x - rect.left) / rect.width, 0), 1);
+          const py = Math.min(Math.max((y - rect.top) / rect.height, 0), 1);
+          const ry = (px - 0.5) * 14;
+          const rx = (0.5 - py) * 14;
+          cancelAnimationFrame(rafId);
+          rafId = requestAnimationFrame(() => {
+            card.classList.add('is-tilting');
+            card.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+            card.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+            card.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+            card.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+            card.style.setProperty('--sheen', '1');
+          });
+        };
+
+        const resetTilt = () => {
+          cancelAnimationFrame(rafId);
+          card.classList.remove('is-tilting');
+          card.style.setProperty('--rx', '0deg');
+          card.style.setProperty('--ry', '0deg');
+          card.style.setProperty('--sheen', '0');
+        };
+
+        card.addEventListener('pointermove', (e) => updateTilt(e.clientX, e.clientY));
+        card.addEventListener('pointerleave', resetTilt);
+        card.addEventListener('pointerup', resetTilt);
+        card.addEventListener('pointercancel', resetTilt);
+      }
+    })();
+  </script>
+</body>
+</html>

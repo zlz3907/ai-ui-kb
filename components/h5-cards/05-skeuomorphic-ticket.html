@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>05 · 拟物锯齿票券卡片 — Skeuomorphic Perforated Ticket | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: 05-skeuomorphic-ticket
+    name: 拟物锯齿票券卡片 (Skeuomorphic Perforated Ticket)
+    scenarios: 演出/展览电子票、登机牌/车票、优惠核销券、线下沙龙入场凭证
+    interactions: 半圆撕票缺口 + 锯齿底边、点击核销盖章并微撕副券（可重置）
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --canvas: #e8e3d9;
+      --ticket: #fffdf8;
+      --ink: #18181b;
+      --muted: #71717a;
+      --cobalt: #1d4ed8;
+      --stamp: #dc2626;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--canvas);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 26px 16px;
+      background-image: linear-gradient(180deg, #ede8df 0%, #dfd8cb 100%);
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 356px;
+    }
+
+    .ticket-wrap {
+      filter: drop-shadow(0 18px 26px rgba(24, 24, 27, 0.16));
+    }
+
+    /* Upper main ticket body */
+    .ticket-top {
+      position: relative;
+      background: var(--ticket);
+      border-radius: 20px 20px 0 0;
+      padding: 20px 20px 18px;
+      overflow: hidden;
+    }
+
+    /* Top accent ribbon */
+    .ribbon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1.5px solid #ece7dc;
+    }
+
+    .event-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--cobalt);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+
+    .serial {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .event-title {
+      margin-top: 14px;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+    }
+
+    .event-sub {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .info-grid {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      background: #f6f3ec;
+      border-radius: 12px;
+      padding: 11px 12px;
+    }
+
+    .info-label {
+      font-size: 10px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .info-val {
+      margin-top: 3px;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Animated validation ink stamp */
+    .stamp {
+      position: absolute;
+      right: 16px;
+      top: 56px;
+      border: 2.5px solid var(--stamp);
+      color: var(--stamp);
+      border-radius: 10px;
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      background: rgba(255, 253, 248, 0.92);
+      transform: rotate(-14deg) scale(1.6);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 200ms ease;
+    }
+
+    .ticket-wrap.validated .stamp {
+      opacity: 0.95;
+      transform: rotate(-12deg) scale(1);
+    }
+
+    /* Perforated divider with side semicircle cutouts */
+    .perf-divider {
+      position: relative;
+      height: 24px;
+      background:
+        radial-gradient(circle 12px at 0% 50%, transparent 11.5px, var(--ticket) 12px) left / 51% 100% no-repeat,
+        radial-gradient(circle 12px at 100% 50%, transparent 11.5px, var(--ticket) 12px) right / 51% 100% no-repeat;
+      display: flex;
+      align-items: center;
+      padding: 0 18px;
+    }
+
+    .perf-line {
+      width: 100%;
+      border-top: 2px dashed #d4cec2;
+    }
+
+    /* Lower detachable stub with sawtooth serrated bottom edge */
+    .ticket-stub {
+      position: relative;
+      background: var(--ticket);
+      padding: 12px 20px 26px;
+      transform-origin: top left;
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), opacity 320ms ease;
+      /* Serrated sawtooth edge via repeating radial cutouts */
+      -webkit-mask-image: radial-gradient(circle 6px at 10px 100%, transparent 5.6px, #000 6px);
+      -webkit-mask-size: 20px 100%;
+      -webkit-mask-repeat: repeat-x;
+      mask-image: radial-gradient(circle 6px at 10px 100%, transparent 5.6px, #000 6px);
+      mask-size: 20px 100%;
+      mask-repeat: repeat-x;
+    }
+
+    .ticket-wrap.validated .ticket-stub {
+      transform: translateY(10px) rotate(2.6deg);
+      opacity: 0.84;
+    }
+
+    .stub-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .barcode {
+      flex: 1;
+      height: 40px;
+      display: block;
+    }
+
+    .validate-btn {
+      appearance: none;
+      border: none;
+      border-radius: 10px;
+      background: var(--ink);
+      color: #ffffff;
+      padding: 11px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 140ms ease, background 180ms ease;
+    }
+
+    .validate-btn:active { transform: scale(0.95); }
+
+    .ticket-wrap.validated .validate-btn {
+      background: #059669;
+    }
+
+    .hint {
+      margin-top: 16px;
+      text-align: center;
+      font-size: 12px;
+      color: #6b6458;
+    }
+
+    html.is-embed .hint { display: none; }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <div class="ticket-wrap" id="ticketWrap" aria-label="拟物锯齿电子票券卡片">
+      <section class="ticket-top">
+        <div class="ribbon">
+          <span class="event-badge">EXHIBITION PASS</span>
+          <span class="serial">NO. 2026-0891</span>
+        </div>
+
+        <h1 class="event-title">光影与算法：交互艺术特展</h1>
+        <p class="event-sub">上海西岸美术馆 · B2 沉浸展厅</p>
+
+        <div class="info-grid">
+          <div>
+            <p class="info-label">DATE</p>
+            <p class="info-val">12/18</p>
+          </div>
+          <div>
+            <p class="info-label">GATE</p>
+            <p class="info-val">A-04</p>
+          </div>
+          <div>
+            <p class="info-label">SEAT</p>
+            <p class="info-val">VIP · 12</p>
+          </div>
+        </div>
+
+        <div class="stamp" aria-hidden="true">ADMITTED · 已核销</div>
+      </section>
+
+      <div class="perf-divider" aria-hidden="true">
+        <div class="perf-line"></div>
+      </div>
+
+      <section class="ticket-stub">
+        <div class="stub-row">
+          <svg class="barcode" viewBox="0 0 180 42" aria-label="票券条形码">
+            <g fill="#18181b">
+              <rect x="0" y="0" width="3" height="34" /><rect x="5" y="0" width="2" height="34" />
+              <rect x="10" y="0" width="5" height="34" /><rect x="18" y="0" width="2" height="34" />
+              <rect x="23" y="0" width="3" height="34" /><rect x="30" y="0" width="6" height="34" />
+              <rect x="39" y="0" width="2" height="34" /><rect x="44" y="0" width="4" height="34" />
+              <rect x="51" y="0" width="2" height="34" /><rect x="57" y="0" width="5" height="34" />
+              <rect x="66" y="0" width="2" height="34" /><rect x="71" y="0" width="3" height="34" />
+              <rect x="78" y="0" width="6" height="34" /><rect x="87" y="0" width="2" height="34" />
+              <rect x="92" y="0" width="4" height="34" /><rect x="100" y="0" width="2" height="34" />
+              <rect x="105" y="0" width="5" height="34" /><rect x="114" y="0" width="3" height="34" />
+              <rect x="120" y="0" width="2" height="34" /><rect x="126" y="0" width="5" height="34" />
+              <rect x="135" y="0" width="2" height="34" /><rect x="141" y="0" width="4" height="34" />
+              <rect x="149" y="0" width="3" height="34" /><rect x="156" y="0" width="6" height="34" />
+              <rect x="166" y="0" width="2" height="34" /><rect x="172" y="0" width="4" height="34" />
+            </g>
+            <text x="0" y="42" font-family="ui-monospace, Menlo, monospace" font-size="7.5" fill="#71717a" letter-spacing="2">KB89-2026-4410-A04</text>
+          </svg>
+          <button class="validate-btn" id="validateBtn" type="button" aria-pressed="false">点击核销</button>
+        </div>
+      </section>
+    </div>
+
+    <p class="hint">点击「点击核销」触发印章盖印与副券微撕动画（再次点击重置）</p>
+  </main>
+
+  <script>
+    (function () {
+      const wrap = document.getElementById('ticketWrap');
+      const btn = document.getElementById('validateBtn');
+
+      btn.addEventListener('click', () => {
+        const done = wrap.classList.toggle('validated');
+        btn.setAttribute('aria-pressed', String(done));
+        btn.textContent = done ? '已检票 · 重置' : '点击核销';
+      });
+    })();
+  </script>
+</body>
+</html>

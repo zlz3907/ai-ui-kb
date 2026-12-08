@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ai-ui-kb · AI 视觉与 UI 知识库在线画廊</title>
+  <meta name="description" content="AI 视觉与移动端 H5 UI 知识库：零依赖单文件 7 套 H5 流行卡片、Design Tokens、触控与 3D 交互规范、Tailwind / Headless / Vue 3 工程适配层。" />
+  <link rel="stylesheet" href="./tokens/tokens.css" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html {
+      scroll-behavior: smooth;
+      font-family: var(--kb-font-sans);
+      background: var(--kb-bg);
+      color: var(--kb-text);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 12% 0%, rgba(79, 70, 229, 0.08), transparent 40%),
+        radial-gradient(circle at 88% 8%, rgba(56, 189, 248, 0.08), transparent 36%),
+        var(--kb-bg);
+      transition: background 220ms ease, color 220ms ease;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Sticky Glass Navbar */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      border-bottom: 1px solid var(--kb-border);
+      background: rgba(246, 247, 249, 0.82);
+      -webkit-backdrop-filter: blur(16px) saturate(160%);
+      backdrop-filter: blur(16px) saturate(160%);
+    }
+
+    [data-theme="dark"] .navbar {
+      background: rgba(11, 13, 18, 0.80);
+    }
+
+    .nav-inner {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #111827, #4f46e5);
+      color: #ffffff;
+      display: grid;
+      place-items: center;
+      font-family: var(--kb-font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28);
+    }
+
+    .brand-badge {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--kb-border);
+      color: var(--kb-text-muted);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-link {
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--kb-text-secondary);
+      transition: background 160ms ease, color 160ms ease;
+    }
+
+    .nav-link:hover {
+      background: var(--kb-card-subtle);
+      color: var(--kb-text);
+    }
+
+    .theme-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--kb-border);
+      background: var(--kb-card);
+      color: var(--kb-text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 54px 0 36px;
+      text-align: center;
+    }
+
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--kb-border);
+      background: var(--kb-card);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--kb-text-secondary);
+      box-shadow: var(--kb-shadow-sm);
+    }
+
+    .hero-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--kb-semantic-success);
+    }
+
+    .hero-title {
+      margin-top: 18px;
+      font-size: clamp(30px, 4.8vw, 48px);
+      font-weight: 850;
+      letter-spacing: -0.035em;
+      line-height: 1.14;
+    }
+
+    .hero-desc {
+      margin: 14px auto 0;
+      max-width: 680px;
+      font-size: 15.5px;
+      line-height: 1.65;
+      color: var(--kb-text-secondary);
+    }
+
+    /* AI Quick-Copy Bar */
+    .ai-bar {
+      margin: 26px auto 0;
+      max-width: 780px;
+      background: var(--kb-card);
+      border: 1px solid var(--kb-border);
+      border-radius: 18px;
+      padding: 12px 14px;
+      box-shadow: var(--kb-shadow-md);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ai-url {
+      flex: 1;
+      min-width: 240px;
+      text-align: left;
+      font-family: var(--kb-font-mono);
+      font-size: 12px;
+      color: var(--kb-text-secondary);
+      background: var(--kb-card-subtle);
+      padding: 9px 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--kb-border);
+      background: var(--kb-card);
+      color: var(--kb-text);
+      padding: 9px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 140ms var(--kb-ease-spring-snappy), background 160ms ease, border-color 160ms ease;
+    }
+
+    .btn:active { transform: scale(0.96); }
+
+    .btn-primary {
+      background: var(--kb-accent-indigo);
+      border-color: transparent;
+      color: #ffffff;
+      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);
+    }
+
+    .btn-primary:hover { filter: brightness(1.06); }
+    .btn:hover:not(.btn-primary) { background: var(--kb-card-subtle); }
+
+    /* Section Heading */
+    .section {
+      padding: 36px 0;
+    }
+
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .section-title {
+      font-size: 23px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+    }
+
+    .section-sub {
+      margin-top: 4px;
+      font-size: 13.5px;
+      color: var(--kb-text-muted);
+    }
+
+    /* Category Filter Pills */
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-pill {
+      appearance: none;
+      border: 1px solid var(--kb-border);
+      background: var(--kb-card);
+      color: var(--kb-text-secondary);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 160ms ease;
+    }
+
+    .filter-pill.active {
+      background: var(--kb-text);
+      color: var(--kb-card);
+      border-color: transparent;
+    }
+
+    /* Gallery Grid */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(355px, 1fr));
+      gap: 22px;
+    }
+
+    .showcase-item {
+      background: var(--kb-card);
+      border: 1px solid var(--kb-border);
+      border-radius: 24px;
+      overflow: hidden;
+      box-shadow: var(--kb-shadow-md);
+      display: flex;
+      flex-direction: column;
+      transition: transform 220ms var(--kb-ease-spring-snappy), box-shadow 220ms ease;
+    }
+
+    .showcase-item:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--kb-shadow-lg);
+    }
+
+    .showcase-item.hidden { display: none; }
+
+    .frame-stage {
+      position: relative;
+      height: 452px;
+      background: var(--kb-card-subtle);
+      border-bottom: 1px solid var(--kb-border);
+    }
+
+    .frame-stage iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: block;
+    }
+
+    .item-meta {
+      padding: 18px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .item-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .item-name {
+      font-size: 16.5px;
+      font-weight: 750;
+      letter-spacing: -0.015em;
+    }
+
+    .item-num {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      color: var(--kb-text-muted);
+    }
+
+    .item-en {
+      font-size: 12px;
+      color: var(--kb-text-muted);
+      margin-top: -6px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tag {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--kb-card-subtle);
+      color: var(--kb-text-secondary);
+    }
+
+    .item-actions {
+      margin-top: auto;
+      padding-top: 8px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--kb-border);
+      background: var(--kb-card-subtle);
+      color: var(--kb-text);
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      text-align: center;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 150ms ease, transform 120ms ease;
+    }
+
+    .mini-btn:hover { background: var(--kb-border); }
+    .mini-btn:active { transform: scale(0.96); }
+
+    /* Tokens Showcase */
+    .tokens-panel {
+      background: var(--kb-card);
+      border: 1px solid var(--kb-border);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: var(--kb-shadow-sm);
+    }
+
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+      gap: 12px;
+    }
+
+    .swatch {
+      border: 1px solid var(--kb-border);
+      border-radius: 14px;
+      overflow: hidden;
+      background: var(--kb-card-subtle);
+      cursor: pointer;
+      text-align: left;
+      transition: transform 140ms ease;
+    }
+
+    .swatch:active { transform: scale(0.97); }
+
+    .swatch-color {
+      height: 52px;
+      width: 100%;
+    }
+
+    .swatch-info {
+      padding: 9px 10px;
+    }
+
+    .swatch-name {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--kb-text);
+    }
+
+    .swatch-var {
+      margin-top: 2px;
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      color: var(--kb-text-muted);
+      word-break: break-all;
+    }
+
+    /* Adapters Grid */
+    .adapter-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 16px;
+    }
+
+    .adapter-card {
+      background: var(--kb-card);
+      border: 1px solid var(--kb-border);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: var(--kb-shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .adapter-tag {
+      align-self: flex-start;
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: rgba(79, 70, 229, 0.10);
+      color: var(--kb-accent-indigo);
+    }
+
+    .adapter-card h3 {
+      font-size: 16px;
+      font-weight: 750;
+    }
+
+    .adapter-card p {
+      font-size: 13px;
+      line-height: 1.6;
+      color: var(--kb-text-secondary);
+    }
+
+    .adapter-link {
+      margin-top: auto;
+      padding-top: 6px;
+      font-family: var(--kb-font-mono);
+      font-size: 11.5px;
+      color: var(--kb-accent-indigo);
+      font-weight: 600;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 32px;
+      padding: 28px 0 42px;
+      border-top: 1px solid var(--kb-border);
+      text-align: center;
+      font-size: 13px;
+      color: var(--kb-text-muted);
+    }
+
+    footer a {
+      color: var(--kb-text-secondary);
+      font-weight: 600;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(24px + env(safe-area-inset-bottom));
+      transform: translate(-50%, 24px);
+      background: #111827;
+      color: #f9fafb;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 90;
+      transition: transform 220ms var(--kb-ease-spring-snappy), opacity 200ms ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (max-width: 680px) {
+      .nav-links .nav-link { display: none; }
+      .gallery-grid { grid-template-columns: 1fr; }
+      .hero { padding-top: 34px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a class="brand" href="#">
+        <span class="brand-mark">KB</span>
+        <span>ai-ui-kb</span>
+        <span class="brand-badge">MIT · v1.0</span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a class="nav-link" href="#gallery">H5 卡片画廊</a>
+        <a class="nav-link" href="#tokens">Design Tokens</a>
+        <a class="nav-link" href="#adapters">框架适配层</a>
+        <a class="nav-link" href="https://github.com/zlz3907/ai-ui-kb" target="_blank" rel="noopener">GitHub ↗</a>
+        <button class="theme-btn" id="themeBtn" type="button" aria-label="切换明暗主题" title="切换明暗主题">🌙</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="hero">
+      <span class="hero-eyebrow"><span class="hero-dot"></span> AI-Native Visual &amp; Mobile H5 UI Knowledge Base</span>
+      <h1 class="hero-title">AI 视觉与 UI 知识库</h1>
+      <p class="hero-desc">
+        面向 Cursor、Claude、Gemini 的开源视觉与移动端 H5 组件范本库。坚持<strong>原生零依赖内核（HTML/CSS3/JS）</strong>作为唯一视觉真理，同时提供 Tailwind CSS、Headless 原语与 Vue 3 轻量工程适配层。
+      </p>
+
+      <div class="ai-bar">
+        <code class="ai-url" id="llmsUrl">https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/llms.txt</code>
+        <div class="btn-row">
+          <button class="btn btn-primary" type="button" id="copyLlmsBtn">复制 llms.txt 链接</button>
+          <button class="btn" type="button" id="copyPromptBtn">复制 AI 系统提示词</button>
+          <a class="btn" href="./llms.txt" target="_blank" rel="noopener">查看 llms.txt</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- Gallery -->
+    <section class="section" id="gallery">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">7 套零依赖单文件 H5 流行卡片</h2>
+          <p class="section-sub">直接在下方卡片内点击、滑动、倾斜交互，或一键复制完整单文件源码 / AI 引用提示词。</p>
+        </div>
+        <div class="filters" id="filters" role="tablist" aria-label="按风格筛选">
+          <button class="filter-pill active" type="button" data-cat="all">全部 (7)</button>
+          <button class="filter-pill" type="button" data-cat="ambient">沉浸 / 氛围</button>
+          <button class="filter-pill" type="button" data-cat="content">编辑 / 效率</button>
+          <button class="filter-pill" type="button" data-cat="tactile">拟物 / 质感</button>
+          <button class="filter-pill" type="button" data-cat="growth">黑卡 / 互动</button>
+        </div>
+      </div>
+
+      <div class="gallery-grid" id="galleryGrid"></div>
+    </section>
+
+    <!-- Design Tokens Live Preview -->
+    <section class="section" id="tokens">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">Design Tokens 色彩与材质变量</h2>
+          <p class="section-sub">定义于 <code>tokens/design-tokens.json</code> 与 <code>tokens/tokens.css</code>，点击任意色块复制 CSS 变量名。</p>
+        </div>
+        <a class="btn" href="./tokens/tokens.css" target="_blank" rel="noopener">查看 tokens.css ↗</a>
+      </div>
+
+      <div class="tokens-panel">
+        <div class="swatch-grid" id="swatchGrid"></div>
+      </div>
+    </section>
+
+    <!-- Framework Adapters -->
+    <section class="section" id="adapters">
+      <div class="section-head">
+        <div>
+          <h2 class="section-title">多框架工程适配架构（Core-First + Thin Adapters）</h2>
+          <p class="section-sub">一套视觉内核，同时兼容原生 H5、Tailwind CSS、Headless 原语与 Vue 3 工程。</p>
+        </div>
+        <a class="btn" href="https://github.com/zlz3907/ai-ui-kb/tree/main/adapters" target="_blank" rel="noopener">查看 adapters/ ↗</a>
+      </div>
+
+      <div class="adapter-grid">
+        <article class="adapter-card">
+          <span class="adapter-tag">CORE · ZERO DEPS</span>
+          <h3>原生 H5 / CSS3 / JS</h3>
+          <p>7 套单文件卡片与 `--kb-*` CSS 变量零依赖运行，离线可开、GitHub Pages 直出，是大模型保真转译的唯一源头。</p>
+          <a class="adapter-link" href="./components/h5-cards/README.md">components/h5-cards/ →</a>
+        </article>
+
+        <article class="adapter-card">
+          <span class="adapter-tag">TAILWIND V3 &amp; V4</span>
+          <h3>Tailwind CSS 主题预设</h3>
+          <p>提供 v4 `@theme` + `@utility` 样式映射与 v3 `tailwind.preset.js`，直接使用 `shadow-kb-ceramic`、`rounded-kb-lg` 等工具类。</p>
+          <a class="adapter-link" href="./adapters/tailwind/tailwind-theme.css">adapters/tailwind/ →</a>
+        </article>
+
+        <article class="adapter-card">
+          <span class="adapter-tag">HEADLESS ESM + TS</span>
+          <h3>Headless 交互原语</h3>
+          <p>抽离防滚动误触按压 `createTactilePress` 与 `rAF` 3D 扫光 `createTiltShimmer`，无样式、带 `destroy()` 回收，跨框架复用。</p>
+          <a class="adapter-link" href="./adapters/headless/interactions.js">adapters/headless/ →</a>
+        </article>
+
+        <article class="adapter-card">
+          <span class="adapter-tag">VUE 3 + COMPOSABLES</span>
+          <h3>Vue 3 适配与 SFC 范例</h3>
+          <p>提供 `useTactilePress`、`useTiltShimmer`、`vTactile` 指令及 `ObsidianVipCard.vue` 示范，便于 AI 按同范式转译全套卡片。</p>
+          <a class="adapter-link" href="./adapters/vue3/composables.ts">adapters/vue3/ →</a>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p>
+        <strong>ai-ui-kb</strong> · Open Source under MIT License · Built by
+        <a href="https://github.com/zlz3907" target="_blank" rel="noopener">@zlz3907</a>
+        ·
+        <a href="https://github.com/zlz3907/ai-ui-kb" target="_blank" rel="noopener">GitHub Repo</a>
+        ·
+        <a href="./interactions/mobile-h5-patterns.md" target="_blank" rel="noopener">H5 交互规范</a>
+      </p>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const RAW_BASE = 'https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/';
+
+      const CARDS = [
+        {
+          num: '01',
+          file: 'components/h5-cards/01-glassmorphism-immersive.html',
+          name: '毛玻璃沉浸卡片',
+          en: 'Glassmorphism Immersive',
+          cat: 'ambient',
+          tags: ['极光磨砂', '3D 微光倾斜', 'Safari 兜底']
+        },
+        {
+          num: '02',
+          file: 'components/h5-cards/02-editorial-magazine.html',
+          name: '杂志编辑风卡片',
+          en: 'Editorial Magazine',
+          cat: 'content',
+          tags: ['暖纸衬线', '1px 网格细线', '摘录抽屉']
+        },
+        {
+          num: '03',
+          file: 'components/h5-cards/03-bento-grid.html',
+          name: '轻便当盒 Bento 卡片',
+          en: 'Light Bento Grid',
+          cat: 'content',
+          tags: ['同心圆角', 'KPI 环图', '心流开关']
+        },
+        {
+          num: '04',
+          file: 'components/h5-cards/04-soft-ceramic.html',
+          name: '轻浮雕陶瓷卡片',
+          en: 'Soft Ceramic / Clay',
+          cat: 'tactile',
+          tags: ['双向柔光浮雕', '内凹滑块', '智能硬件']
+        },
+        {
+          num: '05',
+          file: 'components/h5-cards/05-skeuomorphic-ticket.html',
+          name: '拟物锯齿票券卡片',
+          en: 'Skeuomorphic Perforated Ticket',
+          cat: 'tactile',
+          tags: ['半圆撕票口', '锯齿底边', '盖章核销']
+        },
+        {
+          num: '06',
+          file: 'components/h5-cards/06-obsidian-gold-vip.html',
+          name: '曜石黑金会员卡片',
+          en: 'Obsidian Black-Gold VIP',
+          cat: 'growth',
+          tags: ['拉丝碳黑', '香槟金箔', '3D 扫光翻面']
+        },
+        {
+          num: '07',
+          file: 'components/h5-cards/07-neo-brutalist-interactive.html',
+          name: '新粗野撞色互动卡片',
+          en: 'Neo-Brutalist Interactive',
+          cat: 'growth',
+          tags: ['高饱和撞色', '硬阴影闭合', '实时投票']
+        }
+      ];
+
+      const SWATCHES = [
+        { name: 'Warm Paper', varName: '--kb-surface-canvas-warm', color: '#F7F3EB' },
+        { name: 'Soft Ceramic', varName: '--kb-surface-canvas-ceramic', color: '#EFECE6' },
+        { name: 'Obsidian', varName: '--kb-surface-obsidian', color: '#0E1015' },
+        { name: 'Brand Indigo', varName: '--kb-accent-indigo', color: '#4F46E5' },
+        { name: 'Aurora Cyan', varName: '--kb-accent-aurora-cyan', color: '#38BDF8' },
+        { name: 'Champagne Gold', varName: '--kb-accent-gold', color: '#DFB86C' },
+        { name: 'Editorial Red', varName: '--kb-accent-vermilion', color: '#C83E2B' },
+        { name: 'Acid Lime', varName: '--kb-accent-acid-lime', color: '#C8FF00' },
+        { name: 'Hot Coral', varName: '--kb-accent-hot-coral', color: '#FF4D6D' },
+        { name: 'Terracotta', varName: '--kb-accent-terracotta', color: '#D97757' }
+      ];
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      async function copyText(text, successMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(successMsg);
+        }
+      }
+
+      // Render gallery cards
+      const grid = document.getElementById('galleryGrid');
+      CARDS.forEach((c) => {
+        const el = document.createElement('article');
+        el.className = 'showcase-item';
+        el.dataset.cat = c.cat;
+
+        el.innerHTML =
+          '<div class="frame-stage">' +
+            '<iframe src="./' + c.file + '?embed=1" loading="lazy" title="' + c.name + ' 交互预览"></iframe>' +
+          '</div>' +
+          '<div class="item-meta">' +
+            '<div class="item-top">' +
+              '<h3 class="item-name">' + c.name + '</h3>' +
+              '<span class="item-num">#' + c.num + '</span>' +
+            '</div>' +
+            '<p class="item-en">' + c.en + '</p>' +
+            '<div class="tags">' + c.tags.map((t) => '<span class="tag">' + t + '</span>').join('') + '</div>' +
+            '<div class="item-actions">' +
+              '<a class="mini-btn" href="./' + c.file + '" target="_blank" rel="noopener">全屏体验 ↗</a>' +
+              '<button class="mini-btn" type="button" data-copy-src="' + c.file + '">复制源码</button>' +
+              '<button class="mini-btn" type="button" data-copy-ai="' + c.num + '">AI 引用</button>' +
+            '</div>' +
+          '</div>';
+
+        grid.appendChild(el);
+      });
+
+      // Card action buttons
+      grid.addEventListener('click', async (e) => {
+        const srcBtn = e.target.closest('[data-copy-src]');
+        if (srcBtn) {
+          const file = srcBtn.dataset.copySrc;
+          try {
+            const res = await fetch('./' + file);
+            if (!res.ok) throw new Error('fetch failed');
+            const code = await res.text();
+            await copyText(code, '已复制单文件 HTML 源码');
+          } catch {
+            await copyText(RAW_BASE + file, '离线模式已复制 GitHub 源码链接');
+          }
+          return;
+        }
+
+        const aiBtn = e.target.closest('[data-copy-ai]');
+        if (aiBtn) {
+          const card = CARDS.find((x) => x.num === aiBtn.dataset.copyAi);
+          if (!card) return;
+          const prompt =
+            '请参考 ai-ui-kb 知识库（' + RAW_BASE + 'llms.txt）中的「' + card.name + '」(' +
+            RAW_BASE + card.file + ') 视觉规范与 mobile-h5-patterns.md 交互标准，' +
+            '保持同源配色、圆角与触控反馈，为我生成对应的移动端 H5 业务卡片组件。';
+          await copyText(prompt, '已复制「' + card.name + '」AI 引用提示词');
+        }
+      });
+
+      // Filter logic
+      const filters = document.getElementById('filters');
+      filters.addEventListener('click', (e) => {
+        const btn = e.target.closest('.filter-pill');
+        if (!btn) return;
+        filters.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const cat = btn.dataset.cat;
+        grid.querySelectorAll('.showcase-item').forEach((item) => {
+          item.classList.toggle('hidden', cat !== 'all' && item.dataset.cat !== cat);
+        });
+      });
+
+      // Render token swatches
+      const swatchGrid = document.getElementById('swatchGrid');
+      SWATCHES.forEach((s) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swatch';
+        btn.innerHTML =
+          '<div class="swatch-color" style="background:' + s.color + ';"></div>' +
+          '<div class="swatch-info">' +
+            '<p class="swatch-name">' + s.name + '</p>' +
+            '<p class="swatch-var">' + s.varName + '</p>' +
+          '</div>';
+        btn.addEventListener('click', () => copyText('var(' + s.varName + ')', '已复制 var(' + s.varName + ')'));
+        swatchGrid.appendChild(btn);
+      });
+
+      // Hero quick copy buttons
+      document.getElementById('copyLlmsBtn').addEventListener('click', () => {
+        copyText(RAW_BASE + 'llms.txt', '已复制 llms.txt 原始链接');
+      });
+
+      document.getElementById('copyPromptBtn').addEventListener('click', async () => {
+        try {
+          const res = await fetch('./prompts/ai-system-prompt.md');
+          if (!res.ok) throw new Error('fetch failed');
+          const text = await res.text();
+          await copyText(text, '已复制 AI 系统提示词模板');
+        } catch {
+          await copyText(RAW_BASE + 'prompts/ai-system-prompt.md', '已复制 AI 提示词 GitHub 链接');
+        }
+      });
+
+      // Theme toggle
+      const themeBtn = document.getElementById('themeBtn');
+      themeBtn.addEventListener('click', () => {
+        const root = document.documentElement;
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+      });
+    })();
+  </script>
+</body>
+</html>

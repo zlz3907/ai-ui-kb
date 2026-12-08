@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>07 · 新粗野撞色互动卡片 — Neo-Brutalist Interactive | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: 07-neo-brutalist-interactive
+    name: 新粗野撞色互动卡片 (Neo-Brutalist Color-Block Interactive)
+    scenarios: 潮玩联名活动、互动投票 PK、裂变抽奖、Z世代营销弹窗
+    interactions: 硬描边机械按压位移（阴影闭合）、实时撞色投票进度条与贴纸弹出
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --cream: #fffdf5;
+      --lime: #c8ff00;
+      --coral: #ff4d6d;
+      --violet: #8b5cf6;
+      --sky: #38bdf8;
+      --ink: #111111;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: #fef3c7;
+      background-image: radial-gradient(var(--ink) 1.1px, transparent 1.1px);
+      background-size: 20px 20px;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 26px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 356px;
+    }
+
+    .brutal-card {
+      background: var(--cream);
+      border: 2.5px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 6px 6px 0 var(--ink);
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Bold top banner */
+    .banner {
+      background: var(--lime);
+      border-bottom: 2.5px solid var(--ink);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .tag-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--ink);
+      color: var(--lime);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      letter-spacing: 0.05em;
+    }
+
+    .sticker {
+      background: var(--coral);
+      color: #ffffff;
+      border: 2px solid var(--ink);
+      border-radius: 8px;
+      padding: 3px 8px;
+      font-size: 11px;
+      font-weight: 800;
+      transform: rotate(4deg);
+      box-shadow: 2px 2px 0 var(--ink);
+      transition: transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .sticker.pop {
+      transform: rotate(-6deg) scale(1.14);
+    }
+
+    .body {
+      padding: 18px 16px 16px;
+    }
+
+    .question {
+      font-size: 21px;
+      font-weight: 900;
+      line-height: 1.24;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      margin-top: 6px;
+      font-size: 12.5px;
+      font-weight: 500;
+      color: #3f3f46;
+    }
+
+    /* Mechanical pressable poll options */
+    .options {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .opt-btn {
+      position: relative;
+      width: 100%;
+      text-align: left;
+      border: 2.5px solid var(--ink);
+      border-radius: 12px;
+      background: #ffffff;
+      padding: 12px 14px;
+      box-shadow: 4px 4px 0 var(--ink);
+      cursor: pointer;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 90ms ease, box-shadow 90ms ease;
+    }
+
+    /* Mechanical press-down: physically closes the hard offset shadow */
+    .opt-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    .opt-btn.selected {
+      transform: translate(2px, 2px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .opt-fill {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: var(--pct, 0%);
+      background: var(--fill, var(--lime));
+      transition: width 380ms cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 0;
+    }
+
+    .opt-content {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .opt-pct {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      background: var(--cream);
+      border: 2px solid var(--ink);
+      border-radius: 7px;
+      padding: 2px 7px;
+    }
+
+    .footer-bar {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 2px dashed var(--ink);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .reset-btn {
+      appearance: none;
+      border: 2px solid var(--ink);
+      border-radius: 9px;
+      background: var(--sky);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 6px 12px;
+      box-shadow: 2.5px 2.5px 0 var(--ink);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 90ms ease, box-shadow 90ms ease;
+    }
+
+    .reset-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0.5px 0.5px 0 var(--ink);
+    }
+
+    .hint {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #44403c;
+    }
+
+    html.is-embed .hint { display: none; }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <article class="brutal-card" aria-label="新粗野撞色互动投票卡片">
+      <header class="banner">
+        <span class="tag-pill">★ LIVE POLL · #07</span>
+        <span class="sticker" id="sticker">HOT!</span>
+      </header>
+
+      <div class="body">
+        <h1 class="question">下一个 H5 活动页，你押哪套视觉流派？</h1>
+        <p class="sub">点选任意选项投出 1 票，体验硬边框机械按压回弹</p>
+
+        <div class="options" id="options"></div>
+
+        <div class="footer-bar">
+          <span id="totalVotes" style="font-variant-numeric:tabular-nums;">已参与 342 人</span>
+          <button class="reset-btn" id="resetBtn" type="button">换个投票</button>
+        </div>
+      </div>
+    </article>
+
+    <p class="hint">点击选项观察硬投影闭合与撞色柱状条展开</p>
+  </main>
+
+  <script>
+    (function () {
+      const optionsEl = document.getElementById('options');
+      const totalEl = document.getElementById('totalVotes');
+      const sticker = document.getElementById('sticker');
+      const resetBtn = document.getElementById('resetBtn');
+
+      const baseItems = [
+        { id: 'a', label: 'A. 新粗野高饱和撞色', votes: 148, fill: '#c8ff00' },
+        { id: 'b', label: 'B. 曜石黑金 3D 扫光', votes: 112, fill: '#fb7185' },
+        { id: 'c', label: 'C. 毛玻璃极光沉浸', votes: 82, fill: '#60a5fa' }
+      ];
+
+      let items = baseItems.map((x) => ({ ...x }));
+      let pickedId = null;
+
+      function render() {
+        const total = items.reduce((s, it) => s + it.votes, 0);
+        totalEl.textContent = '已参与 ' + total + ' 人';
+        optionsEl.innerHTML = '';
+
+        items.forEach((it) => {
+          const pct = Math.round((it.votes / total) * 100);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'opt-btn' + (pickedId === it.id ? ' selected' : '');
+          btn.style.setProperty('--fill', it.fill);
+          btn.style.setProperty('--pct', pickedId ? pct + '%' : '0%');
+          btn.innerHTML =
+            '<span class="opt-fill" aria-hidden="true"></span>' +
+            '<span class="opt-content">' +
+              '<span>' + (pickedId === it.id ? '✓ ' : '') + it.label + '</span>' +
+              '<span class="opt-pct">' + (pickedId ? pct + '%' : 'VOTE') + '</span>' +
+            '</span>';
+
+          btn.addEventListener('click', () => {
+            if (pickedId === it.id) return;
+            if (pickedId) {
+              const prev = items.find((x) => x.id === pickedId);
+              if (prev) prev.votes--;
+            }
+            it.votes++;
+            pickedId = it.id;
+            sticker.textContent = 'VOTED!';
+            sticker.classList.add('pop');
+            setTimeout(() => sticker.classList.remove('pop'), 260);
+            render();
+          });
+
+          optionsEl.appendChild(btn);
+        });
+      }
+
+      resetBtn.addEventListener('click', () => {
+        items = baseItems.map((x) => ({ ...x }));
+        pickedId = null;
+        sticker.textContent = 'HOT!';
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

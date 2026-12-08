@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>06 · 曜石黑金会员卡片 — Obsidian Black-Gold VIP | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: 06-obsidian-gold-vip
+    name: 曜石黑金会员卡片 (Obsidian Black-Gold VIP)
+    scenarios: 黑卡会员权益、高客单订阅付费卡、金融资产卡、私享俱乐部通行证
+    interactions: 3D 微光倾斜金属反光、点击 3D 翻转查看背面专属核验码与权益明细
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #08090c;
+      --obsidian: #111319;
+      --gold-1: #fae8be;
+      --gold-2: #dfb86c;
+      --gold-3: #9e7328;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 50% 18%, rgba(223, 184, 108, 0.14), transparent 52%),
+        var(--bg);
+      color: #f8fafc;
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 28px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 356px;
+      perspective: 1100px;
+    }
+
+    .tilt-shell {
+      transform-style: preserve-3d;
+      transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+
+    .tilt-shell.is-tilting {
+      transition: transform 60ms linear;
+    }
+
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      min-height: 238px;
+      transform-style: preserve-3d;
+      transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flip-inner.flipped {
+      transform: rotateY(180deg);
+    }
+
+    .vip-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 24px;
+      padding: 22px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      overflow: hidden;
+      background:
+        repeating-linear-gradient(
+          115deg,
+          rgba(255, 255, 255, 0.018) 0px,
+          rgba(255, 255, 255, 0.018) 1px,
+          transparent 1px,
+          transparent 4px
+        ),
+        radial-gradient(circle at 86% 14%, rgba(223, 184, 108, 0.22), transparent 46%),
+        linear-gradient(145deg, #1b1e28 0%, #0d0f14 55%, #07080b 100%);
+      border: 1px solid rgba(223, 184, 108, 0.34);
+      box-shadow:
+        0 26px 52px -16px rgba(0, 0, 0, 0.82),
+        inset 0 1px 0 rgba(250, 232, 190, 0.32),
+        inset 0 -1px 0 rgba(223, 184, 108, 0.14);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .vip-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Dynamic golden specular sweep */
+    .gold-sheen {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: var(--sheen, 0.45);
+      background: radial-gradient(
+        circle 210px at var(--mx, 78%) var(--my, 18%),
+        rgba(250, 232, 190, 0.28),
+        rgba(223, 184, 108, 0.08) 42%,
+        transparent 72%
+      );
+      transition: opacity 260ms ease;
+    }
+
+    .gold-text {
+      background: linear-gradient(135deg, var(--gold-1) 0%, var(--gold-2) 52%, var(--gold-3) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .vip-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      position: relative;
+      z-index: 1;
+    }
+
+    .tier-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      color: rgba(250, 232, 190, 0.72);
+    }
+
+    .tier-name {
+      margin-top: 4px;
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .chip-svg {
+      width: 40px;
+      height: 30px;
+      flex-shrink: 0;
+    }
+
+    .vip-mid {
+      position: relative;
+      z-index: 1;
+      margin: 16px 0 12px;
+    }
+
+    .card-num {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      letter-spacing: 0.16em;
+      font-variant-numeric: tabular-nums;
+      color: rgba(248, 250, 252, 0.9);
+    }
+
+    .perks-row {
+      margin-top: 12px;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .perk-pill {
+      font-size: 10.5px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      color: var(--gold-1);
+      background: rgba(223, 184, 108, 0.12);
+      border: 1px solid rgba(223, 184, 108, 0.28);
+    }
+
+    .vip-foot {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      position: relative;
+      z-index: 1;
+    }
+
+    .meta-col small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.12em;
+      color: rgba(255, 255, 255, 0.45);
+    }
+
+    .meta-col span {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: rgba(248, 250, 252, 0.88);
+    }
+
+    .action-bar {
+      margin-top: 14px;
+      display: flex;
+      gap: 10px;
+    }
+
+    .gold-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 14px;
+      border: 1px solid rgba(223, 184, 108, 0.42);
+      background: linear-gradient(135deg, rgba(223, 184, 108, 0.20), rgba(158, 115, 40, 0.10));
+      color: var(--gold-1);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 140ms ease, background 180ms ease;
+    }
+
+    .gold-btn:active { transform: scale(0.97); }
+
+    /* Back face styling */
+    .mag-stripe {
+      margin: -22px -22px 14px;
+      height: 40px;
+      background: linear-gradient(90deg, #050608, #191c24 50%, #050608);
+      border-bottom: 1px solid rgba(223, 184, 108, 0.2);
+    }
+
+    .back-body {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .qr-box {
+      width: 76px;
+      height: 76px;
+      border-radius: 12px;
+      background: #fffdf7;
+      padding: 6px;
+      flex-shrink: 0;
+    }
+
+    .back-info p {
+      font-size: 12px;
+      color: rgba(248, 250, 252, 0.78);
+      line-height: 1.55;
+    }
+
+    .back-code {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+
+    .hint {
+      margin-top: 14px;
+      text-align: center;
+      font-size: 12px;
+      color: rgba(248, 250, 252, 0.48);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .tilt-shell { transform: none !important; }
+    }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <div class="tilt-shell" id="tiltShell">
+      <div class="flip-inner" id="flipInner">
+        <!-- Front Face -->
+        <section class="vip-face" aria-label="曜石黑金会员卡正面">
+          <div class="gold-sheen" aria-hidden="true"></div>
+
+          <div class="vip-top">
+            <div>
+              <p class="tier-label">OBSIDIAN BLACK TIER</p>
+              <h1 class="tier-name gold-text">BLACK RESERVE</h1>
+            </div>
+            <svg class="chip-svg" viewBox="0 0 42 32" aria-hidden="true">
+              <defs>
+                <linearGradient id="chipGold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#fae8be" />
+                  <stop offset="50%" stop-color="#dfb86c" />
+                  <stop offset="100%" stop-color="#8c6320" />
+                </linearGradient>
+              </defs>
+              <rect x="1" y="1" width="40" height="30" rx="6" fill="url(#chipGold)" stroke="rgba(255,255,255,0.4)" />
+              <path d="M1 12 H15 M27 12 H41 M1 20 H15 M27 20 H41 M15 1 V31 M27 1 V31" stroke="#3b2809" stroke-opacity="0.45" stroke-width="1.2" />
+            </svg>
+          </div>
+
+          <div class="vip-mid">
+            <p class="card-num">8804 · 3907 · 2026</p>
+            <div class="perks-row">
+              <span class="perk-pill">无限算力优先</span>
+              <span class="perk-pill">机场贵宾厅</span>
+              <span class="perk-pill">1v1 礼宾</span>
+            </div>
+          </div>
+
+          <div class="vip-foot">
+            <div class="meta-col">
+              <small>MEMBER</small>
+              <span>ZHONG LIZHI</span>
+            </div>
+            <div class="meta-col" style="text-align:right;">
+              <small>VALID THRU</small>
+              <span class="gold-text" style="font-family:var(--font-mono);">12 / 29</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Back Face -->
+        <section class="vip-face vip-back" aria-label="曜石黑金会员卡背面">
+          <div class="gold-sheen" aria-hidden="true"></div>
+          <div class="mag-stripe" aria-hidden="true"></div>
+          <div class="back-body">
+            <div class="qr-box" aria-label="会员核验二维码">
+              <svg viewBox="0 0 36 36" width="100%" height="100%">
+                <rect width="36" height="36" fill="#fffdf7" />
+                <g fill="#111319">
+                  <rect x="2" y="2" width="10" height="10" /><rect x="4" y="4" width="6" height="6" fill="#fffdf7" /><rect x="5.5" y="5.5" width="3" height="3" />
+                  <rect x="24" y="2" width="10" height="10" /><rect x="26" y="4" width="6" height="6" fill="#fffdf7" /><rect x="27.5" y="5.5" width="3" height="3" />
+                  <rect x="2" y="24" width="10" height="10" /><rect x="4" y="26" width="6" height="6" fill="#fffdf7" /><rect x="5.5" y="27.5" width="3" height="3" />
+                  <rect x="15" y="4" width="3" height="3" /><rect x="19" y="8" width="3" height="6" />
+                  <rect x="14" y="14" width="5" height="5" /><rect x="22" y="15" width="4" height="3" />
+                  <rect x="28" y="16" width="6" height="3" /><rect x="14" y="23" width="3" height="5" />
+                  <rect x="19" y="22" width="6" height="4" /><rect x="27" y="22" width="7" height="3" />
+                  <rect x="21" y="29" width="5" height="5" /><rect x="29" y="28" width="5" height="6" />
+                  <rect x="4" y="15" width="6" height="3" /><rect x="6" y="19" width="4" height="3" />
+                </g>
+              </svg>
+            </div>
+            <div class="back-info">
+              <p>到店出示或在线核验黑卡权益，全年享 0 排队专属通道与双倍积分。</p>
+              <p class="back-code gold-text">INVITE: AIUI-8804</p>
+            </div>
+          </div>
+          <div class="vip-foot" style="margin-top:12px;">
+            <span style="font-family:var(--font-mono);font-size:10px;color:rgba(255,255,255,0.45);">CONCIERGE · 24/7</span>
+            <span style="font-family:var(--font-mono);font-size:10px;color:rgba(223,184,108,0.8);">VERIFIED PASS</span>
+          </div>
+        </section>
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <button class="gold-btn" id="flipBtn" type="button">翻转查看专属核验码</button>
+    </div>
+
+    <p class="hint">移动光标/手指感受黑金 3D 扫光 · 点击按钮 3D 翻面</p>
+  </main>
+
+  <script>
+    (function () {
+      const tiltShell = document.getElementById('tiltShell');
+      const flipInner = document.getElementById('flipInner');
+      const flipBtn = document.getElementById('flipBtn');
+
+      flipBtn.addEventListener('click', () => {
+        const flipped = flipInner.classList.toggle('flipped');
+        flipBtn.textContent = flipped ? '翻回曜石黑金正面' : '翻转查看专属核验码';
+      });
+
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let rafId = 0;
+        const onMove = (x, y) => {
+          const rect = tiltShell.getBoundingClientRect();
+          const px = Math.min(Math.max((x - rect.left) / rect.width, 0), 1);
+          const py = Math.min(Math.max((y - rect.top) / rect.height, 0), 1);
+          const ry = (px - 0.5) * 16;
+          const rx = (0.5 - py) * 16;
+
+          cancelAnimationFrame(rafId);
+          rafId = requestAnimationFrame(() => {
+            tiltShell.classList.add('is-tilting');
+            tiltShell.style.setProperty('--rx', rx.toFixed(2) + 'deg');
+            tiltShell.style.setProperty('--ry', ry.toFixed(2) + 'deg');
+            tiltShell.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+            tiltShell.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+            tiltShell.style.setProperty('--sheen', '1');
+          });
+        };
+
+        const onLeave = () => {
+          cancelAnimationFrame(rafId);
+          tiltShell.classList.remove('is-tilting');
+          tiltShell.style.setProperty('--rx', '0deg');
+          tiltShell.style.setProperty('--ry', '0deg');
+          tiltShell.style.setProperty('--sheen', '0.45');
+        };
+
+        tiltShell.addEventListener('pointermove', (e) => onMove(e.clientX, e.clientY));
+        tiltShell.addEventListener('pointerleave', onLeave);
+        tiltShell.addEventListener('pointerup', onLeave);
+        tiltShell.addEventListener('pointercancel', onLeave);
+      }
+    })();
+  </script>
+</body>
+</html>
