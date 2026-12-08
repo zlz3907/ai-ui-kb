@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CT-01 · 高质感动效按钮与分段器 — Signature Motion Buttons | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: ct-01-tactile-motion-buttons
+    category: h5-controls
+    name: 高质感动效按钮与分段器
+    scenarios: 核心付费 CTA、AI 生成触发器、表单异步提交、移动端标签切换
+    interactions: 流光旋转描边按钮、异步态变形按钮（加载→成功弹性对勾）、指针磁吸扫光按钮、新粗野机械按压按钮、弹簧滑动胶囊分段器
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f8;
+      --surface: #ffffff;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --indigo: #4f46e5;
+      --border: rgba(15, 23, 42, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 372px;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 18px 40px -18px rgba(15, 23, 42, 0.14);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .row-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    /* 1. Rotating Conic Specular Border Glow Button */
+    .glow-wrap {
+      position: relative;
+      display: block;
+      width: 100%;
+      border-radius: 15px;
+      padding: 1.5px;
+      overflow: hidden;
+      background: #1e293b;
+      cursor: pointer;
+      border: none;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .glow-wrap::before {
+      content: "";
+      position: absolute;
+      inset: -80%;
+      background: conic-gradient(
+        from 0deg,
+        transparent 0deg,
+        transparent 250deg,
+        #38bdf8 300deg,
+        #a78bfa 335deg,
+        #ffffff 352deg,
+        transparent 360deg
+      );
+      animation: spinBorder 3.2s linear infinite;
+    }
+
+    @keyframes spinBorder { to { transform: rotate(360deg); } }
+
+    .glow-inner {
+      position: relative;
+      z-index: 1;
+      height: 46px;
+      border-radius: 13.5px;
+      background: linear-gradient(145deg, #131824, #090c14);
+      color: #f8fafc;
+      font-size: 14px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .glow-wrap:active { transform: scale(0.965); }
+
+    /* 2. Async Morphing Submit Button (Idle -> Loading -> Spring Success) */
+    .morph-btn {
+      width: 100%;
+      height: 46px;
+      border-radius: 14px;
+      border: none;
+      background: var(--indigo);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 10px 22px -8px rgba(79, 70, 229, 0.52);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition:
+        background 240ms ease,
+        transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1),
+        box-shadow 220ms ease;
+    }
+
+    .morph-btn:active { transform: scale(0.96); }
+
+    .morph-btn.is-loading {
+      background: #312e81;
+      pointer-events: none;
+    }
+
+    .morph-btn.is-done {
+      background: #059669;
+      box-shadow: 0 10px 22px -8px rgba(5, 150, 105, 0.48);
+      transform: scale(1.02);
+    }
+
+    .mini-spin {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-top-color: #ffffff;
+      animation: spinBorder 0.75s linear infinite;
+    }
+
+    /* 3. Magnetic Sheen + Neo-Brutalist Duo Row */
+    .duo-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .mag-btn {
+      position: relative;
+      height: 46px;
+      border-radius: 14px;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      overflow: hidden;
+      transform: translate(var(--tx, 0px), var(--ty, 0px));
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mag-btn::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      opacity: var(--sheen, 0);
+      background: radial-gradient(circle 70px at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.34), transparent 72%);
+      transition: opacity 200ms ease;
+      pointer-events: none;
+    }
+
+    .brutal-btn {
+      height: 46px;
+      border-radius: 12px;
+      border: 2.5px solid #111111;
+      background: #c8ff00;
+      color: #111111;
+      font-size: 13px;
+      font-weight: 850;
+      box-shadow: 4px 4px 0 #111111;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 80ms ease, box-shadow 80ms ease;
+    }
+
+    .brutal-btn:active {
+      transform: translate(3px, 3px);
+      box-shadow: 1px 1px 0 #111111;
+    }
+
+    /* 4. Spring Sliding Segmented Pill Control */
+    .segmented {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      padding: 4px;
+      border-radius: 14px;
+      background: #eef1f6;
+      border: 1px solid var(--border);
+    }
+
+    .seg-thumb {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / 3);
+      border-radius: 10px;
+      background: #ffffff;
+      box-shadow: 0 3px 10px rgba(15, 23, 42, 0.10);
+      transform: translateX(calc(var(--idx, 0) * 100%));
+      transition: transform 280ms cubic-bezier(0.34, 1.45, 0.64, 1);
+      pointer-events: none;
+    }
+
+    .seg-opt {
+      position: relative;
+      z-index: 1;
+      height: 36px;
+      border: none;
+      background: transparent;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: color 180ms ease;
+    }
+
+    .seg-opt.active { color: var(--ink); }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .glow-wrap::before, .mini-spin { animation: none !important; }
+      .mag-btn { transform: none !important; }
+    }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="panel" aria-label="特色动效按钮与分段器合集">
+      <div>
+        <p class="row-label">01 · 流光旋转描边按钮 (Conic Specular Border)</p>
+        <button class="glow-wrap" id="glowBtn" type="button">
+          <span class="glow-inner" id="glowText">✦ 启动 AI 智能生成</span>
+        </button>
+      </div>
+
+      <div>
+        <p class="row-label">02 · 异步态弹性变形按钮 (Async Morph CTA)</p>
+        <button class="morph-btn" id="morphBtn" type="button">点击体验：提交 → 加载 → 成功</button>
+      </div>
+
+      <div>
+        <p class="row-label">03 · 磁吸扫光 &amp; 新粗野机械按压</p>
+        <div class="duo-row">
+          <button class="mag-btn" id="magBtn" type="button">磁吸微光</button>
+          <button class="brutal-btn" id="brutalBtn" type="button">硬核按压!</button>
+        </div>
+      </div>
+
+      <div>
+        <p class="row-label">04 · 弹簧滑动胶囊分段器 (Spring Segmented)</p>
+        <div class="segmented" id="segmented" role="tablist">
+          <span class="seg-thumb" aria-hidden="true"></span>
+          <button class="seg-opt active" type="button" data-i="0">原生 H5</button>
+          <button class="seg-opt" type="button" data-i="1">Tailwind</button>
+          <button class="seg-opt" type="button" data-i="2">Vue 3</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="hint">逐一点击/悬停上方 4 组控件，感受不同的触控与动效性格</p>
+  </main>
+
+  <script>
+    (function () {
+      // 1. Glow button feedback
+      const glowBtn = document.getElementById('glowBtn');
+      const glowText = document.getElementById('glowText');
+      glowBtn.addEventListener('click', () => {
+        glowText.textContent = '✦ 已唤醒 AI 视觉引擎';
+        setTimeout(() => { glowText.textContent = '✦ 启动 AI 智能生成'; }, 1400);
+      });
+
+      // 2. Async morphing button
+      const morphBtn = document.getElementById('morphBtn');
+      let busy = false;
+      morphBtn.addEventListener('click', () => {
+        if (busy) return;
+        busy = true;
+        morphBtn.classList.add('is-loading');
+        morphBtn.innerHTML = '<span class="mini-spin"></span><span>正在发布配置…</span>';
+        setTimeout(() => {
+          morphBtn.classList.remove('is-loading');
+          morphBtn.classList.add('is-done');
+          morphBtn.innerHTML = '<span>✓ 发布成功</span>';
+          setTimeout(() => {
+            morphBtn.classList.remove('is-done');
+            morphBtn.textContent = '点击体验：提交 → 加载 → 成功';
+            busy = false;
+          }, 1500);
+        }, 1000);
+      });
+
+      // 3. Magnetic sheen button
+      const magBtn = document.getElementById('magBtn');
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        magBtn.addEventListener('pointermove', (e) => {
+          const r = magBtn.getBoundingClientRect();
+          const px = (e.clientX - r.left) / r.width;
+          const py = (e.clientY - r.top) / r.height;
+          magBtn.style.setProperty('--tx', ((px - 0.5) * 8).toFixed(1) + 'px');
+          magBtn.style.setProperty('--ty', ((py - 0.5) * 6).toFixed(1) + 'px');
+          magBtn.style.setProperty('--mx', (px * 100).toFixed(1) + '%');
+          magBtn.style.setProperty('--my', (py * 100).toFixed(1) + '%');
+          magBtn.style.setProperty('--sheen', '1');
+        });
+        const resetMag = () => {
+          magBtn.style.setProperty('--tx', '0px');
+          magBtn.style.setProperty('--ty', '0px');
+          magBtn.style.setProperty('--sheen', '0');
+        };
+        magBtn.addEventListener('pointerleave', resetMag);
+        magBtn.addEventListener('pointerup', resetMag);
+      }
+
+      // 4. Sliding spring segmented control
+      const segmented = document.getElementById('segmented');
+      const segOpts = Array.from(segmented.querySelectorAll('.seg-opt'));
+      segOpts.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          segOpts.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          segmented.style.setProperty('--idx', btn.dataset.i);
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

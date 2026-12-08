@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-01 · 软件部署拓扑图 — Animated Deployment Topology | ai-ui-kb</title>
+  <!--
+    ai-ui-kb Component Metadata
+    id: dv-01-deployment-topology
+    category: data-viz
+    name: 软件部署拓扑图
+    layout: wide
+    scenarios: 云原生架构展示、微服务部署状态监控、DevOps 发布拓扑、AI 推理集群流向图
+    interactions: SVG 贝塞尔连线流光数据脉冲、正常/高峰/容灾故障三态一键切换（故障节点自动切流）、点击节点查看实时 QPS/P99/副本遥测
+    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  -->
+  <style>
+    :root {
+      --bg: #080b12;
+      --panel: #0e1320;
+      --node: #131a2b;
+      --node-hover: #182238;
+      --border: rgba(148, 163, 184, 0.16);
+      --ink: #f8fafc;
+      --ink-2: #94a3b8;
+      --cyan: #38bdf8;
+      --indigo: #818cf8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 18% 15%, rgba(56, 189, 248, 0.12), transparent 42%),
+        radial-gradient(circle at 82% 80%, rgba(129, 140, 248, 0.12), transparent 45%),
+        var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      place-items: center;
+      padding: 24px 16px;
+    }
+
+    html.is-embed body { padding: 14px 12px; }
+
+    .stage {
+      width: 100%;
+      max-width: 820px;
+    }
+
+    .topo-shell {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      overflow: hidden;
+      box-shadow: 0 24px 56px -18px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* Top control bar */
+    .topo-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    .head-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: #34d399;
+      border: 1px solid rgba(16, 185, 129, 0.30);
+    }
+
+    .live-badge.warn {
+      background: rgba(245, 158, 11, 0.14);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .live-badge.fail {
+      background: rgba(244, 63, 94, 0.15);
+      color: #fb7185;
+      border-color: rgba(244, 63, 94, 0.38);
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.4); opacity: 0.45; }
+    }
+
+    .title-text {
+      font-size: 14.5px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+    }
+
+    .mode-switch {
+      display: inline-flex;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 3px;
+    }
+
+    .mode-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: all 160ms ease;
+    }
+
+    .mode-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: #e0f2fe;
+    }
+
+    .mode-btn.active[data-mode="failover"] {
+      background: rgba(244, 63, 94, 0.22);
+      color: #ffe4e6;
+    }
+
+    /* Interactive SVG Topology Canvas */
+    .canvas-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      background-image:
+        radial-gradient(rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
+
+    .topo-svg {
+      display: block;
+      width: 100%;
+      min-width: 680px;
+      height: auto;
+    }
+
+    /* Animated traffic paths */
+    .edge-base {
+      fill: none;
+      stroke: rgba(148, 163, 184, 0.24);
+      stroke-width: 2;
+    }
+
+    .edge-flow {
+      fill: none;
+      stroke: var(--cyan);
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-dasharray: 8 18;
+      animation: dashFlow var(--flow-speed, 1.5s) linear infinite;
+      filter: drop-shadow(0 0 6px rgba(56, 189, 248, 0.55));
+      transition: stroke 260ms ease, opacity 260ms ease;
+    }
+
+    .edge-flow.secondary { stroke: var(--indigo); }
+    .edge-flow.surge { stroke: var(--amber); --flow-speed: 0.65s; }
+    .edge-flow.down {
+      stroke: var(--rose);
+      stroke-dasharray: 4 8;
+      animation: none;
+      opacity: 0.45;
+      filter: none;
+    }
+
+    @keyframes dashFlow {
+      from { stroke-dashoffset: 52; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    /* Interactive SVG Nodes */
+    .node-group {
+      cursor: pointer;
+    }
+
+    .node-rect {
+      fill: var(--node);
+      stroke: rgba(148, 163, 184, 0.26);
+      stroke-width: 1.2;
+      transition: fill 160ms ease, stroke 180ms ease, filter 180ms ease;
+    }
+
+    .node-group:hover .node-rect {
+      fill: var(--node-hover);
+      stroke: rgba(56, 189, 248, 0.65);
+    }
+
+    .node-group.selected .node-rect {
+      stroke: var(--cyan);
+      stroke-width: 1.8;
+      filter: drop-shadow(0 0 12px rgba(56, 189, 248, 0.28));
+    }
+
+    .node-group.node-fault .node-rect {
+      stroke: var(--rose);
+      fill: rgba(244, 63, 94, 0.12);
+    }
+
+    .node-tier {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      fill: #64748b;
+      letter-spacing: 0.08em;
+    }
+
+    .node-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      fill: #f8fafc;
+    }
+
+    .node-sub {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      fill: #94a3b8;
+    }
+
+    /* Bottom Telemetry Inspector Strip */
+    .inspector {
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      background: rgba(8, 11, 18, 0.72);
+      display: grid;
+      grid-template-columns: 1.5fr repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      align-items: center;
+    }
+
+    .ins-node-title {
+      font-size: 13.5px;
+      font-weight: 750;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ins-node-desc {
+      margin-top: 3px;
+      font-size: 11.5px;
+      color: var(--ink-2);
+    }
+
+    .metric-cell small {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: #64748b;
+      text-transform: uppercase;
+    }
+
+    .metric-cell strong {
+      display: block;
+      margin-top: 3px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    html.is-embed .hint { display: none; }
+
+    @media (max-width: 640px) {
+      .inspector { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .edge-flow, .pulse-dot { animation: none !important; }
+    }
+  </style>
+  <script>
+    if (new URLSearchParams(location.search).get('embed') === '1') {
+      document.documentElement.classList.add('is-embed');
+    }
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="topo-shell" aria-label="交互式软件部署拓扑图">
+      <header class="topo-head">
+        <div class="head-title">
+          <span class="live-badge" id="clusterBadge"><span class="pulse-dot"></span>HEALTHY</span>
+          <h1 class="title-text">生产环境云原生部署拓扑 · cn-shanghai</h1>
+        </div>
+
+        <div class="mode-switch" role="tablist" aria-label="流量场景模拟">
+          <button class="mode-btn active" type="button" data-mode="normal">正常流量</button>
+          <button class="mode-btn" type="button" data-mode="surge">高峰扩容</button>
+          <button class="mode-btn" type="button" data-mode="failover">节点容灾演练</button>
+        </div>
+      </header>
+
+      <div class="canvas-scroll">
+        <svg class="topo-svg" viewBox="0 0 780 310" role="img" aria-label="Edge CDN 到 Gateway、App Pods、AI Worker 及数据库集群拓扑">
+          <!-- Tier Background Guides -->
+          <g opacity="0.55">
+            <text x="64" y="24" class="node-tier" text-anchor="middle">INGRESS</text>
+            <text x="242" y="24" class="node-tier" text-anchor="middle">GATEWAY</text>
+            <text x="448" y="24" class="node-tier" text-anchor="middle">COMPUTE CLUSTER</text>
+            <text x="680" y="24" class="node-tier" text-anchor="middle">DATA &amp; CACHE</text>
+            <line x1="154" y1="34" x2="154" y2="294" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 5" />
+            <line x1="334" y1="34" x2="334" y2="294" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 5" />
+            <line x1="564" y1="34" x2="564" y2="294" stroke="rgba(148,163,184,0.12)" stroke-dasharray="3 5" />
+          </g>
+
+          <!-- Base Static Connections -->
+          <g>
+            <path id="e-cdn-gw" class="edge-base" d="M126 155 C 154 155, 158 155, 182 155" />
+            <path id="e-gw-a" class="edge-base" d="M306 155 C 344 155, 344 82, 378 82" />
+            <path id="e-gw-b" class="edge-base" d="M306 155 C 344 155, 344 160, 378 160" />
+            <path id="e-gw-ai" class="edge-base" d="M306 155 C 344 155, 344 242, 378 242" />
+            <path id="e-a-db" class="edge-base" d="M522 82 C 564 82, 566 108, 608 108" />
+            <path id="e-b-db" class="edge-base" d="M522 160 C 564 160, 566 108, 608 108" />
+            <path id="e-b-redis" class="edge-base" d="M522 160 C 564 160, 566 210, 608 210" />
+            <path id="e-ai-redis" class="edge-base" d="M522 242 C 564 242, 566 210, 608 210" />
+          </g>
+
+          <!-- Animated Luminous Data Flow Pulses -->
+          <g id="flowLayer">
+            <path data-edge="cdn-gw" class="edge-flow" d="M126 155 C 154 155, 158 155, 182 155" />
+            <path data-edge="gw-a" class="edge-flow" d="M306 155 C 344 155, 344 82, 378 82" />
+            <path data-edge="gw-b" class="edge-flow" d="M306 155 C 344 155, 344 160, 378 160" />
+            <path data-edge="gw-ai" class="edge-flow secondary" d="M306 155 C 344 155, 344 242, 378 242" />
+            <path data-edge="a-db" class="edge-flow" d="M522 82 C 564 82, 566 108, 608 108" />
+            <path data-edge="b-db" class="edge-flow" d="M522 160 C 564 160, 566 108, 608 108" />
+            <path data-edge="b-redis" class="edge-flow secondary" d="M522 160 C 564 160, 566 210, 608 210" />
+            <path data-edge="ai-redis" class="edge-flow secondary" d="M522 242 C 564 242, 566 210, 608 210" />
+          </g>
+
+          <!-- Interactive Topology Nodes -->
+          <g class="node-group" data-node="cdn" transform="translate(14, 122)">
+            <rect class="node-rect" width="112" height="66" rx="14" />
+            <circle cx="96" cy="18" r="4.5" fill="#10b981" />
+            <text x="14" y="23" class="node-tier">EDGE / WAF</text>
+            <text x="14" y="42" class="node-name">Edge CDN</text>
+            <text x="14" y="57" class="node-sub" id="sub-cdn">2.4k req/s</text>
+          </g>
+
+          <g class="node-group selected" data-node="gateway" transform="translate(182, 122)">
+            <rect class="node-rect" width="124" height="66" rx="14" />
+            <circle cx="108" cy="18" r="4.5" fill="#10b981" />
+            <text x="14" y="23" class="node-tier">API ROUTER</text>
+            <text x="14" y="42" class="node-name">API Gateway</text>
+            <text x="14" y="57" class="node-sub" id="sub-gateway">P99 11ms</text>
+          </g>
+
+          <g class="node-group" data-node="podA" transform="translate(378, 49)">
+            <rect class="node-rect" width="144" height="66" rx="14" />
+            <circle cx="128" cy="18" r="4.5" fill="#10b981" id="dot-podA" />
+            <text x="14" y="23" class="node-tier">K8S · ZONE A</text>
+            <text x="14" y="42" class="node-name">App Service A</text>
+            <text x="14" y="57" class="node-sub" id="sub-podA">4 pods · 42% CPU</text>
+          </g>
+
+          <g class="node-group" data-node="podB" transform="translate(378, 127)">
+            <rect class="node-rect" width="144" height="66" rx="14" />
+            <circle cx="128" cy="18" r="4.5" fill="#10b981" id="dot-podB" />
+            <text x="14" y="23" class="node-tier">K8S · ZONE B</text>
+            <text x="14" y="42" class="node-name">App Service B</text>
+            <text x="14" y="57" class="node-sub" id="sub-podB">4 pods · 39% CPU</text>
+          </g>
+
+          <g class="node-group" data-node="aiWorker" transform="translate(378, 209)">
+            <rect class="node-rect" width="144" height="66" rx="14" />
+            <circle cx="128" cy="18" r="4.5" fill="#818cf8" />
+            <text x="14" y="23" class="node-tier">GPU POOL</text>
+            <text x="14" y="42" class="node-name">AI Inference</text>
+            <text x="14" y="57" class="node-sub" id="sub-ai">2×H100 · Stream</text>
+          </g>
+
+          <g class="node-group" data-node="postgres" transform="translate(608, 75)">
+            <rect class="node-rect" width="148" height="66" rx="14" />
+            <circle cx="132" cy="18" r="4.5" fill="#10b981" />
+            <text x="14" y="23" class="node-tier">PRIMARY + REPLICA</text>
+            <text x="14" y="42" class="node-name">PostgreSQL 16</text>
+            <text x="14" y="57" class="node-sub" id="sub-db">1.8ms · Sync OK</text>
+          </g>
+
+          <g class="node-group" data-node="redis" transform="translate(608, 177)">
+            <rect class="node-rect" width="148" height="66" rx="14" />
+            <circle cx="132" cy="18" r="4.5" fill="#10b981" />
+            <text x="14" y="23" class="node-tier">CACHE / QUEUE</text>
+            <text x="14" y="42" class="node-name">Redis Cluster</text>
+            <text x="14" y="57" class="node-sub" id="sub-redis">Hit 98.6%</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Live Telemetry Footer -->
+      <footer class="inspector" id="inspector">
+        <div>
+          <p class="ins-node-title" id="insTitle">API Gateway</p>
+          <p class="ins-node-desc" id="insDesc">统一鉴权、限流与灰度流量分发网关</p>
+        </div>
+        <div class="metric-cell">
+          <small>Throughput</small>
+          <strong id="insQps">2,410 QPS</strong>
+        </div>
+        <div class="metric-cell">
+          <small>Latency P99</small>
+          <strong id="insLat" style="color:#38bdf8;">11.4 ms</strong>
+        </div>
+        <div class="metric-cell">
+          <small>Status / Load</small>
+          <strong id="insLoad" style="color:#34d399;">Healthy · 34%</strong>
+        </div>
+      </footer>
+    </section>
+
+    <p class="hint">点击任意架构节点查看实时遥测 · 切换顶部「高峰扩容 / 节点容灾演练」观察流量重路由动画</p>
+  </main>
+
+  <script>
+    (function () {
+      const NODES = {
+        cdn: {
+          title: 'Edge CDN / WAF',
+          desc: '全球边缘静态缓存与 DDoS / CC 规则清洗入口',
+          normal: ['2,410 QPS', '6.2 ms', 'Cache 94%'],
+          surge: ['8,920 QPS', '8.4 ms', 'WAF Active'],
+          failover: ['2,380 QPS', '6.5 ms', 'Cache 94%']
+        },
+        gateway: {
+          title: 'API Gateway (Envoy)',
+          desc: '统一鉴权、熔断限流与多可用区自动流量调度',
+          normal: ['2,410 QPS', '11.4 ms', 'Healthy · 34%'],
+          surge: ['8,920 QPS', '18.9 ms', 'Rate-Limit ON'],
+          failover: ['2,380 QPS', '13.2 ms', 'Rerouting → A']
+        },
+        podA: {
+          title: 'App Service · Zone A',
+          desc: '核心业务无状态微服务集群（华东可用区 A）',
+          normal: ['1,220 QPS', '24.0 ms', '4 Pods · 42%'],
+          surge: ['4,510 QPS', '36.2 ms', 'HPA → 12 Pods'],
+          failover: ['2,380 QPS', '29.8 ms', '8 Pods · 76%']
+        },
+        podB: {
+          title: 'App Service · Zone B',
+          desc: '核心业务无状态微服务集群（华东可用区 B）',
+          normal: ['1,190 QPS', '23.4 ms', '4 Pods · 39%'],
+          surge: ['4,410 QPS', '35.8 ms', 'HPA → 12 Pods'],
+          failover: ['0 QPS', 'TIMEOUT', 'CIRCUIT OPEN']
+        },
+        aiWorker: {
+          title: 'AI Inference Cluster',
+          desc: '流式大模型推理与 Embedding 异步任务池',
+          normal: ['185 req/s', '310 ms TTFT', 'GPU 54%'],
+          surge: ['640 req/s', '490 ms TTFT', 'Queue Batching'],
+          failover: ['182 req/s', '315 ms TTFT', 'GPU 55%']
+        },
+        postgres: {
+          title: 'PostgreSQL 16 HA',
+          desc: '一主两从高可用关系库，强一致 WAL 同步',
+          normal: ['3,840 TPS', '1.8 ms', 'Lag 0ms'],
+          surge: ['11,200 TPS', '3.4 ms', 'Read Split ON'],
+          failover: ['3,790 TPS', '2.1 ms', 'Healthy']
+        },
+        redis: {
+          title: 'Redis 7 Cluster',
+          desc: '热点数据缓存、会话状态与分布式限流计数器',
+          normal: ['18.4k ops/s', '0.4 ms', 'Hit 98.6%'],
+          surge: ['64.2k ops/s', '0.7 ms', 'Hit 99.1%'],
+          failover: ['18.1k ops/s', '0.4 ms', 'Hit 98.5%']
+        }
+      };
+
+      let mode = 'normal';
+      let selected = 'gateway';
+
+      const badge = document.getElementById('clusterBadge');
+      const insTitle = document.getElementById('insTitle');
+      const insDesc = document.getElementById('insDesc');
+      const insQps = document.getElementById('insQps');
+      const insLat = document.getElementById('insLat');
+      const insLoad = document.getElementById('insLoad');
+
+      function render() {
+        // Update mode badge
+        badge.className = 'live-badge' + (mode === 'surge' ? ' warn' : mode === 'failover' ? ' fail' : '');
+        badge.innerHTML = '<span class="pulse-dot"></span>' + (
+          mode === 'normal' ? 'HEALTHY' : mode === 'surge' ? 'AUTOSCALING' : 'FAILOVER ACTIVE'
+        );
+
+        // Update flow edges
+        document.querySelectorAll('#flowLayer .edge-flow').forEach((p) => {
+          const id = p.dataset.edge;
+          p.classList.remove('surge', 'down');
+          if (mode === 'surge') p.classList.add('surge');
+          if (mode === 'failover' && (id === 'gw-b' || id === 'b-db' || id === 'b-redis')) {
+            p.classList.add('down');
+          }
+          if (mode === 'failover' && (id === 'gw-a' || id === 'a-db')) {
+            p.classList.add('surge');
+          }
+        });
+
+        // Update podB fault visual
+        const podBGroup = document.querySelector('[data-node="podB"]');
+        const dotPodB = document.getElementById('dot-podB');
+        const subPodA = document.getElementById('sub-podA');
+        const subPodB = document.getElementById('sub-podB');
+        podBGroup.classList.toggle('node-fault', mode === 'failover');
+        dotPodB.setAttribute('fill', mode === 'failover' ? '#f43f5e' : '#10b981');
+
+        subPodA.textContent = mode === 'normal' ? '4 pods · 42% CPU' : mode === 'surge' ? '12 pods · HPA' : '8 pods · 接管 100%';
+        subPodB.textContent = mode === 'normal' ? '4 pods · 39% CPU' : mode === 'surge' ? '12 pods · HPA' : 'OFFLINE · 已熔断';
+
+        // Update selected inspector
+        document.querySelectorAll('.node-group').forEach((g) => {
+          g.classList.toggle('selected', g.dataset.node === selected);
+        });
+
+        const info = NODES[selected];
+        const [qps, lat, load] = info[mode];
+        insTitle.textContent = info.title;
+        insDesc.textContent = info.desc;
+        insQps.textContent = qps;
+        insLat.textContent = lat;
+        insLoad.textContent = load;
+        insLoad.style.color = (mode === 'failover' && selected === 'podB') ? '#fb7185' : (mode === 'surge' ? '#fbbf24' : '#34d399');
+      }
+
+      document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mode-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          mode = btn.dataset.mode;
+          if (mode === 'failover') selected = 'podB';
+          render();
+        });
+      });
+
+      document.querySelectorAll('.node-group').forEach((g) => {
+        g.addEventListener('click', () => {
+          selected = g.dataset.node;
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
