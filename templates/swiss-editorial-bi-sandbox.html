@@ -8,10 +8,10 @@
     ai-ui-kb Component Metadata
     id: tpl-05-swiss-editorial-bi-sandbox
     category: templates
-    name: 瑞士金融年报编辑风 · What-If 经营沙盘
+    name: 瑞士金融年报 · What-If 经营沙盘
     layout: wide
     scenarios: CEO/CFO 战略经营复盘、年度预算沙盘推演、高客单客户汇报 BI、去卡片盒子化的高定数据新闻风
-    interactions: 彻底去卡片盒子（建筑级粗细黑线排印）、实时利润桥接瀑布图（Waterfall SVG）、3 组 What-If 推演滑块（客单价/留存率/算力降本）实时重写结论与利润账本、一键切换基准/扩张/降本情景
+    interactions: 建筑级粗细黑线排印、实时利润桥接瀑布图（Waterfall SVG）、3 维 What-If 推演滑块、CFO 二维敏感度矩阵点击直达坐标、事业部 P&L 实时损益拆解表
     dependencies: Zero (Single-file HTML/CSS/JS/SVG)
   -->
   <style>
@@ -54,10 +54,9 @@
     .stage {
       width: 100%;
       min-width: 0;
-      max-width: 1000px;
+      max-width: 1020px;
     }
 
-    /* Zero Rounded Card Boxes — Pure Architectural Broadsheet */
     .broadsheet {
       width: 100%;
       min-width: 0;
@@ -66,7 +65,6 @@
       box-shadow: 0 26px 54px -26px rgba(20, 20, 19, 0.25);
     }
 
-    /* Masthead Strip */
     .masthead {
       padding: 12px 24px;
       border-bottom: 3px double var(--rule-heavy);
@@ -81,11 +79,7 @@
       text-transform: uppercase;
     }
 
-    .preset-bar {
-      display: inline-flex;
-      flex-wrap: wrap;
-      gap: 6px;
-    }
+    .preset-bar { display: inline-flex; flex-wrap: wrap; gap: 6px; }
 
     .pre-btn {
       appearance: none;
@@ -104,10 +98,7 @@
     }
 
     .pre-btn:hover { background: var(--paper-tint); }
-    .pre-btn.active {
-      background: var(--ink);
-      color: var(--paper);
-    }
+    .pre-btn.active { background: var(--ink); color: var(--paper); }
 
     /* Asymmetric Editorial Headline Fold */
     .hero-fold {
@@ -184,7 +175,7 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Middle Split: Profit Bridge Waterfall + What-If Simulation Console */
+    /* Middle Split: Waterfall + What-If Console */
     .mid-split {
       display: grid;
       grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
@@ -220,13 +211,8 @@
       color: var(--muted);
     }
 
-    .wf-svg {
-      width: 100%;
-      height: 220px;
-      display: block;
-    }
+    .wf-svg { width: 100%; height: 214px; display: block; }
 
-    /* Interactive What-If Lever Console */
     .sim-pane {
       padding: 20px 24px;
       background: rgba(20, 20, 19, 0.025);
@@ -236,11 +222,7 @@
       gap: 16px;
     }
 
-    .lever {
-      display: flex;
-      flex-direction: column;
-      gap: 7px;
-    }
+    .lever { display: flex; flex-direction: column; gap: 7px; }
 
     .lever-top {
       display: flex;
@@ -271,10 +253,7 @@
       outline: none;
     }
 
-    .lever-range::-webkit-slider-runnable-track {
-      height: 2px;
-      background: var(--rule-heavy);
-    }
+    .lever-range::-webkit-slider-runnable-track { height: 2px; background: var(--rule-heavy); }
 
     .lever-range::-webkit-slider-thumb {
       -webkit-appearance: none;
@@ -293,6 +272,91 @@
       font-size: 10px;
       color: var(--muted);
     }
+
+    /* Enriched Row: 2D Sensitivity Matrix + BU P&L Breakdown */
+    .board-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
+      border-bottom: 1.5px solid var(--rule-heavy);
+    }
+
+    .board-col {
+      padding: 18px 24px;
+      min-width: 0;
+    }
+
+    .board-col:first-child { border-right: 1px solid var(--rule); }
+
+    .sens-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sens-tbl th, .sens-tbl td {
+      border: 1px solid var(--rule);
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .sens-tbl th {
+      background: var(--paper-tint);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+
+    .sens-cell {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 0;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .sens-td.is-hit {
+      background: var(--ink) !important;
+      color: var(--paper) !important;
+    }
+
+    .bu-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+
+    .bu-tbl th {
+      text-align: left;
+      padding: 6px 6px 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      border-bottom: 1.5px solid var(--rule-heavy);
+      white-space: nowrap;
+    }
+
+    .bu-tbl td {
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .bu-tbl tbody tr:last-child td { border-bottom: none; }
+    .bu-num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .bu-tbl th.bu-num { text-align: right; }
 
     /* Bottom 3-Column Swiss Ruled Ledger */
     .ledger {
@@ -341,15 +405,34 @@
     html.is-embed .hint { display: none; }
 
     @media (max-width: 820px) {
-      .hero-fold, .mid-split, .ledger { grid-template-columns: minmax(0, 1fr); }
-      .hero-num-col, .wf-pane, .led-col { border-right: none; border-bottom: 1px solid var(--rule); }
+      .hero-fold, .mid-split, .board-split, .ledger { grid-template-columns: minmax(0, 1fr); }
+      .hero-num-col, .wf-pane, .board-col:first-child, .led-col { border-right: none; border-bottom: 1px solid var(--rule); }
       .led-col:last-child { border-bottom: none; }
     }
 
     @media (max-width: 520px) {
-      .masthead, .hero-num-col, .hero-thesis-col, .wf-pane, .sim-pane, .led-col {
+      .masthead, .hero-num-col, .hero-thesis-col, .wf-pane, .sim-pane, .board-col, .led-col {
         padding-left: 14px;
         padding-right: 14px;
+      }
+      .sens-tbl { font-size: 10px; }
+      .bu-tbl thead { display: none; }
+      .bu-tbl, .bu-tbl tbody, .bu-tbl tr, .bu-tbl td { display: block; width: 100%; }
+      .bu-tbl tr { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+      .bu-tbl td {
+        border: none;
+        padding: 3px 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .bu-tbl td::before {
+        content: attr(data-label);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        color: var(--muted);
+        flex-shrink: 0;
       }
     }
   </style>
@@ -377,16 +460,14 @@
       <section class="hero-fold">
         <div class="hero-num-col">
           <div class="kicker">SIMULATED QUARTERLY NET PROFIT · 推演季度净利</div>
-          <div class="hero-profit" id="heroProfit">¥ 3,842 万</div>
+          <div class="hero-profit" id="heroProfit">¥ 3,840 万</div>
           <div class="hero-subline">
             <span class="delta-ink pos" id="heroDelta">基准情景（±0 万）</span>
             <span style="color:var(--muted);" id="heroMargin">净利率 32.0%</span>
           </div>
         </div>
         <div class="hero-thesis-col">
-          <p class="thesis-quote" id="thesisText">
-            当前处于基准经营口径：季度营收 1.20 亿元，AI 算力与交付成本占比可控，净利率稳定在 32.0%。拖动下方沙盘参数可实时观察利润桥接变化。
-          </p>
+          <p class="thesis-quote" id="thesisText"></p>
           <div class="thesis-meta">
             <span>营收规模 <strong id="metaRev">¥ 12,000 万</strong></span>
             <span>盈亏平衡点 <strong id="metaBe">第 46 天</strong></span>
@@ -402,7 +483,7 @@
             <h2 class="sec-title">利润桥接瀑布图（Profit Bridge）</h2>
             <span class="sec-note">单位：万元 · 随推演实时浮动</span>
           </div>
-          <svg class="wf-svg" id="wfSvg" viewBox="0 0 540 220" preserveAspectRatio="none" role="img" aria-label="经营利润桥接瀑布图"></svg>
+          <svg class="wf-svg" id="wfSvg" viewBox="0 0 540 214" preserveAspectRatio="none" role="img" aria-label="经营利润桥接瀑布图"></svg>
         </div>
 
         <div class="sim-pane">
@@ -440,7 +521,36 @@
         </div>
       </section>
 
-      <!-- Bottom Swiss Ruled Ledger -->
+      <!-- Board-Pack Split: 2D CFO Sensitivity Matrix + Business Unit P&L -->
+      <section class="board-split">
+        <div class="board-col">
+          <div class="sec-head">
+            <h2 class="sec-title">二维敏感度矩阵（客单价 × NDR）</h2>
+            <span class="sec-note">点击任意格直达推演坐标</span>
+          </div>
+          <table class="sens-tbl" id="sensTbl"></table>
+        </div>
+
+        <div class="board-col">
+          <div class="sec-head">
+            <h2 class="sec-title">各事业部推演损益表（BU P&amp;L）</h2>
+            <span class="sec-note">实时联动拆分 · 万元</span>
+          </div>
+          <table class="bu-tbl">
+            <thead>
+              <tr>
+                <th>事业部单元</th>
+                <th class="bu-num">推演营收</th>
+                <th class="bu-num">毛利率</th>
+                <th class="bu-num">净利增量</th>
+              </tr>
+            </thead>
+            <tbody id="buBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Bottom 3-Column Swiss Ruled Ledger -->
       <footer class="ledger">
         <div class="led-col">
           <div class="led-k">GROSS REVENUE · 季度推演营收</div>
@@ -460,22 +570,40 @@
       </footer>
     </article>
 
-    <p class="hint">借鉴金融时报（FT）与瑞士排印学派的年报级 BI：彻底抛弃圆角阴影盒子，以粗细黑线 + 瀑布图 + What-If 滑块把静态报表变成经营沙盘。</p>
+    <p class="hint">完整 CFO 级瑞士年报经营沙盘：瀑布利润桥 + 3 维 What-If 滑块 + 二维敏感度点击矩阵 + 各事业部实时损益拆解表。</p>
   </main>
 
   <script>
     (function () {
-      const BASE_REV = 12000; // 万元
-      const BASE_PROFIT = 3840;
+      const BASE_REV = 12000;
       const PRESETS = {
         base: { price: 0, ndr: 114, gpu: 0 },
         grow: { price: 12, ndr: 126, gpu: 10 },
         lean: { price: 4, ndr: 116, gpu: 32 }
       };
+      const SENS_PRICES = [-10, 0, 10, 20];
+      const SENS_NDRS = [100, 114, 125];
+      const BUS = [
+        { name: '政企 ERP 定制交付', share: 0.44, baseGm: 66.5, gpuWeight: 0.15 },
+        { name: '企微 AI 协同套件', share: 0.28, baseGm: 78.2, gpuWeight: 0.45 },
+        { name: '标准云端订阅 SaaS', share: 0.19, baseGm: 82.4, gpuWeight: 0.25 },
+        { name: '算力托管与运维',   share: 0.09, baseGm: 54.0, gpuWeight: 0.15 }
+      ];
 
       const inPrice = document.getElementById('inPrice');
       const inNdr = document.getElementById('inNdr');
       const inGpu = document.getElementById('inGpu');
+
+      function calc(price, ndr, gpuCut) {
+        const rev = Math.round(BASE_REV * (1 + price / 100) * (ndr / 114));
+        const delivery = Math.round(rev * 0.24);
+        const cloud = Math.round(2160 * (1 - gpuCut / 100) * (0.65 + 0.35 * (rev / BASE_REV)));
+        const sga = Math.round(3120 + Math.max(0, rev - BASE_REV) * 0.14);
+        const profit = rev - delivery - cloud - sga;
+        return { rev, delivery, cloud, sga, profit, margin: (profit / rev) * 100 };
+      }
+
+      const BASE_CALC = calc(0, 114, 0);
 
       function render() {
         const price = Number(inPrice.value);
@@ -486,61 +614,54 @@
         document.getElementById('valNdr').textContent = ndr + '%';
         document.getElementById('valGpu').textContent = '-' + gpuCut + '%';
 
-        // Unit economics simulation
-        const rev = Math.round(BASE_REV * (1 + price / 100) * (ndr / 114));
-        const delivery = Math.round(rev * 0.24);
-        const cloud = Math.round(2160 * (1 - gpuCut / 100) * (0.65 + 0.35 * (rev / BASE_REV)));
-        const sga = Math.round(3120 + Math.max(0, rev - BASE_REV) * 0.14);
-        const profit = rev - delivery - cloud - sga;
-        const margin = ((profit / rev) * 100);
-        const diffProfit = profit - BASE_PROFIT;
-        const diffRev = rev - BASE_REV;
-        const diffMargin = margin - 32.0;
-        const breakEvenDay = Math.max(22, Math.min(88, Math.round(90 * (1 - profit / rev))));
+        const c = calc(price, ndr, gpuCut);
+        const diffProfit = c.profit - BASE_CALC.profit;
+        const diffRev = c.rev - BASE_CALC.rev;
+        const diffMargin = c.margin - BASE_CALC.margin;
+        const breakEvenDay = Math.max(22, Math.min(88, Math.round(90 * (1 - c.profit / c.rev))));
 
-        document.getElementById('heroProfit').textContent = '¥ ' + profit.toLocaleString('en-US') + ' 万';
+        document.getElementById('heroProfit').textContent = '¥ ' + c.profit.toLocaleString('en-US') + ' 万';
         const dEl = document.getElementById('heroDelta');
         dEl.textContent = diffProfit === 0
           ? '基准情景（±0 万）'
           : '较基准 ' + (diffProfit > 0 ? '+' : '') + diffProfit.toLocaleString('en-US') + ' 万';
         dEl.className = 'delta-ink ' + (diffProfit >= 0 ? 'pos' : 'neg');
-        document.getElementById('heroMargin').textContent = '净利率 ' + margin.toFixed(1) + '%';
-        document.getElementById('metaRev').textContent = '¥ ' + rev.toLocaleString('en-US') + ' 万';
+        document.getElementById('heroMargin').textContent = '净利率 ' + c.margin.toFixed(1) + '%';
+        document.getElementById('metaRev').textContent = '¥ ' + c.rev.toLocaleString('en-US') + ' 万';
         document.getElementById('metaBe').textContent = '第 ' + breakEvenDay + ' 天';
 
-        // Dynamic editorial conclusion
         let verdict = '';
         if (diffProfit >= 1500) {
           verdict = '强盈利跃升区间：高留存与报价杠杆叠加释放了 ¥ ' + diffProfit.toLocaleString('en-US') + ' 万额外净利，建议优先锁定大客年付框架并将算力节省投入研发护城河。';
         } else if (diffProfit > 200) {
-          verdict = '稳健正向改善：当前参数组合可推动季度净利增厚至 ¥ ' + profit.toLocaleString('en-US') + ' 万（净利率 ' + margin.toFixed(1) + '%），盈亏平衡提前至季度第 ' + breakEvenDay + ' 天。';
+          verdict = '稳健正向改善：当前参数组合推动季度净利增厚至 ¥ ' + c.profit.toLocaleString('en-US') + ' 万（净利率 ' + c.margin.toFixed(1) + '%），盈亏平衡提前至季度第 ' + breakEvenDay + ' 天。';
         } else if (diffProfit < -300) {
           verdict = '利润承压预警：报价折让或留存下滑导致净利收缩 ¥ ' + Math.abs(diffProfit).toLocaleString('en-US') + ' 万，需同步推进至少 ' + Math.min(40, gpuCut + 15) + '% 的算力降本对冲风险。';
         } else {
-          verdict = '当前处于基准经营口径：季度营收 ¥ ' + rev.toLocaleString('en-US') + ' 万，AI 算力与交付成本占比可控，净利率稳定在 ' + margin.toFixed(1) + '%。';
+          verdict = '当前处于基准经营口径：季度营收 ¥ ' + c.rev.toLocaleString('en-US') + ' 万，AI 算力与交付成本占比可控，净利率稳定在 ' + c.margin.toFixed(1) + '%。';
         }
         document.getElementById('thesisText').textContent = verdict;
 
         // Bottom Ledger
-        document.getElementById('ledRev').textContent = '¥ ' + rev.toLocaleString('en-US') + ' 万';
+        document.getElementById('ledRev').textContent = '¥ ' + c.rev.toLocaleString('en-US') + ' 万';
         document.getElementById('ledRevSub').textContent = '较基准 ' + (diffRev >= 0 ? '+' : '') + diffRev.toLocaleString('en-US') + ' 万';
-        document.getElementById('ledGpu').textContent = '¥ ' + cloud.toLocaleString('en-US') + ' 万';
-        document.getElementById('ledGpuSub').textContent = '占营收 ' + ((cloud / rev) * 100).toFixed(1) + '%';
-        document.getElementById('ledMargin').textContent = margin.toFixed(1) + '%';
+        document.getElementById('ledGpu').textContent = '¥ ' + c.cloud.toLocaleString('en-US') + ' 万';
+        document.getElementById('ledGpuSub').textContent = '占营收 ' + ((c.cloud / c.rev) * 100).toFixed(1) + '%';
+        document.getElementById('ledMargin').textContent = c.margin.toFixed(1) + '%';
         document.getElementById('ledMarginSub').textContent = '较基准 ' + (diffMargin >= 0 ? '+' : '') + diffMargin.toFixed(1) + 'pp';
 
-        // Waterfall Bridge SVG
+        // 1. Waterfall Bridge SVG
         const steps = [
-          { label: '合同营收', start: 0, end: rev, val: rev, kind: 'total' },
-          { label: '交付成本', start: rev, end: rev - delivery, val: -delivery, kind: 'cost' },
-          { label: '算力云耗', start: rev - delivery, end: rev - delivery - cloud, val: -cloud, kind: 'cost' },
-          { label: '销售与管理', start: rev - delivery - cloud, end: profit, val: -sga, kind: 'cost' },
-          { label: '经营净利', start: 0, end: Math.max(0, profit), val: profit, kind: 'net' }
+          { label: '合同营收', start: 0, end: c.rev, val: c.rev, kind: 'total' },
+          { label: '交付成本', start: c.rev, end: c.rev - c.delivery, val: -c.delivery, kind: 'cost' },
+          { label: '算力云耗', start: c.rev - c.delivery, end: c.rev - c.delivery - c.cloud, val: -c.cloud, kind: 'cost' },
+          { label: '销售与管理', start: c.rev - c.delivery - c.cloud, end: c.profit, val: -c.sga, kind: 'cost' },
+          { label: '经营净利', start: 0, end: Math.max(0, c.profit), val: c.profit, kind: 'net' }
         ];
 
-        const W = 540, H = 220, pL = 12, pR = 12, pT = 26, pB = 30;
+        const W = 540, H = 214, pL = 12, pR = 12, pT = 26, pB = 28;
         const pW = W - pL - pR, pH = H - pT - pB;
-        const maxV = Math.max(rev * 1.1, 15000);
+        const maxV = Math.max(c.rev * 1.1, 15000);
         const yAt = (v) => pT + pH - (Math.max(0, v) / maxV) * pH;
         const slot = pW / steps.length;
         const bw = Math.min(62, slot * 0.54);
@@ -552,14 +673,13 @@
           const y1 = yAt(Math.max(st.start, st.end));
           const y2 = yAt(Math.min(st.start, st.end));
           const bh = Math.max(3, y2 - y1);
-          const fill = st.kind === 'total' ? '#141413' : st.kind === 'cost' ? '#c83e2b' : (profit >= 0 ? '#1b6b4a' : '#c83e2b');
+          const fill = st.kind === 'total' ? '#141413' : st.kind === 'cost' ? '#c83e2b' : (c.profit >= 0 ? '#1b6b4a' : '#c83e2b');
 
           if (i < steps.length - 1) {
             const nextX = pL + slot * (i + 1) + slot / 2 - bw / 2;
             const cy = yAt(st.end);
             connectors += '<line x1="' + (bx + bw).toFixed(1) + '" y1="' + cy.toFixed(1) + '" x2="' + nextX.toFixed(1) + '" y2="' + cy.toFixed(1) + '" stroke="rgba(20,20,19,0.28)" stroke-dasharray="3 3"/>';
           }
-
           const valStr = (st.val >= 0 ? '' : '-') + Math.abs(st.val).toLocaleString('en-US');
           return (
             '<rect x="' + bx.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + bh.toFixed(1) + '" fill="' + fill + '"/>' +
@@ -571,6 +691,45 @@
         document.getElementById('wfSvg').innerHTML =
           '<line x1="' + pL + '" y1="' + (pT + pH) + '" x2="' + (W - pR) + '" y2="' + (pT + pH) + '" stroke="#141413" stroke-width="1.2"/>' +
           connectors + bars;
+
+        // 2. 2D CFO Sensitivity Matrix
+        const nearestP = SENS_PRICES.reduce((a, b) => Math.abs(b - price) < Math.abs(a - price) ? b : a);
+        const nearestN = SENS_NDRS.reduce((a, b) => Math.abs(b - ndr) < Math.abs(a - ndr) ? b : a);
+
+        document.getElementById('sensTbl').innerHTML =
+          '<thead><tr><th>NDR \\ 客单</th>' + SENS_PRICES.map((p) => '<th>' + (p >= 0 ? '+' : '') + p + '%</th>').join('') + '</tr></thead>' +
+          '<tbody>' +
+            SENS_NDRS.map((n) =>
+              '<tr><th>' + n + '%</th>' +
+              SENS_PRICES.map((p) => {
+                const sim = calc(p, n, gpuCut);
+                const hit = p === nearestP && n === nearestN;
+                const tint = sim.profit >= BASE_CALC.profit + 600
+                  ? 'rgba(27,107,74,0.13)'
+                  : sim.profit < BASE_CALC.profit - 400
+                    ? 'rgba(200,62,43,0.11)'
+                    : 'transparent';
+                return '<td class="sens-td' + (hit ? ' is-hit' : '') + '" style="background:' + tint + ';"><button type="button" class="sens-cell" data-sp="' + p + '" data-sn="' + n + '">' + sim.profit.toLocaleString('en-US') + '</button></td>';
+              }).join('') +
+              '</tr>'
+            ).join('') +
+          '</tbody>';
+
+        // 3. Business Unit P&L Table
+        document.getElementById('buBody').innerHTML = BUS.map((b) => {
+          const buRev = Math.round(c.rev * b.share);
+          const buBaseRev = Math.round(BASE_REV * b.share);
+          const buGm = Math.min(92, b.baseGm + price * 0.25 + gpuCut * b.gpuWeight * 0.45);
+          const buDelta = Math.round((buRev * buGm - buBaseRev * b.baseGm) / 100);
+          return (
+            '<tr>' +
+              '<td data-label="事业部"><strong>' + b.name + '</strong></td>' +
+              '<td data-label="推演营收" class="bu-num">¥ ' + buRev.toLocaleString('en-US') + '</td>' +
+              '<td data-label="毛利率" class="bu-num">' + buGm.toFixed(1) + '%</td>' +
+              '<td data-label="净利增量" class="bu-num" style="font-weight:750;color:' + (buDelta >= 0 ? 'var(--forest)' : 'var(--vermilion)') + ';">' + (buDelta >= 0 ? '+' : '') + buDelta + ' 万</td>' +
+            '</tr>'
+          );
+        }).join('');
       }
 
       [inPrice, inNdr, inGpu].forEach((inp) => {
@@ -588,6 +747,15 @@
         inNdr.value = p.ndr;
         inGpu.value = p.gpu;
         document.querySelectorAll('#presetBar .pre-btn').forEach((x) => x.classList.toggle('active', x === b));
+        render();
+      });
+
+      document.getElementById('sensTbl').addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-sp]');
+        if (!btn) return;
+        inPrice.value = btn.dataset.sp;
+        inNdr.value = btn.dataset.sn;
+        document.querySelectorAll('#presetBar .pre-btn').forEach((x) => x.classList.remove('active'));
         render();
       });
 

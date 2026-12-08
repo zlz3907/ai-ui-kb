@@ -10,8 +10,8 @@
     category: templates
     name: 苹果空间非对称 Bento 综合驾驶舱
     layout: wide
-    scenarios: 综合经营总览驾驶舱、团队交付与 OKR 仪表盘、桌面与手机 H5 双端高颜值看板
-    interactions: 明暗锚点反差非对称 Bento 构图、可点击交互式同心三环目标仪表（Concentric Rings）、84 日交付节律热力矩阵点选读数、分段胶囊占比条与全局视角一键平滑变形
+    scenarios: 综合经营总览驾驶舱、团队 OKR 与交付节律、桌面与手机 H5 双端高颜值看板
+    interactions: 深黑同心三环主锚点、平滑动量曲线、84 日热力矩阵探针、分段胶囊占比条、可勾选里程碑清单实时联动推进绿色目标环、核心团队效能排行
     dependencies: Zero (Single-file HTML/CSS/JS/SVG)
   -->
   <style>
@@ -19,7 +19,6 @@
       --canvas: #eaedf2;
       --tile: #ffffff;
       --obsidian: #0d1017;
-      --obsidian-2: #161b26;
       --ink: #0f172a;
       --ink-2: #475569;
       --muted: #64748b;
@@ -27,6 +26,7 @@
       --cyan: #38bdf8;
       --emerald: #34d399;
       --amber: #fbbf24;
+      --rose: #f43f5e;
       --indigo: #4f46e5;
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
       --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
@@ -56,7 +56,7 @@
     .stage {
       width: 100%;
       min-width: 0;
-      max-width: 1000px;
+      max-width: 1020px;
     }
 
     /* Top Floating Command Ribbon */
@@ -145,7 +145,6 @@
       gap: 14px;
     }
 
-    /* Flagship Dark Anchor Tile (7 cols) — High-Contrast Visual Drama */
     .tile-hero {
       grid-column: span 7;
       background: radial-gradient(circle at 18% 18%, #182136 0%, var(--obsidian) 65%);
@@ -159,6 +158,8 @@
     .tile-vel { grid-column: span 5; }
     .tile-heat { grid-column: span 7; }
     .tile-alloc { grid-column: span 5; }
+    .tile-mile { grid-column: span 6; }
+    .tile-lead { grid-column: span 6; }
 
     .t-head {
       display: flex;
@@ -186,7 +187,7 @@
       flex-shrink: 0;
     }
 
-    /* Concentric 3-Ring Apple-Style Executive Goal Gauge */
+    /* Concentric 3-Ring Apple-Style Goal Gauge */
     .rings-layout {
       display: grid;
       grid-template-columns: 168px minmax(0, 1fr);
@@ -194,23 +195,13 @@
       gap: 20px;
     }
 
-    .rings-svg {
-      width: 168px;
-      height: 168px;
-      display: block;
-      margin: 0 auto;
-    }
+    .rings-svg { width: 168px; height: 168px; display: block; margin: 0 auto; }
 
     .ring-arc {
       transition: stroke-dashoffset 520ms cubic-bezier(0.22, 1, 0.36, 1), opacity 200ms ease;
     }
 
-    .ring-cards {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      min-width: 0;
-    }
+    .ring-cards { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
     .ring-btn {
       appearance: none;
@@ -227,7 +218,7 @@
       justify-content: space-between;
       gap: 10px;
       -webkit-tap-highlight-color: transparent;
-      transition: background 160ms ease, border-color 160ms ease, transform 140ms ease;
+      transition: background 160ms ease, border-color 160ms ease;
     }
 
     .ring-btn:hover { background: rgba(255, 255, 255, 0.08); }
@@ -236,19 +227,8 @@
       border-color: rgba(255, 255, 255, 0.28);
     }
 
-    .rb-left {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .rb-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 999px;
-      flex-shrink: 0;
-    }
+    .rb-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .rb-dot { width: 8px; height: 8px; border-radius: 999px; flex-shrink: 0; }
 
     .rb-title {
       font-size: 12.5px;
@@ -258,10 +238,7 @@
       text-overflow: ellipsis;
     }
 
-    .rb-sub {
-      font-size: 11px;
-      color: rgba(248, 250, 252, 0.56);
-    }
+    .rb-sub { font-size: 11px; color: rgba(248, 250, 252, 0.56); }
 
     .rb-pct {
       font-family: var(--font-mono);
@@ -272,7 +249,7 @@
       flex-shrink: 0;
     }
 
-    /* Top-Right Velocity Pulse Tile */
+    /* Velocity Pulse */
     .vel-num {
       font-family: var(--font-mono);
       font-size: 32px;
@@ -282,23 +259,9 @@
       line-height: 1.05;
     }
 
-    .vel-sub {
-      margin-top: 4px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .vel-svg {
-      width: 100%;
-      height: 92px;
-      display: block;
-    }
-
-    .vel-foot {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 8px;
-    }
+    .vel-sub { margin-top: 4px; font-size: 12px; color: var(--muted); }
+    .vel-svg { width: 100%; height: 92px; display: block; }
+    .vel-foot { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 
     .mini-chip {
       padding: 9px 11px;
@@ -316,12 +279,8 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Mid-Left 12x7 High-Density Activity Heatmap */
-    .heat-grid {
-      display: grid;
-      grid-template-columns: repeat(12, minmax(0, 1fr));
-      gap: 5px;
-    }
+    /* 84-Day Heatmap */
+    .heat-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 5px; }
 
     .heat-cell {
       aspect-ratio: 1.35;
@@ -347,26 +306,11 @@
       font-variant-numeric: tabular-nums;
     }
 
-    /* Mid-Right Stacked Capsule Breakdown */
-    .cap-bar {
-      height: 16px;
-      border-radius: 999px;
-      display: flex;
-      gap: 3px;
-      overflow: hidden;
-    }
+    /* Stacked Capsule Mix */
+    .cap-bar { height: 16px; border-radius: 999px; display: flex; gap: 3px; overflow: hidden; }
+    .cap-seg { height: 100%; border-radius: 999px; transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-    .cap-seg {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 400ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .alloc-list {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-    }
+    .alloc-list { display: flex; flex-direction: column; gap: 9px; }
 
     .alloc-row {
       display: flex;
@@ -379,20 +323,8 @@
       font-size: 12.5px;
     }
 
-    .ar-l {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      min-width: 0;
-    }
-
-    .ar-name {
-      font-weight: 650;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-
+    .ar-l { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .ar-name { font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .ar-v {
       font-family: var(--font-mono);
       font-size: 12px;
@@ -400,6 +332,121 @@
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+
+    /* Enriched Row 3: Interactive OKR Milestones + Team Leaderboard */
+    .mile-list, .lead-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .mile-row {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: #f7f9fc;
+      border-radius: 14px;
+      padding: 10px 12px;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .mile-row:hover { border-color: rgba(79, 70, 229, 0.3); }
+    .mile-row.done { background: #ffffff; }
+
+    .mile-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .chk-box {
+      width: 20px;
+      height: 20px;
+      border-radius: 7px;
+      border: 1.8px solid #cbd5e1;
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    .mile-row.done .chk-box {
+      background: #10b981;
+      border-color: #10b981;
+    }
+
+    .mile-title {
+      font-size: 12.5px;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .mile-row.done .mile-title {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .mile-meta { font-size: 11px; color: var(--muted); }
+
+    .lead-row {
+      display: grid;
+      grid-template-columns: 32px minmax(0, 1fr) 76px auto;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 14px;
+      background: #f7f9fc;
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .lead-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .lead-role { font-size: 11px; color: var(--muted); }
+
+    .lead-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      overflow: hidden;
+    }
+
+    .lead-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--obsidian);
     }
 
     .hint {
@@ -412,14 +459,16 @@
     html.is-embed .hint { display: none; }
 
     @media (max-width: 820px) {
-      .tile-hero, .tile-vel, .tile-heat, .tile-alloc { grid-column: span 12; }
+      .tile-hero, .tile-vel, .tile-heat, .tile-alloc, .tile-mile, .tile-lead { grid-column: span 12; }
     }
 
     @media (max-width: 540px) {
       .tile { padding: 16px; border-radius: 20px; }
       .rings-layout { grid-template-columns: minmax(0, 1fr); justify-items: center; }
       .ring-cards { width: 100%; }
-      .heat-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+      .heat-grid { gap: 3px; }
+      .lead-row { grid-template-columns: 30px minmax(0, 1fr) auto; }
+      .lead-bar { display: none; }
     }
   </style>
   <script>
@@ -445,7 +494,7 @@
     </header>
 
     <section class="bento" aria-label="苹果空间非对称 Bento 综合驾驶舱">
-      <!-- 1. Flagship Obsidian Anchor Tile: Concentric 3-Ring Goal Gauge -->
+      <!-- 1. Flagship Obsidian Anchor Tile -->
       <article class="tile tile-hero">
         <div class="t-head">
           <span class="t-kicker">NORTH-STAR RINGS · 季度三维达成</span>
@@ -457,7 +506,7 @@
         </div>
       </article>
 
-      <!-- 2. Top-Right Velocity Pulse -->
+      <!-- 2. Velocity Pulse -->
       <article class="tile tile-vel">
         <div class="t-head">
           <span class="t-kicker" style="color:var(--muted);">MOMENTUM · 增长动量</span>
@@ -471,7 +520,7 @@
         <div class="vel-foot" id="velFoot"></div>
       </article>
 
-      <!-- 3. Mid-Left 84-Day Delivery & Activity Heatmap -->
+      <!-- 3. 84-Day Cadence Heatmap -->
       <article class="tile tile-heat">
         <div class="t-head">
           <span class="t-kicker" style="color:var(--muted);">CADENCE MATRIX · 84 日执行与交付密度</span>
@@ -484,18 +533,36 @@
         </div>
       </article>
 
-      <!-- 4. Mid-Right Stacked Capsule Allocation -->
+      <!-- 4. Stacked Capsule Allocation -->
       <article class="tile tile-alloc">
         <div class="t-head">
           <span class="t-kicker" style="color:var(--muted);">RESOURCE MIX · 结构占比</span>
-          <span class="t-pill" style="background:#f1f5f9;color:var(--ink-2);" id="allocTotal">100%</span>
+          <span class="t-pill" style="background:#f1f5f9;color:var(--ink-2);">100%</span>
         </div>
         <div class="cap-bar" id="capBar"></div>
         <div class="alloc-list" id="allocList"></div>
       </article>
+
+      <!-- 5. Enriched: Interactive OKR Milestones (Synced with Green Ring!) -->
+      <article class="tile tile-mile">
+        <div class="t-head">
+          <span class="t-kicker" style="color:var(--muted);">KEY MILESTONES · 点击勾选联动目标环</span>
+          <span class="t-pill" style="background:rgba(16,185,129,0.12);color:#059669;" id="mileBadge">2 / 4 完成</span>
+        </div>
+        <div class="mile-list" id="mileList"></div>
+      </article>
+
+      <!-- 6. Enriched: Core Pod / Team Leaderboard -->
+      <article class="tile tile-lead">
+        <div class="t-head">
+          <span class="t-kicker" style="color:var(--muted);">POD LEADERBOARD · 核心小组贡献排行</span>
+          <span class="t-pill" style="background:#f1f5f9;color:var(--ink-2);">Q4 LIVE</span>
+        </div>
+        <div class="lead-list" id="leadList"></div>
+      </article>
     </section>
 
-    <p class="hint">借鉴 Apple Keynote Spatial Bento 构图：以深黑同心三环主锚点打破白卡单调，搭配 84 日热力矩阵与平滑动量曲线，兼顾桌面与手机 H5。</p>
+    <p class="hint">完整 Apple Spatial Bento 驾驶舱：深黑同心三环锚点 + 动量曲线 + 84 日热力矩阵 + 勾选里程碑联动目标环 + 团队贡献排行。</p>
   </main>
 
   <script>
@@ -504,7 +571,7 @@
         exec: {
           rings: [
             { label: '营收目标达成', sub: '¥ 1.42 亿 / 1.50 亿', pct: 94, color: '#38bdf8' },
-            { label: '项目准时交付', sub: '44 / 50 里程碑', pct: 88, color: '#34d399' },
+            { label: '项目准时交付', sub: '受下方里程碑实时联动', pct: 86, color: '#34d399' },
             { label: '客户净推荐 NPS', sub: '76 分 · 行业前 10%', pct: 76, color: '#fbbf24' }
           ],
           velNum: '¥ 1,428 万', velDelta: '+18.4% WoW', velSub: '连续 6 周跑赢年度目标增速曲线',
@@ -515,12 +582,23 @@
             { name: '政企 ERP 定制', pct: 46, val: '¥ 657 万', color: '#0f172a' },
             { name: '企微 AI 协同', pct: 32, val: '¥ 457 万', color: '#4f46e5' },
             { name: '算力托管运维', pct: 22, val: '¥ 314 万', color: '#38bdf8' }
+          ],
+          milestones: [
+            { title: '华东智造 ERP 二期正式验收回款', meta: '华东大区 · ¥ 286 万', done: true, risk: false },
+            { title: '企微 AI 协同 2.0 全员灰度上线', meta: '产品交付组 · 零故障', done: true, risk: false },
+            { title: '西南大区交付延期整改闭环', meta: '交付中心 · 需重点盯防', done: false, risk: true },
+            { title: 'Q4 算力单耗压降 15% 结算复核', meta: '财务与基建 · 截止 12/20', done: false, risk: false }
+          ],
+          leaders: [
+            { code: 'HD', name: '华东政企交付组', role: 'ERP 定制 · 14 人', pct: 96, stat: '112%', bg: '#0f172a' },
+            { code: 'AI', name: '企微 AI 协同团队', role: 'Agent 研发 · 9 人', pct: 89, stat: '+24%', bg: '#4f46e5' },
+            { code: 'HN', name: '华南商业化大区', role: '大客拓展 · 11 人', pct: 82, stat: '103%', bg: '#0284c7' }
           ]
         },
         rd: {
           rings: [
             { label: '迭代按期发布率', sub: '23 / 25 Sprint', pct: 92, color: '#38bdf8' },
-            { label: '线上零事故 SLA', sub: '99.96% 可用性', pct: 96, color: '#34d399' },
+            { label: '架构验收完成度', sub: '受下方里程碑实时联动', pct: 90, color: '#34d399' },
             { label: 'AI 辅助代码占比', sub: '已通过自动审计', pct: 68, color: '#fbbf24' }
           ],
           velNum: '186 PR/周', velDelta: '+24.0% WoW', velSub: 'CI 自动质检拦截率提升至 98.2%',
@@ -531,12 +609,23 @@
             { name: '核心平台架构', pct: 41, val: '76 PR', color: '#0f172a' },
             { name: 'AI Agent 编排', pct: 35, val: '65 PR', color: '#4f46e5' },
             { name: '体验与动效打磨', pct: 24, val: '45 PR', color: '#38bdf8' }
+          ],
+          milestones: [
+            { title: 'ai-ui-kb v2.2 设计系统全量接入', meta: '前端基建 · 0 defects', done: true, risk: false },
+            { title: 'GPU 推理集群弹性缩容压测通过', meta: 'SRE 团队 · P99 < 25ms', done: true, risk: false },
+            { title: 'ERP 复杂权限树查询慢 SQL 优化', meta: '后端架构 · 待压测', done: false, risk: true },
+            { title: '企微移动端弱网离线缓存升级', meta: '移动 H5 组 · 开发中', done: false, risk: false }
+          ],
+          leaders: [
+            { code: 'FE', name: 'UI 与交互基建组', role: 'Vue 3 / Tokens', pct: 95, stat: '64 PR', bg: '#4f46e5' },
+            { code: 'AG', name: 'Agent 编排引擎组', role: 'LLM / RAG', pct: 88, stat: '58 PR', bg: '#0f172a' },
+            { code: 'SR', name: '云原生算力 SRE', role: 'K8s / GPU', pct: 81, stat: '99.96%', bg: '#059669' }
           ]
         },
         growth: {
           rings: [
             { label: '大客管道转化率', sub: 'MQL → 签约', pct: 84, color: '#38bdf8' },
-            { label: '老客续费留存', sub: 'NDR 118.2%', pct: 95, color: '#34d399' },
+            { label: '关键战役落地度', sub: '受下方里程碑实时联动', pct: 88, color: '#34d399' },
             { label: '渠道生态贡献', sub: '伙伴联合交付', pct: 72, color: '#fbbf24' }
           ],
           velNum: '1,842 家', velDelta: '+11.6% MoM', velSub: '活跃付费组织创近 12 个月新高',
@@ -547,6 +636,17 @@
             { name: '直销大客拓展', pct: 50, val: '921 家', color: '#0f172a' },
             { name: '官网自然增长', pct: 31, val: '571 家', color: '#4f46e5' },
             { name: '生态伙伴推荐', pct: 19, val: '350 家', color: '#38bdf8' }
+          ],
+          milestones: [
+            { title: 'TOP 20 制造标杆客户年度续费锁单', meta: 'KA 团队 · 续费率 96%', done: true, risk: false },
+            { title: '官网交互式 BI 沙盘自助试用上线', meta: '增长产品 · 转化 +6pp', done: true, risk: false },
+            { title: '华北生态代理商 Q4 联合路演', meta: '渠道部 · 筹备中', done: false, risk: false },
+            { title: '出海英文版定价策略与收款联调', meta: '国际增长 · 审批中', done: false, risk: true }
+          ],
+          leaders: [
+            { code: 'KA', name: '政企大客直销部', role: '年度框架签约', pct: 94, stat: '¥ 820万', bg: '#0f172a' },
+            { code: 'PL', name: '官网 PLG 增长组', role: '自助试用转化', pct: 85, stat: '+31%', bg: '#4f46e5' },
+            { code: 'EC', name: '生态伙伴发展部', role: '联合方案分销', pct: 76, stat: '19%', bg: '#0284c7' }
           ]
         }
       };
@@ -557,14 +657,17 @@
 
       function render() {
         const sc = SCOPES[scopeKey];
-        const avgPct = Math.round(sc.rings.reduce((s, r) => s + r.pct, 0) / 3);
+        const doneCount = sc.milestones.filter((m) => m.done).length;
+        const dynamicGreenPct = Math.min(100, Math.round(74 + (doneCount / sc.milestones.length) * 24));
+        const rings = sc.rings.map((r, i) => (i === 1 ? { ...r, pct: dynamicGreenPct } : r));
+
+        const avgPct = Math.round(rings.reduce((s, r) => s + r.pct, 0) / 3);
         document.getElementById('ringBadge').textContent = '综合达成 ' + avgPct + '%';
 
-        // 1. Concentric 3 Rings SVG
+        // 1. Concentric 3 Rings
         const radii = [70, 53, 36];
-        const sw = 12;
-        const cx = 84, cy = 84;
-        const svgRings = sc.rings.map((r, i) => {
+        const sw = 12, cx = 84, cy = 84;
+        const svgRings = rings.map((r, i) => {
           const rad = radii[i];
           const circ = 2 * Math.PI * rad;
           const off = circ * (1 - r.pct / 100);
@@ -576,13 +679,13 @@
           );
         }).join('');
 
-        const focusRing = sc.rings[activeRing] || sc.rings[0];
+        const focusRing = rings[activeRing] || rings[0];
         document.getElementById('ringsSvg').innerHTML =
           svgRings +
           '<text x="84" y="81" text-anchor="middle" fill="#ffffff" font-size="18" font-weight="800" font-family="ui-monospace,monospace">' + focusRing.pct + '%</text>' +
           '<text x="84" y="96" text-anchor="middle" fill="rgba(248,250,252,0.58)" font-size="9.5" font-weight="600">FOCUS</text>';
 
-        document.getElementById('ringCards').innerHTML = sc.rings.map((r, i) =>
+        document.getElementById('ringCards').innerHTML = rings.map((r, i) =>
           '<button type="button" class="ring-btn' + (i === activeRing ? ' active' : '') + '" data-ring="' + i + '">' +
             '<div class="rb-left">' +
               '<span class="rb-dot" style="background:' + r.color + ';"></span>' +
@@ -602,10 +705,9 @@
           const mx = ((pts[i - 1][0] + pts[i][0]) / 2).toFixed(1);
           d += ' C' + mx + ' ' + pts[i - 1][1].toFixed(1) + ',' + mx + ' ' + pts[i][1].toFixed(1) + ',' + pts[i][0].toFixed(1) + ' ' + pts[i][1].toFixed(1);
         }
-        const area = d + ' L315 88 L5 88 Z';
         document.getElementById('velSvg').innerHTML =
           '<defs><linearGradient id="velG" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#4f46e5" stop-opacity="0.22"/><stop offset="100%" stop-color="#4f46e5" stop-opacity="0"/></linearGradient></defs>' +
-          '<path d="' + area + '" fill="url(#velG)"/>' +
+          '<path d="' + d + ' L315 88 L5 88 Z" fill="url(#velG)"/>' +
           '<path d="' + d + '" fill="none" stroke="#4f46e5" stroke-width="2.4" stroke-linecap="round"/>' +
           '<circle cx="' + pts[pts.length - 1][0].toFixed(1) + '" cy="' + pts[pts.length - 1][1].toFixed(1) + '" r="4.5" fill="#4f46e5" stroke="#ffffff" stroke-width="2"/>';
 
@@ -613,14 +715,13 @@
           '<div class="mini-chip"><div class="mc-k">' + f.k + '</div><div class="mc-v">' + f.v + '</div></div>'
         ).join('');
 
-        // 3. 84-Cell Cadence Heatmap
+        // 3. 84-Cell Heatmap
         document.getElementById('heatAvg').textContent = sc.heatAvg;
         const palette = ['#eef1f6', '#c7d2fe', '#818cf8', '#4f46e5', '#1e1b4b'];
         const cells = Array.from({ length: 84 }, (_, i) => {
           const score = Math.abs(Math.round(Math.sin((i + sc.heatSeed * 7) * 0.62) * 2 + Math.cos(i * 0.31) * 2));
           const lvl = Math.min(4, score);
-          const count = 14 + lvl * 13 + (i % 7);
-          return { lvl, count, day: 'D-' + String(84 - i).padStart(2, '0') };
+          return { lvl, count: 14 + lvl * 13 + (i % 7), day: 'D-' + String(84 - i).padStart(2, '0') };
         });
 
         document.getElementById('heatGrid').innerHTML = cells.map((c, i) =>
@@ -637,6 +738,30 @@
           '<div class="alloc-row">' +
             '<div class="ar-l"><span class="rb-dot" style="background:' + a.color + ';"></span><span class="ar-name">' + a.name + '</span></div>' +
             '<span class="ar-v">' + a.val + ' · ' + a.pct + '%</span>' +
+          '</div>'
+        ).join('');
+
+        // 5. Milestones
+        document.getElementById('mileBadge').textContent = doneCount + ' / ' + sc.milestones.length + ' 完成';
+        document.getElementById('mileList').innerHTML = sc.milestones.map((m, i) =>
+          '<button type="button" class="mile-row' + (m.done ? ' done' : '') + '" data-mi="' + i + '">' +
+            '<div class="mile-left">' +
+              '<span class="chk-box">' + (m.done ? '✓' : '') + '</span>' +
+              '<div style="min-width:0;"><div class="mile-title">' + m.title + '</div><div class="mile-meta">' + m.meta + '</div></div>' +
+            '</div>' +
+            '<span class="t-pill" style="' + (m.done ? 'background:rgba(16,185,129,0.12);color:#059669;' : m.risk ? 'background:rgba(244,63,94,0.12);color:#e11d48;' : 'background:#eef2ff;color:#4f46e5;') + '">' +
+              (m.done ? '已完成' : m.risk ? '阻塞预警' : '推进中') +
+            '</span>' +
+          '</button>'
+        ).join('');
+
+        // 6. Pod Leaderboard
+        document.getElementById('leadList').innerHTML = sc.leaders.map((l) =>
+          '<div class="lead-row">' +
+            '<span class="avatar" style="background:' + l.bg + ';">' + l.code + '</span>' +
+            '<div style="min-width:0;"><div class="lead-name">' + l.name + '</div><div class="lead-role">' + l.role + '</div></div>' +
+            '<div class="lead-bar"><div class="lead-bar-fill" style="width:' + l.pct + '%;background:' + l.bg + ';"></div></div>' +
+            '<span class="ar-v">' + l.stat + '</span>' +
           '</div>'
         ).join('');
       }
@@ -660,6 +785,14 @@
         const c = e.target.closest('[data-hc]');
         if (!c) return;
         selHeat = Number(c.dataset.hc);
+        render();
+      });
+
+      document.getElementById('mileList').addEventListener('click', (e) => {
+        const row = e.target.closest('[data-mi]');
+        if (!row) return;
+        const m = SCOPES[scopeKey].milestones[Number(row.dataset.mi)];
+        if (m) m.done = !m.done;
         render();
       });
 

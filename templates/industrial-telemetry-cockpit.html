@@ -11,7 +11,7 @@
     name: 德系工业精密仪器驾驶舱
     layout: wide
     scenarios: GPU 算力集群监控、智能制造/工厂产线大屏、IoT 设备中控台、研发效能精密遥测
-    interactions: 暖铝灰哑光机壳 + 凹陷式 OLED 示波窗、博朗安全橙精密指针表盘、70 颗点阵 LED 机架热力矩阵逐颗探针读数、物理推子实时调节限流红线并触发安全橙过载告警
+    interactions: 暖铝灰哑光机壳 + 凹陷 OLED 示波窗、4 通道 16 段硬件 VU 表头、博朗指针表盘、70 颗点阵 LED 机架逐颗隔离/降温/复位控制、物理推子实时触发安全橙告警与 OLED 审计日志带
     dependencies: Zero (Single-file HTML/CSS/JS/SVG)
   -->
   <style>
@@ -21,13 +21,11 @@
       --chassis-edge: #c7c4ba;
       --keycap: #f7f6f2;
       --oled: #141618;
-      --oled-grid: rgba(255, 255, 255, 0.08);
       --ink: #1a1b1d;
       --ink-2: #57585b;
       --muted: #76777a;
       --braun-orange: #ff4f00;
       --led-green: #22c55e;
-      --led-amber: #f59e0b;
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
       --font-mono: "SF Mono", ui-monospace, "Cascadia Code", Menlo, monospace;
     }
@@ -56,10 +54,9 @@
     .stage {
       width: 100%;
       min-width: 0;
-      max-width: 1000px;
+      max-width: 1020px;
     }
 
-    /* Anodized Aluminum Hardware Enclosure */
     .unit {
       width: 100%;
       min-width: 0;
@@ -124,7 +121,6 @@
       letter-spacing: 0.05em;
     }
 
-    /* Physical 3-Way Tactile Rocker Switch */
     .rocker {
       display: inline-flex;
       flex-wrap: wrap;
@@ -203,7 +199,6 @@
       text-transform: uppercase;
     }
 
-    /* Recessed Dark OLED Oscilloscope Window */
     .oled-screen {
       background: var(--oled);
       border-radius: 12px;
@@ -233,11 +228,7 @@
       color: #ffffff;
     }
 
-    .oled-unit {
-      font-size: 12px;
-      color: #9ca3af;
-      margin-left: 4px;
-    }
+    .oled-unit { font-size: 12px; color: #9ca3af; margin-left: 4px; }
 
     .oled-badge {
       font-size: 10.5px;
@@ -251,11 +242,7 @@
     .oled-badge.ok { background: rgba(34, 197, 94, 0.16); color: #4ade80; }
     .oled-badge.warn { background: rgba(255, 79, 0, 0.22); color: #ff783d; }
 
-    .scope-svg {
-      width: 100%;
-      height: 138px;
-      display: block;
-    }
+    .scope-svg { width: 100%; height: 132px; display: block; }
 
     .oled-metrics {
       margin-top: 10px;
@@ -270,7 +257,54 @@
     .om-k { font-size: 9.5px; color: #8b919c; letter-spacing: 0.06em; }
     .om-v { margin-top: 2px; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
 
-    /* Right Side: Braun Rotary Dial + 14x5 Dot-Matrix LED Array */
+    /* 4-Channel Segmented Analog VU Meter Panel */
+    .vu-panel {
+      background: var(--keycap);
+      border: 1px solid var(--chassis-edge);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: inset 0 1px 0 #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .vu-row {
+      display: grid;
+      grid-template-columns: 74px minmax(0, 1fr) 44px;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+    }
+
+    .vu-name { font-weight: 700; color: var(--ink-2); white-space: nowrap; }
+
+    .vu-segs {
+      display: grid;
+      grid-template-columns: repeat(16, minmax(0, 1fr));
+      gap: 3px;
+      padding: 4px;
+      border-radius: 6px;
+      background: #1b1d20;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6);
+    }
+
+    .vu-seg {
+      height: 10px;
+      border-radius: 1.5px;
+      background: #2f3238;
+      transition: background 180ms ease;
+    }
+
+    .vu-val {
+      text-align: right;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    /* Right Side: Braun Rotary Dial + 70-Pip Dot Matrix + Rack Ops */
     .dial-row {
       display: grid;
       grid-template-columns: 126px minmax(0, 1fr);
@@ -283,18 +317,9 @@
       box-shadow: inset 0 1px 0 #ffffff;
     }
 
-    .dial-svg {
-      width: 126px;
-      height: 92px;
-      display: block;
-    }
+    .dial-svg { width: 126px; height: 92px; display: block; }
 
-    .dial-stats {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      min-width: 0;
-    }
+    .dial-stats { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 
     .dial-kv {
       display: flex;
@@ -311,7 +336,6 @@
     .dial-kv span { color: var(--muted); }
     .dial-kv strong { font-variant-numeric: tabular-nums; }
 
-    /* 70-Pip Dot Matrix LED Cluster */
     .matrix-well {
       background: #1b1d20;
       border-radius: 12px;
@@ -339,16 +363,80 @@
 
     .matrix-readout {
       margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
       font-family: var(--font-mono);
       font-size: 10.5px;
       color: #a1a1aa;
       font-variant-numeric: tabular-nums;
     }
+
+    .rack-ops {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .mini-hw {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e4e4e7;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mini-hw:hover { background: rgba(255, 255, 255, 0.14); }
+    .mini-hw.danger { border-color: rgba(255, 79, 0, 0.55); color: #ff854d; }
+
+    /* Recessed Hardware Event Log Tape */
+    .tape-bay {
+      padding: 12px 20px;
+      border-bottom: 1px solid var(--chassis-edge);
+      background: #dcd9d0;
+    }
+
+    .oled-tape {
+      background: #141618;
+      border-radius: 10px;
+      padding: 9px 13px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: #d4d4d8;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.65), 0 1px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .tape-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .tape-msg {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+
+    .tape-ts { color: #71717a; flex-shrink: 0; font-variant-numeric: tabular-nums; }
 
     /* Bottom Hardware Fader & Mechanical Keycaps */
     .deck {
@@ -359,12 +447,7 @@
       align-items: center;
     }
 
-    .fader-box {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      min-width: 0;
-    }
+    .fader-box { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 
     .fader-range {
       width: 100%;
@@ -422,18 +505,9 @@
       transition: transform 90ms ease, box-shadow 90ms ease;
     }
 
-    .hw-key:active {
-      transform: translateY(2px);
-      box-shadow: 0 1px 0 #b8b5aa;
-    }
+    .hw-key:active { transform: translateY(2px); box-shadow: 0 1px 0 #b8b5aa; }
 
-    .hw-dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 999px;
-      background: #9ca3af;
-    }
-
+    .hw-dot { width: 6px; height: 6px; border-radius: 999px; background: #9ca3af; }
     .hw-key.on .hw-dot { background: var(--braun-orange); box-shadow: 0 0 6px var(--braun-orange); }
 
     .hint {
@@ -452,10 +526,11 @@
     }
 
     @media (max-width: 520px) {
-      .face-top, .bay-left, .bay-right, .deck { padding-left: 14px; padding-right: 14px; }
+      .face-top, .bay-left, .bay-right, .tape-bay, .deck { padding-left: 14px; padding-right: 14px; }
       .dial-row { grid-template-columns: minmax(0, 1fr); justify-items: center; }
       .dial-stats { width: 100%; }
       .matrix-grid { grid-template-columns: repeat(10, minmax(0, 1fr)); }
+      .vu-row { grid-template-columns: 62px minmax(0, 1fr) 38px; gap: 6px; }
     }
   </style>
   <script>
@@ -485,7 +560,7 @@
       </header>
 
       <div class="bay">
-        <!-- Left Recessed OLED Scope -->
+        <!-- Left Recessed OLED Scope + 4-Channel Segmented VU Meters -->
         <div class="bay-left">
           <div class="engraved-hd">
             <span>01 · REAL-TIME THROUGHPUT OSCILLOSCOPE</span>
@@ -499,20 +574,26 @@
               </div>
               <span class="oled-badge ok" id="oledState">NOMINAL · 正常</span>
             </div>
-            <svg class="scope-svg" id="scopeSvg" viewBox="0 0 460 138" preserveAspectRatio="none" role="img" aria-label="实时算力吞吐示波曲线"></svg>
+            <svg class="scope-svg" id="scopeSvg" viewBox="0 0 460 132" preserveAspectRatio="none" role="img" aria-label="实时算力吞吐示波曲线"></svg>
             <div class="oled-metrics">
               <div><div class="om-k">P99 LATENCY</div><div class="om-v" id="omLat">18.4 ms</div></div>
               <div><div class="om-k">POWER DRAW</div><div class="om-v" id="omPwr">41.2 kW</div></div>
               <div><div class="om-k">OVERLOAD RACKS</div><div class="om-v" id="omOver" style="color:#4ade80;">0 / 70</div></div>
             </div>
           </div>
+
+          <div class="engraved-hd">
+            <span>02 · 4-CHANNEL HARDWARE VU METERS</span>
+            <span>16-SEG PEAK HOLD</span>
+          </div>
+          <div class="vu-panel" id="vuPanel"></div>
         </div>
 
-        <!-- Right Precision Rotary Gauge + 70-Pip Dot Matrix -->
+        <!-- Right Precision Rotary Gauge + 70-Pip Dot Matrix + Rack Ops -->
         <div class="bay-right">
           <div class="engraved-hd">
-            <span>02 · LOAD DIAL &amp; RACK MATRIX</span>
-            <span style="color:var(--braun-orange);">SAFETY ORANGE = ALERT</span>
+            <span>03 · LOAD DIAL &amp; RACK MATRIX</span>
+            <span style="color:var(--braun-orange);">ORANGE = ALERT</span>
           </div>
 
           <div class="dial-row">
@@ -528,10 +609,18 @@
             <div class="matrix-grid" id="matrixGrid"></div>
             <div class="matrix-readout">
               <span id="pipInfo" style="color:#f4f4f5;">RACK-14 · 76% LOAD · 58°C</span>
-              <span>点击任意 LED 探针读数</span>
+              <div class="rack-ops">
+                <button type="button" class="mini-hw" id="opCool">散热拉满</button>
+                <button type="button" class="mini-hw danger" id="opIso">隔离节点</button>
+              </div>
             </div>
           </div>
         </div>
+      </div>
+
+      <!-- Recessed Hardware Event Tape -->
+      <div class="tape-bay">
+        <div class="oled-tape" id="eventTape" aria-live="polite"></div>
       </div>
 
       <!-- Bottom Physical Fader & Mechanical Keys -->
@@ -550,16 +639,17 @@
       </footer>
     </section>
 
-    <p class="hint">借鉴 Dieter Rams (Braun) × Teenage Engineering 的德系工业精密美学：暖铝机身、凹陷 OLED 示波窗、点阵 LED 热力阵、物理按键与博朗安全橙告警。</p>
+    <p class="hint">完整德系工业精密驾驶舱：凹陷 OLED 示波窗 + 4 通道 16 段硬件 VU 表头 + 70 机架点阵热力探针 + 节点降温/隔离指令与审计日志带。</p>
   </main>
 
   <script>
     (function () {
       const MODES = {
-        norm: { base: 64, spread: 22, qps: 18420, lat: '18.4 ms', pwr: '41.2 kW', vram: '68.5%', temp: '22.8 °C' },
-        peak: { base: 78, spread: 20, qps: 29840, lat: '34.6 ms', pwr: '63.8 kW', vram: '89.1%', temp: '26.4 °C' },
-        safe: { base: 42, spread: 18, qps: 11260, lat: '11.2 ms', pwr: '24.5 kW', vram: '44.0%', temp: '20.1 °C' }
+        norm: { base: 64, spread: 22, qps: 18420, lat: '18.4 ms', pwr: '41.2 kW', vram: '68.5%', temp: '22.8 °C', vu: [74, 68, 52, 44] },
+        peak: { base: 78, spread: 20, qps: 29840, lat: '34.6 ms', pwr: '63.8 kW', vram: '89.1%', temp: '26.4 °C', vu: [91, 88, 79, 62] },
+        safe: { base: 42, spread: 18, qps: 11260, lat: '11.2 ms', pwr: '24.5 kW', vram: '44.0%', temp: '20.1 °C', vu: [42, 46, 28, 34] }
       };
+      const VU_LABELS = ['COMPUTE', 'VRAM', 'NET I/O', 'NVME'];
 
       let mode = 'norm';
       let threshold = 82;
@@ -567,23 +657,35 @@
       let selectedRack = 13;
       let racks = [];
       let wave = [];
+      let logs = [
+        { ts: '00:41:08', msg: 'SYS_BOOT // 70 RACKS CALIBRATED · THRESHOLD 82%', tone: '#4ade80' },
+        { ts: '00:43:22', msg: 'AUTO_SCALE // ELASTIC POOL STANDBY READY', tone: '#d4d4d8' }
+      ];
+
+      function pushLog(msg, tone) {
+        const now = new Date();
+        const ts = [now.getHours(), now.getMinutes(), now.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+        logs.unshift({ ts, msg, tone: tone || '#d4d4d8' });
+        if (logs.length > 3) logs.pop();
+      }
 
       function seedData() {
         const m = MODES[mode];
         racks = Array.from({ length: 70 }, (_, i) => {
           const load = Math.max(18, Math.min(98, Math.round(m.base + Math.sin(i * 0.7) * (m.spread * 0.6) + (Math.random() - 0.45) * m.spread)));
           const temp = Math.round(38 + load * 0.36);
-          return { id: 'RACK-' + String(i + 1).padStart(2, '0'), load, temp };
+          return { id: 'RACK-' + String(i + 1).padStart(2, '0'), load, temp, isolated: false };
         });
-        wave = Array.from({ length: 24 }, (_, i) => {
-          return Math.max(20, Math.min(98, Math.round(m.base + Math.sin(i * 0.55) * 11 + (Math.random() - 0.5) * 12)));
-        });
+        wave = Array.from({ length: 24 }, (_, i) =>
+          Math.max(20, Math.min(98, Math.round(m.base + Math.sin(i * 0.55) * 11 + (Math.random() - 0.5) * 12)))
+        );
       }
 
       function render() {
         const m = MODES[mode];
-        const avgLoad = (racks.reduce((s, r) => s + r.load, 0) / racks.length).toFixed(1);
-        const overCount = racks.filter((r) => r.load >= threshold).length;
+        const activeRacks = racks.filter((r) => !r.isolated);
+        const avgLoad = (activeRacks.reduce((s, r) => s + r.load, 0) / Math.max(1, activeRacks.length)).toFixed(1);
+        const overCount = activeRacks.filter((r) => r.load >= threshold).length;
         const isAlert = overCount > 0;
 
         document.getElementById('oledCapLabel').textContent = 'LIMIT ' + threshold + '%';
@@ -592,7 +694,7 @@
         document.getElementById('omLat').textContent = m.lat;
         document.getElementById('omPwr').textContent = m.pwr;
         const omOver = document.getElementById('omOver');
-        omOver.textContent = overCount + ' / 70';
+        omOver.textContent = overCount + ' / ' + activeRacks.length;
         omOver.style.color = isAlert ? '#ff4f00' : '#4ade80';
 
         const stBadge = document.getElementById('oledState');
@@ -603,8 +705,8 @@
         document.getElementById('stVram').textContent = m.vram;
         document.getElementById('stTemp').textContent = m.temp;
 
-        // 1. OLED Oscilloscope SVG
-        const W = 460, H = 138, pL = 8, pR = 8, pT = 12, pB = 14;
+        // 1. OLED Scope
+        const W = 460, H = 132, pL = 8, pR = 8, pT = 12, pB = 14;
         const pW = W - pL - pR, pH = H - pT - pB;
         const yOf = (v) => pT + pH - (v / 100) * pH;
         const limY = yOf(threshold);
@@ -612,7 +714,6 @@
         const gridH = [25, 50, 75].map((v) =>
           '<line x1="' + pL + '" y1="' + yOf(v).toFixed(1) + '" x2="' + (W - pR) + '" y2="' + yOf(v).toFixed(1) + '" stroke="rgba(255,255,255,0.07)"/>'
         ).join('');
-
         const pts = wave.map((v, i) => [pL + (i / (wave.length - 1)) * pW, yOf(v)]);
         const poly = pts.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ');
         const bars = pts.map((p, i) => {
@@ -621,13 +722,31 @@
         }).join('');
 
         document.getElementById('scopeSvg').innerHTML =
-          gridH +
-          bars +
+          gridH + bars +
           '<line x1="' + pL + '" y1="' + limY.toFixed(1) + '" x2="' + (W - pR) + '" y2="' + limY.toFixed(1) + '" stroke="#ff4f00" stroke-width="1.3" stroke-dasharray="4 3"/>' +
           '<polyline fill="none" stroke="#f4f4f5" stroke-width="1.8" stroke-linejoin="round" points="' + poly + '"/>' +
           '<circle cx="' + pts[pts.length - 1][0].toFixed(1) + '" cy="' + pts[pts.length - 1][1].toFixed(1) + '" r="3.5" fill="#ff4f00"/>';
 
-        // 2. Braun Rotary Gauge SVG (180° arc)
+        // 2. 4-Channel Segmented VU Meters
+        document.getElementById('vuPanel').innerHTML = VU_LABELS.map((lb, idx) => {
+          const val = idx === 0 ? Math.round(Number(avgLoad)) : m.vu[idx];
+          const lit = Math.round((val / 100) * 16);
+          const hotSeg = Math.floor((threshold / 100) * 16);
+          const segs = Array.from({ length: 16 }, (_, s) => {
+            if (s >= lit) return '<span class="vu-seg"></span>';
+            const color = s >= hotSeg ? '#ff4f00' : s >= hotSeg - 3 ? '#f59e0b' : '#4ade80';
+            return '<span class="vu-seg" style="background:' + color + ';"></span>';
+          }).join('');
+          return (
+            '<div class="vu-row">' +
+              '<span class="vu-name">' + lb + '</span>' +
+              '<div class="vu-segs">' + segs + '</div>' +
+              '<span class="vu-val" style="color:' + (val >= threshold ? 'var(--braun-orange)' : 'var(--ink)') + ';">' + val + '%</span>' +
+            '</div>'
+          );
+        }).join('');
+
+        // 3. Braun Rotary Gauge
         const cx = 63, cy = 74, r = 48;
         const ticks = Array.from({ length: 11 }, (_, i) => {
           const ang = Math.PI + (i / 10) * Math.PI;
@@ -646,17 +765,25 @@
           '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#1a1b1d"/>' +
           '<text x="' + cx + '" y="' + (cy + 15) + '" text-anchor="middle" fill="#1a1b1d" font-size="11" font-weight="800" font-family="ui-monospace,monospace">' + avgLoad + '%</text>';
 
-        // 3. 70-Pip LED Matrix
+        // 4. 70-Pip LED Matrix
         document.getElementById('matrixGrid').innerHTML = racks.map((rk, i) => {
-          const hot = rk.load >= threshold;
-          const mid = rk.load >= threshold - 12;
-          const bg = hot ? '#ff4f00' : mid ? '#d4d4d8' : '#3f4248';
+          const hot = !rk.isolated && rk.load >= threshold;
+          const mid = !rk.isolated && rk.load >= threshold - 12;
+          const bg = rk.isolated ? '#27272a' : hot ? '#ff4f00' : mid ? '#d4d4d8' : '#3f4248';
           const shadow = hot ? 'box-shadow:0 0 7px rgba(255,79,0,0.85);' : '';
           return '<button type="button" class="led-pip' + (i === selectedRack ? ' is-sel' : '') + '" data-rk="' + i + '" style="background:' + bg + ';' + shadow + '" title="' + rk.id + ' · ' + rk.load + '%" aria-label="' + rk.id + '"></button>';
         }).join('');
 
         const sel = racks[selectedRack] || racks[0];
-        document.getElementById('pipInfo').textContent = sel.id + ' · ' + sel.load + '% LOAD · ' + sel.temp + '°C';
+        document.getElementById('pipInfo').textContent = sel.isolated
+          ? sel.id + ' · ISOLATED（已隔离下线）'
+          : sel.id + ' · ' + sel.load + '% LOAD · ' + sel.temp + '°C';
+        document.getElementById('opIso').textContent = sel.isolated ? '恢复上线' : '隔离节点';
+
+        // 5. Recessed Event Tape
+        document.getElementById('eventTape').innerHTML = logs.map((l) =>
+          '<div class="tape-line"><span class="tape-msg" style="color:' + l.tone + ';">&gt; ' + l.msg + '</span><span class="tape-ts">' + l.ts + '</span></div>'
+        ).join('');
       }
 
       document.getElementById('rocker').addEventListener('click', (e) => {
@@ -665,6 +792,7 @@
         mode = b.dataset.mode;
         document.querySelectorAll('#rocker .rock-btn').forEach((x) => x.classList.toggle('active', x === b));
         seedData();
+        pushLog('MODE_SWITCH // PROFILE SET TO ' + mode.toUpperCase(), mode === 'peak' ? '#ff783d' : '#4ade80');
         render();
       });
 
@@ -680,14 +808,33 @@
         render();
       });
 
+      document.getElementById('opCool').addEventListener('click', () => {
+        const sel = racks[selectedRack];
+        if (!sel || sel.isolated) return;
+        sel.temp = Math.max(32, sel.temp - 7);
+        sel.load = Math.max(25, sel.load - 9);
+        pushLog(sel.id + ' // FAN_BOOST TRIGGERED -> ' + sel.temp + '°C / ' + sel.load + '% LOAD', '#4ade80');
+        render();
+      });
+
+      document.getElementById('opIso').addEventListener('click', () => {
+        const sel = racks[selectedRack];
+        if (!sel) return;
+        sel.isolated = !sel.isolated;
+        pushLog(sel.id + (sel.isolated ? ' // ISOLATED FROM ACTIVE SCHEDULER' : ' // RESTORED TO ACTIVE POOL'), sel.isolated ? '#ff783d' : '#4ade80');
+        render();
+      });
+
       document.getElementById('btnAutoScale').addEventListener('click', (e) => {
         autoScale = !autoScale;
         e.currentTarget.classList.toggle('on', autoScale);
+        pushLog('AUTO_SCALE // ' + (autoScale ? 'ENABLED (+1,240 REQ/S HEADROOM)' : 'PAUSED MANUAL MODE'), '#d4d4d8');
         render();
       });
 
       document.getElementById('btnSample').addEventListener('click', () => {
         seedData();
+        pushLog('TELEMETRY // MANUAL RESAMPLE COMPLETED (70 RACKS)', '#d4d4d8');
         render();
       });
 
