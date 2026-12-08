@@ -35,16 +35,21 @@
 
     body {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       place-items: center;
       padding: 20px 14px;
     }
 
     html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 0; place-items: stretch; }
 
     .stage {
       width: 100%;
+      min-width: 0;
       max-width: 364px;
     }
+
+    html.is-phone .stage { max-width: none; height: 100vh; height: 100dvh; }
 
     .canvas-box {
       position: relative;
@@ -58,6 +63,13 @@
       flex-direction: column;
       justify-content: space-between;
       overflow: hidden;
+    }
+
+    html.is-phone .canvas-box {
+      height: 100%;
+      border-radius: 0;
+      border: none;
+      box-shadow: none;
     }
 
     /* Dynamic Island Capsule */
@@ -167,9 +179,9 @@
     html.is-embed .hint { display: none; }
   </style>
   <script>
-    if (new URLSearchParams(location.search).get('embed') === '1') {
-      document.documentElement.classList.add('is-embed');
-    }
+    const __p = new URLSearchParams(location.search);
+    if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
   </script>
 </head>
 <body>

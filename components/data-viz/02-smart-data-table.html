@@ -44,18 +44,23 @@
 
     body {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       place-items: center;
       padding: 24px 16px;
     }
 
     html.is-embed body { padding: 14px 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
 
     .stage {
       width: 100%;
+      min-width: 0;
       max-width: 820px;
     }
 
     .table-shell {
+      width: 100%;
+      min-width: 0;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 20px;
@@ -267,11 +272,42 @@
     }
 
     html.is-embed .hint { display: none; }
+
+    /* Mobile Card-Row Transformation (Zero Horizontal Scroll in 375px phone frame!) */
+    @media (max-width: 560px) {
+      .tb-bar { padding: 12px 12px; }
+      .tb-search { width: 100%; }
+      table { min-width: 0; display: block; }
+      thead { display: none; }
+      tbody { display: block; }
+      .data-row {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        gap: 6px 8px;
+        padding: 12px 14px;
+        border-bottom: 1px solid var(--border);
+        align-items: center;
+      }
+      .data-row td {
+        display: block;
+        padding: 0;
+        border: none;
+      }
+      .data-row td:nth-child(1) { grid-column: 1; }
+      .data-row td:nth-child(2) { grid-column: 2; justify-self: end; }
+      .data-row td:nth-child(3) { grid-column: 1; font-size: 12px; color: var(--ink-2); }
+      .data-row td:nth-child(3)::before { content: "QPS "; color: var(--muted); font-weight: 500; }
+      .data-row td:nth-child(4) { grid-column: 2; justify-self: end; font-size: 12px; }
+      .data-row td:nth-child(4)::before { content: "P99 "; color: var(--muted); font-weight: 500; }
+      .data-row td:nth-child(5) { grid-column: 1 / -1; padding-top: 2px; }
+      .detail-row, .detail-row td { display: block; width: 100%; }
+      .detail-box { padding: 12px 14px; }
+    }
   </style>
   <script>
-    if (new URLSearchParams(location.search).get('embed') === '1') {
-      document.documentElement.classList.add('is-embed');
-    }
+    const __p = new URLSearchParams(location.search);
+    if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
   </script>
 </head>
 <body>

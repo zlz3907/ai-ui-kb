@@ -31,16 +31,21 @@
 
     body {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       place-items: center;
       padding: 20px 14px;
     }
 
     html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 0; place-items: stretch; }
 
     .stage {
       width: 100%;
+      min-width: 0;
       max-width: 364px;
     }
+
+    html.is-phone .stage { max-width: none; height: 100vh; height: 100dvh; }
 
     .viewport {
       position: relative;
@@ -53,6 +58,12 @@
         linear-gradient(160deg, #0f172a 0%, #1e1b4b 100%);
       border: 1px solid rgba(255, 255, 255, 0.14);
       padding: 22px 18px;
+    }
+
+    html.is-phone .viewport {
+      height: 100%;
+      border-radius: 0;
+      border: none;
     }
 
     .status-note {
@@ -161,9 +172,9 @@
     html.is-embed .hint { display: none; }
   </style>
   <script>
-    if (new URLSearchParams(location.search).get('embed') === '1') {
-      document.documentElement.classList.add('is-embed');
-    }
+    const __p = new URLSearchParams(location.search);
+    if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
   </script>
 </head>
 <body>

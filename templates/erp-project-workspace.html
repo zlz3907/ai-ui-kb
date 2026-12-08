@@ -45,19 +45,24 @@
 
     body {
       display: grid;
+      grid-template-columns: minmax(0, 1fr);
       place-items: center;
       padding: 20px 14px;
     }
 
     html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
 
     .stage {
       width: 100%;
+      min-width: 0;
       max-width: 960px;
     }
 
     .erp-app {
       position: relative;
+      width: 100%;
+      min-width: 0;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
@@ -427,12 +432,41 @@
 
     @media (max-width: 720px) {
       .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+      .kpi-box { border-bottom: 1px solid var(--border); padding: 10px 12px; }
+      .kpi-box:nth-child(2n) { border-right: none; }
+      .erp-bar { padding: 10px 12px; }
+      .bar-left { width: 100%; }
+      .erp-search { width: 100%; }
+      .detail-drawer { width: 100%; max-width: 100%; }
+      .batch-bar { width: calc(100% - 20px); justify-content: space-between; gap: 6px; padding: 8px 10px; }
+
+      /* Mobile Card-Row Layout for ERP Master Table (Zero Horizontal Scroll!) */
+      table { min-width: 0; display: block; }
+      thead { display: none; }
+      tbody { display: block; }
+      tbody tr {
+        display: grid;
+        grid-template-columns: 24px 1fr auto;
+        gap: 4px 8px;
+        padding: 11px 12px;
+        align-items: center;
+      }
+      tbody td { display: block; padding: 0; border: none; }
+      tbody td:nth-child(1) { grid-column: 1; grid-row: 1; }
+      tbody td:nth-child(2) { grid-column: 2; grid-row: 1; }
+      tbody td:nth-child(6) { grid-column: 3; grid-row: 1; justify-self: end; }
+      tbody td:nth-child(3) { grid-column: 2 / 4; grid-row: 2; }
+      tbody td:nth-child(4) { grid-column: 2; grid-row: 3; font-size: 11.5px; color: var(--muted); }
+      tbody td:nth-child(4)::before { content: "负责人 "; }
+      tbody td:nth-child(7) { grid-column: 3; grid-row: 3; justify-self: end; font-size: 11.5px; color: var(--muted); }
+      tbody td:nth-child(5) { grid-column: 2 / 4; grid-row: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px; }
+      .budget-bar { flex: 1; width: auto; margin-top: 0; }
     }
   </style>
   <script>
-    if (new URLSearchParams(location.search).get('embed') === '1') {
-      document.documentElement.classList.add('is-embed');
-    }
+    const __p = new URLSearchParams(location.search);
+    if (__p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (__p.get('phone') === '1') document.documentElement.classList.add('is-phone');
   </script>
 </head>
 <body>
