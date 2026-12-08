@@ -1,4 +1,4 @@
-# AI 写移动端 H5 的 8 大反面教材（Do / Don't 对照规范）
+# AI 写移动端 H5 的 9 大反面教材（Do / Don't 对照规范）
 
 > 大模型在无约束状态下生成 H5 UI，极易产出「廉价塑料感 Demo」。本规范用正反对照明确**严禁项（DON'T）**与**推荐项（DO）**，建议直接挂载给 Cursor / Claude / Gemini 作为生成前自检底线。
 
@@ -50,3 +50,21 @@
 
 - **❌ DON'T**：在 Demo 或知识库范本里写死易失效的随机图床 URL 或阻塞渲染的第三方字体/脚本 CDN，断网直接裂图白屏。
 - **✅ DO**：基准组件使用**零依赖单文件 HTML + CSS 质感层 + 精细内联 SVG + 优雅系统字体栈**，保证离线双击即呈现完整视觉。
+
+## 9. 文字溢出容器边界与换行后元素错位（Overflow & Wrap-Alignment）
+
+这是把组件放进真实业务数据时最容易翻车的一类细节问题，必须作为硬规范写死：
+
+- **❌ DON'T**：
+  - Flex/Grid 子项漏写 `min-width: 0`，导致长标题、长编号或 URL 把卡片横向撑破；
+  - 筛选栏 `.seg-group` 不写 `flex-wrap: wrap`，且按钮/胶囊漏写 `white-space: nowrap; flex-shrink: 0;`，窄屏下按钮被挤成 2~4 行竖条；
+  - 同排卡片（KPI / 成员 / 监控卡）中一张标题 1 行、一张标题 2 行，底部按钮或副标题未做对齐导致整排参差不齐；
+  - 顶栏左右两端同时长文本时互相挤压换行，右侧状态徽章掉到下一行悬空。
+- **✅ DO**：
+  1. **防横向撑破铁律**：所有 CSS Grid 轨道使用 `minmax(0, 1fr)`；所有承载动态文字的 Flex/Grid 子容器必加 `min-width: 0`。
+  2. **按钮与状态徽章防变形**：所有单行按钮、Tag、状态胶囊、图标容器统一加 `white-space: nowrap; flex-shrink: 0;`；多按钮筛选栏统一加 `flex-wrap: wrap`。
+  3. **长文本截断与折行分级**：
+     - 顶栏标题、卡片副标题、编号、文件名：单行截断（`.kb-truncate`：`white-space: nowrap; overflow: hidden; text-overflow: ellipsis;`）；
+     - 卡片摘要与列表主标题：限 2 行（`.kb-clamp-2` + `overflow-wrap: anywhere`）；
+     - 正文说明：允许安全折行（`.kb-safe-wrap`）。
+  4. **同排卡片底线对齐**：Grid 同行卡片保持默认 `align-items: stretch`，卡片内部用 `display: flex; flex-direction: column;`，底部操作栏或副信息加 `margin-top: auto`，无论上方标题 1 行还是 2 行，底线始终严丝合缝。

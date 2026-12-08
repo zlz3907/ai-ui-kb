@@ -39,6 +39,7 @@ When working inside a clone of `ai-ui-kb`, read local files directly. When worki
    - Never produce nested card-in-card box fatigue (`max 2 container levels`, `innerRadius = outerRadius - padding`).
    - Never default to generic `#667eea → #764ba2` gradients or unlayered drop shadows.
    - Always use `font-variant-numeric: tabular-nums` for prices, counters, percentages, and timers.
+   - Enforce text-overflow & wrap-alignment guardrails (`guidelines/anti-patterns.md` #9): use `minmax(0, 1fr)` on Grid tracks and `min-width: 0` on text flex children; put `white-space: nowrap; flex-shrink: 0` on buttons, badges, and icons; allow `flex-wrap: wrap` on filter button groups; use `.kb-truncate` / `.kb-clamp-2` for bounded copy and `margin-top: auto` on card footers so sibling cards always align cleanly even when titles wrap.
 
 3. **Enforce Mobile H5 Interaction & Compatibility Baselines**
    - Set `-webkit-tap-highlight-color: transparent` and `touch-action: manipulation` on all interactive controls.
