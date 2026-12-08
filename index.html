@@ -3,181 +3,312 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>ai-ui-kb · AI 视觉与 UI 知识库在线画廊</title>
-  <meta name="description" content="AI 视觉与移动端 H5 UI 知识库：零依赖单文件 7 套 H5 流行卡片、Design Tokens、触控与 3D 交互规范、Tailwind / Headless / Vue 3 工程适配层。" />
+  <title>ai-ui-kb · AI 视觉与 UI 知识库工作台</title>
+  <meta name="description" content="AI 视觉与移动端 H5 UI 知识库：5 层可扩展设计系统架构，去盒化单焦点沉浸展台，兼容原生 H5、Tailwind CSS、Headless 与 Vue 3。" />
   <link rel="stylesheet" href="./tokens/tokens.css" />
   <style>
+    :root {
+      --wb-sidebar-w: 272px;
+      --wb-bg: #ffffff;
+      --wb-bg-subtle: #f7f8fa;
+      --wb-bg-hover: #f0f2f5;
+      --wb-text: #111827;
+      --wb-text-2: #4b5563;
+      --wb-text-3: #6b7280;
+      --wb-border: rgba(15, 23, 42, 0.09);
+      --wb-border-strong: rgba(15, 23, 42, 0.16);
+      --wb-accent: #4f46e5;
+      --wb-accent-soft: rgba(79, 70, 229, 0.09);
+      --wb-code-bg: #0f131a;
+      --wb-code-text: #e2e8f0;
+    }
+
+    [data-theme="dark"] {
+      --wb-bg: #0b0d12;
+      --wb-bg-subtle: #11141c;
+      --wb-bg-hover: #191e2a;
+      --wb-text: #f3f4f6;
+      --wb-text-2: #a1a8b8;
+      --wb-text-3: #6f778a;
+      --wb-border: rgba(255, 255, 255, 0.09);
+      --wb-border-strong: rgba(255, 255, 255, 0.16);
+      --wb-accent: #818cf8;
+      --wb-accent-soft: rgba(129, 140, 248, 0.14);
+      --wb-code-bg: #07090d;
+      --wb-code-text: #e2e8f0;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
-    html {
-      scroll-behavior: smooth;
+    html, body {
+      height: 100%;
       font-family: var(--kb-font-sans);
-      background: var(--kb-bg);
-      color: var(--kb-text);
+      background: var(--wb-bg);
+      color: var(--wb-text);
       -webkit-font-smoothing: antialiased;
     }
 
-    body {
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; }
+
+    /* ========================================================================
+       App Shell: Fixed Left Directory Tree + Fluid Right Stage
+       ======================================================================== */
+    .workbench {
+      display: grid;
+      grid-template-columns: var(--wb-sidebar-w) minmax(0, 1fr);
       min-height: 100vh;
       min-height: 100dvh;
-      background:
-        radial-gradient(circle at 12% 0%, rgba(79, 70, 229, 0.08), transparent 40%),
-        radial-gradient(circle at 88% 8%, rgba(56, 189, 248, 0.08), transparent 36%),
-        var(--kb-bg);
-      transition: background 220ms ease, color 220ms ease;
     }
 
-    a { color: inherit; text-decoration: none; }
-
-    .container {
-      width: 100%;
-      max-width: 1220px;
-      margin: 0 auto;
-      padding: 0 20px;
-    }
-
-    /* Sticky Glass Navbar */
-    .navbar {
+    /* Sidebar */
+    .sidebar {
       position: sticky;
       top: 0;
+      height: 100vh;
+      height: 100dvh;
+      border-right: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
       z-index: 40;
-      border-bottom: 1px solid var(--kb-border);
-      background: rgba(246, 247, 249, 0.82);
-      -webkit-backdrop-filter: blur(16px) saturate(160%);
-      backdrop-filter: blur(16px) saturate(160%);
     }
 
-    [data-theme="dark"] .navbar {
-      background: rgba(11, 13, 18, 0.80);
-    }
-
-    .nav-inner {
-      height: 64px;
+    .sb-head {
+      padding: 16px 16px 12px;
+      border-bottom: 1px solid var(--wb-border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
+      gap: 8px;
     }
 
     .brand {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
       font-weight: 800;
-      font-size: 16px;
+      font-size: 15px;
       letter-spacing: -0.02em;
     }
 
     .brand-mark {
-      width: 30px;
-      height: 30px;
-      border-radius: 9px;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
       background: linear-gradient(135deg, #111827, #4f46e5);
       color: #ffffff;
       display: grid;
       place-items: center;
       font-family: var(--kb-font-mono);
-      font-size: 12px;
-      font-weight: 800;
-      box-shadow: 0 6px 14px rgba(79, 70, 229, 0.28);
-    }
-
-    .brand-badge {
-      font-family: var(--kb-font-mono);
       font-size: 11px;
-      font-weight: 600;
-      padding: 2px 8px;
+      font-weight: 800;
+    }
+
+    .ver-pill {
+      font-family: var(--kb-font-mono);
+      font-size: 10px;
+      color: var(--wb-text-3);
+      border: 1px solid var(--wb-border);
+      padding: 1px 6px;
       border-radius: 999px;
-      border: 1px solid var(--kb-border);
-      color: var(--kb-text-muted);
     }
 
-    .nav-links {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .nav-link {
-      padding: 7px 12px;
-      border-radius: 10px;
-      font-size: 13.5px;
-      font-weight: 500;
-      color: var(--kb-text-secondary);
-      transition: background 160ms ease, color 160ms ease;
-    }
-
-    .nav-link:hover {
-      background: var(--kb-card-subtle);
-      color: var(--kb-text);
-    }
-
-    .theme-btn {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      border: 1px solid var(--kb-border);
-      background: var(--kb-card);
-      color: var(--kb-text);
+    .icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--wb-border);
+      background: var(--wb-bg);
+      color: var(--wb-text);
       display: grid;
       place-items: center;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
     }
 
-    /* Hero */
-    .hero {
-      padding: 54px 0 36px;
-      text-align: center;
+    .icon-btn:hover { background: var(--wb-bg-hover); }
+
+    .sb-search {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--wb-border);
     }
 
-    .hero-eyebrow {
-      display: inline-flex;
+    .search-input {
+      width: 100%;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--wb-border);
+      background: var(--wb-bg);
+      color: var(--wb-text);
+      padding: 0 10px;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--wb-accent);
+    }
+
+    .sb-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px 10px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .nav-group-label {
+      padding: 0 8px 6px;
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--wb-text-3);
+      display: flex;
       align-items: center;
+      justify-content: space-between;
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .nav-item {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--wb-text-2);
+      text-align: left;
+      padding: 7px 9px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      padding: 6px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--kb-border);
-      background: var(--kb-card);
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--kb-text-secondary);
-      box-shadow: var(--kb-shadow-sm);
+      -webkit-tap-highlight-color: transparent;
+      transition: background 140ms ease, color 140ms ease;
     }
 
-    .hero-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--kb-semantic-success);
+    .nav-item:hover {
+      background: var(--wb-bg-hover);
+      color: var(--wb-text);
     }
 
-    .hero-title {
-      margin-top: 18px;
-      font-size: clamp(30px, 4.8vw, 48px);
-      font-weight: 850;
-      letter-spacing: -0.035em;
-      line-height: 1.14;
+    .nav-item.active {
+      background: var(--wb-accent-soft);
+      color: var(--wb-accent);
+      font-weight: 650;
     }
 
-    .hero-desc {
-      margin: 14px auto 0;
-      max-width: 680px;
-      font-size: 15.5px;
-      line-height: 1.65;
-      color: var(--kb-text-secondary);
+    .nav-item.planned {
+      color: var(--wb-text-3);
     }
 
-    /* AI Quick-Copy Bar */
-    .ai-bar {
-      margin: 26px auto 0;
-      max-width: 780px;
-      background: var(--kb-card);
-      border: 1px solid var(--kb-border);
-      border-radius: 18px;
+    .nav-num {
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      opacity: 0.65;
+      margin-right: 6px;
+    }
+
+    .badge-plan {
+      font-family: var(--kb-font-mono);
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--wb-border);
+      color: var(--wb-text-3);
+    }
+
+    .sb-foot {
       padding: 12px 14px;
-      box-shadow: var(--kb-shadow-md);
+      border-top: 1px solid var(--wb-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--wb-text-3);
+    }
+
+    .sb-foot a:hover { color: var(--wb-text); }
+
+    /* Mobile topbar */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      height: 54px;
+      padding: 0 14px;
+      border-bottom: 1px solid var(--wb-border);
+      background: var(--wb-bg);
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.45);
+      z-index: 38;
+    }
+
+    /* ========================================================================
+       Right Main Workspace (De-boxed, Hairline Editorial Structure)
+       ======================================================================== */
+    .main-pane {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .view-head {
+      padding: 26px 32px 20px;
+      border-bottom: 1px solid var(--wb-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .breadcrumb {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      color: var(--wb-text-3);
+      letter-spacing: 0.04em;
+      margin-bottom: 6px;
+    }
+
+    .view-title {
+      font-size: clamp(22px, 2.4vw, 30px);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+    }
+
+    .view-sub {
+      margin-top: 6px;
+      font-size: 14px;
+      color: var(--wb-text-2);
+      max-width: 680px;
+      line-height: 1.6;
+    }
+
+    .toolbar {
+      padding: 12px 32px;
+      border-bottom: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -185,22 +316,34 @@
       gap: 10px;
     }
 
-    .ai-url {
-      flex: 1;
-      min-width: 240px;
-      text-align: left;
-      font-family: var(--kb-font-mono);
-      font-size: 12px;
-      color: var(--kb-text-secondary);
-      background: var(--kb-card-subtle);
-      padding: 9px 12px;
-      border-radius: 10px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+    .seg-group {
+      display: inline-flex;
+      border: 1px solid var(--wb-border);
+      border-radius: 9px;
+      padding: 2px;
+      background: var(--wb-bg);
+      gap: 2px;
     }
 
-    .btn-row {
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--wb-text-2);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .seg-btn.active {
+      background: var(--wb-text);
+      color: var(--wb-bg);
+    }
+
+    .action-group {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
@@ -208,470 +351,555 @@
 
     .btn {
       appearance: none;
-      border: 1px solid var(--kb-border);
-      background: var(--kb-card);
-      color: var(--kb-text);
-      padding: 9px 14px;
-      border-radius: 10px;
-      font-size: 13px;
+      border: 1px solid var(--wb-border-strong);
+      background: var(--wb-bg);
+      color: var(--wb-text);
+      padding: 7px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 5px;
       -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      transition: transform 140ms var(--kb-ease-spring-snappy), background 160ms ease, border-color 160ms ease;
+      transition: background 140ms ease, transform 120ms ease;
     }
 
-    .btn:active { transform: scale(0.96); }
+    .btn:hover { background: var(--wb-bg-hover); }
+    .btn:active { transform: scale(0.97); }
 
     .btn-primary {
-      background: var(--kb-accent-indigo);
+      background: var(--wb-accent);
       border-color: transparent;
       color: #ffffff;
-      box-shadow: 0 6px 16px rgba(79, 70, 229, 0.25);
     }
 
-    .btn-primary:hover { filter: brightness(1.06); }
-    .btn:hover:not(.btn-primary) { background: var(--kb-card-subtle); }
+    .btn-primary:hover { filter: brightness(1.07); background: var(--wb-accent); }
 
-    /* Section Heading */
-    .section {
-      padding: 36px 0;
+    /* ========================================================================
+       Single-Focus Immersive Stage (Zero Card-in-Card!)
+       ======================================================================== */
+    .stage-canvas {
+      position: relative;
+      min-height: 540px;
+      display: grid;
+      place-items: center;
+      padding: 28px 20px;
+      border-bottom: 1px solid var(--wb-border);
+      transition: background 220ms ease;
     }
 
-    .section-head {
+    /* Canvas mode: full-bleed native environment, no competing outer frame */
+    .stage-canvas.mode-canvas {
+      padding: 0;
+    }
+
+    .stage-canvas.mode-canvas iframe {
+      width: 100%;
+      height: 540px;
+      border: 0;
+      display: block;
+    }
+
+    /* Mobile Phone Frame mode: real 375px H5 viewport context */
+    .stage-canvas.mode-phone {
+      background-color: var(--wb-bg-subtle);
+      background-image: radial-gradient(var(--wb-border-strong) 1px, transparent 1px);
+      background-size: 18px 18px;
+    }
+
+    .phone-bezel {
+      width: 393px;
+      max-width: 100%;
+      border-radius: 46px;
+      padding: 10px;
+      background: #14171f;
+      box-shadow:
+        0 28px 60px -18px rgba(0, 0, 0, 0.34),
+        0 0 0 1px rgba(255, 255, 255, 0.12) inset;
+    }
+
+    .phone-screen {
+      border-radius: 36px;
+      overflow: hidden;
+      background: #000;
+      position: relative;
+    }
+
+    .phone-status {
+      height: 36px;
+      padding: 0 22px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: flex-end;
+      align-items: center;
       justify-content: space-between;
-      gap: 14px;
-      margin-bottom: 22px;
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      position: relative;
+      z-index: 2;
     }
 
-    .section-title {
-      font-size: 23px;
-      font-weight: 800;
-      letter-spacing: -0.025em;
+    .phone-island {
+      position: absolute;
+      left: 50%;
+      top: 9px;
+      transform: translateX(-50%);
+      width: 88px;
+      height: 22px;
+      border-radius: 999px;
+      background: #0b0d12;
     }
 
-    .section-sub {
-      margin-top: 4px;
-      font-size: 13.5px;
-      color: var(--kb-text-muted);
+    .phone-screen iframe {
+      width: 100%;
+      height: 560px;
+      border: 0;
+      display: block;
     }
 
-    /* Category Filter Pills */
-    .filters {
+    .phone-home {
+      height: 22px;
+      display: grid;
+      place-items: center;
+    }
+
+    .phone-home span {
+      width: 116px;
+      height: 4px;
+      border-radius: 999px;
+      opacity: 0.35;
+    }
+
+    /* Code Inspector View */
+    .code-pane {
+      background: var(--wb-code-bg);
+      color: var(--wb-code-text);
+      border-bottom: 1px solid var(--wb-border);
+    }
+
+    .code-bar {
+      padding: 10px 24px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
 
-    .filter-pill {
-      appearance: none;
-      border: 1px solid var(--kb-border);
-      background: var(--kb-card);
-      color: var(--kb-text-secondary);
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 12.5px;
+    .code-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .code-tab {
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: transparent;
+      color: #94a3b8;
+      padding: 5px 10px;
+      border-radius: 6px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: all 160ms ease;
     }
 
-    .filter-pill.active {
-      background: var(--kb-text);
-      color: var(--kb-card);
-      border-color: transparent;
+    .code-tab.active {
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.28);
     }
 
-    /* Gallery Grid */
-    .gallery-grid {
+    .code-pre {
+      padding: 20px 24px;
+      overflow: auto;
+      max-height: 540px;
+      font-family: var(--kb-font-mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+      white-space: pre;
+      tab-size: 2;
+    }
+
+    /* Flat Spec Metadata Strip (Hairline columns, zero card boxes) */
+    .spec-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(355px, 1fr));
-      gap: 22px;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid var(--wb-border);
     }
 
-    .showcase-item {
-      background: var(--kb-card);
-      border: 1px solid var(--kb-border);
-      border-radius: 24px;
-      overflow: hidden;
-      box-shadow: var(--kb-shadow-md);
+    .spec-col {
+      padding: 20px 28px;
+      border-right: 1px solid var(--wb-border);
+    }
+
+    .spec-col:last-child { border-right: none; }
+
+    .spec-label {
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--wb-text-3);
+      margin-bottom: 10px;
+    }
+
+    .spec-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      font-size: 12px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: var(--wb-bg-subtle);
+      border: 1px solid var(--wb-border);
+      color: var(--wb-text-2);
+    }
+
+    .pill-mono {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .pill-mono:hover {
+      border-color: var(--wb-accent);
+      color: var(--wb-accent);
+    }
+
+    .pager {
+      padding: 18px 32px 28px;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    /* ========================================================================
+       Overview Mode: De-boxed Gallery Wall (Hairline Grid, Zero Nested Cards)
+       ======================================================================== */
+    .overview-band {
+      padding: 20px 32px;
+      border-bottom: 1px solid var(--wb-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--wb-bg-subtle);
+    }
+
+    .llms-inline {
+      font-family: var(--kb-font-mono);
+      font-size: 12px;
+      color: var(--wb-text-2);
+      word-break: break-all;
+    }
+
+    /* 5-layer IA horizontal hairline strip */
+    .ia-strip {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      border-bottom: 1px solid var(--wb-border);
+    }
+
+    .ia-cell {
+      padding: 16px 20px;
+      border-right: 1px solid var(--wb-border);
+      background: transparent;
+      border-top: none;
+      border-bottom: none;
+      border-left: none;
+      text-align: left;
+      cursor: pointer;
+      color: inherit;
+      transition: background 140ms ease;
+    }
+
+    .ia-cell:last-child { border-right: none; }
+    .ia-cell:hover { background: var(--wb-bg-subtle); }
+
+    .ia-num {
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      color: var(--wb-accent);
+      font-weight: 700;
+    }
+
+    .ia-name {
+      margin-top: 4px;
+      font-size: 14px;
+      font-weight: 750;
+    }
+
+    .ia-desc {
+      margin-top: 4px;
+      font-size: 12px;
+      color: var(--wb-text-3);
+      line-height: 1.45;
+    }
+
+    /* Museum-wall hairline gallery: no rounded boxes, no competing shadows */
+    .wall-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      background: var(--wb-border);
+      gap: 1px;
+      border-bottom: 1px solid var(--wb-border);
+    }
+
+    .wall-cell {
+      background: var(--wb-bg);
       display: flex;
       flex-direction: column;
-      transition: transform 220ms var(--kb-ease-spring-snappy), box-shadow 220ms ease;
     }
 
-    .showcase-item:hover {
-      transform: translateY(-3px);
-      box-shadow: var(--kb-shadow-lg);
-    }
-
-    .showcase-item.hidden { display: none; }
-
-    .frame-stage {
+    .wall-viewport {
+      height: 430px;
       position: relative;
-      height: 452px;
-      background: var(--kb-card-subtle);
-      border-bottom: 1px solid var(--kb-border);
+      overflow: hidden;
     }
 
-    .frame-stage iframe {
+    .wall-viewport iframe {
       width: 100%;
       height: 100%;
       border: 0;
       display: block;
     }
 
-    .item-meta {
-      padding: 18px 18px 16px;
+    .wall-caption {
+      padding: 14px 20px;
+      border-top: 1px solid var(--wb-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--wb-bg);
+    }
+
+    .wall-title {
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+
+    .wall-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--wb-text-3);
+    }
+
+    /* ========================================================================
+       Docs / Tokens / Interactions / Adapters / Roadmap Flat Views
+       ======================================================================== */
+    .doc-body {
+      padding: 28px 32px 48px;
+      max-width: 980px;
       display: flex;
       flex-direction: column;
-      gap: 10px;
-      flex: 1;
+      gap: 28px;
     }
 
-    .item-top {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .item-name {
-      font-size: 16.5px;
+    .doc-block-title {
+      font-size: 16px;
       font-weight: 750;
-      letter-spacing: -0.015em;
-    }
-
-    .item-num {
-      font-family: var(--kb-font-mono);
-      font-size: 11px;
-      color: var(--kb-text-muted);
-    }
-
-    .item-en {
-      font-size: 12px;
-      color: var(--kb-text-muted);
-      margin-top: -6px;
-    }
-
-    .tags {
+      margin-bottom: 12px;
       display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
+      align-items: center;
+      justify-content: space-between;
     }
 
-    .tag {
-      font-size: 11px;
-      font-weight: 600;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: var(--kb-card-subtle);
-      color: var(--kb-text-secondary);
-    }
-
-    .item-actions {
-      margin-top: auto;
-      padding-top: 8px;
+    .swatch-row {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 7px;
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
+      border-top: 1px solid var(--wb-border);
+      border-left: 1px solid var(--wb-border);
     }
 
-    .mini-btn {
-      appearance: none;
-      border: 1px solid var(--kb-border);
-      background: var(--kb-card-subtle);
-      color: var(--kb-text);
-      padding: 8px 6px;
-      border-radius: 10px;
-      font-size: 12px;
-      font-weight: 600;
-      text-align: center;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-      transition: background 150ms ease, transform 120ms ease;
-    }
-
-    .mini-btn:hover { background: var(--kb-border); }
-    .mini-btn:active { transform: scale(0.96); }
-
-    /* Tokens Showcase */
-    .tokens-panel {
-      background: var(--kb-card);
-      border: 1px solid var(--kb-border);
-      border-radius: 24px;
-      padding: 24px;
-      box-shadow: var(--kb-shadow-sm);
-    }
-
-    .swatch-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
-      gap: 12px;
-    }
-
-    .swatch {
-      border: 1px solid var(--kb-border);
-      border-radius: 14px;
-      overflow: hidden;
-      background: var(--kb-card-subtle);
-      cursor: pointer;
+    .swatch-item {
+      border: none;
+      border-right: 1px solid var(--wb-border);
+      border-bottom: 1px solid var(--wb-border);
+      background: var(--wb-bg);
+      padding: 12px;
       text-align: left;
-      transition: transform 140ms ease;
+      cursor: pointer;
+      color: inherit;
     }
 
-    .swatch:active { transform: scale(0.97); }
+    .swatch-item:hover { background: var(--wb-bg-subtle); }
 
-    .swatch-color {
-      height: 52px;
-      width: 100%;
+    .swatch-bar {
+      height: 36px;
+      border-radius: 6px;
+      border: 1px solid rgba(128, 128, 128, 0.2);
+      margin-bottom: 8px;
     }
 
-    .swatch-info {
-      padding: 9px 10px;
-    }
-
-    .swatch-name {
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--kb-text);
-    }
-
-    .swatch-var {
+    .swatch-label { font-size: 12.5px; font-weight: 700; }
+    .swatch-code {
       margin-top: 2px;
       font-family: var(--kb-font-mono);
       font-size: 10.5px;
-      color: var(--kb-text-muted);
+      color: var(--wb-text-3);
       word-break: break-all;
     }
 
-    /* Adapters Grid */
-    .adapter-grid {
+    .radius-demo {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-      gap: 16px;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 14px;
     }
 
-    .adapter-card {
-      background: var(--kb-card);
-      border: 1px solid var(--kb-border);
-      border-radius: 20px;
-      padding: 20px;
-      box-shadow: var(--kb-shadow-sm);
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .adapter-tag {
-      align-self: flex-start;
-      font-family: var(--kb-font-mono);
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 6px;
-      background: rgba(79, 70, 229, 0.10);
-      color: var(--kb-accent-indigo);
-    }
-
-    .adapter-card h3 {
-      font-size: 16px;
-      font-weight: 750;
-    }
-
-    .adapter-card p {
-      font-size: 13px;
-      line-height: 1.6;
-      color: var(--kb-text-secondary);
-    }
-
-    .adapter-link {
-      margin-top: auto;
-      padding-top: 6px;
+    .radius-sample {
+      padding: 16px 12px;
+      border: 1.5px solid var(--wb-accent);
+      background: var(--wb-accent-soft);
+      text-align: center;
       font-family: var(--kb-font-mono);
       font-size: 11.5px;
-      color: var(--kb-accent-indigo);
       font-weight: 600;
     }
 
-    /* Footer */
-    footer {
-      margin-top: 32px;
-      padding: 28px 0 42px;
-      border-top: 1px solid var(--kb-border);
-      text-align: center;
+    .spec-table {
+      width: 100%;
+      border-collapse: collapse;
       font-size: 13px;
-      color: var(--kb-text-muted);
     }
 
-    footer a {
-      color: var(--kb-text-secondary);
-      font-weight: 600;
+    .spec-table th,
+    .spec-table td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--wb-border);
+    }
+
+    .spec-table th {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--wb-text-3);
+      background: var(--wb-bg-subtle);
+    }
+
+    .playground-box {
+      padding: 20px;
+      border: 1px dashed var(--wb-border-strong);
+      border-radius: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: var(--wb-bg-subtle);
+    }
+
+    .press-target {
+      padding: 14px 22px;
+      border-radius: 14px;
+      border: 1px solid var(--wb-border-strong);
+      background: var(--wb-bg);
+      color: var(--wb-text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      user-select: none;
+      transition: transform 160ms var(--kb-ease-spring-snappy), background 160ms ease;
+    }
+
+    .press-target.is-pressed {
+      transform: scale(0.95);
+      background: var(--wb-accent-soft);
+      border-color: var(--wb-accent);
+      color: var(--wb-accent);
     }
 
     /* Toast */
     .toast {
       position: fixed;
-      left: 50%;
-      bottom: calc(24px + env(safe-area-inset-bottom));
-      transform: translate(-50%, 24px);
+      right: 24px;
+      bottom: calc(22px + env(safe-area-inset-bottom));
       background: #111827;
       color: #f9fafb;
-      padding: 10px 18px;
-      border-radius: 999px;
+      padding: 10px 16px;
+      border-radius: 10px;
       font-size: 13px;
       font-weight: 600;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
       opacity: 0;
+      transform: translateY(14px);
       pointer-events: none;
-      z-index: 90;
-      transition: transform 220ms var(--kb-ease-spring-snappy), opacity 200ms ease;
+      z-index: 99;
+      transition: transform 200ms ease, opacity 180ms ease;
     }
 
-    .toast.show {
-      opacity: 1;
-      transform: translate(-50%, 0);
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 1040px) {
+      .wall-grid { grid-template-columns: 1fr; }
+      .ia-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .spec-strip { grid-template-columns: 1fr; }
+      .spec-col { border-right: none; border-bottom: 1px solid var(--wb-border); }
     }
 
-    @media (max-width: 680px) {
-      .nav-links .nav-link { display: none; }
-      .gallery-grid { grid-template-columns: 1fr; }
-      .hero { padding-top: 34px; }
+    @media (max-width: 860px) {
+      .workbench { grid-template-columns: 1fr; }
+      .mobile-bar { display: flex; }
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        width: 280px;
+        transform: translateX(-100%);
+        transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .drawer-backdrop.open { display: block; }
+      .view-head, .toolbar, .overview-band, .doc-body, .pager { padding-left: 16px; padding-right: 16px; }
     }
   </style>
 </head>
 <body>
-  <header class="navbar">
-    <div class="container nav-inner">
-      <a class="brand" href="#">
-        <span class="brand-mark">KB</span>
-        <span>ai-ui-kb</span>
-        <span class="brand-badge">MIT · v1.0</span>
-      </a>
-      <nav class="nav-links" aria-label="主导航">
-        <a class="nav-link" href="#gallery">H5 卡片画廊</a>
-        <a class="nav-link" href="#tokens">Design Tokens</a>
-        <a class="nav-link" href="#adapters">框架适配层</a>
-        <a class="nav-link" href="https://github.com/zlz3907/ai-ui-kb" target="_blank" rel="noopener">GitHub ↗</a>
-        <button class="theme-btn" id="themeBtn" type="button" aria-label="切换明暗主题" title="切换明暗主题">🌙</button>
-      </nav>
-    </div>
-  </header>
+  <div class="mobile-bar">
+    <button class="icon-btn" id="menuBtn" type="button" aria-label="打开目录菜单">☰</button>
+    <span class="brand"><span class="brand-mark">KB</span> ai-ui-kb</span>
+    <button class="icon-btn" id="mobileThemeBtn" type="button" aria-label="切换主题">🌙</button>
+  </div>
+  <div class="drawer-backdrop" id="backdrop"></div>
 
-  <main class="container">
-    <!-- Hero -->
-    <section class="hero">
-      <span class="hero-eyebrow"><span class="hero-dot"></span> AI-Native Visual &amp; Mobile H5 UI Knowledge Base</span>
-      <h1 class="hero-title">AI 视觉与 UI 知识库</h1>
-      <p class="hero-desc">
-        面向 Cursor、Claude、Gemini 的开源视觉与移动端 H5 组件范本库。坚持<strong>原生零依赖内核（HTML/CSS3/JS）</strong>作为唯一视觉真理，同时提供 Tailwind CSS、Headless 原语与 Vue 3 轻量工程适配层。
-      </p>
-
-      <div class="ai-bar">
-        <code class="ai-url" id="llmsUrl">https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/llms.txt</code>
-        <div class="btn-row">
-          <button class="btn btn-primary" type="button" id="copyLlmsBtn">复制 llms.txt 链接</button>
-          <button class="btn" type="button" id="copyPromptBtn">复制 AI 系统提示词</button>
-          <a class="btn" href="./llms.txt" target="_blank" rel="noopener">查看 llms.txt</a>
-        </div>
-      </div>
-    </section>
-
-    <!-- Gallery -->
-    <section class="section" id="gallery">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">7 套零依赖单文件 H5 流行卡片</h2>
-          <p class="section-sub">直接在下方卡片内点击、滑动、倾斜交互，或一键复制完整单文件源码 / AI 引用提示词。</p>
-        </div>
-        <div class="filters" id="filters" role="tablist" aria-label="按风格筛选">
-          <button class="filter-pill active" type="button" data-cat="all">全部 (7)</button>
-          <button class="filter-pill" type="button" data-cat="ambient">沉浸 / 氛围</button>
-          <button class="filter-pill" type="button" data-cat="content">编辑 / 效率</button>
-          <button class="filter-pill" type="button" data-cat="tactile">拟物 / 质感</button>
-          <button class="filter-pill" type="button" data-cat="growth">黑卡 / 互动</button>
-        </div>
+  <div class="workbench">
+    <!-- Left Scalable 5-Layer Directory Tree -->
+    <aside class="sidebar" id="sidebar" aria-label="知识库目录树">
+      <div class="sb-head">
+        <a class="brand" href="#overview">
+          <span class="brand-mark">KB</span>
+          <span>ai-ui-kb</span>
+          <span class="ver-pill">v1.1</span>
+        </a>
+        <button class="icon-btn" id="themeBtn" type="button" aria-label="切换明暗主题" title="切换明暗主题">🌙</button>
       </div>
 
-      <div class="gallery-grid" id="galleryGrid"></div>
-    </section>
-
-    <!-- Design Tokens Live Preview -->
-    <section class="section" id="tokens">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">Design Tokens 色彩与材质变量</h2>
-          <p class="section-sub">定义于 <code>tokens/design-tokens.json</code> 与 <code>tokens/tokens.css</code>，点击任意色块复制 CSS 变量名。</p>
-        </div>
-        <a class="btn" href="./tokens/tokens.css" target="_blank" rel="noopener">查看 tokens.css ↗</a>
+      <div class="sb-search">
+        <input class="search-input" id="searchInput" type="search" placeholder="筛选组件 / 风格 / 场景..." aria-label="筛选知识库条目" />
       </div>
 
-      <div class="tokens-panel">
-        <div class="swatch-grid" id="swatchGrid"></div>
+      <nav class="sb-nav" id="sidebarNav"></nav>
+
+      <div class="sb-foot">
+        <a href="https://github.com/zlz3907/ai-ui-kb" target="_blank" rel="noopener">GitHub ↗</a>
+        <a href="./llms.txt" target="_blank" rel="noopener">llms.txt</a>
+        <span>MIT</span>
       </div>
-    </section>
+    </aside>
 
-    <!-- Framework Adapters -->
-    <section class="section" id="adapters">
-      <div class="section-head">
-        <div>
-          <h2 class="section-title">多框架工程适配架构（Core-First + Thin Adapters）</h2>
-          <p class="section-sub">一套视觉内核，同时兼容原生 H5、Tailwind CSS、Headless 原语与 Vue 3 工程。</p>
-        </div>
-        <a class="btn" href="https://github.com/zlz3907/ai-ui-kb/tree/main/adapters" target="_blank" rel="noopener">查看 adapters/ ↗</a>
-      </div>
-
-      <div class="adapter-grid">
-        <article class="adapter-card">
-          <span class="adapter-tag">CORE · ZERO DEPS</span>
-          <h3>原生 H5 / CSS3 / JS</h3>
-          <p>7 套单文件卡片与 `--kb-*` CSS 变量零依赖运行，离线可开、GitHub Pages 直出，是大模型保真转译的唯一源头。</p>
-          <a class="adapter-link" href="./components/h5-cards/README.md">components/h5-cards/ →</a>
-        </article>
-
-        <article class="adapter-card">
-          <span class="adapter-tag">TAILWIND V3 &amp; V4</span>
-          <h3>Tailwind CSS 主题预设</h3>
-          <p>提供 v4 `@theme` + `@utility` 样式映射与 v3 `tailwind.preset.js`，直接使用 `shadow-kb-ceramic`、`rounded-kb-lg` 等工具类。</p>
-          <a class="adapter-link" href="./adapters/tailwind/tailwind-theme.css">adapters/tailwind/ →</a>
-        </article>
-
-        <article class="adapter-card">
-          <span class="adapter-tag">HEADLESS ESM + TS</span>
-          <h3>Headless 交互原语</h3>
-          <p>抽离防滚动误触按压 `createTactilePress` 与 `rAF` 3D 扫光 `createTiltShimmer`，无样式、带 `destroy()` 回收，跨框架复用。</p>
-          <a class="adapter-link" href="./adapters/headless/interactions.js">adapters/headless/ →</a>
-        </article>
-
-        <article class="adapter-card">
-          <span class="adapter-tag">VUE 3 + COMPOSABLES</span>
-          <h3>Vue 3 适配与 SFC 范例</h3>
-          <p>提供 `useTactilePress`、`useTiltShimmer`、`vTactile` 指令及 `ObsidianVipCard.vue` 示范，便于 AI 按同范式转译全套卡片。</p>
-          <a class="adapter-link" href="./adapters/vue3/composables.ts">adapters/vue3/ →</a>
-        </article>
-      </div>
-    </section>
-  </main>
-
-  <footer>
-    <div class="container">
-      <p>
-        <strong>ai-ui-kb</strong> · Open Source under MIT License · Built by
-        <a href="https://github.com/zlz3907" target="_blank" rel="noopener">@zlz3907</a>
-        ·
-        <a href="https://github.com/zlz3907/ai-ui-kb" target="_blank" rel="noopener">GitHub Repo</a>
-        ·
-        <a href="./interactions/mobile-h5-patterns.md" target="_blank" rel="noopener">H5 交互规范</a>
-      </p>
-    </div>
-  </footer>
+    <!-- Right Workspace -->
+    <main class="main-pane" id="mainPane"></main>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -679,78 +907,82 @@
     (function () {
       const RAW_BASE = 'https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/';
 
-      const CARDS = [
-        {
-          num: '01',
-          file: 'components/h5-cards/01-glassmorphism-immersive.html',
-          name: '毛玻璃沉浸卡片',
-          en: 'Glassmorphism Immersive',
-          cat: 'ambient',
-          tags: ['极光磨砂', '3D 微光倾斜', 'Safari 兜底']
-        },
-        {
-          num: '02',
-          file: 'components/h5-cards/02-editorial-magazine.html',
-          name: '杂志编辑风卡片',
-          en: 'Editorial Magazine',
-          cat: 'content',
-          tags: ['暖纸衬线', '1px 网格细线', '摘录抽屉']
-        },
-        {
-          num: '03',
-          file: 'components/h5-cards/03-bento-grid.html',
-          name: '轻便当盒 Bento 卡片',
-          en: 'Light Bento Grid',
-          cat: 'content',
-          tags: ['同心圆角', 'KPI 环图', '心流开关']
-        },
-        {
-          num: '04',
-          file: 'components/h5-cards/04-soft-ceramic.html',
-          name: '轻浮雕陶瓷卡片',
-          en: 'Soft Ceramic / Clay',
-          cat: 'tactile',
-          tags: ['双向柔光浮雕', '内凹滑块', '智能硬件']
-        },
-        {
-          num: '05',
-          file: 'components/h5-cards/05-skeuomorphic-ticket.html',
-          name: '拟物锯齿票券卡片',
-          en: 'Skeuomorphic Perforated Ticket',
-          cat: 'tactile',
-          tags: ['半圆撕票口', '锯齿底边', '盖章核销']
-        },
-        {
-          num: '06',
-          file: 'components/h5-cards/06-obsidian-gold-vip.html',
-          name: '曜石黑金会员卡片',
-          en: 'Obsidian Black-Gold VIP',
-          cat: 'growth',
-          tags: ['拉丝碳黑', '香槟金箔', '3D 扫光翻面']
-        },
-        {
-          num: '07',
-          file: 'components/h5-cards/07-neo-brutalist-interactive.html',
-          name: '新粗野撞色互动卡片',
-          en: 'Neo-Brutalist Interactive',
-          cat: 'growth',
-          tags: ['高饱和撞色', '硬阴影闭合', '实时投票']
-        }
-      ];
+      // Built-in fallback registry so file:// offline open also works without CORS
+      const FALLBACK_REGISTRY = {
+        architecture: [
+          {
+            id: 'foundations', order: '01', label: '基础视觉', en: 'Foundations', status: 'ready',
+            summary: '色彩、圆角、分层阴影、模糊度、字体与动效物理变量（单一事实源）。'
+          },
+          {
+            id: 'interactions', order: '02', label: '交互与兼容', en: 'Interactions', status: 'ready',
+            summary: '移动端 H5 防误触按压、3D 微光倾斜、Safari/微信毛玻璃降级规范。'
+          },
+          {
+            id: 'components', order: '03', label: '组件库', en: 'Components', status: 'ready',
+            summary: '以零依赖原生 H5/CSS3/JS 为基准件，按组件品类持续横向扩展。',
+            categories: [
+              {
+                id: 'h5-cards', label: 'H5 流行卡片', en: 'H5 Cards', status: 'ready',
+                items: [
+                  { id: '01-glassmorphism-immersive', num: '01', name: '毛玻璃沉浸卡片', en: 'Glassmorphism Immersive', file: 'components/h5-cards/01-glassmorphism-immersive.html', stageBg: '#070b14', stageTone: 'dark', scenarios: ['音视频/播客', '空间天气', '旅行氛围', '夜游活动'], tokens: ['--kb-glass-surface', '--kb-glass-filter', '--kb-shadow-glass'], interactions: ['3D 指针微光倾斜', '声波律动切换', 'Safari @supports 兜底'] },
+                  { id: '02-editorial-magazine', num: '02', name: '杂志编辑风卡片', en: 'Editorial Magazine', file: 'components/h5-cards/02-editorial-magazine.html', stageBg: '#f7f3eb', stageTone: 'light', scenarios: ['深度专栏', '艺术展览', '设计周刊', '品牌故事'], tokens: ['--kb-surface-canvas-warm', '--kb-font-serif', '--kb-accent-vermilion'], interactions: ['书签丝带收藏', 'CSS Grid 平滑摘录抽屉', '1px 细线排印'] },
+                  { id: '03-bento-grid', num: '03', name: '轻便当盒 Bento 卡片', en: 'Light Bento Grid', file: 'components/h5-cards/03-bento-grid.html', stageBg: '#f3f5f8', stageTone: 'light', scenarios: ['AI 效率看板', '健康周报', '个人主页', '多维指标'], tokens: ['--kb-radius-lg', '--kb-radius-md', '--kb-shadow-md'], interactions: ['同心圆角网格', 'KPI 进度环联动', '心流开关 & 7 日打卡'] },
+                  { id: '04-soft-ceramic', num: '04', name: '轻浮雕陶瓷卡片', en: 'Soft Ceramic / Clay', file: 'components/h5-cards/04-soft-ceramic.html', stageBg: '#efece6', stageTone: 'light', scenarios: ['智能家居硬件', '氛围灯/香薰', '冥想工具', '极简仪表'], tokens: ['--kb-surface-canvas-ceramic', '--kb-shadow-ceramic-outset', '--kb-shadow-ceramic-inset'], interactions: ['外凸/内凹双向光源浮雕', '陶瓷滑块实时调光', '色温场景切换'] },
+                  { id: '05-skeuomorphic-ticket', num: '05', name: '拟物锯齿票券卡片', en: 'Skeuomorphic Perforated Ticket', file: 'components/h5-cards/05-skeuomorphic-ticket.html', stageBg: '#e8e3d9', stageTone: 'light', scenarios: ['演出/展览电子票', '登机牌', '核销优惠券', '沙龙入场证'], tokens: ['--kb-font-mono', '--kb-shadow-md', '--kb-duration-slow'], interactions: ['半圆撕票缺口 & 锯齿底边', '点击核销盖红章', '副券物理微撕动效'] },
+                  { id: '06-obsidian-gold-vip', num: '06', name: '曜石黑金会员卡片', en: 'Obsidian Black-Gold VIP', file: 'components/h5-cards/06-obsidian-gold-vip.html', stageBg: '#08090c', stageTone: 'dark', scenarios: ['黑卡会员权益', '高客单订阅', '金融资产卡', '私享俱乐部'], tokens: ['--kb-surface-obsidian', '--kb-accent-gold', '--kb-shadow-obsidian-gold'], interactions: ['3D 金属镜面扫光', '正反面 3D 翻转核验码', '香槟金箔渐变文字'], adapters: { vue3: 'adapters/vue3/ObsidianVipCard.vue' } },
+                  { id: '07-neo-brutalist-interactive', num: '07', name: '新粗野撞色互动卡片', en: 'Neo-Brutalist Interactive', file: 'components/h5-cards/07-neo-brutalist-interactive.html', stageBg: '#fef3c7', stageTone: 'light', scenarios: ['潮玩联名活动', '互动投票 PK', 'Z世代营销弹窗', '裂变抽奖'], tokens: ['--kb-accent-acid-lime', '--kb-ink-brutal', '--kb-shadow-brutal-md'], interactions: ['硬阴影机械按压闭合', '撞色投票柱状条', '贴纸弹跳反馈'] }
+                ]
+              },
+              { id: 'h5-controls', label: '基础控件', en: 'H5 Controls', status: 'planned', plannedItems: ['触控弹簧按钮组', '分段控制器 Segmented', '陶瓷/iOS 物理开关', '渐变数值滑块'] },
+              { id: 'h5-overlays', label: '抽屉与弹窗', en: 'H5 Overlays', status: 'planned', plannedItems: ['手势拖拽底部抽屉 Bottom Sheet', '毛玻璃动作面板 ActionSheet', '胶囊轻提示 Toast'] },
+              { id: 'h5-navigation', label: '导航与容器', en: 'H5 Navigation', status: 'planned', plannedItems: ['安全区悬浮底栏 Dock', '滚动渐隐磨砂顶栏', '胶囊指示器 TabBar'] }
+            ]
+          },
+          {
+            id: 'templates', order: '04', label: '整页模板', en: 'Templates', status: 'planned',
+            summary: '由基础组件拼装而成的完整移动端 H5 业务场景页面（规划中）。',
+            plannedItems: ['黑卡会员中心整页', '城市艺术展电子票夹', 'AI 每日总结 Bento 报告页', '潮玩活动互动落地页']
+          },
+          {
+            id: 'engineering', order: '05', label: '工程与 AI 接入', en: 'Engineering & AI', status: 'ready',
+            summary: 'Core-First + Thin Adapters 框架适配层与 Cursor / Claude / Gemini 提示词体系。'
+          }
+        ]
+      };
 
       const SWATCHES = [
-        { name: 'Warm Paper', varName: '--kb-surface-canvas-warm', color: '#F7F3EB' },
-        { name: 'Soft Ceramic', varName: '--kb-surface-canvas-ceramic', color: '#EFECE6' },
-        { name: 'Obsidian', varName: '--kb-surface-obsidian', color: '#0E1015' },
-        { name: 'Brand Indigo', varName: '--kb-accent-indigo', color: '#4F46E5' },
-        { name: 'Aurora Cyan', varName: '--kb-accent-aurora-cyan', color: '#38BDF8' },
-        { name: 'Champagne Gold', varName: '--kb-accent-gold', color: '#DFB86C' },
-        { name: 'Editorial Red', varName: '--kb-accent-vermilion', color: '#C83E2B' },
-        { name: 'Acid Lime', varName: '--kb-accent-acid-lime', color: '#C8FF00' },
-        { name: 'Hot Coral', varName: '--kb-accent-hot-coral', color: '#FF4D6D' },
-        { name: 'Terracotta', varName: '--kb-accent-terracotta', color: '#D97757' }
+        { name: 'Warm Paper', varName: '--kb-surface-canvas-warm', hex: '#F7F3EB' },
+        { name: 'Soft Ceramic', varName: '--kb-surface-canvas-ceramic', hex: '#EFECE6' },
+        { name: 'Obsidian', varName: '--kb-surface-obsidian', hex: '#0E1015' },
+        { name: 'Brand Indigo', varName: '--kb-accent-indigo', hex: '#4F46E5' },
+        { name: 'Aurora Cyan', varName: '--kb-accent-aurora-cyan', hex: '#38BDF8' },
+        { name: 'Champagne Gold', varName: '--kb-accent-gold', hex: '#DFB86C' },
+        { name: 'Editorial Red', varName: '--kb-accent-vermilion', hex: '#C83E2B' },
+        { name: 'Acid Lime', varName: '--kb-accent-acid-lime', hex: '#C8FF00' },
+        { name: 'Hot Coral', varName: '--kb-accent-hot-coral', hex: '#FF4D6D' },
+        { name: 'Terracotta', varName: '--kb-accent-terracotta', hex: '#D97757' }
       ];
 
+      let REGISTRY = FALLBACK_REGISTRY;
+      let CARDS = [];
+      let PLANNED_CATS = [];
+      const sourceCache = new Map();
+
+      // View state
+      let state = {
+        route: 'overview', // overview | card:<id> | tokens | interactions | adapters | ai | roadmap:<id>
+        stageMode: 'canvas', // canvas | phone
+        viewTab: 'preview', // preview | code
+        codeTab: 'snippet', // snippet | full | vue3
+        search: ''
+      };
+
+      const sidebarNav = document.getElementById('sidebarNav');
+      const mainPane = document.getElementById('mainPane');
+      const searchInput = document.getElementById('searchInput');
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('backdrop');
       const toastEl = document.getElementById('toast');
       let toastTimer = null;
 
@@ -761,10 +993,10 @@
         toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
       }
 
-      async function copyText(text, successMsg) {
+      async function copyText(text, msg) {
         try {
           await navigator.clipboard.writeText(text);
-          showToast(successMsg);
+          showToast(msg);
         } catch {
           const ta = document.createElement('textarea');
           ta.value = text;
@@ -774,119 +1006,671 @@
           ta.select();
           document.execCommand('copy');
           ta.remove();
-          showToast(successMsg);
+          showToast(msg);
         }
       }
 
-      // Render gallery cards
-      const grid = document.getElementById('galleryGrid');
-      CARDS.forEach((c) => {
-        const el = document.createElement('article');
-        el.className = 'showcase-item';
-        el.dataset.cat = c.cat;
+      async function fetchFile(path) {
+        if (sourceCache.has(path)) return sourceCache.get(path);
+        const res = await fetch('./' + path);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const txt = await res.text();
+        sourceCache.set(path, txt);
+        return txt;
+      }
 
-        el.innerHTML =
-          '<div class="frame-stage">' +
-            '<iframe src="./' + c.file + '?embed=1" loading="lazy" title="' + c.name + ' 交互预览"></iframe>' +
-          '</div>' +
-          '<div class="item-meta">' +
-            '<div class="item-top">' +
-              '<h3 class="item-name">' + c.name + '</h3>' +
-              '<span class="item-num">#' + c.num + '</span>' +
-            '</div>' +
-            '<p class="item-en">' + c.en + '</p>' +
-            '<div class="tags">' + c.tags.map((t) => '<span class="tag">' + t + '</span>').join('') + '</div>' +
-            '<div class="item-actions">' +
-              '<a class="mini-btn" href="./' + c.file + '" target="_blank" rel="noopener">全屏体验 ↗</a>' +
-              '<button class="mini-btn" type="button" data-copy-src="' + c.file + '">复制源码</button>' +
-              '<button class="mini-btn" type="button" data-copy-ai="' + c.num + '">AI 引用</button>' +
-            '</div>' +
-          '</div>';
+      // Extract clean card snippet (strips html/body shell, embed script, and standalone hint)
+      function extractCardSnippet(fullHtml) {
+        const doc = new DOMParser().parseFromString(fullHtml, 'text/html');
+        const styleEl = doc.querySelector('style');
+        let css = styleEl ? styleEl.textContent : '';
+        // Strip page-shell rules so pasting into an existing page won't hijack layout
+        css = css
+          .replace(/\* \{ box-sizing: border-box; margin: 0; padding: 0; \}\s*/g, '')
+          .replace(/html,\s*body\s*\{[\s\S]*?\}\s*/g, '')
+          .replace(/(^|\n)\s*body\s*\{[\s\S]*?\}\s*/g, '\n')
+          .replace(/html\.is-embed[\s\S]*?\}\s*/g, '')
+          .replace(/\.hint\s*\{[\s\S]*?\}\s*/g, '')
+          .trim();
 
-        grid.appendChild(el);
-      });
-
-      // Card action buttons
-      grid.addEventListener('click', async (e) => {
-        const srcBtn = e.target.closest('[data-copy-src]');
-        if (srcBtn) {
-          const file = srcBtn.dataset.copySrc;
-          try {
-            const res = await fetch('./' + file);
-            if (!res.ok) throw new Error('fetch failed');
-            const code = await res.text();
-            await copyText(code, '已复制单文件 HTML 源码');
-          } catch {
-            await copyText(RAW_BASE + file, '离线模式已复制 GitHub 源码链接');
-          }
-          return;
+        const main = doc.querySelector('main');
+        let htmlMarkup = '';
+        if (main) {
+          const clone = main.cloneNode(true);
+          clone.querySelectorAll('.hint').forEach((n) => n.remove());
+          htmlMarkup = clone.innerHTML.trim();
+        }
+        const aurora = doc.querySelector('.aurora-bg');
+        if (aurora) {
+          htmlMarkup = aurora.outerHTML + '\n\n' + htmlMarkup;
         }
 
-        const aiBtn = e.target.closest('[data-copy-ai]');
-        if (aiBtn) {
-          const card = CARDS.find((x) => x.num === aiBtn.dataset.copyAi);
-          if (!card) return;
-          const prompt =
-            '请参考 ai-ui-kb 知识库（' + RAW_BASE + 'llms.txt）中的「' + card.name + '」(' +
-            RAW_BASE + card.file + ') 视觉规范与 mobile-h5-patterns.md 交互标准，' +
-            '保持同源配色、圆角与触控反馈，为我生成对应的移动端 H5 业务卡片组件。';
-          await copyText(prompt, '已复制「' + card.name + '」AI 引用提示词');
-        }
-      });
+        const scripts = Array.from(doc.querySelectorAll('body script'));
+        const js = scripts.map((s) => s.textContent.trim()).filter(Boolean).join('\n\n');
 
-      // Filter logic
-      const filters = document.getElementById('filters');
-      filters.addEventListener('click', (e) => {
-        const btn = e.target.closest('.filter-pill');
-        if (!btn) return;
-        filters.querySelectorAll('.filter-pill').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        const cat = btn.dataset.cat;
-        grid.querySelectorAll('.showcase-item').forEach((item) => {
-          item.classList.toggle('hidden', cat !== 'all' && item.dataset.cat !== cat);
+        return (
+          '<!-- 1. 组件局部样式（已剔除 html/body 壳子，可直接嵌入现有页面） -->\n' +
+          '<style>\n' + css + '\n</style>\n\n' +
+          '<!-- 2. 组件 HTML 结构 -->\n' +
+          htmlMarkup + '\n\n' +
+          (js ? '<!-- 3. 交互脚本（零依赖原生 JS） -->\n<script>\n' + js + '\n<\/script>' : '')
+        );
+      }
+
+      function escapeHtml(str) {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function closeDrawer() {
+        sidebar.classList.remove('open');
+        backdrop.classList.remove('open');
+      }
+
+      function navigate(route) {
+        state.route = route;
+        state.viewTab = 'preview';
+        state.codeTab = 'snippet';
+        if (location.hash !== '#' + route) {
+          history.replaceState(null, '', '#' + route);
+        }
+        closeDrawer();
+        renderSidebar();
+        renderMain();
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      function renderSidebar() {
+        const q = state.search.trim().toLowerCase();
+        const filteredCards = CARDS.filter((c) => {
+          if (!q) return true;
+          return (c.name + ' ' + c.en + ' ' + c.scenarios.join(' ')).toLowerCase().includes(q);
         });
-      });
 
-      // Render token swatches
-      const swatchGrid = document.getElementById('swatchGrid');
-      SWATCHES.forEach((s) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'swatch';
-        btn.innerHTML =
-          '<div class="swatch-color" style="background:' + s.color + ';"></div>' +
-          '<div class="swatch-info">' +
-            '<p class="swatch-name">' + s.name + '</p>' +
-            '<p class="swatch-var">' + s.varName + '</p>' +
+        const itemBtn = (route, label, extra = '', cls = '') =>
+          '<button type="button" class="nav-item ' + cls + (state.route === route ? ' active' : '') + '" data-route="' + route + '">' +
+            '<span>' + label + '</span>' + extra +
+          '</button>';
+
+        sidebarNav.innerHTML =
+          '<div>' +
+            '<div class="nav-group-label"><span>工作台 Workbench</span></div>' +
+            '<div class="nav-list">' +
+              itemBtn('overview', '总览与去盒化画廊') +
+            '</div>' +
+          '</div>' +
+
+          '<div>' +
+            '<div class="nav-group-label"><span>01 · 基础与交互</span></div>' +
+            '<div class="nav-list">' +
+              itemBtn('tokens', 'Design Tokens 变量') +
+              itemBtn('interactions', 'H5 交互与兼容规范') +
+            '</div>' +
+          '</div>' +
+
+          '<div>' +
+            '<div class="nav-group-label"><span>02 · H5 流行卡片</span><span>' + filteredCards.length + ' / ' + CARDS.length + '</span></div>' +
+            '<div class="nav-list">' +
+              (filteredCards.length
+                ? filteredCards.map((c) =>
+                    itemBtn('card:' + c.id, '<span class="nav-num">' + c.num + '</span>' + c.name)
+                  ).join('')
+                : '<p style="padding:8px;font-size:12px;color:var(--wb-text-3);">无匹配卡片</p>') +
+            '</div>' +
+          '</div>' +
+
+          '<div>' +
+            '<div class="nav-group-label"><span>03 · 目录扩展规划</span></div>' +
+            '<div class="nav-list">' +
+              PLANNED_CATS.map((p) =>
+                itemBtn('roadmap:' + p.id, p.label, '<span class="badge-plan">PLAN</span>', 'planned')
+              ).join('') +
+            '</div>' +
+          '</div>' +
+
+          '<div>' +
+            '<div class="nav-group-label"><span>04 · 工程与 AI 接入</span></div>' +
+            '<div class="nav-list">' +
+              itemBtn('adapters', '框架适配层 (Tailwind/Vue 3)') +
+              itemBtn('ai', 'AI 提示词 & llms.txt') +
+            '</div>' +
           '</div>';
-        btn.addEventListener('click', () => copyText('var(' + s.varName + ')', '已复制 var(' + s.varName + ')'));
-        swatchGrid.appendChild(btn);
-      });
+      }
 
-      // Hero quick copy buttons
-      document.getElementById('copyLlmsBtn').addEventListener('click', () => {
-        copyText(RAW_BASE + 'llms.txt', '已复制 llms.txt 原始链接');
-      });
+      // ======================================================================
+      // View 1: Overview (De-boxed Gallery Wall + 5-Layer IA Strip)
+      // ======================================================================
+      function renderOverview() {
+        const layers = REGISTRY.architecture;
+        const iaRouteMap = {
+          foundations: 'tokens',
+          interactions: 'interactions',
+          components: 'card:' + CARDS[0].id,
+          templates: 'roadmap:templates',
+          engineering: 'adapters'
+        };
 
-      document.getElementById('copyPromptBtn').addEventListener('click', async () => {
-        try {
-          const res = await fetch('./prompts/ai-system-prompt.md');
-          if (!res.ok) throw new Error('fetch failed');
-          const text = await res.text();
-          await copyText(text, '已复制 AI 系统提示词模板');
-        } catch {
-          await copyText(RAW_BASE + 'prompts/ai-system-prompt.md', '已复制 AI 提示词 GitHub 链接');
+        mainPane.innerHTML =
+          '<header class="view-head">' +
+            '<div>' +
+              '<p class="breadcrumb">AI-UI-KB / ARCHITECTURE &amp; GALLERY</p>' +
+              '<h1 class="view-title">AI 视觉与 UI 知识库</h1>' +
+              '<p class="view-sub">面向 Cursor / Claude / Gemini 的 5 层可扩展 UI 知识库。下方采用去盒化美术馆墙面平铺，点击任意作品进入单焦点沉浸展台（支持 375px 手机真机框与去壳纯片段复制）。</p>' +
+            '</div>' +
+            '<div class="action-group">' +
+              '<button class="btn btn-primary" type="button" id="ovCopyLlms">复制 llms.txt 链接</button>' +
+              '<button class="btn" type="button" data-route="card:' + CARDS[0].id + '">进入单焦点展台 →</button>' +
+            '</div>' +
+          '</header>' +
+
+          '<section class="ia-strip" aria-label="5 层知识库架构">' +
+            layers.map((l) =>
+              '<button type="button" class="ia-cell" data-route="' + iaRouteMap[l.id] + '">' +
+                '<div class="ia-num">' + l.order + ' · ' + l.en.toUpperCase() + (l.status === 'planned' ? ' · PLAN' : '') + '</div>' +
+                '<div class="ia-name">' + l.label + '</div>' +
+                '<p class="ia-desc">' + l.summary + '</p>' +
+              '</button>'
+            ).join('') +
+          '</section>' +
+
+          '<section class="overview-band">' +
+            '<span class="llms-inline">AI 索引入口：<strong>' + RAW_BASE + 'llms.txt</strong></span>' +
+            '<span style="font-size:12px;color:var(--wb-text-3);">数据由 <code>registry.json</code> 驱动 · 新增组件自动挂载目录</span>' +
+          '</section>' +
+
+          '<section class="wall-grid" aria-label="7 套 H5 流行卡片去盒化展墙">' +
+            CARDS.map((c) =>
+              '<article class="wall-cell">' +
+                '<div class="wall-viewport" style="background:' + c.stageBg + ';">' +
+                  '<iframe src="./' + c.file + '?embed=1" loading="lazy" title="' + c.name + '"></iframe>' +
+                '</div>' +
+                '<div class="wall-caption">' +
+                  '<div>' +
+                    '<div class="wall-title"><span class="nav-num">' + c.num + '</span>' + c.name + '</div>' +
+                    '<div class="wall-sub">' + c.en + ' · ' + c.scenarios.slice(0, 2).join(' / ') + '</div>' +
+                  '</div>' +
+                  '<button class="btn" type="button" data-route="card:' + c.id + '">沉浸展台 →</button>' +
+                '</div>' +
+              '</article>'
+            ).join('') +
+          '</section>';
+
+        document.getElementById('ovCopyLlms').addEventListener('click', () => {
+          copyText(RAW_BASE + 'llms.txt', '已复制 llms.txt 原始链接');
+        });
+      }
+
+      // ======================================================================
+      // View 2: Single-Focus Component Stage (Zero Card-in-Card!)
+      // ======================================================================
+      function renderCardStage(cardId) {
+        const idx = CARDS.findIndex((c) => c.id === cardId);
+        const card = CARDS[idx] || CARDS[0];
+        const prev = CARDS[(idx - 1 + CARDS.length) % CARDS.length];
+        const next = CARDS[(idx + 1) % CARDS.length];
+        const hasVue = Boolean(card.adapters && card.adapters.vue3);
+
+        const isDark = card.stageTone === 'dark';
+        const statusColor = isDark ? '#f8fafc' : '#111827';
+        const homeBarColor = isDark ? '#ffffff' : '#111827';
+
+        const stageContent = state.viewTab === 'preview'
+          ? (state.stageMode === 'canvas'
+              ? '<div class="stage-canvas mode-canvas" style="background:' + card.stageBg + ';">' +
+                  '<iframe src="./' + card.file + '" title="' + card.name + ' 纯净展台"></iframe>' +
+                '</div>'
+              : '<div class="stage-canvas mode-phone">' +
+                  '<div class="phone-bezel">' +
+                    '<div class="phone-screen" style="background:' + card.stageBg + ';">' +
+                      '<div class="phone-status" style="color:' + statusColor + ';">' +
+                        '<span>09:41</span><div class="phone-island"></div><span>5G · 100%</span>' +
+                      '</div>' +
+                      '<iframe src="./' + card.file + '?embed=1" title="' + card.name + ' 手机真机框预览"></iframe>' +
+                      '<div class="phone-home" style="background:' + card.stageBg + ';"><span style="background:' + homeBarColor + ';"></span></div>' +
+                    '</div>' +
+                  '</div>' +
+                '</div>')
+          : '<div class="code-pane">' +
+              '<div class="code-bar">' +
+                '<div class="code-tabs">' +
+                  '<button type="button" class="code-tab ' + (state.codeTab === 'snippet' ? 'active' : '') + '" data-codetab="snippet">纯卡片片段（已去 html/body 壳）</button>' +
+                  '<button type="button" class="code-tab ' + (state.codeTab === 'full' ? 'active' : '') + '" data-codetab="full">完整单文件 HTML</button>' +
+                  (hasVue ? '<button type="button" class="code-tab ' + (state.codeTab === 'vue3' ? 'active' : '') + '" data-codetab="vue3">Vue 3 + Tailwind SFC</button>' : '') +
+                '</div>' +
+                '<button type="button" class="btn" id="copyCodeBoxBtn" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">复制当前代码</button>' +
+              '</div>' +
+              '<pre class="code-pre" id="codeOutput">正在加载源码...</pre>' +
+            '</div>';
+
+        mainPane.innerHTML =
+          '<header class="view-head">' +
+            '<div>' +
+              '<p class="breadcrumb">03 COMPONENTS / H5 CARDS / #' + card.num + '</p>' +
+              '<h1 class="view-title">' + card.name + '</h1>' +
+              '<p class="view-sub">' + card.en + ' · 零依赖原生基准件，支持直接复制纯卡片片段嵌入现有页面，或一键交由 AI 转译至 Vue 3 / Tailwind。</p>' +
+            '</div>' +
+            '<div class="action-group">' +
+              '<button class="btn btn-primary" type="button" id="copySnippetBtn">复制纯片段</button>' +
+              '<button class="btn" type="button" id="copyAiBtn">AI 引用指令</button>' +
+              '<a class="btn" href="./' + card.file + '" target="_blank" rel="noopener">全屏 ↗</a>' +
+            '</div>' +
+          '</header>' +
+
+          '<div class="toolbar">' +
+            '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
+              '<div class="seg-group" role="tablist">' +
+                '<button type="button" class="seg-btn ' + (state.viewTab === 'preview' ? 'active' : '') + '" data-vtab="preview">实时展台</button>' +
+                '<button type="button" class="seg-btn ' + (state.viewTab === 'code' ? 'active' : '') + '" data-vtab="code">查看源码</button>' +
+              '</div>' +
+              (state.viewTab === 'preview'
+                ? '<div class="seg-group" role="tablist">' +
+                    '<button type="button" class="seg-btn ' + (state.stageMode === 'canvas' ? 'active' : '') + '" data-smode="canvas">纯净画布</button>' +
+                    '<button type="button" class="seg-btn ' + (state.stageMode === 'phone' ? 'active' : '') + '" data-smode="phone">📱 375px 手机框</button>' +
+                  '</div>'
+                : '') +
+            '</div>' +
+            '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:var(--wb-text-3);">' + card.file + '</span>' +
+          '</div>' +
+
+          stageContent +
+
+          '<section class="spec-strip">' +
+            '<div class="spec-col">' +
+              '<p class="spec-label">最佳适用场景</p>' +
+              '<div class="spec-pills">' + card.scenarios.map((s) => '<span class="pill">' + s + '</span>').join('') + '</div>' +
+            '</div>' +
+            '<div class="spec-col">' +
+              '<p class="spec-label">核心 Design Tokens（点击复制）</p>' +
+              '<div class="spec-pills">' + card.tokens.map((t) => '<button type="button" class="pill pill-mono" data-copy-var="' + t + '">' + t + '</button>').join('') + '</div>' +
+            '</div>' +
+            '<div class="spec-col">' +
+              '<p class="spec-label">交互与视觉要点</p>' +
+              '<div class="spec-pills">' + card.interactions.map((t) => '<span class="pill">' + t + '</span>').join('') + '</div>' +
+            '</div>' +
+          '</section>' +
+
+          '<nav class="pager">' +
+            '<button type="button" class="btn" data-route="card:' + prev.id + '">← ' + prev.num + ' ' + prev.name + '</button>' +
+            '<button type="button" class="btn" data-route="card:' + next.id + '">' + next.num + ' ' + next.name + ' →</button>' +
+          '</nav>';
+
+        // Wire toolbar controls
+        mainPane.querySelectorAll('[data-vtab]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.viewTab = b.dataset.vtab;
+            renderCardStage(card.id);
+          });
+        });
+
+        mainPane.querySelectorAll('[data-smode]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.stageMode = b.dataset.smode;
+            renderCardStage(card.id);
+          });
+        });
+
+        mainPane.querySelectorAll('[data-codetab]').forEach((b) => {
+          b.addEventListener('click', () => {
+            state.codeTab = b.dataset.codetab;
+            renderCardStage(card.id);
+          });
+        });
+
+        mainPane.querySelectorAll('[data-copy-var]').forEach((b) => {
+          b.addEventListener('click', () => {
+            copyText('var(' + b.dataset.copyVar + ')', '已复制 var(' + b.dataset.copyVar + ')');
+          });
+        });
+
+        document.getElementById('copySnippetBtn').addEventListener('click', async () => {
+          try {
+            const full = await fetchFile(card.file);
+            await copyText(extractCardSnippet(full), '已复制纯卡片片段（已自动剥离 html/body 壳）');
+          } catch {
+            await copyText(RAW_BASE + card.file, '离线模式已复制 GitHub 源码链接');
+          }
+        });
+
+        document.getElementById('copyAiBtn').addEventListener('click', () => {
+          const prompt =
+            '请先参考 ai-ui-kb 知识库（' + RAW_BASE + 'llms.txt）中的「' + card.name + '」(' +
+            RAW_BASE + card.file + ') 与 mobile-h5-patterns.md 交互规范；' +
+            '如果我的项目使用 Vue 3 + Tailwind CSS，请同时参照 adapters/vue3/ObsidianVipCard.vue 范式进行无损转译。';
+          copyText(prompt, '已复制「' + card.name + '」AI 引用指令');
+        });
+
+        if (state.viewTab === 'code') {
+          const out = document.getElementById('codeOutput');
+          const loadCode = async () => {
+            try {
+              if (state.codeTab === 'vue3' && hasVue) {
+                return await fetchFile(card.adapters.vue3);
+              }
+              const full = await fetchFile(card.file);
+              return state.codeTab === 'snippet' ? extractCardSnippet(full) : full;
+            } catch {
+              return '// 本地 file:// 打开受浏览器 CORS 限制，请通过 GitHub Pages 或本地 HTTP 服务访问，或直接查看：\n// ' + RAW_BASE + card.file;
+            }
+          };
+
+          loadCode().then((code) => {
+            out.innerHTML = escapeHtml(code);
+            const copyBtn = document.getElementById('copyCodeBoxBtn');
+            if (copyBtn) {
+              copyBtn.onclick = () => copyText(code, '已复制当前视图代码');
+            }
+          });
+        }
+      }
+
+      // ======================================================================
+      // View 3: Design Tokens
+      // ======================================================================
+      function renderTokens() {
+        mainPane.innerHTML =
+          '<header class="view-head">' +
+            '<div>' +
+              '<p class="breadcrumb">01 FOUNDATIONS / DESIGN TOKENS</p>' +
+              '<h1 class="view-title">Design Tokens 视觉变量体系</h1>' +
+              '<p class="view-sub">所有组件与框架适配层共享同一套 <code>--kb-*</code> CSS 变量，点击任意色块直接复制引用语法。</p>' +
+            '</div>' +
+            '<div class="action-group">' +
+              '<a class="btn btn-primary" href="./tokens/tokens.css" target="_blank" rel="noopener">打开 tokens.css ↗</a>' +
+              '<a class="btn" href="./tokens/design-tokens.json" target="_blank" rel="noopener">design-tokens.json ↗</a>' +
+            '</div>' +
+          '</header>' +
+
+          '<div class="doc-body">' +
+            '<section>' +
+              '<h2 class="doc-block-title">核心色彩与材质色板</h2>' +
+              '<div class="swatch-row">' +
+                SWATCHES.map((s) =>
+                  '<button type="button" class="swatch-item" data-copy-var="' + s.varName + '">' +
+                    '<div class="swatch-bar" style="background:' + s.hex + ';"></div>' +
+                    '<div class="swatch-label">' + s.name + '</div>' +
+                    '<div class="swatch-code">' + s.varName + '</div>' +
+                  '</button>'
+                ).join('') +
+              '</div>' +
+            '</section>' +
+
+            '<section>' +
+              '<h2 class="doc-block-title">圆角梯阶与同心圆角规律（inner = outer - padding）</h2>' +
+              '<div class="radius-demo">' +
+                [['xs', '6px'], ['sm', '10px'], ['md', '16px'], ['lg', '24px'], ['xl', '32px'], ['pill', '9999px']].map(([k, v]) =>
+                  '<div class="radius-sample" style="border-radius:' + v + ';">--kb-radius-' + k + '<br><span style="opacity:.7">' + v + '</span></div>'
+                ).join('') +
+              '</div>' +
+            '</section>' +
+          '</div>';
+
+        mainPane.querySelectorAll('[data-copy-var]').forEach((b) => {
+          b.addEventListener('click', () => copyText('var(' + b.dataset.copyVar + ')', '已复制 var(' + b.dataset.copyVar + ')'));
+        });
+      }
+
+      // ======================================================================
+      // View 4: Interactions Sandbox
+      // ======================================================================
+      function renderInteractions() {
+        mainPane.innerHTML =
+          '<header class="view-head">' +
+            '<div>' +
+              '<p class="breadcrumb">02 INTERACTIONS / MOBILE H5 PATTERNS</p>' +
+              '<h1 class="view-title">移动端 H5 交互与兼容规范</h1>' +
+              '<p class="view-sub">覆盖防滚动误触按压反馈、rAF 3D 微光倾斜、Safari / 微信 WebView 毛玻璃降级与无障碍动效底线。</p>' +
+            '</div>' +
+            '<div class="action-group">' +
+              '<a class="btn btn-primary" href="./interactions/mobile-h5-patterns.md" target="_blank" rel="noopener">阅读完整规范 MD ↗</a>' +
+            '</div>' +
+          '</header>' +
+
+          '<div class="doc-body">' +
+            '<section>' +
+              '<h2 class="doc-block-title">实时交互体验：防滚动误触按压（移动超过 8px 自动取消）</h2>' +
+              '<div class="playground-box">' +
+                '<button type="button" class="press-target" id="pressDemo">按住我不动，或按住并拖动超过 8px 试试</button>' +
+                '<div style="font-family:var(--kb-font-mono);font-size:12px;color:var(--wb-text-2);" id="pressLog">状态：等待触控 / 点击</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<section>' +
+              '<h2 class="doc-block-title">核心规范速查表</h2>' +
+              '<table class="spec-table">' +
+                '<thead><tr><th>能力模块</th><th>工程底线</th><th>兼容与性能守则</th></tr></thead>' +
+                '<tbody>' +
+                  '<tr><td><strong>触控按压</strong></td><td><code>-webkit-tap-highlight-color: transparent</code> + <code>touch-action: manipulation</code></td><td>Pointer 事件判定移动 &gt; 8px 立即撤销 <code>.is-pressed</code></td></tr>' +
+                  '<tr><td><strong>3D 微光倾斜</strong></td><td><code>perspective(960px)</code> + CSS 变量 <code>--rx/--ry/--mx/--my</code></td><td>必须 <code>requestAnimationFrame</code> 合帧；遵守 <code>prefers-reduced-motion</code></td></tr>' +
+                  '<tr><td><strong>毛玻璃兼容</strong></td><td>同时声明 <code>-webkit-backdrop-filter</code> 与 <code>backdrop-filter</code></td><td>提供 <code>@supports</code> 半实底兜底；列表视口不超过 3 个大面积模糊层</td></tr>' +
+                  '<tr><td><strong>H5 通用底线</strong></td><td>最小热区 <code>44×44px</code>；数字开启 <code>tabular-nums</code></td><td>全屏用 <code>100dvh</code>；底部留足 <code>env(safe-area-inset-bottom)</code></td></tr>' +
+                '</tbody>' +
+              '</table>' +
+            '</section>' +
+          '</div>';
+
+        // Wire live tactile press sandbox
+        const btn = document.getElementById('pressDemo');
+        const log = document.getElementById('pressLog');
+        let sx = 0, sy = 0, active = false;
+
+        btn.addEventListener('pointerdown', (e) => {
+          sx = e.clientX; sy = e.clientY; active = true;
+          btn.classList.add('is-pressed');
+          log.textContent = '状态：已按下 (is-pressed = true)';
+        });
+        btn.addEventListener('pointermove', (e) => {
+          if (!active) return;
+          const d = Math.hypot(e.clientX - sx, e.clientY - sy);
+          if (d > 8) {
+            active = false;
+            btn.classList.remove('is-pressed');
+            log.textContent = '状态：位移 ' + d.toFixed(1) + 'px > 8px，判定为滚动意图 → 自动取消按压';
+          }
+        });
+        const end = () => {
+          if (!active) return;
+          active = false;
+          btn.classList.remove('is-pressed');
+          log.textContent = '状态：正常松手触发点击 (is-pressed = false)';
+        };
+        btn.addEventListener('pointerup', end);
+        btn.addEventListener('pointercancel', end);
+        btn.addEventListener('pointerleave', end);
+      }
+
+      // ======================================================================
+      // View 5: Framework Adapters
+      // ======================================================================
+      function renderAdapters() {
+        mainPane.innerHTML =
+          '<header class="view-head">' +
+            '<div>' +
+              '<p class="breadcrumb">05 ENGINEERING / FRAMEWORK ADAPTERS</p>' +
+              '<h1 class="view-title">多框架工程适配层（Core-First + Thin Adapters）</h1>' +
+              '<p class="view-sub">视觉与物理交互以原生内核为唯一真理，通过极薄适配层兼容 Tailwind CSS v3/v4、Headless ESM 与 Vue 3 工程。</p>' +
+            '</div>' +
+            '<div class="action-group">' +
+              '<a class="btn btn-primary" href="./adapters/README.md" target="_blank" rel="noopener">查看 adapters/README.md ↗</a>' +
+            '</div>' +
+          '</header>' +
+
+          '<div class="doc-body">' +
+            '<table class="spec-table">' +
+              '<thead><tr><th>技术栈</th><th>核心文件</th><th>使用方式</th></tr></thead>' +
+              '<tbody>' +
+                '<tr><td><strong>原生 H5 / CSS3 / JS</strong></td><td><code>tokens/tokens.css</code> + <code>components/h5-cards/*.html</code></td><td>零依赖直接运行，或在展台点击「复制纯片段」嵌入已有页面</td></tr>' +
+                '<tr><td><strong>Tailwind CSS v4</strong></td><td><code>adapters/tailwind/tailwind-theme.css</code></td><td><code>@import</code> 映射全部 <code>--kb-*</code> 到 <code>@theme</code> 与 <code>@utility</code></td></tr>' +
+                '<tr><td><strong>Tailwind CSS v3</strong></td><td><code>adapters/tailwind/tailwind.preset.js</code></td><td>在 <code>tailwind.config.js</code> 中挂载 <code>presets: [aiUiKbPreset]</code></td></tr>' +
+                '<tr><td><strong>Headless 原语</strong></td><td><code>adapters/headless/interactions.js</code> (+ <code>.d.ts</code>)</td><td>框架无关 <code>createTactilePress</code> / <code>createTiltShimmer</code>，带 <code>destroy()</code></td></tr>' +
+                '<tr><td><strong>Vue 3 SFC</strong></td><td><code>adapters/vue3/composables.ts</code> + <code>ObsidianVipCard.vue</code></td><td>提供 <code>useTactilePress</code> / <code>useTiltShimmer</code> / <code>vTactile</code> 指令</td></tr>' +
+              '</tbody>' +
+            '</table>' +
+
+            '<section>' +
+              '<h2 class="doc-block-title">Tailwind v4 极简接入示例</h2>' +
+              '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
+                '<pre class="code-pre" style="max-height:none;">@import "tailwindcss";\n@import "./tokens/tokens.css";\n@import "./adapters/tailwind/tailwind-theme.css";</pre>' +
+              '</div>' +
+            '</section>' +
+          '</div>';
+      }
+
+      // ======================================================================
+      // View 6: AI Prompts & llms.txt
+      // ======================================================================
+      function renderAiView() {
+        const samplePrompt =
+          '请先阅读我的 UI 知识库总索引：\n' + RAW_BASE + 'llms.txt\n\n' +
+          '请参照其中对应的卡片流派、tokens/tokens.css 与 interactions/mobile-h5-patterns.md 规范生成移动端 H5 界面；\n' +
+          '若当前项目为 Vue 3 + Tailwind CSS，请按 adapters/ 中的工程规范无损转译。';
+
+        mainPane.innerHTML =
+          '<header class="view-head">' +
+            '<div>' +
+              '<p class="breadcrumb">05 ENGINEERING / AI INTEGRATION</p>' +
+              '<h1 class="view-title">AI 提示词与 llms.txt 接入</h1>' +
+              '<p class="view-sub">让 Cursor、Claude、Gemini 自动读取结构化索引 <code>llms.txt</code> 与 <code>registry.json</code>，稳定生成高质感 UI。</p>' +
+            '</div>' +
+            '<div class="action-group">' +
+              '<button class="btn btn-primary" type="button" id="aiCopyLlms">复制 llms.txt 链接</button>' +
+              '<a class="btn" href="./prompts/ai-system-prompt.md" target="_blank" rel="noopener">完整提示词模板 ↗</a>' +
+            '</div>' +
+          '</header>' +
+
+          '<div class="doc-body">' +
+            '<section>' +
+              '<h2 class="doc-block-title">快捷对话挂载模板</h2>' +
+              '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
+                '<div class="code-bar">' +
+                  '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:#94a3b8;">Cursor / Claude / Gemini</span>' +
+                  '<button type="button" class="btn" id="aiCopyTpl" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">复制提示词</button>' +
+                '</div>' +
+                '<pre class="code-pre" style="max-height:none;">' + escapeHtml(samplePrompt) + '</pre>' +
+              '</div>' +
+            '</section>' +
+          '</div>';
+
+        document.getElementById('aiCopyLlms').addEventListener('click', () => copyText(RAW_BASE + 'llms.txt', '已复制 llms.txt 链接'));
+        document.getElementById('aiCopyTpl').addEventListener('click', () => copyText(samplePrompt, '已复制 AI 挂载提示词'));
+      }
+
+      // ======================================================================
+      // View 7: Scalable Roadmap Slot
+      // ======================================================================
+      function renderRoadmap(id) {
+        const target = PLANNED_CATS.find((p) => p.id === id) || PLANNED_CATS[0];
+        mainPane.innerHTML =
+          '<header class="view-head">' +
+            '<div>' +
+              '<p class="breadcrumb">ROADMAP / SCALABLE ARCHITECTURE</p>' +
+              '<h1 class="view-title">' + target.label + '（规划扩展位）</h1>' +
+              '<p class="view-sub">' + target.en + ' · 该目录已在 <code>registry.json</code> 中预留长远扩展位，未来新增组件后会自动挂载到左侧目录与在线展台。</p>' +
+            '</div>' +
+            '<div class="action-group">' +
+              '<a class="btn btn-primary" href="https://github.com/zlz3907/ai-ui-kb/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">查看贡献规范 ↗</a>' +
+            '</div>' +
+          '</header>' +
+
+          '<div class="doc-body">' +
+            '<section>' +
+              '<h2 class="doc-block-title">计划收录清单</h2>' +
+              '<table class="spec-table">' +
+                '<thead><tr><th>#</th><th>计划组件 / 模板</th><th>状态</th></tr></thead>' +
+                '<tbody>' +
+                  (target.plannedItems || []).map((name, i) =>
+                    '<tr><td style="font-family:var(--kb-font-mono);color:var(--wb-text-3);">0' + (i + 1) + '</td><td><strong>' + name + '</strong></td><td><span class="badge-plan">PLANNED</span></td></tr>'
+                  ).join('') +
+                '</tbody>' +
+              '</table>' +
+            '</section>' +
+          '</div>';
+      }
+
+      function renderMain() {
+        const r = state.route;
+        if (r === 'overview') return renderOverview();
+        if (r === 'tokens') return renderTokens();
+        if (r === 'interactions') return renderInteractions();
+        if (r === 'adapters') return renderAdapters();
+        if (r === 'ai') return renderAiView();
+        if (r.startsWith('card:')) return renderCardStage(r.slice(5));
+        if (r.startsWith('roadmap:')) return renderRoadmap(r.slice(8));
+        renderOverview();
+      }
+
+      // Delegate route clicks inside sidebar & main
+      document.addEventListener('click', (e) => {
+        const trigger = e.target.closest('[data-route]');
+        if (trigger) {
+          e.preventDefault();
+          navigate(trigger.dataset.route);
         }
       });
 
-      // Theme toggle
-      const themeBtn = document.getElementById('themeBtn');
-      themeBtn.addEventListener('click', () => {
-        const root = document.documentElement;
-        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-        root.setAttribute('data-theme', next);
-        themeBtn.textContent = next === 'dark' ? '☀️' : '🌙';
+      // Search filtering
+      searchInput.addEventListener('input', () => {
+        state.search = searchInput.value;
+        renderSidebar();
       });
+
+      // Theme switching
+      const syncThemeBtns = (theme) => {
+        const icon = theme === 'dark' ? '☀️' : '🌙';
+        document.getElementById('themeBtn').textContent = icon;
+        document.getElementById('mobileThemeBtn').textContent = icon;
+      };
+      const toggleTheme = () => {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        syncThemeBtns(next);
+      };
+      document.getElementById('themeBtn').addEventListener('click', toggleTheme);
+      document.getElementById('mobileThemeBtn').addEventListener('click', toggleTheme);
+
+      // Mobile drawer
+      document.getElementById('menuBtn').addEventListener('click', () => {
+        sidebar.classList.add('open');
+        backdrop.classList.add('open');
+      });
+      backdrop.addEventListener('click', closeDrawer);
+
+      // Hash sync
+      window.addEventListener('hashchange', () => {
+        const next = location.hash.replace(/^#/, '') || 'overview';
+        if (next !== state.route) {
+          state.route = next;
+          renderSidebar();
+          renderMain();
+        }
+      });
+
+      // Bootstrap registry
+      async function init() {
+        try {
+          const res = await fetch('./registry.json');
+          if (res.ok) REGISTRY = await res.json();
+        } catch {
+          // fallback already set
+        }
+
+        const compLayer = REGISTRY.architecture.find((x) => x.id === 'components');
+        const cardsCat = compLayer.categories.find((c) => c.id === 'h5-cards');
+        CARDS = cardsCat.items;
+
+        PLANNED_CATS = [
+          ...compLayer.categories.filter((c) => c.status === 'planned'),
+          ...REGISTRY.architecture.filter((a) => a.status === 'planned')
+        ];
+
+        const initial = location.hash.replace(/^#/, '') || 'overview';
+        state.route = initial;
+        renderSidebar();
+        renderMain();
+      }
+
+      init();
     })();
   </script>
 </body>

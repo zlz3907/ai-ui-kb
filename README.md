@@ -34,15 +34,16 @@
 ```text
 ai-ui-kb/
 ├── llms.txt                             # AI 总索引（Cursor / Claude / Gemini 直接读取）
-├── index.html                           # 零依赖 GitHub Pages 在线视觉画廊
+├── registry.json                        # 5 层信息架构数据清单（驱动工作台目录与未来品类扩展）
+├── index.html                           # 零依赖 GitHub Pages 工作台（左侧目录树 + 去盒化单焦点展台 + 375px 手机框 + 去壳纯片段复制）
 ├── tokens/
-│   ├── design-tokens.json               # 色彩、圆角、阴影、模糊度、动效物理 Token（JSON）
+│   ├── design-tokens.json               # 01 Foundations：色彩、圆角、阴影、模糊度、动效物理 Token（JSON）
 │   └── tokens.css                       # 即插即用的 --kb-* CSS 变量与暗黑模式覆盖
 ├── interactions/
-│   └── mobile-h5-patterns.md            # H5 触控按压、3D 微光倾斜、毛玻璃 Safari/WebView 兼容规范
+│   └── mobile-h5-patterns.md            # 02 Interactions：H5 触控按压、3D 微光倾斜、毛玻璃兼容规范
 ├── components/
-│   └── h5-cards/
-│       ├── README.md                    # 7 套卡片场景选型矩阵与决策树
+│   └── h5-cards/                        # 03 Components：7 套零依赖单文件 H5 流行卡片 + 选型矩阵（预留 controls/overlays/navigation 扩展位）
+│       ├── README.md
 │       ├── 01-glassmorphism-immersive.html  # 毛玻璃沉浸卡片
 │       ├── 02-editorial-magazine.html       # 杂志编辑风卡片
 │       ├── 03-bento-grid.html               # 轻便当盒 Bento 卡片
@@ -50,7 +51,7 @@ ai-ui-kb/
 │       ├── 05-skeuomorphic-ticket.html      # 拟物锯齿票券卡片
 │       ├── 06-obsidian-gold-vip.html        # 曜石黑金会员卡片
 │       └── 07-neo-brutalist-interactive.html # 新粗野撞色互动卡片
-├── adapters/                            # 主流前端框架轻量工程适配层
+├── adapters/                            # 05 Engineering：主流前端框架轻量工程适配层
 │   ├── README.md                        # 分层架构说明与 AI 跨框架转译指南
 │   ├── headless/                        # 零依赖 ESM 交互原语 + TypeScript 声明
 │   ├── tailwind/                        # Tailwind CSS v4 (@theme) & v3 Preset
