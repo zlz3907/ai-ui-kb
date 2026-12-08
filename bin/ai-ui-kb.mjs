@@ -3,8 +3,9 @@
  * ai-ui-kb Zero-Dependency CLI (Node 18+)
  * Commands:
  *   ai-ui-kb list
- *   ai-ui-kb add <id> [--dir ./src/ai-ui-kb] [--snippet] [--with-tokens] [--vue]
- *   ai-ui-kb prompt <id>
+ *   ai-ui-kb init [--stack vue3-tw4|react-tw|vanilla] [--dir ./src/ai-ui-kb] [--no-cursor-rule]
+ *   ai-ui-kb add <id-or-code...> [--dir ./src/ai-ui-kb] [--snippet] [--with-tokens] [--vue]
+ *   ai-ui-kb prompt <id-or-code...> [--stack vue3-tw4|react-tw|vanilla]
  */
 
 import fs from 'node:fs';
@@ -16,7 +17,7 @@ const __dirname = path.dirname(__filename);
 const REPO_ROOT = path.resolve(__dirname, '..');
 const RAW_BASE = 'https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/';
 
-function readLocalOrFail(relPath) {
+function readLocalOrNull(relPath) {
   const full = path.join(REPO_ROOT, relPath);
   if (fs.existsSync(full)) {
     return fs.readFileSync(full, 'utf8');
@@ -25,7 +26,7 @@ function readLocalOrFail(relPath) {
 }
 
 async function loadFile(relPath) {
-  const local = readLocalOrFail(relPath);
+  const local = readLocalOrNull(relPath);
   if (local !== null) return local;
   const res = await fetch(RAW_BASE + relPath);
   if (!res.ok) throw new Error(`Failed to fetch ${relPath}: HTTP ${res.status}`);
@@ -55,6 +56,17 @@ function getAllItems(registry) {
   return items;
 }
 
+function resolveItem(items, query) {
+  const q = query.trim().toLowerCase();
+  const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+  return (
+    items.find((it) => it.id.toLowerCase() === q) ||
+    items.find((it) => String(it.num).toLowerCase() === q) ||
+    items.find((it) => norm(it.num) === norm(q)) ||
+    items.find((it) => it.id.toLowerCase().includes(q))
+  );
+}
+
 function extractSnippet(html) {
   const styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
   const mainMatch = html.match(/<main[^>]*class="stage"[^>]*>([\s\S]*?)<\/main>/i);
@@ -65,6 +77,7 @@ function extractSnippet(html) {
     .replace(/html,\s*body\s*\{[\s\S]*?\}\s*/g, '')
     .replace(/(^|\n)\s*body\s*\{[\s\S]*?\}\s*/g, '\n')
     .replace(/html\.is-embed[\s\S]*?\}\s*/g, '')
+    .replace(/html\.is-phone[\s\S]*?\}\s*/g, '')
     .replace(/\.hint\s*\{[\s\S]*?\}\s*/g, '')
     .trim();
 
@@ -88,18 +101,29 @@ function extractSnippet(html) {
 }
 
 function parseFlags(args) {
-  const flags = { dir: './ai-ui-kb-components', snippet: false, withTokens: false, vue: false };
+  const flags = {
+    dir: './src/ai-ui-kb',
+    stack: 'vue3-tw4',
+    snippet: false,
+    withTokens: false,
+    vue: false,
+    cursorRule: true,
+  };
   const positional = [];
   for (let i = 0; i < args.length; i++) {
     const a = args[i];
     if (a === '--dir' && args[i + 1]) {
       flags.dir = args[++i];
+    } else if (a === '--stack' && args[i + 1]) {
+      flags.stack = args[++i];
     } else if (a === '--snippet') {
       flags.snippet = true;
     } else if (a === '--with-tokens') {
       flags.withTokens = true;
     } else if (a === '--vue') {
       flags.vue = true;
+    } else if (a === '--no-cursor-rule') {
+      flags.cursorRule = false;
     } else {
       positional.push(a);
     }
@@ -107,20 +131,56 @@ function parseFlags(args) {
   return { positional, flags };
 }
 
+function buildCursorRuleMdc(stack, relDir) {
+  const stackHint =
+    stack === 'vue3-tw4'
+      ? 'Vue 3 (`<script setup lang="ts">`) + Tailwind CSS v4 (`@theme` mapped via `tailwind-theme.css`) + `composables.ts`'
+      : stack === 'react-tw'
+        ? 'React + TypeScript + Tailwind CSS + `--kb-*` CSS variables'
+        : 'Zero-dependency Vanilla HTML/CSS3/JS + `--kb-*` CSS variables';
+
+  return `---
+description: Enforce ai-ui-kb visual consensus, W3C DTCG tokens, and 10 anti-slop guardrails across all UI work.
+globs: ["**/*.vue", "**/*.tsx", "**/*.jsx", "**/*.html", "**/*.css"]
+alwaysApply: true
+---
+
+# ai-ui-kb Visual & Interaction Consensus
+
+- **Master AI Index**: ${RAW_BASE}llms.txt
+- **Anti-Patterns (MANDATORY Don't List)**: ${RAW_BASE}guidelines/anti-patterns.md
+- **Local Design Tokens**: \`${relDir}/tokens.css\`
+- **Target Project Stack**: ${stackHint}
+
+## Mandatory Rules
+1. Always reuse \`--kb-*\` variables from \`tokens.css\` (W3C DTCG neutral 50–950, \`--kb-chart-1..6\`, typography scale, 4px spacing, concentric radii, z-index layers, spring easings).
+2. Never generate generic purple-blue AI gradients, card-in-card shadow fatigue, or sci-fi glowing radar rings.
+3. Enforce \`font-variant-numeric: tabular-nums\` on all KPIs, financial numbers, percentages, and table figures.
+4. Enforce overflow & alignment guardrails: \`minmax(0, 1fr)\` on Grid tracks, \`min-width: 0\` on text flex children, \`white-space: nowrap; flex-shrink: 0\` on buttons/badges, and \`.kb-card-btn\` on multi-line \`<button>\` cards.
+5. When the user references a short code (e.g. \`TPL-3\`, \`TPL-5\`, \`FX-2\`, \`OV-3\`), fetch the corresponding demo from \`llms.txt\` and translate it cleanly into ${stackHint}.
+`;
+}
+
+function buildStackLabel(stack) {
+  if (stack === 'vue3-tw4') return 'Vue 3 (<script setup lang="ts">) + Tailwind CSS v4';
+  if (stack === 'react-tw') return 'React + TypeScript + Tailwind CSS';
+  return '零依赖原生 HTML / CSS3 / JS';
+}
+
 function printHelp() {
   console.log(`
-ai-ui-kb CLI (Zero-Dependency)
+ai-ui-kb CLI v2.2 (Zero-Dependency)
 
 Usage:
-  node bin/ai-ui-kb.mjs list
-  node bin/ai-ui-kb.mjs add <component-id> [--dir <path>] [--snippet] [--with-tokens] [--vue]
-  node bin/ai-ui-kb.mjs prompt <component-id>
+  npx github:zlz3907/ai-ui-kb list
+  npx github:zlz3907/ai-ui-kb init [--stack vue3-tw4|react-tw|vanilla] [--dir ./src/ai-ui-kb]
+  npx github:zlz3907/ai-ui-kb add <id-or-code...> [--dir ./src/ai-ui-kb] [--snippet] [--with-tokens] [--vue]
+  npx github:zlz3907/ai-ui-kb prompt <id-or-code...> [--stack vue3-tw4|react-tw|vanilla]
 
 Examples:
-  node bin/ai-ui-kb.mjs list
-  node bin/ai-ui-kb.mjs add 06-obsidian-gold-vip --with-tokens --vue
-  node bin/ai-ui-kb.mjs add ai-01-thinking-stream --snippet --dir ./src/widgets
-  node bin/ai-ui-kb.mjs prompt ov-01-draggable-bottom-sheet
+  npx github:zlz3907/ai-ui-kb init --stack vue3-tw4
+  npx github:zlz3907/ai-ui-kb add TPL-3 FX-2 OV-3 --snippet --with-tokens
+  npx github:zlz3907/ai-ui-kb prompt TPL-5 FX-2 --stack vue3-tw4
 `);
 }
 
@@ -140,12 +200,12 @@ async function main() {
       if (!grouped.has(it.categoryLabel)) grouped.set(it.categoryLabel, []);
       grouped.get(it.categoryLabel).push(it);
     }
-    console.log(`\nai-ui-kb v${registry.schemaVersion} — ${items.length} ready components:\n`);
+    console.log(`\nai-ui-kb v${registry.schemaVersion} — ${items.length} ready components & templates:\n`);
     for (const [label, list] of grouped) {
       console.log(`  [${label}]`);
       for (const it of list) {
         const vueTag = it.adapters?.vue3 ? ' (Vue 3 SFC)' : '';
-        console.log(`    • ${it.id.padEnd(32)} ${it.name}${vueTag}`);
+        console.log(`    • ${String(it.num).padEnd(6)} ${it.id.padEnd(36)} ${it.name}${vueTag}`);
       }
       console.log('');
     }
@@ -153,24 +213,75 @@ async function main() {
   }
 
   const { positional, flags } = parseFlags(rest);
-  const query = positional[0];
-  if (!query) {
-    console.error('Error: please specify a component id. Run `list` to see all ids.');
+
+  if (cmd === 'init') {
+    const outDir = path.resolve(process.cwd(), flags.dir);
+    fs.mkdirSync(outDir, { recursive: true });
+
+    const writeRel = async (srcRel, destName = path.basename(srcRel)) => {
+      const content = await loadFile(srcRel);
+      const dest = path.join(outDir, destName);
+      fs.writeFileSync(dest, content, 'utf8');
+      console.log(`✓ Installed ${path.relative(process.cwd(), dest)}`);
+    };
+
+    await writeRel('tokens/tokens.css');
+    await writeRel('tokens/design-tokens.json');
+
+    if (flags.stack === 'vue3-tw4' || flags.stack === 'react-tw') {
+      await writeRel('adapters/tailwind/tailwind-theme.css');
+    }
+    if (flags.stack === 'vue3-tw4') {
+      await writeRel('adapters/headless/interactions.js');
+      await writeRel('adapters/headless/interactions.d.ts');
+      await writeRel('adapters/vue3/composables.ts');
+    }
+
+    if (flags.cursorRule) {
+      const ruleDir = path.resolve(process.cwd(), '.cursor/rules');
+      fs.mkdirSync(ruleDir, { recursive: true });
+      const rulePath = path.join(ruleDir, 'ai-ui-kb.mdc');
+      const relDir = './' + path.relative(process.cwd(), outDir).replace(/\\/g, '/');
+      fs.writeFileSync(rulePath, buildCursorRuleMdc(flags.stack, relDir), 'utf8');
+      console.log(`✓ Installed ${path.relative(process.cwd(), rulePath)} (AI auto-consensus rule)`);
+    }
+
+    console.log('\nNext step — import in your global CSS entry (e.g. src/main.css):');
+    const relCss = './' + path.relative(process.cwd(), outDir).replace(/\\/g, '/');
+    console.log(`  @import "${relCss}/tokens.css";`);
+    if (flags.stack === 'vue3-tw4' || flags.stack === 'react-tw') {
+      console.log(`  @import "${relCss}/tailwind-theme.css";`);
+    }
+    console.log('');
+    return;
+  }
+
+  if (!positional.length) {
+    console.error('Error: please specify at least one component id or short code (e.g. TPL-3 FX-2). Run `list` to see all.');
     process.exit(1);
   }
 
-  const target = items.find((it) => it.id === query || it.id.includes(query));
-  if (!target) {
-    console.error(`Error: component "${query}" not found. Run \`list\` to see available ids.`);
-    process.exit(1);
+  const targets = [];
+  for (const q of positional) {
+    const hit = resolveItem(items, q);
+    if (!hit) {
+      console.error(`Error: component "${q}" not found. Run \`list\` to see available ids & codes.`);
+      process.exit(1);
+    }
+    if (!targets.some((t) => t.id === hit.id)) targets.push(hit);
   }
 
   if (cmd === 'prompt') {
+    const refs = targets
+      .map((t, i) => `${i + 1}. [${t.num}] ${t.name}：${RAW_BASE}${t.file}`)
+      .join('\n');
     console.log(
-      `请先阅读 ai-ui-kb 知识库总索引：${RAW_BASE}llms.txt\n` +
-      `重点参考组件「${target.name}」(${RAW_BASE}${target.file})、` +
-      `移动端交互规范 (${RAW_BASE}interactions/mobile-h5-patterns.md) 与反面教材清单 (${RAW_BASE}guidelines/anti-patterns.md)。\n` +
-      `请按此视觉语言与触控标准为我的项目生成业务组件。`
+      `请先阅读 ai-ui-kb 视觉知识库索引与反面教材红线：\n` +
+      `- 总索引：${RAW_BASE}llms.txt\n` +
+      `- W3C DTCG 变量：${RAW_BASE}tokens/tokens.css\n` +
+      `- 10 大反面教材：${RAW_BASE}guidelines/anti-patterns.md\n\n` +
+      `本次需要组合复用的基准范本如下：\n${refs}\n\n` +
+      `请严格按上述范本的视觉材质、布局张力与微交互质感，无损转译并落地到当前项目的【${buildStackLabel(flags.stack)}】工程中（自动剥离 demo 壳子、复用 --kb-* 变量、对接我的真实业务数据）。`
     );
     return;
   }
@@ -179,11 +290,20 @@ async function main() {
     const outDir = path.resolve(process.cwd(), flags.dir);
     fs.mkdirSync(outDir, { recursive: true });
 
-    const html = await loadFile(target.file);
-    const outName = flags.snippet ? `${target.id}.snippet.html` : path.basename(target.file);
-    const outFile = path.join(outDir, outName);
-    fs.writeFileSync(outFile, flags.snippet ? extractSnippet(html) : html, 'utf8');
-    console.log(`✓ Added ${path.relative(process.cwd(), outFile)}`);
+    for (const target of targets) {
+      const html = await loadFile(target.file);
+      const outName = flags.snippet ? `${target.id}.snippet.html` : path.basename(target.file);
+      const outFile = path.join(outDir, outName);
+      fs.writeFileSync(outFile, flags.snippet ? extractSnippet(html) : html, 'utf8');
+      console.log(`✓ Added [${target.num}] ${path.relative(process.cwd(), outFile)}`);
+
+      if (flags.vue && target.adapters?.vue3) {
+        const vueSfc = await loadFile(target.adapters.vue3);
+        const sfcOut = path.join(outDir, path.basename(target.adapters.vue3));
+        fs.writeFileSync(sfcOut, vueSfc, 'utf8');
+        console.log(`✓ Added ${path.relative(process.cwd(), sfcOut)}`);
+      }
+    }
 
     if (flags.withTokens) {
       const tokensCss = await loadFile('tokens/tokens.css');
@@ -198,12 +318,6 @@ async function main() {
       fs.writeFileSync(path.join(outDir, 'interactions.js'), headlessJs, 'utf8');
       fs.writeFileSync(path.join(outDir, 'composables.ts'), composablesTs, 'utf8');
       console.log(`✓ Added Vue 3 + Headless helpers in ${flags.dir}`);
-      if (target.adapters?.vue3) {
-        const vueSfc = await loadFile(target.adapters.vue3);
-        const sfcOut = path.join(outDir, path.basename(target.adapters.vue3));
-        fs.writeFileSync(sfcOut, vueSfc, 'utf8');
-        console.log(`✓ Added ${path.relative(process.cwd(), sfcOut)}`);
-      }
     }
     return;
   }

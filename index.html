@@ -1258,6 +1258,142 @@
 
     .toast.show { opacity: 1; transform: translateY(0); }
 
+    /* Visual Blueprint Cart Dock (Floating Bottom-Right Picker Bar) */
+    .btn-picked {
+      background: var(--wb-accent-soft);
+      border-color: var(--wb-accent);
+      color: var(--wb-accent);
+    }
+
+    .wall-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .cart-dock {
+      position: fixed;
+      right: 20px;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      z-index: 65;
+      max-width: min(680px, calc(100vw - 24px));
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: rgba(14, 17, 24, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 24px 48px -14px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      color: #f8fafc;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .cart-dock {
+        background: rgba(14, 17, 24, 0.84);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        backdrop-filter: blur(18px) saturate(180%);
+      }
+    }
+
+    .cart-dock.open { display: flex; }
+
+    .cart-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cart-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .cart-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 7px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: #f8fafc;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .cart-chip:hover { background: rgba(239, 68, 68, 0.22); border-color: rgba(239, 68, 68, 0.45); }
+
+    .cart-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .cart-stacks {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      padding: 2px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .cart-st-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cart-st-btn.active { background: #ffffff; color: #0f172a; }
+
+    .cart-ops {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .cart-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      padding: 6px 11px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 650;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .cart-btn:hover { background: rgba(255, 255, 255, 0.16); }
+    .cart-btn.primary { background: #4f46e5; border-color: transparent; }
+    .cart-btn.primary:hover { filter: brightness(1.08); }
+
+    @media (max-width: 640px) {
+      .cart-dock { left: 12px; right: 12px; max-width: none; }
+    }
+
     @media (max-width: 1040px) {
       .wall-grid { grid-template-columns: minmax(0, 1fr); }
       .ia-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1319,6 +1455,7 @@
     <main class="main-pane" id="mainPane"></main>
   </div>
 
+  <aside class="cart-dock" id="cartDock" aria-label="选品蓝图拼装浮条"></aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script>
@@ -1452,7 +1589,9 @@
         viewTab: 'preview', // preview | code
         codeTab: 'snippet', // snippet | full | vue3
         search: '',
-        openGroups: new Set()
+        openGroups: new Set(),
+        cart: new Set(),
+        targetStack: 'vue3-tw4' // vue3-tw4 | react-tw | vanilla
       };
 
       const sidebarNav = document.getElementById('sidebarNav');
@@ -1460,8 +1599,75 @@
       const searchInput = document.getElementById('searchInput');
       const sidebar = document.getElementById('sidebar');
       const backdrop = document.getElementById('backdrop');
+      const cartDock = document.getElementById('cartDock');
       const toastEl = document.getElementById('toast');
       let toastTimer = null;
+
+      function stackLabel(st) {
+        if (st === 'vue3-tw4') return 'Vue 3 (<script setup lang="ts">) + Tailwind CSS v4';
+        if (st === 'react-tw') return 'React + TypeScript + Tailwind CSS';
+        return '零依赖原生 HTML / CSS3 / JS';
+      }
+
+      function buildBlueprintPrompt(items, stack) {
+        const refs = items.map((c, i) => (i + 1) + '. [' + c.num + '] ' + c.name + '：' + RAW_BASE + c.file).join('\n');
+        return (
+          '请先阅读我的视觉知识库索引与红线：\n' +
+          '- 总索引：' + RAW_BASE + 'llms.txt\n' +
+          '- W3C DTCG 视觉变量：' + RAW_BASE + 'tokens/tokens.css\n' +
+          '- 10 大反面教材红线：' + RAW_BASE + 'guidelines/anti-patterns.md\n\n' +
+          '本次需要组合复用以下 ' + items.length + ' 个精品基准件：\n' + refs + '\n\n' +
+          '请严格保留上述范本的视觉材质、非对称构图与物理微交互，无损转译并集成到我的【' + stackLabel(stack) + '】项目中（自动剥离 demo 壳子、复用 --kb-* 变量、对接真实业务数据与路由）。'
+        );
+      }
+
+      function buildNpxCommand(items, stack) {
+        const codes = items.map((c) => c.num).join(' ');
+        const extra = stack === 'vue3-tw4' ? ' --with-tokens --vue' : stack === 'react-tw' ? ' --with-tokens --snippet' : ' --snippet --with-tokens';
+        return 'npx github:zlz3907/ai-ui-kb add ' + codes + extra;
+      }
+
+      function renderCartDock() {
+        const picked = ALL_ITEMS.filter((it) => state.cart.has(it.id));
+        if (!picked.length) {
+          cartDock.classList.remove('open');
+          cartDock.innerHTML = '';
+          return;
+        }
+        cartDock.classList.add('open');
+        cartDock.innerHTML =
+          '<div class="cart-top">' +
+            '<div class="cart-chips">' +
+              picked.map((c) =>
+                '<button type="button" class="cart-chip" data-cart-toggle="' + c.id + '" title="点击移出选品篮">' + c.num + ' ' + c.name + ' ×</button>'
+              ).join('') +
+            '</div>' +
+            '<button type="button" class="cart-btn" id="cartClearBtn" style="padding:3px 8px;font-size:11px;">清空</button>' +
+          '</div>' +
+          '<div class="cart-bar">' +
+            '<div class="cart-stacks" role="tablist" aria-label="目标技术栈">' +
+              [['vue3-tw4', 'Vue 3 + TW4'], ['react-tw', 'React + TW'], ['vanilla', '原生 H5']].map(([k, lb]) =>
+                '<button type="button" class="cart-st-btn ' + (state.targetStack === k ? 'active' : '') + '" data-cart-stack="' + k + '">' + lb + '</button>'
+              ).join('') +
+            '</div>' +
+            '<div class="cart-ops">' +
+              '<button type="button" class="cart-btn" id="cartCopyCli">复制 npx 命令</button>' +
+              '<button type="button" class="cart-btn primary" id="cartCopyPrompt">一键复制 AI 施工蓝图 (' + picked.length + ')</button>' +
+            '</div>' +
+          '</div>';
+
+        document.getElementById('cartClearBtn').onclick = () => {
+          state.cart.clear();
+          renderCartDock();
+          renderMain();
+        };
+        document.getElementById('cartCopyCli').onclick = () => {
+          copyText(buildNpxCommand(picked, state.targetStack), '已复制 ' + picked.length + ' 个组件的 npx 拉取命令');
+        };
+        document.getElementById('cartCopyPrompt').onclick = () => {
+          copyText(buildBlueprintPrompt(picked, state.targetStack), '已复制【' + stackLabel(state.targetStack) + '】AI 施工蓝图');
+        };
+      }
 
       function showToast(msg) {
         toastEl.textContent = msg;
@@ -1744,7 +1950,10 @@
                     '<div class="wall-title"><span class="nav-num">' + c.num + '</span>' + c.name + '</div>' +
                     '<div class="wall-sub">' + c.categoryLabel + ' · ' + c.scenarios.slice(0, 2).join(' / ') + '</div>' +
                   '</div>' +
-                  '<button class="btn" type="button" data-route="card:' + c.id + '">沉浸展台 →</button>' +
+                  '<div class="wall-actions">' +
+                    '<button class="btn ' + (state.cart.has(c.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (state.cart.has(c.id) ? '✓ 已选' : '+ 选品') + '</button>' +
+                    '<button class="btn" type="button" data-route="card:' + c.id + '">展台 →</button>' +
+                  '</div>' +
                 '</div>' +
               '</article>'
             ).join('') +
@@ -1812,8 +2021,9 @@
               '<p class="view-sub">' + card.en + ' · 零依赖原生基准件，支持直接复制纯卡片片段嵌入现有页面，或一键交由 AI 转译至 Vue 3 / Tailwind。</p>' +
             '</div>' +
             '<div class="action-group">' +
+              '<button class="btn ' + (state.cart.has(card.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + card.id + '">' + (state.cart.has(card.id) ? '✓ 已加入选品篮' : '+ 加入选品篮') + '</button>' +
               '<button class="btn btn-primary" type="button" id="copySnippetBtn">复制纯片段</button>' +
-              '<button class="btn" type="button" id="copyAiBtn">AI 引用指令</button>' +
+              '<button class="btn" type="button" id="copyAiBtn">AI 施工指令</button>' +
               '<a class="btn" href="./' + card.file + '" target="_blank" rel="noopener">全屏 ↗</a>' +
             '</div>' +
           '</header>' +
@@ -1897,11 +2107,7 @@
         });
 
         document.getElementById('copyAiBtn').addEventListener('click', () => {
-          const prompt =
-            '请先参考 ai-ui-kb 知识库（' + RAW_BASE + 'llms.txt）中的「' + card.name + '」(' +
-            RAW_BASE + card.file + ') 与 mobile-h5-patterns.md 交互规范；' +
-            '如果我的项目使用 Vue 3 + Tailwind CSS，请同时参照 adapters/vue3/ObsidianVipCard.vue 范式进行无损转译。';
-          copyText(prompt, '已复制「' + card.name + '」AI 引用指令');
+          copyText(buildBlueprintPrompt([card], state.targetStack), '已复制「' + card.name + '」AI 施工指令');
         });
 
         if (state.viewTab === 'code') {
@@ -2330,12 +2536,18 @@
           '若当前项目为 Vue 3 + Tailwind CSS，请按 adapters/ 中的工程规范无损转译。';
 
         const cliSnippet =
-          '# 1. 查看全部 ' + ALL_ITEMS.length + ' 套组件与模板 ID\n' +
-          'node bin/ai-ui-kb.mjs list\n\n' +
-          '# 2. 拉取 AI 流式思考组件（自动剥离 html/body 壳）+ tokens.css\n' +
-          'node bin/ai-ui-kb.mjs add ai-01-thinking-stream --snippet --with-tokens --dir ./src/widgets\n\n' +
-          '# 3. 拉取曜石黑金卡 + Vue 3 Composables 与 SFC\n' +
-          'node bin/ai-ui-kb.mjs add 06-obsidian-gold-vip --with-tokens --vue --dir ./src/components/vip';
+          '# 1. 首次接入任意已有项目（自动装入 tokens.css + Tailwind/Vue 适配 + .cursor/rules/ai-ui-kb.mdc）\n' +
+          'npx github:zlz3907/ai-ui-kb init --stack vue3-tw4\n\n' +
+          '# 2. 按短编号批量拉取多个组件/模板（支持 TPL-3 / FX-2 / OV-3 短码）\n' +
+          'npx github:zlz3907/ai-ui-kb add TPL-3 FX-2 OV-3 --snippet --with-tokens --vue\n\n' +
+          '# 3. 直接在终端打印多组件组合 AI 施工提示词\n' +
+          'npx github:zlz3907/ai-ui-kb prompt TPL-5 FX-2 --stack vue3-tw4';
+
+        const skillSnippet =
+          '# 一次挂载到本机全局 Agent Skill（Antigravity / Cursor / Claude Code 全项目自动生效）\n' +
+          'mkdir -p ~/.agents/skills && cp -R /Users/zhonglizhi/workspace/ai-ui-kb/skills/ai-ui-kb ~/.agents/skills/ai-ui-kb\n\n' +
+          '# 安装后在任意项目里直接对 AI 报编号即可：\n' +
+          '# "按 ai-ui-kb 的 TPL-3 风格重构当前经营看板，并把 FX-2 ⌘K 命令面板加上"';
 
         mainPane.innerHTML =
           '<header class="view-head">' +
@@ -2353,10 +2565,21 @@
 
           '<div class="doc-body">' +
             '<section>' +
-              '<h2 class="doc-block-title">1. 零依赖 CLI 拉取组件（Node 18+）</h2>' +
+              '<h2 class="doc-block-title">1. 最省事方案：本机全局安装 Agent Skill（全项目免贴链接）</h2>' +
               '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
                 '<div class="code-bar">' +
-                  '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:#94a3b8;">bin/ai-ui-kb.mjs</span>' +
+                  '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:#94a3b8;">~/.agents/skills/ai-ui-kb</span>' +
+                  '<button type="button" class="btn" id="aiCopySkill" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">复制安装命令</button>' +
+                '</div>' +
+                '<pre class="code-pre" style="max-height:none;">' + escapeHtml(skillSnippet) + '</pre>' +
+              '</div>' +
+            '</section>' +
+
+            '<section>' +
+              '<h2 class="doc-block-title">2. 一行 npx 初始化任意已有项目 &amp; 批量拉取组件（像 shadcn/ui）</h2>' +
+              '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
+                '<div class="code-bar">' +
+                  '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:#94a3b8;">npx github:zlz3907/ai-ui-kb</span>' +
                   '<button type="button" class="btn" id="aiCopyCli" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">复制命令</button>' +
                 '</div>' +
                 '<pre class="code-pre" style="max-height:none;">' + escapeHtml(cliSnippet) + '</pre>' +
@@ -2364,7 +2587,7 @@
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title">2. Cursor / Claude / Gemini 快捷对话挂载模板</h2>' +
+              '<h2 class="doc-block-title">3. 通用对话挂载模板（或在展墙点「+ 选品」自动拼装）</h2>' +
               '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
                 '<div class="code-bar">' +
                   '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:#94a3b8;">Prompt Template</span>' +
@@ -2376,7 +2599,8 @@
           '</div>';
 
         document.getElementById('aiCopyLlms').addEventListener('click', () => copyText(RAW_BASE + 'llms.txt', '已复制 llms.txt 链接'));
-        document.getElementById('aiCopyCli').addEventListener('click', () => copyText(cliSnippet, '已复制 CLI 命令'));
+        document.getElementById('aiCopySkill').addEventListener('click', () => copyText(skillSnippet, '已复制全局 Skill 安装命令'));
+        document.getElementById('aiCopyCli').addEventListener('click', () => copyText(cliSnippet, '已复制 npx CLI 命令'));
         document.getElementById('aiCopyTpl').addEventListener('click', () => copyText(samplePrompt, '已复制 AI 挂载提示词'));
       }
 
@@ -2425,8 +2649,23 @@
         renderOverview();
       }
 
-      // Delegate route & folder-toggle clicks inside sidebar & main
+      // Delegate route, cart & folder-toggle clicks inside sidebar, dock & main
       document.addEventListener('click', (e) => {
+        const cartBtn = e.target.closest('[data-cart-toggle]');
+        if (cartBtn) {
+          const id = cartBtn.dataset.cartToggle;
+          if (state.cart.has(id)) state.cart.delete(id);
+          else state.cart.add(id);
+          renderCartDock();
+          renderMain();
+          return;
+        }
+        const stackBtn = e.target.closest('[data-cart-stack]');
+        if (stackBtn) {
+          state.targetStack = stackBtn.dataset.cartStack;
+          renderCartDock();
+          return;
+        }
         const folderBtn = e.target.closest('[data-toggle-cat]');
         if (folderBtn) {
           const id = folderBtn.dataset.toggleCat;
