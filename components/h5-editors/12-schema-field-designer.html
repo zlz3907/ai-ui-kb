@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-12 · 数据模型字段设计器 — Schema Field Designer | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-12-schema-field-designer",
+    "num": "ED-12",
+    "name": "数据模型字段设计器",
+    "en": "Schema Field Designer",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "低代码数据表建模、Headless CMS 内容模型配置、AI Structured Output Schema 设计",
+    "avoidWhen": "需要多表外键 ER 拓扑连线图与复杂数据库迁移脚本编排的 DBA 建模工具",
+    "scenarios": ["Headless CMS 模型字段定义", "AI JSON Schema 输出约束设计", "低代码表单数据结构建模"],
+    "interactions": ["增删数据字段并配置 string/number/boolean/enum/date 类型", "Required 与 Unique 约束胶囊切换", "枚举选项实时编辑", "实时生成标准 JSON Schema 与一键复制"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-border-subtle"],
+    "pairsWith": ["ED-3", "ED-8", "ED-5"],
+    "reusableParts": ["字段行配置表单", "约束开关胶囊", "JSON Schema 实时生成器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.11);
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --amber: #b45309;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --code-bg: #f8fafc;
+      --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.17);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.17);
+      --amber: #fcd34d;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.17);
+      --code-bg: #0d1117;
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .card {
+      width: 100%;
+      max-width: 780px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .model-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .model-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .model-input {
+      width: 150px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 6px;
+      outline: none;
+    }
+
+    .model-input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface-3);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .seg-btn.is-active {
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .design-pane {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .design-pane.is-hidden,
+    .schema-pane.is-hidden {
+      display: none;
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-2);
+    }
+
+    .field-row.is-invalid {
+      border-color: var(--rose);
+    }
+
+    .field-main {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .name-input {
+      flex: 1 1 130px;
+      min-width: 0;
+      height: 30px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .name-input:focus { border-color: var(--accent); }
+
+    .type-select {
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      outline: none;
+      flex-shrink: 0;
+    }
+
+    .flags-wrap {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .flag-pill {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .flag-pill.is-req {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .flag-pill.is-uniq {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .del-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .del-btn:hover { color: var(--rose); border-color: var(--rose); }
+
+    .enum-input {
+      width: 100%;
+      height: 28px;
+      padding: 0 9px;
+      border: 1px dashed var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      outline: none;
+    }
+
+    .add-btn {
+      appearance: none;
+      border: 1px dashed var(--line);
+      background: transparent;
+      color: var(--accent);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      height: 36px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .add-btn:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    /* Schema Output Tab */
+    .schema-pane {
+      background: var(--code-bg);
+    }
+
+    .schema-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .copy-btn.is-ok {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .schema-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 14px;
+    }
+
+    .schema-pre {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--ink);
+      tab-size: 2;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 14px;
+      background: var(--surface-2);
+      border-top: 1px solid var(--line);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card">
+    <header class="topbar">
+      <div class="model-wrap">
+        <span class="model-badge">MODEL</span>
+        <input type="text" id="modelName" class="model-input" value="SubscriptionOrder" aria-label="数据模型名称" />
+      </div>
+      <div class="seg" role="tablist" aria-label="视图切换">
+        <button type="button" class="seg-btn is-active" data-tab="design" role="tab" aria-selected="true">字段设计</button>
+        <button type="button" class="seg-btn" data-tab="schema" role="tab" aria-selected="false">JSON Schema</button>
+      </div>
+    </header>
+
+    <section class="design-pane" id="designPane"></section>
+
+    <section class="schema-pane is-hidden" id="schemaPane">
+      <div class="schema-bar">
+        <span>Draft 2020-12 · 实时同步生成</span>
+        <button type="button" class="copy-btn" id="copySchemaBtn">复制 Schema</button>
+      </div>
+      <div class="schema-scroll">
+        <pre class="schema-pre" id="schemaPre"></pre>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span id="fieldStats">5 个字段 · 3 个必填</span>
+      <span id="validHint">命名校验通过</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var TYPES = ['string', 'number', 'boolean', 'enum', 'date'];
+      var fields = [
+        { id: 1, name: 'order_id', type: 'string', required: true, unique: true, enumVals: '' },
+        { id: 2, name: 'amount_cents', type: 'number', required: true, unique: false, enumVals: '' },
+        { id: 3, name: 'plan_tier', type: 'enum', required: true, unique: false, enumVals: 'free, pro, enterprise' },
+        { id: 4, name: 'auto_renew', type: 'boolean', required: false, unique: false, enumVals: '' },
+        { id: 5, name: 'expires_at', type: 'date', required: false, unique: false, enumVals: '' }
+      ];
+      var nextId = 6;
+      var activeTab = 'design';
+
+      var modelName = document.getElementById('modelName');
+      var designPane = document.getElementById('designPane');
+      var schemaPane = document.getElementById('schemaPane');
+      var schemaPre = document.getElementById('schemaPre');
+      var fieldStats = document.getElementById('fieldStats');
+      var validHint = document.getElementById('validHint');
+      var copySchemaBtn = document.getElementById('copySchemaBtn');
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function buildSchemaJson() {
+        var props = {};
+        var req = [];
+        fields.forEach(function (f) {
+          var key = (f.name || '').trim();
+          if (!key) return;
+          var def = {};
+          if (f.type === 'string') def.type = 'string';
+          else if (f.type === 'number') def.type = 'number';
+          else if (f.type === 'boolean') def.type = 'boolean';
+          else if (f.type === 'date') { def.type = 'string'; def.format = 'date-time'; }
+          else if (f.type === 'enum') {
+            def.type = 'string';
+            def.enum = f.enumVals.split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+          }
+          if (f.unique) def['x-unique'] = true;
+          props[key] = def;
+          if (f.required) req.push(key);
+        });
+
+        return JSON.stringify({
+          $schema: 'https://json-schema.org/draft/2020-12/schema',
+          title: modelName.value.trim() || 'UntitledModel',
+          type: 'object',
+          properties: props,
+          required: req,
+          additionalProperties: false
+        }, null, 2);
+      }
+
+      function updateMeta() {
+        var reqCount = fields.filter(function (f) { return f.required; }).length;
+        fieldStats.textContent = fields.length + ' 个字段 · ' + reqCount + ' 个必填';
+
+        var seen = {};
+        var hasErr = false;
+        fields.forEach(function (f) {
+          var n = f.name.trim();
+          if (!n || seen[n]) hasErr = true;
+          seen[n] = true;
+        });
+        validHint.textContent = hasErr ? '存在空字段名或重复字段' : 'Schema 结构有效 ✓';
+        schemaPre.textContent = buildSchemaJson();
+      }
+
+      function renderDesign() {
+        var seen = {};
+        fields.forEach(function (f) {
+          var n = f.name.trim();
+          seen[n] = (seen[n] || 0) + 1;
+        });
+
+        var rowsHtml = fields.map(function (f) {
+          var invalid = !f.name.trim() || seen[f.name.trim()] > 1;
+          var opts = TYPES.map(function (t) {
+            return '<option value="' + t + '"' + (f.type === t ? ' selected' : '') + '>' + t + '</option>';
+          }).join('');
+          var enumBar = f.type === 'enum'
+            ? '<input type="text" class="enum-input" data-enum="' + f.id + '" value="' + escapeHtml(f.enumVals) + '" placeholder="逗号分隔枚举值，例如: draft, active, archived" aria-label="枚举值列表" />'
+            : '';
+
+          return '<div class="field-row' + (invalid ? ' is-invalid' : '') + '">' +
+            '<div class="field-main">' +
+              '<input type="text" class="name-input" data-name="' + f.id + '" value="' + escapeHtml(f.name) + '" placeholder="field_name" aria-label="字段名" />' +
+              '<select class="type-select" data-type="' + f.id + '" aria-label="字段类型">' + opts + '</select>' +
+              '<div class="flags-wrap">' +
+                '<button type="button" class="flag-pill' + (f.required ? ' is-req' : '') + '" data-req="' + f.id + '">Required</button>' +
+                '<button type="button" class="flag-pill' + (f.unique ? ' is-uniq' : '') + '" data-uniq="' + f.id + '">Unique</button>' +
+                '<button type="button" class="del-btn" data-del="' + f.id + '"' + (fields.length <= 1 ? ' disabled' : '') + '>删除</button>' +
+              '</div>' +
+            '</div>' +
+            enumBar +
+          '</div>';
+        }).join('');
+
+        designPane.innerHTML = rowsHtml + '<button type="button" class="add-btn" id="addFieldBtn">+ 添加字段 Field</button>';
+        updateMeta();
+      }
+
+      designPane.addEventListener('click', function (e) {
+        if (e.target.id === 'addFieldBtn') {
+          fields.push({ id: nextId++, name: 'field_' + nextId, type: 'string', required: false, unique: false, enumVals: '' });
+          renderDesign();
+          return;
+        }
+        var reqBtn = e.target.closest('[data-req]');
+        if (reqBtn) {
+          var idR = Number(reqBtn.getAttribute('data-req'));
+          fields.forEach(function (f) { if (f.id === idR) f.required = !f.required; });
+          renderDesign();
+          return;
+        }
+        var uniqBtn = e.target.closest('[data-uniq]');
+        if (uniqBtn) {
+          var idU = Number(uniqBtn.getAttribute('data-uniq'));
+          fields.forEach(function (f) { if (f.id === idU) f.unique = !f.unique; });
+          renderDesign();
+          return;
+        }
+        var delBtn = e.target.closest('[data-del]');
+        if (delBtn && fields.length > 1) {
+          var idD = Number(delBtn.getAttribute('data-del'));
+          fields = fields.filter(function (f) { return f.id !== idD; });
+          renderDesign();
+        }
+      });
+
+      designPane.addEventListener('change', function (e) {
+        var sel = e.target.closest('[data-type]');
+        if (!sel) return;
+        var id = Number(sel.getAttribute('data-type'));
+        fields.forEach(function (f) {
+          if (f.id === id) {
+            f.type = sel.value;
+            if (f.type === 'enum' && !f.enumVals) f.enumVals = 'option_a, option_b';
+          }
+        });
+        renderDesign();
+      });
+
+      designPane.addEventListener('input', function (e) {
+        var nameInp = e.target.closest('[data-name]');
+        if (nameInp) {
+          var idN = Number(nameInp.getAttribute('data-name'));
+          fields.forEach(function (f) { if (f.id === idN) f.name = nameInp.value; });
+          updateMeta();
+          return;
+        }
+        var enumInp = e.target.closest('[data-enum]');
+        if (enumInp) {
+          var idE = Number(enumInp.getAttribute('data-enum'));
+          fields.forEach(function (f) { if (f.id === idE) f.enumVals = enumInp.value; });
+          updateMeta();
+        }
+      });
+
+      modelName.addEventListener('input', updateMeta);
+
+      document.querySelectorAll('.seg-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeTab = btn.getAttribute('data-tab');
+          document.querySelectorAll('.seg-btn').forEach(function (b) {
+            var on = b === btn;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          designPane.classList.toggle('is-hidden', activeTab !== 'design');
+          schemaPane.classList.toggle('is-hidden', activeTab !== 'schema');
+          updateMeta();
+        });
+      });
+
+      copySchemaBtn.addEventListener('click', function () {
+        var ok = function () {
+          copySchemaBtn.textContent = '已复制 ✓';
+          copySchemaBtn.classList.add('is-ok');
+          setTimeout(function () {
+            copySchemaBtn.textContent = '复制 Schema';
+            copySchemaBtn.classList.remove('is-ok');
+          }, 1400);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(schemaPre.textContent).then(ok, ok);
+        } else {
+          ok();
+        }
+      });
+
+      renderDesign();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MB-6 · 顶部进度分段轮播故事卡</title>
+<!-- AI_UI_KB_META
+{
+  "id": "mb-06-story-progress-carousel",
+  "num": "MB-6",
+  "name": "顶部进度分段轮播故事卡",
+  "en": "Story Progress Carousel",
+  "stageBg": "#f4f5f7",
+  "stageBgDark": "#090b10",
+  "stageTone": "light",
+  "themeSupport": "dual",
+  "aesthetic": "swiss-editorial",
+  "bestFor": "移动端经营早报、版本更新速览、年度账单与运营活动多页沉浸简报",
+  "avoidWhen": "需要用户长时间精读长文或多字段对照的报表页面",
+  "scenarios": ["高管移动端早报", "新版本发布亮点", "团队周报速览"],
+  "interactions": ["4 段顶轨自动推进", "左右热区点击切页", "暂停与继续播放", "快捷表态与页码同步"],
+  "tokens": ["--kb-accent-indigo", "--kb-surface-card", "--kb-font-mono"],
+  "pairsWith": ["MB-1", "MB-4"],
+  "reusableParts": ["顶部分段进度轨", "左右无感切页热区", "简报 KPI 故事卡"]
+}
+-->
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'ai-ui-kb-theme') {
+        document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+      }
+    });
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: rgba(15, 23, 42, 0.09);
+    --track-bg: rgba(15, 23, 42, 0.14);
+    --track-fill: #0f172a;
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.1);
+    --emerald: #059669;
+    --emerald-soft: rgba(5, 150, 105, 0.12);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #090b10;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.1);
+    --track-bg: rgba(255, 255, 255, 0.18);
+    --track-fill: #f8fafc;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --emerald: #34d399;
+    --emerald-soft: rgba(52, 211, 153, 0.16);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  html.is-embed body { padding: 10px; min-height: auto; }
+  html.is-phone body { padding: 8px; }
+
+  .story-frame {
+    width: 100%;
+    max-width: 360px;
+    min-height: 496px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    padding: 14px 16px 16px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .story-top {
+    position: relative;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+
+  .progress-bars {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 5px;
+  }
+
+  .seg-track {
+    height: 3px;
+    border-radius: 999px;
+    background: var(--track-bg);
+    overflow: hidden;
+  }
+
+  .seg-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--track-fill);
+    border-radius: 999px;
+  }
+
+  .story-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .meta-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .brand-dot {
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .meta-text { min-width: 0; }
+  .meta-title {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .meta-sub {
+    font-size: 10px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .ctrl-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .index-pill {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .pause-btn {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  /* Tap zones */
+  .tap-zones {
+    position: absolute;
+    inset: 62px 0 68px 0;
+    display: flex;
+    z-index: 4;
+  }
+
+  .tap-left { width: 35%; height: 100%; cursor: pointer; }
+  .tap-right { width: 65%; height: 100%; cursor: pointer; }
+
+  .story-body {
+    position: relative;
+    z-index: 2;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 14px;
+    padding: 8px 0;
+  }
+
+  .kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .hero-metric {
+    font-size: 40px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slide-headline {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+
+  .slide-desc {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
+  }
+
+  .highlights-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .hl-card {
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 11px;
+    min-width: 0;
+  }
+
+  .hl-label { font-size: 10px; color: var(--muted); }
+  .hl-val {
+    font-size: 14px;
+    font-weight: 700;
+    margin-top: 3px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hl-val.pos { color: var(--emerald); }
+
+  .story-footer {
+    position: relative;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  .nav-hint {
+    font-size: 11px;
+    color: var(--muted);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .react-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .react-btn {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+    transition: border-color 0.14s ease, background 0.14s ease;
+  }
+
+  .react-btn.active {
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    border-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <article class="story-frame" id="storyFrame" aria-label="顶部进度分段轮播故事卡">
+    <header class="story-top">
+      <div class="progress-bars" id="progressBars" role="progressbar" aria-label="简报播放进度">
+        <div class="seg-track"><div class="seg-fill"></div></div>
+        <div class="seg-track"><div class="seg-fill"></div></div>
+        <div class="seg-track"><div class="seg-fill"></div></div>
+        <div class="seg-track"><div class="seg-fill"></div></div>
+      </div>
+      <div class="story-meta">
+        <div class="meta-left">
+          <div class="brand-dot">Q4</div>
+          <div class="meta-text">
+            <div class="meta-title">经营晨报 · 12 月第 2 周</div>
+            <div class="meta-sub" id="slideTag">自动轮播中 · 5s/页</div>
+          </div>
+        </div>
+        <div class="ctrl-pills">
+          <span class="index-pill" id="indexPill">01 / 04</span>
+          <button type="button" class="pause-btn" id="btnTogglePlay">暂停</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="tap-zones">
+      <div class="tap-left" id="tapPrev" title="上一页" aria-label="上一页"></div>
+      <div class="tap-right" id="tapNext" title="下一页" aria-label="下一页"></div>
+    </div>
+
+    <section class="story-body" id="storyBody" aria-live="polite"></section>
+
+    <footer class="story-footer">
+      <span class="nav-hint" id="navHint">点击左侧回看 · 右侧切下一页</span>
+      <div class="react-row">
+        <button type="button" class="react-btn" id="btnAck">已阅 · 18</button>
+      </div>
+    </footer>
+  </article>
+
+<script>
+(function () {
+  var SLIDES = [
+    {
+      kicker: '核心营收快报',
+      metric: '¥ 4.82M',
+      headline: '本周新增 ARR 突破 482 万，达成率 114%',
+      desc: '华东与华南区 enterprise 续约表现强劲，标准版转旗舰版升级率较上月提升 6.4 个百分点。',
+      m1Label: '同比增速', m1Val: '+38.2%', m1Pos: true,
+      m2Label: '回款周期', m2Val: '11.4 天', m2Pos: false
+    },
+    {
+      kicker: 'AI 助手 v2.4 发版',
+      metric: '94.6%',
+      headline: '语音纪要与审批摘要准确率再创新高',
+      desc: '新增企微长语音自动提炼待办项，移动端首字响应时间压缩至 380ms，已覆盖 100% 灰度租户。',
+      m1Label: '日均调用量', m1Val: '128,400', m1Pos: false,
+      m2Label: '采纳率提升', m2Val: '+19.5%', m2Pos: true
+    },
+    {
+      kicker: '交付与稳定性',
+      metric: '99.98%',
+      headline: '大促峰值期间核心网关零 P1 故障',
+      desc: '华东推理集群弹性扩容策略自动生效，P99 响应稳定在 190ms 以内，节省闲时算力成本 22%。',
+      m1Label: 'P99 延迟', m1Val: '186 ms', m1Pos: true,
+      m2Label: '成本优化', m2Val: '-22.0%', m2Pos: true
+    },
+    {
+      kicker: '下周关键里程碑',
+      metric: '3 项',
+      headline: '年底封版前聚焦移动端性能与年度账单',
+      desc: '12 月 15 日完成 H5 离线包全量推送；12 月 18 日开放 2026 企业年度数据回顾入口。',
+      m1Label: '封版日期', m1Val: '12/15 18:00', m1Pos: false,
+      m2Label: '风险项', m2Val: '0 阻塞', m2Pos: true
+    }
+  ];
+
+  var DURATION = 5000;
+  var current = 0;
+  var elapsed = 0;
+  var paused = false;
+  var acked = [false, false, false, false];
+  var ackCounts = [18, 24, 15, 11];
+  var lastTime = 0;
+
+  var fills = document.querySelectorAll('.seg-fill');
+  var storyBody = document.getElementById('storyBody');
+  var indexPill = document.getElementById('indexPill');
+  var slideTag = document.getElementById('slideTag');
+  var btnTogglePlay = document.getElementById('btnTogglePlay');
+  var btnAck = document.getElementById('btnAck');
+  var tapPrev = document.getElementById('tapPrev');
+  var tapNext = document.getElementById('tapNext');
+
+  function renderSlide() {
+    var s = SLIDES[current];
+    indexPill.textContent = '0' + (current + 1) + ' / 0' + SLIDES.length;
+    storyBody.innerHTML =
+      '<span class="kicker">' + s.kicker + '</span>' +
+      '<div class="hero-metric">' + s.metric + '</div>' +
+      '<h2 class="slide-headline">' + s.headline + '</h2>' +
+      '<p class="slide-desc">' + s.desc + '</p>' +
+      '<div class="highlights-grid">' +
+        '<div class="hl-card"><div class="hl-label">' + s.m1Label + '</div><div class="hl-val' + (s.m1Pos ? ' pos' : '') + '">' + s.m1Val + '</div></div>' +
+        '<div class="hl-card"><div class="hl-label">' + s.m2Label + '</div><div class="hl-val' + (s.m2Pos ? ' pos' : '') + '">' + s.m2Val + '</div></div>' +
+      '</div>';
+
+    btnAck.classList.toggle('active', acked[current]);
+    btnAck.textContent = (acked[current] ? '已确认 · ' : '已阅 · ') + ackCounts[current];
+    syncBars();
+  }
+
+  function syncBars() {
+    for (var i = 0; i < fills.length; i++) {
+      if (i < current) fills[i].style.width = '100%';
+      else if (i > current) fills[i].style.width = '0%';
+      else fills[i].style.width = Math.min(100, (elapsed / DURATION) * 100) + '%';
+    }
+  }
+
+  function goTo(idx) {
+    current = (idx + SLIDES.length) % SLIDES.length;
+    elapsed = 0;
+    renderSlide();
+  }
+
+  function setPaused(nextPaused) {
+    paused = nextPaused;
+    btnTogglePlay.textContent = paused ? '继续' : '暂停';
+    slideTag.textContent = paused ? '已暂停播放' : '自动轮播中 · 5s/页';
+  }
+
+  tapPrev.addEventListener('click', function () { goTo(current - 1); });
+  tapNext.addEventListener('click', function () { goTo(current + 1); });
+
+  btnTogglePlay.addEventListener('click', function () {
+    setPaused(!paused);
+  });
+
+  btnAck.addEventListener('click', function () {
+    acked[current] = !acked[current];
+    ackCounts[current] += acked[current] ? 1 : -1;
+    btnAck.classList.toggle('active', acked[current]);
+    btnAck.textContent = (acked[current] ? '已确认 · ' : '已阅 · ') + ackCounts[current];
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') goTo(current + 1);
+    else if (e.key === 'ArrowLeft') goTo(current - 1);
+    else if (e.key === ' ') { e.preventDefault(); setPaused(!paused); }
+  });
+
+  function loop(ts) {
+    if (!lastTime) lastTime = ts;
+    var dt = ts - lastTime;
+    lastTime = ts;
+    if (!paused) {
+      elapsed += dt;
+      if (elapsed >= DURATION) {
+        goTo(current + 1);
+      } else {
+        syncBars();
+      }
+    }
+    window.requestAnimationFrame(loop);
+  }
+
+  renderSlide();
+  window.requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

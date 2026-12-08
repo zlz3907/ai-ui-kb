@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-20 · 工业级弧形遥测仪表组 — Telemetry Arc Gauge Cluster | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-20-telemetry-arc-gauge-cluster",
+    "num": "DV-20",
+    "category": "data-viz",
+    "name": "工业级弧形遥测仪表组",
+    "en": "Industrial Telemetry Arc Gauge Cluster",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "dieter-rams",
+    "bestFor": "硬件节点、边缘网关或数据库集群的 CPU/内存/队列吞吐实时红线预警监控",
+    "avoidWhen": "需要同时对比超过 6 项指标或查看历史时间趋势，建议使用子弹图或迷你折线墙",
+    "scenarios": ["基础设施节点硬件遥测看板", "工业物联网设备负载告警面板", "高并发压测期间资源红线监控"],
+    "interactions": ["切换 Normal / Peak / Burst 三档负载预设平滑驱动指针与弧轨动画", "点击随机扰动按钮模拟实时抖动采样", "点击单个表盘检视红线阈值与节点实时参数"],
+    "tokens": ["--kb-accent-emerald", "--kb-accent-amber", "--kb-accent-rose", "--kb-font-mono"],
+    "pairsWith": ["DV-3", "DV-24"],
+    "reusableParts": ["240° 刻度与红线预警 SVG 弧形表盘", "平滑缓动旋转指针引擎", "负载情景预设切换条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --track: #e2e8f0;
+      --tick: #94a3b8;
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.14);
+      --crit: #e11d48;
+      --crit-soft: rgba(225, 29, 72, 0.13);
+      --needle: #0f172a;
+      --accent: #4f46e5;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --track: rgba(255, 255, 255, 0.09);
+      --tick: #64748b;
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --crit: #f43f5e;
+      --crit-soft: rgba(244, 63, 94, 0.18);
+      --needle: #f8fafc;
+      --accent: #818cf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage { width: 100%; min-width: 0; max-width: 940px; }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title-col { min-width: 0; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    h1 { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      padding: 2px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    .seg button, .pulse-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    html[data-theme="dark"] .seg button[aria-pressed="true"] {
+      background: #232a3b;
+      box-shadow: none;
+    }
+
+    .pulse-btn {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+    }
+
+    .pulse-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .gauge-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px;
+    }
+
+    .gauge-card {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 12px 12px;
+      cursor: pointer;
+      min-width: 0;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .gauge-card[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .g-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .g-label {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--ink-2);
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .status-pill.warn { background: var(--warn-soft); color: var(--warn); }
+    .status-pill.crit { background: var(--crit-soft); color: var(--crit); }
+
+    .dial-wrap {
+      width: 100%;
+      max-width: 220px;
+      margin: 0 auto;
+    }
+
+    svg.dial {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .g-foot {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .g-foot strong { color: var(--ink); font-weight: 600; }
+
+    .detail-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      padding: 11px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-2);
+      font-size: 12px;
+    }
+
+    .detail-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 12px;
+      min-width: 0;
+    }
+
+    .detail-code {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    @media (max-width: 740px) {
+      .gauge-grid { grid-template-columns: minmax(0, 1fr); padding: 12px; }
+    }
+
+    @media (max-width: 480px) {
+      .head, .detail-strip { padding: 11px 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="工业级弧形遥测仪表组">
+      <header class="head">
+        <div class="title-col">
+          <div class="eyebrow">NODE TELEMETRY · PROD-EDGE-04</div>
+          <h1>核心资源弧形遥测仪表组</h1>
+        </div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="负载预设切换">
+            <button type="button" data-preset="normal" aria-pressed="true">Normal</button>
+            <button type="button" data-preset="peak" aria-pressed="false">Peak</button>
+            <button type="button" data-preset="burst" aria-pressed="false">Burst</button>
+          </div>
+          <button type="button" class="pulse-btn" id="jitterBtn">采样抖动</button>
+        </div>
+      </header>
+
+      <div class="gauge-grid" id="gaugeGrid"></div>
+
+      <footer class="detail-strip" aria-live="polite">
+        <div class="detail-left">
+          <strong id="dtTitle">CPU UTILIZATION</strong>
+          <span id="dtDesc" style="color:var(--muted);">32 vCPU · 负载处于安全绿区，红线门限 80%。</span>
+        </div>
+        <span class="detail-code" id="dtMeta">REDLINE ≥ 80% · SAMPLE 250ms</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var GAUGES = [
+        {
+          id: 'cpu', label: 'CPU UTIL', full: 'CPU UTILIZATION', unit: '%', max: 100, warn: 65, redline: 80,
+          sub: '32 vCPU · 4.2GHz',
+          presets: { normal: 34, peak: 71, burst: 91 },
+          desc: { ok: '算力余量充足，调度队列无堆积。', warn: '进入高负载观察区，建议关注自动扩容触发。', crit: '突破 80% 红线，正在触发水平扩容与限流保护。' }
+        },
+        {
+          id: 'mem', label: 'MEMORY', full: 'MEMORY PRESSURE', unit: '%', max: 100, warn: 70, redline: 85,
+          sub: '128 GB ECC RAM',
+          presets: { normal: 48, peak: 76, burst: 89 },
+          desc: { ok: '堆内存与 Page Cache 比例健康，GC 停顿 < 4ms。', warn: '工作集逼近 75%，后台已开启缓存逐出策略。', crit: '触及 85% 内存红线，存在 OOM 风险需立即扩容。' }
+        },
+        {
+          id: 'iops', label: 'QUEUE IOPS', full: 'NVME QUEUE IOPS', unit: 'k', max: 20, warn: 13, redline: 16,
+          sub: 'NVMe RAID-10',
+          presets: { normal: 6.4, peak: 14.2, burst: 18.6 },
+          desc: { ok: '磁盘队列深度 4，读写吞吐远低于硬件上限。', warn: '写入突发抬升至 14k+ IOPS，延迟微幅上浮。', crit: '超过 16k 红线，WAL 刷盘开始出现微秒级排队。' }
+        }
+      ];
+
+      var state = {
+        preset: 'normal',
+        selected: 0,
+        current: [34, 48, 6.4],
+        target: [34, 48, 6.4]
+      };
+
+      var NS = 'http://www.w3.org/2000/svg';
+      var CX = 110, CY = 104, R = 76;
+      var START_DEG = -210; // bottom-left
+      var SWEEP_DEG = 240;  // spans to +30 (bottom-right)
+
+      function polar(deg, r) {
+        var rad = (deg * Math.PI) / 180;
+        return [CX + r * Math.cos(rad), CY + r * Math.sin(rad)];
+      }
+
+      function arcPath(startDeg, endDeg, r) {
+        var p1 = polar(startDeg, r);
+        var p2 = polar(endDeg, r);
+        var large = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+        return 'M' + p1[0].toFixed(2) + ',' + p1[1].toFixed(2) +
+          ' A' + r + ',' + r + ' 0 ' + large + ' 1 ' + p2[0].toFixed(2) + ',' + p2[1].toFixed(2);
+      }
+
+      function el(tag, attrs, text) {
+        var n = document.createElementNS(NS, tag);
+        if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+        if (text !== undefined) n.textContent = text;
+        return n;
+      }
+
+      function getZone(g, val) {
+        if (val >= g.redline) return 'crit';
+        if (val >= g.warn) return 'warn';
+        return 'ok';
+      }
+
+      function zoneLabel(z) {
+        return z === 'crit' ? 'REDLINE' : z === 'warn' ? 'ELEVATED' : 'NOMINAL';
+      }
+
+      function zoneColor(z) {
+        return z === 'crit' ? 'var(--crit)' : z === 'warn' ? 'var(--warn)' : 'var(--ok)';
+      }
+
+      var refs = [];
+
+      function buildDom() {
+        var grid = document.getElementById('gaugeGrid');
+        grid.innerHTML = '';
+        refs = [];
+
+        GAUGES.forEach(function (g, idx) {
+          var card = document.createElement('button');
+          card.type = 'button';
+          card.className = 'gauge-card';
+          card.setAttribute('aria-pressed', idx === state.selected ? 'true' : 'false');
+
+          var top = document.createElement('div');
+          top.className = 'g-top';
+          var lbl = document.createElement('span');
+          lbl.className = 'g-label';
+          lbl.textContent = g.label;
+          var pill = document.createElement('span');
+          pill.className = 'status-pill ok';
+          pill.textContent = 'NOMINAL';
+          top.appendChild(lbl);
+          top.appendChild(pill);
+
+          var wrap = document.createElement('div');
+          wrap.className = 'dial-wrap';
+          var svg = el('svg', { class: 'dial', viewBox: '0 0 220 156', 'aria-hidden': 'true' });
+
+          // Base track
+          svg.appendChild(el('path', {
+            d: arcPath(START_DEG, START_DEG + SWEEP_DEG, R),
+            fill: 'none',
+            stroke: 'var(--track)',
+            'stroke-width': 11,
+            'stroke-linecap': 'round'
+          }));
+
+          // Redline warning arc zone
+          var redStart = START_DEG + (g.redline / g.max) * SWEEP_DEG;
+          svg.appendChild(el('path', {
+            d: arcPath(redStart, START_DEG + SWEEP_DEG, R),
+            fill: 'none',
+            stroke: 'var(--crit)',
+            'stroke-width': 11,
+            'stroke-linecap': 'round',
+            opacity: '0.28'
+          }));
+
+          // Calibrated tick marks
+          for (var t = 0; t <= 10; t++) {
+            var deg = START_DEG + (t / 10) * SWEEP_DEG;
+            var major = t % 2 === 0;
+            var pOut = polar(deg, R - 11);
+            var pIn = polar(deg, R - (major ? 18 : 15));
+            var isRedTick = (t / 10) * g.max >= g.redline;
+            svg.appendChild(el('line', {
+              x1: pOut[0].toFixed(1),
+              y1: pOut[1].toFixed(1),
+              x2: pIn[0].toFixed(1),
+              y2: pIn[1].toFixed(1),
+              stroke: isRedTick ? 'var(--crit)' : 'var(--tick)',
+              'stroke-width': major ? 1.5 : 1
+            }));
+          }
+
+          // Active value arc
+          var activeArc = el('path', {
+            d: arcPath(START_DEG, START_DEG + 1, R),
+            fill: 'none',
+            stroke: 'var(--ok)',
+            'stroke-width': 11,
+            'stroke-linecap': 'round'
+          });
+          svg.appendChild(activeArc);
+
+          // Rotating needle group
+          var needleGroup = el('g', { transform: 'rotate(-120 110 104)' });
+          needleGroup.appendChild(el('line', {
+            x1: CX,
+            y1: CY + 10,
+            x2: CX,
+            y2: CY - R + 16,
+            stroke: 'var(--needle)',
+            'stroke-width': 2.2,
+            'stroke-linecap': 'round'
+          }));
+          needleGroup.appendChild(el('circle', { cx: CX, cy: CY, r: 5.5, fill: 'var(--needle)' }));
+          needleGroup.appendChild(el('circle', { cx: CX, cy: CY, r: 2.2, fill: 'var(--surface)' }));
+          svg.appendChild(needleGroup);
+
+          // Center digital readout
+          var valText = el('text', {
+            x: CX,
+            y: CY + 36,
+            'text-anchor': 'middle',
+            fill: 'var(--ink)',
+            'font-family': 'var(--font-mono)',
+            'font-size': '22',
+            'font-weight': '700'
+          }, '0');
+          svg.appendChild(valText);
+
+          // Min & Max edge labels
+          svg.appendChild(el('text', {
+            x: 36, y: 146, 'text-anchor': 'middle', fill: 'var(--muted)',
+            'font-family': 'var(--font-mono)', 'font-size': '9.5'
+          }, '0'));
+          svg.appendChild(el('text', {
+            x: 184, y: 146, 'text-anchor': 'middle', fill: 'var(--crit)',
+            'font-family': 'var(--font-mono)', 'font-size': '9.5', 'font-weight': '600'
+          }, g.max + g.unit));
+
+          wrap.appendChild(svg);
+
+          var foot = document.createElement('div');
+          foot.className = 'g-foot';
+          foot.innerHTML = '<span>' + g.sub + '</span><span>红线 <strong>' + g.redline + g.unit + '</strong></span>';
+
+          card.appendChild(top);
+          card.appendChild(wrap);
+          card.appendChild(foot);
+
+          card.addEventListener('click', function () {
+            state.selected = idx;
+            refs.forEach(function (r, i) {
+              r.card.setAttribute('aria-pressed', i === idx ? 'true' : 'false');
+            });
+            updateFooter();
+          });
+
+          grid.appendChild(card);
+          refs.push({ card: card, pill: pill, activeArc: activeArc, needleGroup: needleGroup, valText: valText });
+        });
+      }
+
+      function updateFooter() {
+        var g = GAUGES[state.selected];
+        var v = state.target[state.selected];
+        var z = getZone(g, v);
+        document.getElementById('dtTitle').textContent = g.full;
+        document.getElementById('dtDesc').textContent = g.desc[z];
+        document.getElementById('dtMeta').textContent = 'REDLINE ≥ ' + g.redline + g.unit + ' · PRESET ' + state.preset.toUpperCase();
+      }
+
+      function paintFrame() {
+        GAUGES.forEach(function (g, i) {
+          var v = Math.max(0.1, Math.min(g.max, state.current[i]));
+          var ratio = v / g.max;
+          var endDeg = START_DEG + Math.max(0.01, ratio) * SWEEP_DEG;
+          var needleDeg = -120 + ratio * SWEEP_DEG;
+          var z = getZone(g, v);
+          var ref = refs[i];
+
+          ref.activeArc.setAttribute('d', arcPath(START_DEG, endDeg, R));
+          ref.activeArc.setAttribute('stroke', zoneColor(z));
+          ref.needleGroup.setAttribute('transform', 'rotate(' + needleDeg.toFixed(2) + ' ' + CX + ' ' + CY + ')');
+          ref.valText.textContent = (g.unit === 'k' ? v.toFixed(1) : Math.round(v)) + g.unit;
+          ref.pill.className = 'status-pill ' + z;
+          ref.pill.textContent = zoneLabel(z);
+        });
+      }
+
+      var rafId = 0;
+      function animateToTarget() {
+        cancelAnimationFrame(rafId);
+        var startVals = state.current.slice();
+        var startTime = performance.now();
+        var dur = 420;
+
+        function step(now) {
+          var t = Math.min(1, (now - startTime) / dur);
+          var ease = 1 - Math.pow(1 - t, 3);
+          for (var i = 0; i < GAUGES.length; i++) {
+            state.current[i] = startVals[i] + (state.target[i] - startVals[i]) * ease;
+          }
+          paintFrame();
+          if (t < 1) {
+            rafId = requestAnimationFrame(step);
+          } else {
+            state.current = state.target.slice();
+            paintFrame();
+          }
+        }
+        rafId = requestAnimationFrame(step);
+      }
+
+      document.querySelectorAll('[data-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.preset = btn.getAttribute('data-preset');
+          document.querySelectorAll('[data-preset]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          state.target = GAUGES.map(function (g) { return g.presets[state.preset]; });
+          updateFooter();
+          animateToTarget();
+        });
+      });
+
+      document.getElementById('jitterBtn').addEventListener('click', function () {
+        state.target = GAUGES.map(function (g, i) {
+          var base = g.presets[state.preset];
+          var delta = (Math.random() - 0.48) * (g.max * 0.14);
+          return Math.max(g.max * 0.08, Math.min(g.max * 0.98, base + delta));
+        });
+        updateFooter();
+        animateToTarget();
+      });
+
+      buildDom();
+      paintFrame();
+      updateFooter();
+    })();
+  </script>
+</body>
+</html>

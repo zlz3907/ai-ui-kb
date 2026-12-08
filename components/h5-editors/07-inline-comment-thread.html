@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-7 · 文档行内批注与解决流 — Inline Comment Thread | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-07-inline-comment-thread",
+    "num": "ED-7",
+    "name": "文档行内批注与解决流",
+    "en": "Inline Comment Thread",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "editorial-collab",
+    "bestFor": "协同文档评审、PRD 方案批注、合同条款审核与设计稿异步讨论流",
+    "avoidWhen": "纯即时聊天 IM 或无明确锚点上下文的论坛帖子场景",
+    "scenarios": ["产品需求文档协同评审", "法务合同逐句批注", "博客/稿件审校工作流"],
+    "interactions": ["点击文档高亮锚点切换对应批注线程", "表情回应胶囊点击计数", "发表新回复实时追加", "解决/重新打开状态闭环"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-sans"],
+    "pairsWith": ["ED-1", "ED-11", "OV-3"],
+    "reusableParts": ["行内高亮批注锚点", "嵌套回复卡片", "互动表情胶囊", "解决状态切换按钮"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.11);
+      --amber-hl: rgba(251, 191, 36, 0.28);
+      --amber-active: rgba(245, 158, 11, 0.42);
+      --amber-border: #d97706;
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.13);
+      --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --ink-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.18);
+      --amber-hl: rgba(251, 191, 36, 0.2);
+      --amber-active: rgba(251, 191, 36, 0.34);
+      --amber-border: #fbbf24;
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.18);
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .layout {
+      width: 100%;
+      max-width: 820px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .doc-h {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .counter-pill {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-3);
+      border: 1px solid var(--line);
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    }
+
+    .doc-pane {
+      padding: 18px 18px 20px;
+      border-right: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .doc-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+    }
+
+    .doc-title {
+      font-size: 17px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      margin-bottom: 12px;
+    }
+
+    .doc-p {
+      font-size: 13.5px;
+      line-height: 1.82;
+      color: var(--ink-soft);
+      margin-bottom: 12px;
+    }
+
+    .anchor-mark {
+      background: var(--amber-hl);
+      color: var(--ink);
+      border-bottom: 2px solid var(--amber-border);
+      border-radius: 4px;
+      padding: 1px 4px;
+      cursor: pointer;
+      transition: background 0.15s ease, opacity 0.15s ease;
+    }
+
+    .anchor-mark.is-active {
+      background: var(--amber-active);
+      box-shadow: 0 0 0 2px var(--amber-hl);
+    }
+
+    .anchor-mark.is-resolved {
+      background: var(--emerald-soft);
+      border-bottom-color: var(--emerald);
+      opacity: 0.78;
+    }
+
+    .anchor-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      margin-left: 3px;
+      padding: 0 4px;
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--amber-border);
+      vertical-align: top;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .anchor-mark.is-resolved .anchor-num {
+      color: var(--emerald);
+    }
+
+    /* Thread Panel */
+    .thread-pane {
+      display: flex;
+      flex-direction: column;
+      background: var(--surface-2);
+      min-width: 0;
+    }
+
+    .thread-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .thread-tabs {
+      display: flex;
+      gap: 4px;
+    }
+
+    .t-tab {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .t-tab.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .resolve-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .resolve-btn.is-resolved {
+      border-color: var(--emerald);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .quote-chip {
+      margin: 10px 14px 0;
+      padding: 7px 10px;
+      border-left: 3px solid var(--amber-border);
+      background: var(--surface);
+      border-radius: 0 8px 8px 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .quote-chip.is-resolved {
+      border-left-color: var(--emerald);
+      text-decoration: line-through;
+    }
+
+    .replies {
+      flex: 1;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+    }
+
+    .reply-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 11px;
+    }
+
+    .reply-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .author-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 10.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .author-name {
+      font-size: 12px;
+      font-weight: 650;
+    }
+
+    .reply-time {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .reply-body {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink-soft);
+      overflow-wrap: anywhere;
+    }
+
+    .reactions {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .react-pill {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 99px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .react-pill.is-me {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .composer {
+      display: flex;
+      gap: 6px;
+      padding: 10px 14px;
+      border-top: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .reply-input {
+      flex: 1;
+      min-width: 0;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .reply-input:focus { border-color: var(--accent); }
+
+    .send-btn {
+      appearance: none;
+      border: 0;
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      .grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .doc-pane {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="layout">
+    <header class="topbar">
+      <span class="doc-h">PRD-2026 · 实时计费网关方案评审</span>
+      <span class="counter-pill" id="summaryPill">2 条待解决</span>
+    </header>
+
+    <div class="grid">
+      <article class="doc-pane">
+        <div class="doc-kicker">Section 2.3 · 幂等与重试策略</div>
+        <h1 class="doc-title">扣款回调与对账窗口约定</h1>
+        <p class="doc-p">
+          当第三方支付渠道触发异步通知时，网关必须在
+          <mark class="anchor-mark is-active" data-tid="0" tabindex="0" role="button">200ms 内返回 ACK 并写入幂等表<span class="anchor-num" id="num0">2</span></mark>，
+          避免因上游超时引发重复扣款或订单状态抖动。
+        </p>
+        <p class="doc-p">
+          对于异常挂起的交易单，系统将在 T+1 凌晨自动拉取渠道清算账单。若单笔差额超过
+          <mark class="anchor-mark" data-tid="1" tabindex="0" role="button">500 元人民币则冻结自动入账<span class="anchor-num" id="num1">1</span></mark>
+          并指派财务值班同学人工复核。
+        </p>
+      </article>
+
+      <aside class="thread-pane" aria-label="批注回复面板">
+        <div class="thread-head">
+          <div class="thread-tabs">
+            <button type="button" class="t-tab is-active" data-tid="0">#1 幂等耗时</button>
+            <button type="button" class="t-tab" data-tid="1">#2 差额阈值</button>
+          </div>
+          <button type="button" class="resolve-btn" id="resolveBtn">标记已解决</button>
+        </div>
+
+        <div class="quote-chip" id="quoteChip"></div>
+        <div class="replies" id="repliesList" aria-live="polite"></div>
+
+        <form class="composer" id="replyForm">
+          <input type="text" id="replyInput" class="reply-input" placeholder="输入批注回复，回车发送..." aria-label="添加回复" />
+          <button type="submit" class="send-btn">回复</button>
+        </form>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var threads = [
+        {
+          id: 0,
+          quote: '“200ms 内返回 ACK 并写入幂等表”',
+          resolved: false,
+          items: [
+            {
+              author: '陈知微',
+              initials: '陈',
+              time: '14:12',
+              text: '建议补充说明：如果 Redis 幂等键写入抖动，是否降级到 Postgres 唯一约束兜底？',
+              reactions: [{ e: '👍', n: 3, me: true }, { e: '👀', n: 1, me: false }]
+            },
+            {
+              author: '周明远',
+              initials: '周',
+              time: '14:18',
+              text: '已确认，双写策略会以 PG `idempotency_key` 唯一索引为最终真相源。',
+              reactions: [{ e: '✅', n: 2, me: false }]
+            }
+          ]
+        },
+        {
+          id: 1,
+          quote: '“500 元人民币则冻结自动入账”',
+          resolved: false,
+          items: [
+            {
+              author: '林书瑶',
+              initials: '林',
+              time: '15:04',
+              text: '海外企业客户单笔客单价较高，建议阈值做成按租户等级可配置，默认 500 元。',
+              reactions: [{ e: '💡', n: 2, me: false }]
+            }
+          ]
+        }
+      ];
+
+      var activeId = 0;
+      var summaryPill = document.getElementById('summaryPill');
+      var resolveBtn = document.getElementById('resolveBtn');
+      var quoteChip = document.getElementById('quoteChip');
+      var repliesList = document.getElementById('repliesList');
+      var replyForm = document.getElementById('replyForm');
+      var replyInput = document.getElementById('replyInput');
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function render() {
+        var openCount = threads.filter(function (t) { return !t.resolved; }).length;
+        summaryPill.textContent = openCount === 0 ? '全部已解决 ✓' : openCount + ' 条待解决';
+
+        // Update marks and tabs
+        document.querySelectorAll('.anchor-mark').forEach(function (mark) {
+          var tid = Number(mark.getAttribute('data-tid'));
+          var th = threads[tid];
+          mark.classList.toggle('is-active', tid === activeId);
+          mark.classList.toggle('is-resolved', th.resolved);
+          var badge = document.getElementById('num' + tid);
+          if (badge) badge.textContent = th.resolved ? '✓' : String(th.items.length);
+        });
+
+        document.querySelectorAll('.t-tab').forEach(function (tab) {
+          var tid = Number(tab.getAttribute('data-tid'));
+          tab.classList.toggle('is-active', tid === activeId);
+        });
+
+        var cur = threads[activeId];
+        quoteChip.textContent = cur.quote;
+        quoteChip.classList.toggle('is-resolved', cur.resolved);
+
+        resolveBtn.textContent = cur.resolved ? '重新打开' : '标记已解决';
+        resolveBtn.classList.toggle('is-resolved', cur.resolved);
+
+        repliesList.innerHTML = cur.items.map(function (it, rIdx) {
+          var reactHtml = it.reactions.map(function (rx, xIdx) {
+            return '<button type="button" class="react-pill' + (rx.me ? ' is-me' : '') + '" data-r="' + rIdx + '" data-x="' + xIdx + '">' +
+              rx.e + ' ' + rx.n + '</button>';
+          }).join('');
+          return '<div class="reply-card">' +
+            '<div class="reply-meta">' +
+              '<div class="author-wrap"><span class="avatar">' + escapeHtml(it.initials) + '</span><span class="author-name">' + escapeHtml(it.author) + '</span></div>' +
+              '<span class="reply-time">' + escapeHtml(it.time) + '</span>' +
+            '</div>' +
+            '<div class="reply-body">' + escapeHtml(it.text) + '</div>' +
+            '<div class="reactions">' + reactHtml + '</div>' +
+          '</div>';
+        }).join('');
+      }
+
+      document.querySelectorAll('.anchor-mark, .t-tab').forEach(function (el) {
+        el.addEventListener('click', function () {
+          activeId = Number(el.getAttribute('data-tid'));
+          render();
+        });
+      });
+
+      resolveBtn.addEventListener('click', function () {
+        threads[activeId].resolved = !threads[activeId].resolved;
+        render();
+      });
+
+      repliesList.addEventListener('click', function (e) {
+        var pill = e.target.closest('.react-pill');
+        if (!pill) return;
+        var r = Number(pill.getAttribute('data-r'));
+        var x = Number(pill.getAttribute('data-x'));
+        var rx = threads[activeId].items[r].reactions[x];
+        rx.me = !rx.me;
+        rx.n += rx.me ? 1 : -1;
+        render();
+      });
+
+      replyForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var text = replyInput.value.trim();
+        if (!text) return;
+        var now = new Date();
+        var hh = String(now.getHours()).padStart(2, '0');
+        var mm = String(now.getMinutes()).padStart(2, '0');
+        threads[activeId].items.push({
+          author: '我（当前评审人）',
+          initials: '我',
+          time: hh + ':' + mm,
+          text: text,
+          reactions: [{ e: '👍', n: 1, me: true }]
+        });
+        threads[activeId].resolved = false;
+        replyInput.value = '';
+        render();
+        repliesList.scrollTop = repliesList.scrollHeight;
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MB-3 · 通讯录字母索引吸顶列表</title>
+<!-- AI_UI_KB_META
+{
+  "id": "mb-03-indexed-contact-list",
+  "num": "MB-3",
+  "name": "通讯录字母索引吸顶列表",
+  "en": "Indexed Contact List",
+  "stageBg": "#f4f5f7",
+  "stageBgDark": "#090b10",
+  "stageTone": "light",
+  "themeSupport": "dual",
+  "aesthetic": "clean-linear",
+  "bestFor": "企微通讯录、城市选择、品牌目录等按首字母快速检索的长列表场景",
+  "avoidWhen": "条目不足 15 条或按时间倒序浏览的信息流",
+  "scenarios": ["企业通讯录选人", "客户目录检索", "地区/城市索引选择器"],
+  "interactions": ["吸顶分组字母头", "右侧 A-Z 滑选定位", "居中浮层字母气泡", "实时关键字过滤"],
+  "tokens": ["--kb-accent-indigo", "--kb-surface-card", "--kb-border-subtle"],
+  "pairsWith": ["MB-4", "MB-8"],
+  "reusableParts": ["右侧垂直索引轨", "吸顶分组标题栏", "浮层指示胶囊"]
+}
+-->
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'ai-ui-kb-theme') {
+        document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+      }
+    });
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: rgba(15, 23, 42, 0.08);
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --emerald: #10b981;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #090b10;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.09);
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --emerald: #34d399;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.is-embed body { padding: 10px; min-height: auto; }
+  html.is-phone body { padding: 8px; }
+
+  .mobile-shell {
+    width: 100%;
+    max-width: 360px;
+    height: 520px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .top-header {
+    padding: 14px 14px 10px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--surface);
+    z-index: 6;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .title-row h1 {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .count-badge {
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .search-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    padding: 0 10px;
+    height: 36px;
+  }
+
+  .search-wrap svg { color: var(--muted); flex-shrink: 0; }
+
+  .search-input {
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    width: 100%;
+    min-width: 0;
+    outline: none;
+  }
+
+  .search-clear {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    display: none;
+    padding: 2px 4px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .search-clear.visible { display: inline-block; }
+
+  .list-stage {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    display: flex;
+  }
+
+  .contact-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 26px;
+    scroll-behavior: smooth;
+    overscroll-behavior: contain;
+  }
+
+  .section-header {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    padding: 5px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    color: var(--muted);
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--line);
+    letter-spacing: 0.04em;
+  }
+
+  .contact-row {
+    width: 100%;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    cursor: pointer;
+    border-bottom: 1px solid var(--line);
+    transition: background 0.14s ease;
+  }
+
+  .contact-row:hover { background: var(--surface-2); }
+  .contact-row.selected { background: var(--accent-soft); }
+
+  .avatar-wrap {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .status-dot {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--emerald);
+    border: 2px solid var(--surface);
+  }
+
+  .status-dot.away { background: #94a3b8; }
+
+  .contact-info {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .contact-name {
+    font-size: 13px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .contact-role {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .ext-num {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Vertical Index Rail */
+  .index-rail {
+    position: absolute;
+    right: 4px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 2px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    z-index: 8;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .index-letter {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    transition: background 0.12s ease, color 0.12s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .index-letter.has-data { color: var(--ink); }
+  .index-letter.active {
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  /* Floating Letter Indicator Pill */
+  .letter-indicator {
+    position: absolute;
+    right: 42px;
+    top: 50%;
+    transform: translateY(-50%) scale(0.86);
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: var(--ink);
+    color: var(--surface);
+    font-family: var(--font-mono);
+    font-size: 24px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+    z-index: 12;
+    box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.35);
+  }
+
+  .letter-indicator.show {
+    opacity: 1;
+    transform: translateY(-50%) scale(1);
+  }
+
+  .selected-bar {
+    padding: 10px 14px;
+    border-top: 1px solid var(--line);
+    background: var(--surface-2);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  .selected-name {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+  }
+
+  .quick-call {
+    padding: 5px 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  .empty-box {
+    padding: 40px 16px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+    .contact-scroll { scroll-behavior: auto; }
+  }
+</style>
+</head>
+<body>
+  <div class="mobile-shell" role="region" aria-label="企微通讯录字母索引列表">
+    <header class="top-header">
+      <div class="title-row">
+        <h1>企业通讯录</h1>
+        <span class="count-badge" id="countBadge">14 位成员</span>
+      </div>
+      <label class="search-wrap">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="text" class="search-input" id="searchInput" placeholder="搜索姓名、部门或拼音首字母…" autocomplete="off" />
+        <button type="button" class="search-clear" id="searchClear" aria-label="清空搜索">清空</button>
+      </label>
+    </header>
+
+    <div class="list-stage">
+      <div class="contact-scroll" id="contactScroll"></div>
+      <nav class="index-rail" id="indexRail" aria-label="字母快速索引"></nav>
+      <div class="letter-indicator" id="letterIndicator" aria-hidden="true">A</div>
+    </div>
+
+    <footer class="selected-bar">
+      <span class="selected-name" id="selectedInfo">点击联系人发起企微会话</span>
+      <button type="button" class="quick-call" id="btnPing">发消息</button>
+    </footer>
+  </div>
+
+<script>
+(function () {
+  var CONTACTS = [
+    { group: 'A', name: '安宁', py: 'anning', role: '产品总监 · 商业化中心', ext: '#201', color: '#2563eb', online: true },
+    { group: 'A', name: '艾致远', py: 'aizhiyuan', role: '算法负责人 · AI 实验室', ext: '#209', color: '#4f46e5', online: true },
+    { group: 'C', name: '陈思成', py: 'chensicheng', role: '解决方案架构师 · 华南区', ext: '#314', color: '#0891b2', online: true },
+    { group: 'C', name: '程若涵', py: 'chengruohan', role: '品牌设计专家 · 体验中心', ext: '#318', color: '#0d9488', online: false },
+    { group: 'C', name: '崔明轩', py: 'cuimingxuan', role: '大客户经理 · 企业增长部', ext: '#325', color: '#059669', online: true },
+    { group: 'L', name: '林若曦', py: 'linruoxi', role: '华东销售总监 · 商业化', ext: '#402', color: '#d97706', online: true },
+    { group: 'L', name: '陆景深', py: 'lujingshen', role: '前端架构师 · 基础平台部', ext: '#411', color: '#dc2626', online: true },
+    { group: 'L', name: '梁晓晴', py: 'liangxiaoqing', role: '财务 BP · 预算与风控', ext: '#419', color: '#7c3aed', online: false },
+    { group: 'W', name: '王泽宇', py: 'wangzeyu', role: 'SRE 负责人 · 云基础设施', ext: '#508', color: '#2563eb', online: true },
+    { group: 'W', name: '吴书瑶', py: 'wushuyao', role: '法务顾问 · 合规与内审', ext: '#512', color: '#db2777', online: true },
+    { group: 'W', name: '魏嘉诚', py: 'weijiacheng', role: '移动端工程师 · iOS/H5', ext: '#526', color: '#0284c7', online: false },
+    { group: 'Z', name: '周明远', py: 'zhoumingyuan', role: '基础架构总监 · 技术中台', ext: '#601', color: '#059669', online: true },
+    { group: 'Z', name: '赵子墨', py: 'zhaozimo', role: '数据分析师 · 经营洞察', ext: '#614', color: '#4f46e5', online: true },
+    { group: 'Z', name: '郑可心', py: 'zhengkexin', role: '客户成功经理 · 交付保障', ext: '#622', color: '#ea580c', online: true }
+  ];
+
+  var LETTERS = ['A', 'B', 'C', 'F', 'H', 'L', 'S', 'W', 'X', 'Z'];
+  var activeLetter = 'A';
+  var selectedContact = CONTACTS[0];
+  var indicatorTimer = null;
+
+  var scrollEl = document.getElementById('contactScroll');
+  var railEl = document.getElementById('indexRail');
+  var indicatorEl = document.getElementById('letterIndicator');
+  var searchInput = document.getElementById('searchInput');
+  var searchClear = document.getElementById('searchClear');
+  var countBadge = document.getElementById('countBadge');
+  var selectedInfo = document.getElementById('selectedInfo');
+  var btnPing = document.getElementById('btnPing');
+
+  function renderList(query) {
+    var q = (query || '').trim().toLowerCase();
+    var filtered = CONTACTS.filter(function (c) {
+      if (!q) return true;
+      return c.name.toLowerCase().indexOf(q) !== -1 ||
+             c.role.toLowerCase().indexOf(q) !== -1 ||
+             c.py.indexOf(q) !== -1 ||
+             c.group.toLowerCase() === q;
+    });
+
+    countBadge.textContent = filtered.length + ' 位成员';
+    scrollEl.innerHTML = '';
+
+    if (filtered.length === 0) {
+      scrollEl.innerHTML = '<div class="empty-box">未找到匹配 “' + q.replace(/</g, '&lt;') + '” 的成员</div>';
+      return;
+    }
+
+    var groups = {};
+    filtered.forEach(function (c) {
+      if (!groups[c.group]) groups[c.group] = [];
+      groups[c.group].push(c);
+    });
+
+    Object.keys(groups).sort().forEach(function (letter) {
+      var section = document.createElement('section');
+      section.setAttribute('data-section', letter);
+
+      var head = document.createElement('div');
+      head.className = 'section-header';
+      head.textContent = letter;
+      section.appendChild(head);
+
+      groups[letter].forEach(function (c) {
+        var row = document.createElement('button');
+        row.type = 'button';
+        row.className = 'contact-row' + (selectedContact && selectedContact.name === c.name ? ' selected' : '');
+        row.innerHTML =
+          '<div class="avatar-wrap">' +
+            '<div class="avatar" style="background:' + c.color + '">' + c.name.slice(0, 1) + '</div>' +
+            '<span class="status-dot' + (c.online ? '' : ' away') + '"></span>' +
+          '</div>' +
+          '<div class="contact-info">' +
+            '<div class="contact-name">' + c.name + '</div>' +
+            '<div class="contact-role">' + c.role + '</div>' +
+          '</div>' +
+          '<span class="ext-num">' + c.ext + '</span>';
+
+        row.addEventListener('click', function () {
+          selectedContact = c;
+          selectedInfo.textContent = '已选：' + c.name + ' · ' + c.role.split(' · ')[0];
+          scrollEl.querySelectorAll('.contact-row').forEach(function (el) { el.classList.remove('selected'); });
+          row.classList.add('selected');
+        });
+        section.appendChild(row);
+      });
+
+      scrollEl.appendChild(section);
+    });
+
+    updateRailActive();
+  }
+
+  function showIndicator(letter) {
+    indicatorEl.textContent = letter;
+    indicatorEl.classList.add('show');
+    if (indicatorTimer) window.clearTimeout(indicatorTimer);
+    indicatorTimer = window.setTimeout(function () {
+      indicatorEl.classList.remove('show');
+    }, 680);
+  }
+
+  function jumpToLetter(letter) {
+    activeLetter = letter;
+    showIndicator(letter);
+    var target = scrollEl.querySelector('[data-section="' + letter + '"]');
+    if (!target) {
+      var sections = Array.prototype.slice.call(scrollEl.querySelectorAll('[data-section]'));
+      for (var i = 0; i < sections.length; i++) {
+        if (sections[i].getAttribute('data-section') >= letter) {
+          target = sections[i];
+          break;
+        }
+      }
+      if (!target && sections.length) target = sections[sections.length - 1];
+    }
+    if (target) {
+      scrollEl.scrollTo({ top: target.offsetTop, behavior: 'smooth' });
+      activeLetter = target.getAttribute('data-section');
+    }
+    updateRailActive();
+  }
+
+  function updateRailActive() {
+    railEl.querySelectorAll('.index-letter').forEach(function (btn) {
+      btn.classList.toggle('active', btn.getAttribute('data-letter') === activeLetter);
+    });
+  }
+
+  function buildRail() {
+    var existing = {};
+    CONTACTS.forEach(function (c) { existing[c.group] = true; });
+    railEl.innerHTML = '';
+    LETTERS.forEach(function (letter) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'index-letter' + (existing[letter] ? ' has-data' : '');
+      btn.setAttribute('data-letter', letter);
+      btn.textContent = letter;
+      btn.addEventListener('click', function () { jumpToLetter(letter); });
+      railEl.appendChild(btn);
+    });
+  }
+
+  var scrubbing = false;
+  function scrubAtPoint(clientY) {
+    var rect = railEl.getBoundingClientRect();
+    var ratio = Math.max(0, Math.min(0.999, (clientY - rect.top) / rect.height));
+    var idx = Math.floor(ratio * LETTERS.length);
+    var letter = LETTERS[idx];
+    if (letter && letter !== activeLetter) jumpToLetter(letter);
+    else if (letter) showIndicator(letter);
+  }
+
+  railEl.addEventListener('pointerdown', function (e) {
+    scrubbing = true;
+    if (railEl.setPointerCapture) railEl.setPointerCapture(e.pointerId);
+    scrubAtPoint(e.clientY);
+  });
+  railEl.addEventListener('pointermove', function (e) {
+    if (scrubbing) scrubAtPoint(e.clientY);
+  });
+  railEl.addEventListener('pointerup', function () { scrubbing = false; });
+  railEl.addEventListener('pointercancel', function () { scrubbing = false; });
+
+  scrollEl.addEventListener('scroll', function () {
+    var sections = scrollEl.querySelectorAll('[data-section]');
+    var top = scrollEl.scrollTop + 12;
+    for (var i = sections.length - 1; i >= 0; i--) {
+      if (sections[i].offsetTop <= top) {
+        var letter = sections[i].getAttribute('data-section');
+        if (letter !== activeLetter) {
+          activeLetter = letter;
+          updateRailActive();
+        }
+        break;
+      }
+    }
+  });
+
+  searchInput.addEventListener('input', function () {
+    searchClear.classList.toggle('visible', searchInput.value.length > 0);
+    renderList(searchInput.value);
+  });
+
+  searchClear.addEventListener('click', function () {
+    searchInput.value = '';
+    searchClear.classList.remove('visible');
+    renderList('');
+    searchInput.focus();
+  });
+
+  btnPing.addEventListener('click', function () {
+    if (!selectedContact) return;
+    selectedInfo.textContent = '已向 ' + selectedContact.name + ' (' + selectedContact.ext + ') 发起企微直聊';
+  });
+
+  buildRail();
+  renderList('');
+  selectedInfo.textContent = '已选：' + selectedContact.name + ' · 产品总监';
+})();
+</script>
+</body>
+</html>

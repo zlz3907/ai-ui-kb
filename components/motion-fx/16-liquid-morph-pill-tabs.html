@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-16 · 液态弹簧滑块胶囊切换组 — Liquid Morph Pill Tabs | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fx-16-liquid-morph-pill-tabs",
+    "num": "FX-16",
+    "category": "motion-fx",
+    "name": "液态弹簧滑块胶囊切换组",
+    "en": "Liquid Morph Pill Tabs",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-bento",
+    "bestFor": "不定宽标签导航、视图模式切换与设置分页中提供物理弹簧感的连续位移反馈",
+    "avoidWhen": "超过 8 个以上需要二级分类折叠的大型树形侧边导航",
+    "scenarios": ["设置页不定宽胶囊 Tab 连续变形滑块", "仪表盘视图与时间粒度切换条", "支持键盘左右方向键的高响应分段导航"],
+    "interactions": ["点击任意不定宽标签驱动弹簧胶囊平滑变形宽度与位置", "内容面板按切换方向同步滑入过渡", "支持键盘方向键切换并在容器缩放时自动重新测量几何位置"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["NV-3", "NV-6", "FX-10"],
+    "reusableParts": ["动态几何测量弹簧滑块", "横向自适应胶囊标签轨道", "方向感知切换内容容器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --pill-bg: #ffffff;
+      --pill-shadow: 0 2px 8px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.06);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #191f2c;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --pill-bg: #252d3e;
+      --pill-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 560px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.18);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.72);
+    }
+
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .rail-scroll {
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+
+    .rail-scroll::-webkit-scrollbar { display: none; }
+
+    .tab-rail {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      min-width: max-content;
+    }
+
+    .morph-pill {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      height: calc(100% - 8px);
+      border-radius: 9px;
+      background: var(--pill-bg);
+      box-shadow: var(--pill-shadow);
+      border: 1px solid var(--line);
+      pointer-events: none;
+      transition:
+        transform 380ms cubic-bezier(0.34, 1.46, 0.64, 1),
+        width 360ms cubic-bezier(0.34, 1.46, 0.64, 1);
+      will-change: transform, width;
+    }
+
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      padding: 7px 13px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      border-radius: 9px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: color 180ms ease;
+    }
+
+    .tab-btn.is-active {
+      color: var(--ink);
+    }
+
+    .panel-frame {
+      position: relative;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      padding: 15px 14px;
+      overflow: hidden;
+      min-height: 128px;
+    }
+
+    .panel-body {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      animation: panelIn 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes panelIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .panel-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .panel-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .panel-desc {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 360px) {
+      .kpi-strip { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .kpi-cell {
+      padding: 8px 10px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .kpi-label { font-size: 10.5px; color: var(--muted); }
+    .kpi-val { font-family: var(--font-mono); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="液态弹簧滑块胶囊切换组">
+      <div class="head">
+        <span class="eyebrow">SPRING MORPH PILL · VARIABLE WIDTH</span>
+        <span class="kbd-hint">支持 ← / → 方向键切换</span>
+      </div>
+
+      <div class="rail-scroll">
+        <div class="tab-rail" id="tabRail" role="tablist" aria-label="工作区模块切换">
+          <div class="morph-pill" id="morphPill" aria-hidden="true"></div>
+          <button type="button" class="tab-btn is-active" data-tab="overview" role="tab" aria-selected="true">概览</button>
+          <button type="button" class="tab-btn" data-tab="telemetry" role="tab" aria-selected="false">实时指标与追踪</button>
+          <button type="button" class="tab-btn" data-tab="keys" role="tab" aria-selected="false">API 密钥</button>
+          <button type="button" class="tab-btn" data-tab="rbac" role="tab" aria-selected="false">团队权限策略</button>
+        </div>
+      </div>
+
+      <div class="panel-frame" id="panelFrame" role="tabpanel" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var PANELS = {
+        overview: {
+          title: '工作区运行概览',
+          badge: 'HEALTHY · 99.98%',
+          desc: '当前生产环境共有 4 条活跃模型推理管线与 12 个受管 Webhook，过去 24 小时无严重告警。',
+          kpis: [
+            { label: '日调用量', val: '1.42M' },
+            { label: '平均延迟', val: '312ms' },
+            { label: '成功率', val: '99.98%' }
+          ]
+        },
+        telemetry: {
+          title: '实时指标与链路追踪',
+          badge: 'OTEL STREAMING',
+          desc: '所有推理与工具调用均已注入 TraceID，支持按租户与模型版本下钻 P95 耗时和缓存命中率。',
+          kpis: [
+            { label: 'P95 耗时', val: '840ms' },
+            { label: 'Prompt 缓存', val: '68.4%' },
+            { label: '错误率', val: '0.02%' }
+          ]
+        },
+        keys: {
+          title: 'API 密钥与配额治理',
+          badge: '6 ACTIVE KEYS',
+          desc: '支持为每个服务账号独立配置 RPM 限流、允许模型白名单及 90 天自动轮换提醒。',
+          kpis: [
+            { label: '活跃密钥', val: '6 枚' },
+            { label: '即将过期', val: '1 枚' },
+            { label: '本月额度', val: '41.2%' }
+          ]
+        },
+        rbac: {
+          title: '团队成员与权限策略',
+          badge: 'SSO + SCIM',
+          desc: '通过细粒度角色（Owner / Maintainer / Auditor）隔离生产发布与财务账单访问边界。',
+          kpis: [
+            { label: '成员总数', val: '28 人' },
+            { label: 'MFA 覆盖', val: '100%' },
+            { label: '审计留存', val: '365 天' }
+          ]
+        }
+      };
+
+      var rail = document.getElementById('tabRail');
+      var pill = document.getElementById('morphPill');
+      var panelFrame = document.getElementById('panelFrame');
+      var tabs = Array.prototype.slice.call(rail.querySelectorAll('.tab-btn'));
+      var activeIndex = 0;
+
+      function positionPill(btn) {
+        var left = btn.offsetLeft;
+        var width = btn.offsetWidth;
+        pill.style.width = width + 'px';
+        pill.style.transform = 'translate3d(' + left + 'px, 0, 0)';
+      }
+
+      function renderPanel(key) {
+        var data = PANELS[key];
+        var kpiHtml = data.kpis.map(function (k) {
+          return '<div class="kpi-cell"><span class="kpi-label">' + k.label + '</span><span class="kpi-val">' + k.val + '</span></div>';
+        }).join('');
+        panelFrame.innerHTML =
+          '<div class="panel-body">' +
+            '<div class="panel-top">' +
+              '<h2 class="panel-title">' + data.title + '</h2>' +
+              '<span class="panel-badge">' + data.badge + '</span>' +
+            '</div>' +
+            '<p class="panel-desc">' + data.desc + '</p>' +
+            '<div class="kpi-strip">' + kpiHtml + '</div>' +
+          '</div>';
+      }
+
+      function activate(idx, shouldFocus) {
+        activeIndex = (idx + tabs.length) % tabs.length;
+        tabs.forEach(function (t, i) {
+          var on = i === activeIndex;
+          t.classList.toggle('is-active', on);
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+        var btn = tabs[activeIndex];
+        positionPill(btn);
+        if (shouldFocus) btn.focus();
+        btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+        renderPanel(btn.getAttribute('data-tab'));
+      }
+
+      tabs.forEach(function (btn, idx) {
+        btn.addEventListener('click', function () { activate(idx, false); });
+      });
+
+      rail.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowRight') { e.preventDefault(); activate(activeIndex + 1, true); }
+        if (e.key === 'ArrowLeft') { e.preventDefault(); activate(activeIndex - 1, true); }
+      });
+
+      window.addEventListener('resize', function () {
+        positionPill(tabs[activeIndex]);
+      });
+
+      requestAnimationFrame(function () {
+        activate(0, false);
+      });
+    })();
+  </script>
+</body>
+</html>

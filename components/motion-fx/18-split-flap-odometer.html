@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-18 · 机械翻页数字里程与状态跳牌 — Split-Flap Odometer | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fx-18-split-flap-odometer",
+    "num": "FX-18",
+    "category": "motion-fx",
+    "name": "机械翻页数字里程与状态跳牌",
+    "en": "Split-Flap Odometer",
+    "stageBg": "#090b10",
+    "stageBgDark": "#090b10",
+    "stageTone": "dark",
+    "themeSupport": "dark-only",
+    "aesthetic": "dieter-rams",
+    "bestFor": "实时交易大屏、硬件感工业仪表盘与机场航班式状态跳牌 KPI 展示",
+    "avoidWhen": "需要高频每秒百次刷新的毫秒级股票撮合盘口或纯表单录入界面",
+    "scenarios": ["实时吞吐量与活跃会话机械翻页里程表", "部署流水线与网关运行状态字母跳牌", "工业设计风格监控终端核心数字看板"],
+    "interactions": ["点击递增按钮触发逐位翻页机械跳动并累加 KPI 计数", "点击随机跳牌快速切换数值与 6 位状态词", "开启实时流模式按节拍自动推进翻页里程"],
+    "tokens": ["--kb-font-mono", "--kb-border-subtle", "--kb-warning"],
+    "pairsWith": ["FX-3", "FX-9", "DV-1"],
+    "reusableParts": ["机械中缝翻页字牌单元", "状态字母跳牌行", "硬件质感控制拨键栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #090b10;
+      --chassis: #13161d;
+      --flap-top: #1c212b;
+      --flap-bot: #161a23;
+      --ink: #f8fafc;
+      --muted: #8b95a7;
+      --amber: #f59e0b;
+      --emerald: #34d399;
+      --line: rgba(255, 255, 255, 0.09);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 520px;
+    }
+
+    .board {
+      background: var(--chassis);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      border-radius: 16px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 24px 48px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .board-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .led {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--emerald);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .led-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+    }
+
+    .row-block {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .flap-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      overflow-x: auto;
+      max-width: 100%;
+      padding-bottom: 2px;
+    }
+
+    .flap {
+      position: relative;
+      width: 42px;
+      height: 54px;
+      flex-shrink: 0;
+      border-radius: 7px;
+      background: linear-gradient(180deg, var(--flap-top) 0%, var(--flap-top) 49.5%, #090b10 49.5%, #090b10 51.5%, var(--flap-bot) 51.5%, var(--flap-bot) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    .flap::before,
+    .flap::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      width: 3px;
+      height: 6px;
+      margin-top: -3px;
+      background: #090b10;
+      border-radius: 1px;
+    }
+
+    .flap::before { left: 0; }
+    .flap::after { right: 0; }
+
+    .flap.is-word {
+      width: 38px;
+      height: 44px;
+      font-size: 20px;
+      color: var(--amber);
+    }
+
+    .flap.is-flipping {
+      animation: flapTick 210ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes flapTick {
+      0% { transform: perspective(220px) rotateX(0deg); }
+      45% { transform: perspective(220px) rotateX(-26deg); filter: brightness(1.22); }
+      100% { transform: perspective(220px) rotateX(0deg); }
+    }
+
+    .sep {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--muted);
+      padding: 0 1px;
+      align-self: flex-end;
+      margin-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 360px) {
+      .flap { width: 34px; height: 46px; font-size: 21px; }
+      .flap.is-word { width: 32px; height: 40px; font-size: 17px; }
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .btn {
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #1b202b;
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .btn:hover { border-color: rgba(255, 255, 255, 0.34); }
+
+    .btn.is-active {
+      background: rgba(245, 158, 11, 0.16);
+      border-color: var(--amber);
+      color: var(--amber);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="board" aria-label="机械翻页数字里程与状态跳牌">
+      <div class="board-head">
+        <span class="label">BRAUN-INSPIRED · SPLIT-FLAP TELEMETRY</span>
+        <span class="led"><span class="led-dot"></span><span id="streamLabel">STANDBY</span></span>
+      </div>
+
+      <div class="row-block">
+        <span class="label">REQUESTS / MIN</span>
+        <div class="flap-row" id="numRow" aria-live="polite"></div>
+      </div>
+
+      <div class="row-block">
+        <span class="label">GATEWAY STATUS WORD</span>
+        <div class="flap-row" id="wordRow"></div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn" id="incBtn">+ 递增 128</button>
+        <button type="button" class="btn" id="randBtn">随机跳牌</button>
+        <button type="button" class="btn" id="liveBtn">实时流 Live</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var WORDS = ['ONLINE', 'SYNCED', 'SCALED', 'ACTIVE', 'DEPLOY', 'STABLE'];
+      var count = 48295;
+      var wordIndex = 0;
+      var liveTimer = null;
+
+      var numRow = document.getElementById('numRow');
+      var wordRow = document.getElementById('wordRow');
+      var incBtn = document.getElementById('incBtn');
+      var randBtn = document.getElementById('randBtn');
+      var liveBtn = document.getElementById('liveBtn');
+      var streamLabel = document.getElementById('streamLabel');
+
+      var numFlaps = [];
+      var wordFlaps = [];
+
+      function initFlaps() {
+        for (var i = 0; i < 6; i++) {
+          if (i === 3) {
+            var sep = document.createElement('span');
+            sep.className = 'sep';
+            sep.textContent = ',';
+            numRow.appendChild(sep);
+          }
+          var f = document.createElement('span');
+          f.className = 'flap';
+          f.textContent = '0';
+          numRow.appendChild(f);
+          numFlaps.push(f);
+        }
+
+        for (var j = 0; j < 6; j++) {
+          var wf = document.createElement('span');
+          wf.className = 'flap is-word';
+          wf.textContent = ' ';
+          wordRow.appendChild(wf);
+          wordFlaps.push(wf);
+        }
+      }
+
+      function setFlapChar(el, ch) {
+        if (el.textContent === ch) return;
+        el.textContent = ch;
+        el.classList.remove('is-flipping');
+        void el.offsetWidth;
+        el.classList.add('is-flipping');
+      }
+
+      function renderDigits(val) {
+        var s = String(Math.max(0, Math.min(999999, val))).padStart(6, '0');
+        for (var i = 0; i < 6; i++) {
+          setFlapChar(numFlaps[i], s[i]);
+        }
+      }
+
+      function renderWord(word) {
+        var w = word.padEnd(6, ' ').slice(0, 6);
+        for (var i = 0; i < 6; i++) {
+          (function (idx, ch) {
+            setTimeout(function () {
+              setFlapChar(wordFlaps[idx], ch);
+            }, idx * 45);
+          })(i, w[i]);
+        }
+      }
+
+      incBtn.addEventListener('click', function () {
+        count = (count + 128) % 1000000;
+        renderDigits(count);
+      });
+
+      randBtn.addEventListener('click', function () {
+        count = Math.floor(12000 + Math.random() * 940000);
+        wordIndex = (wordIndex + 1) % WORDS.length;
+        renderDigits(count);
+        renderWord(WORDS[wordIndex]);
+      });
+
+      liveBtn.addEventListener('click', function () {
+        if (liveTimer) {
+          clearInterval(liveTimer);
+          liveTimer = null;
+          liveBtn.classList.remove('is-active');
+          streamLabel.textContent = 'STANDBY';
+        } else {
+          liveBtn.classList.add('is-active');
+          streamLabel.textContent = 'LIVE 1.2Hz';
+          liveTimer = setInterval(function () {
+            count = (count + Math.floor(17 + Math.random() * 83)) % 1000000;
+            renderDigits(count);
+            if (Math.random() > 0.65) {
+              wordIndex = (wordIndex + 1) % WORDS.length;
+              renderWord(WORDS[wordIndex]);
+            }
+          }, 900);
+        }
+      });
+
+      initFlaps();
+      renderDigits(count);
+      renderWord(WORDS[0]);
+    })();
+  </script>
+</body>
+</html>

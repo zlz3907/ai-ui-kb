@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-9 · Linear 风格工单快速分诊行 — Issue Triage Quick Row | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-09-issue-triage-quick-row",
+    "num": "CL-9",
+    "name": "Linear 风格工单快速分诊行",
+    "en": "Issue Triage Quick Row",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "研发缺陷收件箱分诊、客服工单批量定级派单、Linear 式高频单行状态切换",
+    "avoidWhen": "需要富文本长描述预览或复杂关联工单甘特视图的详情编辑页",
+    "scenarios": ["缺陷分诊收件箱", "工单定级派单", "高密度研发任务列表"],
+    "interactions": ["点击优先级 P0-P3 即时循环切换", "点击状态或经办人直接改派", "顶部实时计数筛选与底部 Toast 反馈"],
+    "tokens": ["--kb-accent-indigo", "--kb-danger", "--kb-font-mono"],
+    "pairsWith": ["CL-1", "CL-7"],
+    "reusableParts": ["单行高密度工单分诊项", "三态循环微胶囊组", "轻量悬浮 Toast 通知"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --p0: #dc2626;
+      --p0-bg: rgba(220, 38, 38, 0.1);
+      --p1: #d97706;
+      --p1-bg: rgba(217, 119, 6, 0.12);
+      --p2: #2563eb;
+      --p2-bg: rgba(37, 99, 235, 0.1);
+      --p3: #64748b;
+      --p3-bg: rgba(100, 116, 139, 0.12);
+      --ok: #059669;
+      --ok-bg: rgba(5, 150, 105, 0.11);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --p0: #f87171;
+      --p0-bg: rgba(248, 113, 113, 0.15);
+      --p1: #fbbf24;
+      --p1-bg: rgba(251, 191, 36, 0.15);
+      --p2: #60a5fa;
+      --p2-bg: rgba(96, 165, 250, 0.15);
+      --p3: #94a3b8;
+      --p3-bg: rgba(148, 163, 184, 0.14);
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .triage {
+      width: 100%;
+      max-width: 780px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .f-pill {
+      height: 27px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .f-pill.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .rows {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .row {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: background 0.12s;
+    }
+
+    .row:last-child { border-bottom: none; }
+    .row:hover { background: var(--surface-2); }
+
+    .row-main {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex: 1 1 250px;
+      min-width: 0;
+    }
+
+    .iss-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .iss-title {
+      font-size: 13px;
+      font-weight: 550;
+      color: var(--ink);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .row.is-done .iss-title {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .tag {
+      font-size: 10.5px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      padding: 1px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .row-ctrls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .cycle-btn {
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: border-color 0.12s, transform 0.08s;
+    }
+
+    .cycle-btn:hover { border-color: var(--muted); }
+    .cycle-btn:active { transform: scale(0.96); }
+
+    .cycle-btn.P0 { color: var(--p0); background: var(--p0-bg); border-color: transparent; font-family: var(--font-mono); }
+    .cycle-btn.P1 { color: var(--p1); background: var(--p1-bg); border-color: transparent; font-family: var(--font-mono); }
+    .cycle-btn.P2 { color: var(--p2); background: var(--p2-bg); border-color: transparent; font-family: var(--font-mono); }
+    .cycle-btn.P3 { color: var(--p3); background: var(--p3-bg); border-color: transparent; font-family: var(--font-mono); }
+
+    .st-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .st-dot.triage { background: var(--p1); }
+    .st-dot.progress { background: var(--accent); }
+    .st-dot.done { background: var(--ok); }
+
+    .toast-bar {
+      padding: 9px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-2);
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-height: 36px;
+    }
+
+    .toast-accent { color: var(--accent); font-weight: 600; }
+
+    .empty-row {
+      padding: 28px 16px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 440px) {
+      .head, .row, .toast-bar { padding-left: 12px; padding-right: 12px; }
+      .iss-title { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="triage">
+    <header class="head">
+      <div class="head-top">
+        <h1>工单快速分诊收件箱</h1>
+        <span class="hint">点击任意胶囊即时循环更新</span>
+      </div>
+      <div class="filters" id="filterBar"></div>
+    </header>
+
+    <section class="rows" id="rowsList"></section>
+
+    <footer class="toast-bar">
+      <span id="toastText">点击右侧 P0–P3、状态或经办人直接分诊</span>
+      <span class="toast-accent" id="triageCount"></span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var PRIOS = ['P0', 'P1', 'P2', 'P3'];
+      var STATUSES = [
+        { key: 'triage', label: '待分诊' },
+        { key: 'progress', label: '进行中' },
+        { key: 'done', label: '已完成' }
+      ];
+      var ASSIGNEES = ['未指派', '林知行', '苏晚', '陈默', '周予'];
+
+      var state = {
+        filter: 'ALL',
+        toast: '点击右侧 P0–P3、状态或经办人直接分诊',
+        issues: [
+          { id: 'ISS-412', title: 'iOS 18 微信内置浏览器调起支付偶发白屏', tag: '支付', prio: 'P0', status: 'triage', assignee: '未指派' },
+          { id: 'ISS-413', title: '导出超 5 万行账单时接口 504 网关超时', tag: '后端', prio: 'P1', status: 'progress', assignee: '陈默' },
+          { id: 'ISS-414', title: '暗黑模式下日期选择器禁用态对比度偏低', tag: 'UI', prio: 'P2', status: 'triage', assignee: '苏晚' },
+          { id: 'ISS-415', title: '企微审批消息卡片点击后未携带租户上下文', tag: '集成', prio: 'P0', status: 'progress', assignee: '林知行' },
+          { id: 'ISS-416', title: '侧边栏折叠状态刷新页面后未持久化记忆', tag: '体验', prio: 'P3', status: 'done', assignee: '周予' },
+          { id: 'ISS-417', title: '自定义看板筛选条件清除按钮热区偏小', tag: '前端', prio: 'P2', status: 'triage', assignee: '未指派' }
+        ]
+      };
+
+      var filterBar = document.getElementById('filterBar');
+      var rowsList = document.getElementById('rowsList');
+      var toastText = document.getElementById('toastText');
+      var triageCount = document.getElementById('triageCount');
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function statusLabel(k) {
+        var s = STATUSES.find(function (x) { return x.key === k; });
+        return s ? s.label : k;
+      }
+
+      function render() {
+        var counts = {
+          ALL: state.issues.length,
+          P0: state.issues.filter(function (i) { return i.prio === 'P0'; }).length,
+          triage: state.issues.filter(function (i) { return i.status === 'triage'; }).length,
+          progress: state.issues.filter(function (i) { return i.status === 'progress'; }).length,
+          done: state.issues.filter(function (i) { return i.status === 'done'; }).length
+        };
+
+        var tabs = [
+          { key: 'ALL', label: '全部 ' + counts.ALL },
+          { key: 'P0', label: 'P0 紧急 ' + counts.P0 },
+          { key: 'triage', label: '待分诊 ' + counts.triage },
+          { key: 'progress', label: '进行中 ' + counts.progress },
+          { key: 'done', label: '已完成 ' + counts.done }
+        ];
+
+        filterBar.innerHTML = tabs.map(function (t) {
+          return '<button type="button" class="f-pill' + (state.filter === t.key ? ' active' : '') + '" data-filter="' + t.key + '">' + t.label + '</button>';
+        }).join('');
+
+        var visible = state.issues.filter(function (i) {
+          if (state.filter === 'ALL') return true;
+          if (state.filter === 'P0') return i.prio === 'P0';
+          return i.status === state.filter;
+        });
+
+        triageCount.textContent = '待分诊 ' + counts.triage;
+        toastText.textContent = state.toast;
+
+        if (!visible.length) {
+          rowsList.innerHTML = '<div class="empty-row">当前筛选条件下暂无工单</div>';
+          return;
+        }
+
+        rowsList.innerHTML = visible.map(function (iss) {
+          return (
+            '<article class="row' + (iss.status === 'done' ? ' is-done' : '') + '">' +
+              '<div class="row-main">' +
+                '<span class="iss-id">' + esc(iss.id) + '</span>' +
+                '<span class="iss-title" title="' + esc(iss.title) + '">' + esc(iss.title) + '</span>' +
+                '<span class="tag">' + esc(iss.tag) + '</span>' +
+              '</div>' +
+              '<div class="row-ctrls">' +
+                '<button type="button" class="cycle-btn ' + iss.prio + '" data-act="prio" data-id="' + iss.id + '" title="点击切换优先级">' + iss.prio + '</button>' +
+                '<button type="button" class="cycle-btn" data-act="status" data-id="' + iss.id + '" title="点击切换状态">' +
+                  '<span class="st-dot ' + iss.status + '"></span><span>' + statusLabel(iss.status) + '</span>' +
+                '</button>' +
+                '<button type="button" class="cycle-btn" data-act="assignee" data-id="' + iss.id + '" title="点击切换经办人">@' + esc(iss.assignee) + '</button>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      filterBar.addEventListener('click', function (e) {
+        var btn = e.target.closest('.f-pill');
+        if (!btn) return;
+        state.filter = btn.getAttribute('data-filter');
+        render();
+      });
+
+      rowsList.addEventListener('click', function (e) {
+        var btn = e.target.closest('.cycle-btn');
+        if (!btn) return;
+        var act = btn.getAttribute('data-act');
+        var id = btn.getAttribute('data-id');
+        var iss = state.issues.find(function (x) { return x.id === id; });
+        if (!iss) return;
+
+        if (act === 'prio') {
+          iss.prio = PRIOS[(PRIOS.indexOf(iss.prio) + 1) % PRIOS.length];
+          state.toast = '✓ ' + iss.id + ' 优先级已更新为 ' + iss.prio;
+        } else if (act === 'status') {
+          var sIdx = STATUSES.findIndex(function (x) { return x.key === iss.status; });
+          var nextSt = STATUSES[(sIdx + 1) % STATUSES.length];
+          iss.status = nextSt.key;
+          state.toast = '✓ ' + iss.id + ' 状态已流转至「' + nextSt.label + '」';
+        } else if (act === 'assignee') {
+          iss.assignee = ASSIGNEES[(ASSIGNEES.indexOf(iss.assignee) + 1) % ASSIGNEES.length];
+          state.toast = '✓ ' + iss.id + ' 经办人已指派为 ' + iss.assignee;
+        }
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-1 · 席位与阶梯用量实时报价计算器 — Seat &amp; Volume Pricing Calculator | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-01-seat-pricing-calculator",
+    "num": "CM-1",
+    "category": "h5-commerce",
+    "name": "席位与阶梯用量实时报价计算器",
+    "en": "Seat & Volume Pricing Calculator",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "B2B SaaS 订阅页、企业采购自助估价与多席位增购报价场景",
+    "avoidWhen": "单次固定价格的普通零售商品或无需席位弹性计费的简单服务",
+    "scenarios": ["B2B SaaS 企业版实时报价页", "团队增购席位与增值模块配置器", "销售自助生成报价单摘要"],
+    "interactions": ["月付/年付（省20%）一键切换并重算", "5–200 席位滑块实时触发阶梯折扣档位", "SSO/专属VPC/审计日志增值开关与报价摘要一键复制"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono", "--kb-success"],
+    "pairsWith": ["CM-2", "CM-3", "CM-8"],
+    "reusableParts": ["计费周期分段切换器", "阶梯席位滑块与里程碑刻度", "增值插件开关列表与实时汇总底栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.16);
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 32px -12px rgba(15, 23, 42, 0.10);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #1f2636;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent: #818cf8;
+      --accent-hover: #6366f1;
+      --accent-soft: rgba(129, 140, 248, 0.15);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 16px 40px -16px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .calc-shell {
+      width: 100%;
+      max-width: 780px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .calc-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .title-wrap { min-width: 0; flex: 1 1 200px; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 3px;
+    }
+    .title {
+      font-size: 17px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+    }
+
+    .cycle-toggle {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .cycle-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+    }
+    .cycle-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+    .save-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 5px;
+      border-radius: 5px;
+      background: var(--green-soft);
+      color: var(--green);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calc-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+    }
+
+    .config-pane {
+      padding: 20px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      min-width: 0;
+    }
+
+    .seat-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+    }
+    .seat-readout {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .seat-count {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1;
+    }
+    .seat-unit {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .tier-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slider-wrap { position: relative; padding: 6px 0 2px; }
+    .seat-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      outline: none;
+      cursor: pointer;
+    }
+    .seat-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+      cursor: grab;
+      transition: transform 120ms ease;
+    }
+    .seat-slider::-webkit-slider-thumb:active { cursor: grabbing; transform: scale(1.1); }
+    .seat-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);
+      cursor: grab;
+    }
+
+    .tier-ticks {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      margin-top: 10px;
+      flex-wrap: wrap;
+    }
+    .tick-btn {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font: inherit;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+    }
+    .tick-btn:hover { border-color: var(--line-strong); color: var(--ink); }
+    .tick-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .addons-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .addon-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .addon-card {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface-2);
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      color: var(--ink);
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .addon-card:hover { border-color: var(--line-strong); }
+    .addon-card.on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .addon-info { min-width: 0; flex: 1; }
+    .addon-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .addon-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+      line-height: 1.35;
+    }
+    .addon-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .addon-price {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .switch-track {
+      width: 34px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--line-strong);
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: background 160ms ease;
+    }
+    .addon-card.on .switch-track { background: var(--accent); }
+    .switch-knob {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+      transform: translateX(0);
+      transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+    .addon-card.on .switch-knob { transform: translateX(14px); }
+
+    .summary-pane {
+      padding: 20px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+      min-width: 0;
+    }
+
+    .price-hero {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+    }
+    .hero-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .hero-amount {
+      font-family: var(--font-mono);
+      font-size: 32px;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .hero-sub {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .per-seat-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .breakdown-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .b-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12.5px;
+    }
+    .b-label { color: var(--muted); min-width: 0; }
+    .b-val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .b-row.discount .b-val { color: var(--green); }
+    .b-divider { height: 1px; background: var(--line); margin: 4px 0; }
+    .b-row.total { font-size: 13.5px; font-weight: 650; }
+    .b-row.total .b-label { color: var(--ink); }
+
+    .cta-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .btn-primary {
+      width: 100%;
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 11px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, transform 100ms ease;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-primary:active { transform: translateY(1px); }
+
+    .btn-ghost {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+    .quote-note {
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 640px) {
+      .calc-grid { grid-template-columns: minmax(0, 1fr); }
+      .config-pane { border-right: none; border-bottom: 1px solid var(--line); padding: 16px; }
+      .summary-pane { padding: 16px; }
+      .calc-header { padding: 14px 16px; }
+      .hero-amount { font-size: 26px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <section class="calc-shell" aria-label="席位与阶梯用量报价计算器">
+    <header class="calc-header">
+      <div class="title-wrap">
+        <div class="eyebrow">ENTERPRISE QUOTE · CM-1</div>
+        <h1 class="title">席位与阶梯用量实时报价</h1>
+      </div>
+      <div class="cycle-toggle" role="tablist" aria-label="计费周期">
+        <button type="button" class="cycle-btn" id="btnMonthly" role="tab" aria-selected="false">按月付费</button>
+        <button type="button" class="cycle-btn active" id="btnAnnual" role="tab" aria-selected="true">
+          按年付费 <span class="save-pill">-20%</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="calc-grid">
+      <div class="config-pane">
+        <div>
+          <div class="seat-header">
+            <span class="section-label">团队活跃席位数量</span>
+            <div class="seat-readout">
+              <span class="seat-count" id="seatCount">40</span>
+              <span class="seat-unit">席</span>
+              <span class="tier-badge" id="tierBadge">阶梯 II · 92折</span>
+            </div>
+          </div>
+
+          <div class="slider-wrap">
+            <input type="range" id="seatSlider" class="seat-slider" min="5" max="200" step="1" value="40" aria-label="席位数量" />
+          </div>
+
+          <div class="tier-ticks" id="tierTicks">
+            <button type="button" class="tick-btn" data-seats="10">10 席</button>
+            <button type="button" class="tick-btn active" data-seats="40">40 席 · -8%</button>
+            <button type="button" class="tick-btn" data-seats="100">100 席 · -15%</button>
+            <button type="button" class="tick-btn" data-seats="200">200 席 · -22%</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="addons-head">
+            <span class="section-label">企业级安全与合规增购模块</span>
+            <span class="section-label" id="addonCountLabel">已选 1 项</span>
+          </div>
+          <div class="addon-list" id="addonList">
+            <button type="button" class="addon-card on" data-addon="sso" aria-pressed="true">
+              <div class="addon-info">
+                <div class="addon-name">SAML 2.0 / OIDC 单点登录</div>
+                <div class="addon-desc">支持 Okta、Azure AD 与钉钉/飞书目录同步</div>
+              </div>
+              <div class="addon-right">
+                <span class="addon-price">+$4/席</span>
+                <span class="switch-track"><span class="switch-knob"></span></span>
+              </div>
+            </button>
+
+            <button type="button" class="addon-card" data-addon="vpc" aria-pressed="false">
+              <div class="addon-info">
+                <div class="addon-name">专属隔离 VPC 集群</div>
+                <div class="addon-desc">独立数据面、静态 IP 白名单与 99.99% SLA</div>
+              </div>
+              <div class="addon-right">
+                <span class="addon-price">+$480/月</span>
+                <span class="switch-track"><span class="switch-knob"></span></span>
+              </div>
+            </button>
+
+            <button type="button" class="addon-card" data-addon="audit" aria-pressed="false">
+              <div class="addon-info">
+                <div class="addon-name">365 天不可变审计日志</div>
+                <div class="addon-desc">实时 SIEM Webhook 推送与 SOC2 合规导出</div>
+              </div>
+              <div class="addon-right">
+                <span class="addon-price">+$180/月</span>
+                <span class="switch-track"><span class="switch-knob"></span></span>
+              </div>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="summary-pane" aria-live="polite">
+        <div>
+          <div class="price-hero">
+            <div class="hero-label">
+              <span id="billingCycleText">折合每月费用（按年结算）</span>
+              <span class="save-pill" id="annualSaveTag">年省 $3,408</span>
+            </div>
+            <div class="hero-amount" id="heroAmount">$1,098</div>
+            <div class="hero-sub">
+              <span class="per-seat-pill" id="perSeatPill">$27.45 / 席 / 月</span>
+              <span id="annualTotalText">年付账单 $13,176</span>
+            </div>
+          </div>
+
+          <div class="breakdown-list" style="margin-top: 14px;">
+            <div class="b-row">
+              <span class="b-label" id="baseLineLabel">基础席位 (40 × $32)</span>
+              <span class="b-val" id="baseLineVal">$1,280.00</span>
+            </div>
+            <div class="b-row discount" id="volumeRow">
+              <span class="b-label" id="volumeLabel">阶梯席位折扣 (-8%)</span>
+              <span class="b-val" id="volumeVal">-$102.40</span>
+            </div>
+            <div class="b-row" id="addonRow">
+              <span class="b-label" id="addonLineLabel">增值模块 (1 项)</span>
+              <span class="b-val" id="addonLineVal">+$160.00</span>
+            </div>
+            <div class="b-row discount" id="annualRow">
+              <span class="b-label">年付周期立减 (-20%)</span>
+              <span class="b-val" id="annualVal">-$267.52</span>
+            </div>
+            <div class="b-divider"></div>
+            <div class="b-row total">
+              <span class="b-label" id="dueLabel">首年应付总额</span>
+              <span class="b-val" id="dueVal">$12,840.96</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="cta-stack">
+          <button type="button" class="btn-primary" id="copyQuoteBtn">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span id="copyBtnText">复制报价单摘要</span>
+          </button>
+          <button type="button" class="btn-ghost" id="resetBtn">恢复默认配置 (40 席 · 年付)</button>
+          <p class="quote-note" id="quoteValidity">报价单号 QT-2026-0419 · 含 14 天企业沙盒试用</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var BASE_SEAT_PRICE = 32;
+      var state = {
+        cycle: 'annual',
+        seats: 40,
+        addons: { sso: true, vpc: false, audit: false }
+      };
+
+      var btnMonthly = document.getElementById('btnMonthly');
+      var btnAnnual = document.getElementById('btnAnnual');
+      var seatSlider = document.getElementById('seatSlider');
+      var seatCount = document.getElementById('seatCount');
+      var tierBadge = document.getElementById('tierBadge');
+      var tierTicks = document.getElementById('tierTicks');
+      var addonList = document.getElementById('addonList');
+      var addonCountLabel = document.getElementById('addonCountLabel');
+
+      var billingCycleText = document.getElementById('billingCycleText');
+      var annualSaveTag = document.getElementById('annualSaveTag');
+      var heroAmount = document.getElementById('heroAmount');
+      var perSeatPill = document.getElementById('perSeatPill');
+      var annualTotalText = document.getElementById('annualTotalText');
+
+      var baseLineLabel = document.getElementById('baseLineLabel');
+      var baseLineVal = document.getElementById('baseLineVal');
+      var volumeRow = document.getElementById('volumeRow');
+      var volumeLabel = document.getElementById('volumeLabel');
+      var volumeVal = document.getElementById('volumeVal');
+      var addonRow = document.getElementById('addonRow');
+      var addonLineLabel = document.getElementById('addonLineLabel');
+      var addonLineVal = document.getElementById('addonLineVal');
+      var annualRow = document.getElementById('annualRow');
+      var annualVal = document.getElementById('annualVal');
+      var dueLabel = document.getElementById('dueLabel');
+      var dueVal = document.getElementById('dueVal');
+
+      var copyQuoteBtn = document.getElementById('copyQuoteBtn');
+      var copyBtnText = document.getElementById('copyBtnText');
+      var resetBtn = document.getElementById('resetBtn');
+
+      function getVolumeTier(seats) {
+        if (seats >= 150) return { name: '阶梯 IV · 78折', rate: 0.22 };
+        if (seats >= 80) return { name: '阶梯 III · 85折', rate: 0.15 };
+        if (seats >= 25) return { name: '阶梯 II · 92折', rate: 0.08 };
+        return { name: '标准档 · 无阶梯折扣', rate: 0 };
+      }
+
+      function fmtMoney(n, decimals) {
+        var d = typeof decimals === 'number' ? decimals : 2;
+        return '$' + n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+      }
+
+      function computeQuote() {
+        var seats = state.seats;
+        var tier = getVolumeTier(seats);
+        var baseMonthly = seats * BASE_SEAT_PRICE;
+        var volumeDiscount = baseMonthly * tier.rate;
+        var addonsMonthly = 0;
+        var addonNames = [];
+
+        if (state.addons.sso) { addonsMonthly += seats * 4; addonNames.push('SSO'); }
+        if (state.addons.vpc) { addonsMonthly += 480; addonNames.push('专属VPC'); }
+        if (state.addons.audit) { addonsMonthly += 180; addonNames.push('审计日志'); }
+
+        var preCycleMonthly = (baseMonthly - volumeDiscount) + addonsMonthly;
+        var annualDiscountMonthly = state.cycle === 'annual' ? preCycleMonthly * 0.20 : 0;
+        var effectiveMonthly = preCycleMonthly - annualDiscountMonthly;
+        var perSeatEffective = effectiveMonthly / seats;
+        var annualSavings = preCycleMonthly * 0.20 * 12;
+        var dueAmount = state.cycle === 'annual' ? effectiveMonthly * 12 : effectiveMonthly;
+
+        return {
+          seats: seats,
+          tier: tier,
+          baseMonthly: baseMonthly,
+          volumeDiscount: volumeDiscount,
+          addonsMonthly: addonsMonthly,
+          addonNames: addonNames,
+          annualDiscountMonthly: annualDiscountMonthly,
+          effectiveMonthly: effectiveMonthly,
+          perSeatEffective: perSeatEffective,
+          annualSavings: annualSavings,
+          dueAmount: dueAmount
+        };
+      }
+
+      function updateSliderTrack() {
+        var min = Number(seatSlider.min);
+        var max = Number(seatSlider.max);
+        var pct = ((state.seats - min) / (max - min)) * 100;
+        seatSlider.style.background = 'linear-gradient(90deg, var(--accent) 0%, var(--accent) ' + pct + '%, var(--surface-3) ' + pct + '%, var(--surface-3) 100%)';
+      }
+
+      function render() {
+        var q = computeQuote();
+        var isAnnual = state.cycle === 'annual';
+
+        btnMonthly.classList.toggle('active', !isAnnual);
+        btnMonthly.setAttribute('aria-selected', String(!isAnnual));
+        btnAnnual.classList.toggle('active', isAnnual);
+        btnAnnual.setAttribute('aria-selected', String(isAnnual));
+
+        seatSlider.value = String(state.seats);
+        seatCount.textContent = String(state.seats);
+        tierBadge.textContent = q.tier.name;
+        updateSliderTrack();
+
+        var tickBtns = tierTicks.querySelectorAll('.tick-btn');
+        for (var i = 0; i < tickBtns.length; i++) {
+          var target = Number(tickBtns[i].getAttribute('data-seats'));
+          tickBtns[i].classList.toggle('active', target === state.seats);
+        }
+
+        var cards = addonList.querySelectorAll('.addon-card');
+        for (var j = 0; j < cards.length; j++) {
+          var key = cards[j].getAttribute('data-addon');
+          var on = !!state.addons[key];
+          cards[j].classList.toggle('on', on);
+          cards[j].setAttribute('aria-pressed', String(on));
+        }
+        addonCountLabel.textContent = '已选 ' + q.addonNames.length + ' 项';
+
+        billingCycleText.textContent = isAnnual ? '折合每月费用（按年结算）' : '每月订阅费用（按月结算）';
+        annualSaveTag.style.display = isAnnual ? 'inline-flex' : 'none';
+        annualSaveTag.textContent = '年省 ' + fmtMoney(q.annualSavings, 0);
+
+        heroAmount.textContent = fmtMoney(q.effectiveMonthly, 0);
+        perSeatPill.textContent = fmtMoney(q.perSeatEffective, 2) + ' / 席 / 月';
+        annualTotalText.textContent = isAnnual
+          ? '年付账单 ' + fmtMoney(q.dueAmount, 0)
+          : '改年付可省 ' + fmtMoney(q.annualSavings, 0) + '/年';
+
+        baseLineLabel.textContent = '基础席位 (' + q.seats + ' × $' + BASE_SEAT_PRICE + ')';
+        baseLineVal.textContent = fmtMoney(q.baseMonthly);
+
+        volumeRow.style.display = q.volumeDiscount > 0 ? 'flex' : 'none';
+        volumeLabel.textContent = '阶梯席位折扣 (-' + Math.round(q.tier.rate * 100) + '%)';
+        volumeVal.textContent = '-' + fmtMoney(q.volumeDiscount);
+
+        addonRow.style.display = q.addonsMonthly > 0 ? 'flex' : 'none';
+        addonLineLabel.textContent = '增值模块 (' + q.addonNames.join(' + ') + ')';
+        addonLineVal.textContent = '+' + fmtMoney(q.addonsMonthly);
+
+        annualRow.style.display = isAnnual ? 'flex' : 'none';
+        annualVal.textContent = '-' + fmtMoney(q.annualDiscountMonthly);
+
+        dueLabel.textContent = isAnnual ? '首年应付总额 (12 个月)' : '首月应付总额';
+        dueVal.textContent = fmtMoney(q.dueAmount);
+      }
+
+      btnMonthly.addEventListener('click', function () { state.cycle = 'monthly'; render(); });
+      btnAnnual.addEventListener('click', function () { state.cycle = 'annual'; render(); });
+
+      seatSlider.addEventListener('input', function () {
+        state.seats = Number(seatSlider.value);
+        render();
+      });
+
+      tierTicks.addEventListener('click', function (e) {
+        var btn = e.target.closest('.tick-btn');
+        if (!btn) return;
+        state.seats = Number(btn.getAttribute('data-seats'));
+        render();
+      });
+
+      addonList.addEventListener('click', function (e) {
+        var card = e.target.closest('.addon-card');
+        if (!card) return;
+        var key = card.getAttribute('data-addon');
+        state.addons[key] = !state.addons[key];
+        render();
+      });
+
+      var copyTimer = null;
+      copyQuoteBtn.addEventListener('click', function () {
+        var q = computeQuote();
+        var summary = [
+          '企业报价摘要 (QT-2026-0419)',
+          '席位: ' + q.seats + ' 席 (' + q.tier.name + ')',
+          '周期: ' + (state.cycle === 'annual' ? '按年付费 (-20%)' : '按月付费'),
+          '增值模块: ' + (q.addonNames.length ? q.addonNames.join(', ') : '无'),
+          '折合月费: ' + fmtMoney(q.effectiveMonthly) + ' (' + fmtMoney(q.perSeatEffective) + '/席/月)',
+          (state.cycle === 'annual' ? '首年应付: ' : '首月应付: ') + fmtMoney(q.dueAmount)
+        ].join('\n');
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary).catch(function () {});
+        }
+        copyBtnText.textContent = '已复制报价单到剪贴板';
+        if (copyTimer) clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () {
+          copyBtnText.textContent = '复制报价单摘要';
+        }, 1800);
+      });
+
+      resetBtn.addEventListener('click', function () {
+        state.cycle = 'annual';
+        state.seats = 40;
+        state.addons = { sso: true, vpc: false, audit: false };
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

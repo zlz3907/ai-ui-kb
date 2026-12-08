@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-2 · 套餐升级按天折算账单对比卡 — Plan Upgrade Proration Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-02-plan-upgrade-proration",
+    "num": "CM-2",
+    "category": "h5-commerce",
+    "name": "套餐升级按天折算账单对比卡",
+    "en": "Plan Upgrade Proration Card",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-ledger",
+    "bestFor": "SaaS 订阅周期中途升级套餐时，向用户清晰解释未用余额抵扣与今日净付金额",
+    "avoidWhen": "仅支持下个周期才生效的延迟升配，或不涉及按日折算的一次性买断商品",
+    "scenarios": ["Pro 升级 Enterprise 实时折算确认弹窗", "云资源包中途扩容差价核算", "计费中心套餐变更预览"],
+    "interactions": ["切换目标升级档位（Enterprise / Enterprise+）", "拖动当前周期剩余天数滑块观察按日折算余额抵扣", "确认立即升级进入生效回执并支持重置演示"],
+    "tokens": ["--kb-accent-indigo", "--kb-success", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["CM-1", "CM-3", "CM-7"],
+    "reusableParts": ["周期进度与剩余天数时间轴", "新旧套餐权益对比卡", "Proration 抵扣账单明细表"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.17);
+      --accent: #2563eb;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 12px 30px -12px rgba(15, 23, 42, 0.10);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent: #60a5fa;
+      --accent-soft: rgba(96, 165, 250, 0.15);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 18px 42px -16px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .card {
+      width: 100%;
+      max-width: 640px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .head-title-group { min-width: 0; flex: 1 1 200px; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+    .title { font-size: 16.5px; font-weight: 650; letter-spacing: -0.02em; }
+
+    .target-tabs {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 3px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+    .target-tab {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .target-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .body-pad { padding: 18px 20px; display: flex; flex-direction: column; gap: 18px; }
+
+    .compare-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: stretch;
+      gap: 10px;
+    }
+    .plan-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 13px 14px;
+      background: var(--surface-2);
+      min-width: 0;
+    }
+    .plan-box.target {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .plan-tag {
+      font-size: 10.5px;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .plan-box.target .plan-tag { color: var(--accent); }
+    .plan-name { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .plan-price {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .plan-price span { font-size: 11.5px; font-weight: 500; color: var(--muted); }
+    .plan-meta {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+    .arrow-mid {
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+
+    .cycle-panel {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 15px;
+      background: var(--surface-2);
+    }
+    .cycle-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .cycle-label { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+    .days-badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .timeline-bar {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+      display: flex;
+      margin-bottom: 10px;
+    }
+    .seg-used {
+      background: var(--muted);
+      opacity: 0.35;
+      transition: width 160ms ease;
+    }
+    .seg-remain {
+      background: var(--accent);
+      transition: width 160ms ease;
+    }
+
+    .day-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--line-strong);
+      outline: none;
+      cursor: pointer;
+    }
+    .day-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2.5px solid var(--accent);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      cursor: grab;
+    }
+    .day-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2.5px solid var(--accent);
+      cursor: grab;
+    }
+
+    .cycle-foot {
+      margin-top: 8px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+
+    .ledger {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    .ledger-row {
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 1px solid var(--line);
+      font-size: 13px;
+    }
+    .ledger-row:last-child { border-bottom: none; }
+    .l-left { min-width: 0; }
+    .l-title { font-weight: 550; color: var(--ink); }
+    .l-formula {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+    .l-amount {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .l-amount.credit { color: var(--green); }
+    .ledger-row.net {
+      background: var(--surface-2);
+      padding: 14px;
+    }
+    .ledger-row.net .l-title { font-size: 14px; font-weight: 700; }
+    .ledger-row.net .l-amount { font-size: 20px; font-weight: 750; color: var(--ink); }
+
+    .foot-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .next-bill-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+      flex: 1 1 180px;
+    }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+    .btn-confirm {
+      border: none;
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: opacity 140ms ease, transform 100ms ease;
+    }
+    .btn-confirm:hover { opacity: 0.92; }
+    .btn-confirm:active { transform: translateY(1px); }
+
+    .confirmed-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--green-soft);
+      border: 1px solid rgba(5, 150, 105, 0.28);
+      color: var(--green);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .confirmed-banner.show { display: flex; }
+    .btn-reset {
+      border: 1px solid currentColor;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 520px) {
+      .compare-row { grid-template-columns: minmax(0, 1fr); }
+      .arrow-mid { transform: rotate(90deg); padding: 2px 0; }
+      .head, .body-pad { padding: 14px 15px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <article class="card" aria-label="套餐升级按天折算账单对比卡">
+    <header class="head">
+      <div class="head-title-group">
+        <div class="eyebrow">PRORATION LEDGER · CM-2</div>
+        <h1 class="title">套餐升级按天折算账单</h1>
+      </div>
+      <div class="target-tabs" role="tablist" aria-label="目标升级套餐">
+        <button type="button" class="target-tab active" data-plan="enterprise" role="tab" aria-selected="true">Enterprise</button>
+        <button type="button" class="target-tab" data-plan="enterprise_plus" role="tab" aria-selected="false">Enterprise+</button>
+      </div>
+    </header>
+
+    <div class="body-pad">
+      <div class="compare-row">
+        <div class="plan-box">
+          <div class="plan-tag">当前生效套餐</div>
+          <div class="plan-name">Pro 团队版</div>
+          <div class="plan-price">$180<span> / 30天</span></div>
+          <div class="plan-meta">10 席位 · 标准 SLA · 30 天日志留存</div>
+        </div>
+        <div class="arrow-mid" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </div>
+        <div class="plan-box target">
+          <div class="plan-tag">立即升级至</div>
+          <div class="plan-name" id="targetName">Enterprise 企业版</div>
+          <div class="plan-price" id="targetPrice">$480<span> / 30天</span></div>
+          <div class="plan-meta" id="targetMeta">无限席位 · SAML SSO · 99.99% SLA</div>
+        </div>
+      </div>
+
+      <div class="cycle-panel">
+        <div class="cycle-top">
+          <span class="cycle-label">当前计费周期剩余天数（共 30 天）</span>
+          <span class="days-badge" id="daysBadge">剩余 18 天 / 30 天</span>
+        </div>
+        <div class="timeline-bar" aria-hidden="true">
+          <div class="seg-used" id="segUsed" style="width:40%"></div>
+          <div class="seg-remain" id="segRemain" style="width:60%"></div>
+        </div>
+        <input type="range" id="daySlider" class="day-slider" min="1" max="30" step="1" value="18" aria-label="当前周期剩余天数" />
+        <div class="cycle-foot">
+          <span id="elapsedText">已使用 12 天 (40.0%)</span>
+          <span id="cycleDateText">下次全额续费日：2026-05-08</span>
+        </div>
+      </div>
+
+      <div class="ledger" aria-live="polite">
+        <div class="ledger-row">
+          <div class="l-left">
+            <div class="l-title" id="chargeTitle">Enterprise 按剩余天数计费</div>
+            <div class="l-formula" id="chargeFormula">$480.00 × (18 / 30 天)</div>
+          </div>
+          <div class="l-amount" id="chargeAmt">+$288.00</div>
+        </div>
+
+        <div class="ledger-row">
+          <div class="l-left">
+            <div class="l-title">Pro 未消耗时长按日抵扣（Prorated Credit）</div>
+            <div class="l-formula" id="creditFormula">-$180.00 × (18 / 30 天)</div>
+          </div>
+          <div class="l-amount credit" id="creditAmt">-$108.00</div>
+        </div>
+
+        <div class="ledger-row net">
+          <div class="l-left">
+            <div class="l-title">今日实付净额（Due Today）</div>
+            <div class="l-formula" id="netFormula">立即解锁新权益 · 差价 $10.00/天 × 18 天</div>
+          </div>
+          <div class="l-amount" id="netAmt">$180.00</div>
+        </div>
+      </div>
+
+      <div class="confirmed-banner" id="confirmedBanner" role="status">
+        <span id="confirmedMsg">已升级至 Enterprise 企业版，今日补差 $180.00 已从默认尾号 4242 扣除。</span>
+        <button type="button" class="btn-reset" id="resetUpgradeBtn">撤销演示</button>
+      </div>
+
+      <footer class="foot-bar" id="actionBar">
+        <p class="next-bill-note" id="nextBillNote">下个周期起将按 $480.00 / 月续费，可随时降级。</p>
+        <div class="btn-row">
+          <button type="button" class="btn-confirm" id="confirmBtn">确认补差 $180.00 并升级</button>
+        </div>
+      </footer>
+    </div>
+  </article>
+
+  <script>
+    (function () {
+      var CURRENT_PRICE = 180;
+      var CYCLE_DAYS = 30;
+      var PLANS = {
+        enterprise: {
+          name: 'Enterprise 企业版',
+          price: 480,
+          meta: '无限席位 · SAML SSO · 99.99% SLA'
+        },
+        enterprise_plus: {
+          name: 'Enterprise+ 金融专享',
+          price: 840,
+          meta: '专属 VPC · 独立审计节点 · 专属架构师'
+        }
+      };
+
+      var state = {
+        planKey: 'enterprise',
+        remainingDays: 18,
+        confirmed: false
+      };
+
+      var tabs = document.querySelectorAll('.target-tab');
+      var targetName = document.getElementById('targetName');
+      var targetPrice = document.getElementById('targetPrice');
+      var targetMeta = document.getElementById('targetMeta');
+      var daysBadge = document.getElementById('daysBadge');
+      var segUsed = document.getElementById('segUsed');
+      var segRemain = document.getElementById('segRemain');
+      var daySlider = document.getElementById('daySlider');
+      var elapsedText = document.getElementById('elapsedText');
+      var chargeTitle = document.getElementById('chargeTitle');
+      var chargeFormula = document.getElementById('chargeFormula');
+      var chargeAmt = document.getElementById('chargeAmt');
+      var creditFormula = document.getElementById('creditFormula');
+      var creditAmt = document.getElementById('creditAmt');
+      var netFormula = document.getElementById('netFormula');
+      var netAmt = document.getElementById('netAmt');
+      var nextBillNote = document.getElementById('nextBillNote');
+      var confirmBtn = document.getElementById('confirmBtn');
+      var actionBar = document.getElementById('actionBar');
+      var confirmedBanner = document.getElementById('confirmedBanner');
+      var confirmedMsg = document.getElementById('confirmedMsg');
+      var resetUpgradeBtn = document.getElementById('resetUpgradeBtn');
+
+      function fmt(n) {
+        return '$' + n.toFixed(2);
+      }
+
+      function render() {
+        var plan = PLANS[state.planKey];
+        var rem = state.remainingDays;
+        var used = CYCLE_DAYS - rem;
+        var ratio = rem / CYCLE_DAYS;
+
+        var newProrated = plan.price * ratio;
+        var oldCredit = CURRENT_PRICE * ratio;
+        var netDue = newProrated - oldCredit;
+        var dailyDelta = (plan.price - CURRENT_PRICE) / CYCLE_DAYS;
+
+        for (var i = 0; i < tabs.length; i++) {
+          var active = tabs[i].getAttribute('data-plan') === state.planKey;
+          tabs[i].classList.toggle('active', active);
+          tabs[i].setAttribute('aria-selected', String(active));
+        }
+
+        targetName.textContent = plan.name;
+        targetPrice.innerHTML = '$' + plan.price + '<span> / 30天</span>';
+        targetMeta.textContent = plan.meta;
+
+        daysBadge.textContent = '剩余 ' + rem + ' 天 / ' + CYCLE_DAYS + ' 天';
+        segUsed.style.width = ((used / CYCLE_DAYS) * 100).toFixed(1) + '%';
+        segRemain.style.width = ((rem / CYCLE_DAYS) * 100).toFixed(1) + '%';
+        elapsedText.textContent = '已使用 ' + used + ' 天 (' + ((used / CYCLE_DAYS) * 100).toFixed(1) + '%)';
+
+        chargeTitle.textContent = plan.name + ' 按剩余天数计费';
+        chargeFormula.textContent = fmt(plan.price) + ' × (' + rem + ' / ' + CYCLE_DAYS + ' 天)';
+        chargeAmt.textContent = '+' + fmt(newProrated);
+
+        creditFormula.textContent = '-' + fmt(CURRENT_PRICE) + ' × (' + rem + ' / ' + CYCLE_DAYS + ' 天)';
+        creditAmt.textContent = '-' + fmt(oldCredit);
+
+        netFormula.textContent = '立即解锁新权益 · 差价 ' + fmt(dailyDelta) + '/天 × ' + rem + ' 天';
+        netAmt.textContent = fmt(netDue);
+
+        nextBillNote.textContent = '下个周期起将按 ' + fmt(plan.price) + ' / 月续费，可随时降级。';
+        confirmBtn.textContent = '确认补差 ' + fmt(netDue) + ' 并升级';
+
+        if (state.confirmed) {
+          confirmedMsg.textContent = '已升级至 ' + plan.name + '，今日补差 ' + fmt(netDue) + ' 已从默认卡 •••• 4242 扣除。';
+          confirmedBanner.classList.add('show');
+          actionBar.style.display = 'none';
+        } else {
+          confirmedBanner.classList.remove('show');
+          actionBar.style.display = 'flex';
+        }
+      }
+
+      for (var t = 0; t < tabs.length; t++) {
+        tabs[t].addEventListener('click', function () {
+          state.planKey = this.getAttribute('data-plan');
+          state.confirmed = false;
+          render();
+        });
+      }
+
+      daySlider.addEventListener('input', function () {
+        state.remainingDays = Number(this.value);
+        state.confirmed = false;
+        render();
+      });
+
+      confirmBtn.addEventListener('click', function () {
+        state.confirmed = true;
+        render();
+      });
+
+      resetUpgradeBtn.addEventListener('click', function () {
+        state.confirmed = false;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

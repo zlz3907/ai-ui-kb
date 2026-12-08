@@ -1,0 +1,651 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-7 · 审批待办队列收件箱 — Approval Inbox Queue | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-07-approval-inbox-queue",
+    "num": "CL-7",
+    "name": "审批待办队列收件箱",
+    "en": "Approval Inbox Queue",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-clean",
+    "bestFor": "财务采购审批、云资源扩容放行、报销与合同用印等高频移动端待办审批队列",
+    "avoidWhen": "需要多级并发会签流程图编排或超长 PDF 逐页批注的法务合同审阅系统",
+    "scenarios": ["移动 OA 审批", "预算与采购放行", "高管待办清零收件箱"],
+    "interactions": ["输入可选审批意见并同意/驳回", "处理后自动流转下一条待办", "支持一键 Undo 撤销上一步审批"],
+    "tokens": ["--kb-accent-indigo", "--kb-success", "--kb-danger", "--kb-font-mono"],
+    "pairsWith": ["CL-3", "CL-9"],
+    "reusableParts": ["单据金额摘要卡", "同意/驳回操作栏", "Undo 撤销提示条", "待审队列切换条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --ok: #059669;
+      --ok-bg: rgba(5, 150, 105, 0.11);
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.1);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.14);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .inbox {
+      width: 100%;
+      max-width: 600px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .topbar {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tab.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .undo-bar {
+      display: none;
+      padding: 9px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .undo-bar.show { display: flex; }
+
+    .undo-btn {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Active card */
+    .stage {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .req-card {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      background: var(--surface-2);
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .req-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cat-badge {
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .req-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .amount {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .req-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    @media (max-width: 380px) {
+      .kv-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .kv {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .kv-k { font-size: 11px; color: var(--muted); }
+    .kv-v { font-size: 12.5px; font-weight: 550; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+    .req-reason {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--ink-2);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      padding: 9px 11px;
+    }
+
+    .comment-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .comment-input:focus { border-color: var(--accent); }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .btn-reject, .btn-approve {
+      height: 36px;
+      border-radius: 9px;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: opacity 0.14s;
+    }
+
+    .btn-reject {
+      border: 1px solid rgba(220, 38, 38, 0.3);
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .btn-approve {
+      border: 1px solid var(--ok);
+      background: var(--ok);
+      color: #ffffff;
+    }
+
+    .btn-reject:hover, .btn-approve:hover { opacity: 0.9; }
+
+    /* Queue Strip */
+    .queue-strip {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .strip-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .q-item {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      cursor: pointer;
+      text-align: left;
+      font: inherit;
+      transition: border-color 0.14s;
+    }
+
+    .q-item.current { border-color: var(--accent); background: var(--accent-soft); }
+    .q-left { min-width: 0; flex: 1; }
+    .q-name { font-size: 12.5px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .q-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .q-amt { font-family: var(--font-mono); font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; flex-shrink: 0; }
+
+    /* History & Empty */
+    .hist-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hist-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .dec-badge {
+      font-size: 11px;
+      font-weight: 650;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dec-badge.approved { color: var(--ok); background: var(--ok-bg); }
+    .dec-badge.rejected { color: var(--danger); background: var(--danger-bg); }
+
+    .empty-box {
+      padding: 32px 16px;
+      text-align: center;
+      border: 1px dashed var(--line);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .empty-title { font-size: 14px; font-weight: 650; }
+    .empty-sub { font-size: 12px; color: var(--muted); }
+
+    .btn-reset {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 420px) {
+      .topbar, .stage { padding: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="inbox">
+    <header class="topbar">
+      <div class="title-wrap">
+        <h1>审批待办队列</h1>
+      </div>
+      <div class="tabs">
+        <button type="button" class="tab active" id="tabPending">待审批 (4)</button>
+        <button type="button" class="tab" id="tabHistory">已处理 (0)</button>
+      </div>
+    </header>
+
+    <div class="undo-bar" id="undoBar">
+      <span id="undoText">已同意审批单</span>
+      <button type="button" class="undo-btn" id="undoBtn">撤销 Undo</button>
+    </div>
+
+    <section class="stage" id="stage"></section>
+  </main>
+
+  <script>
+    (function () {
+      function makeSeed() {
+        return [
+          {
+            id: 'APR-2041',
+            category: '云资源扩容',
+            title: '华东支付集群双十二弹性算力包',
+            amount: '¥48,600.00',
+            requester: '陈默 · 基础架构部',
+            time: '12分钟前',
+            costCenter: 'CC-INFRA-04',
+            reason: '预计峰值 QPS 达日常 3.2 倍，申请临时增配 12 台高主频节点，周期 14 天，预算在 Q4 弹性池内。'
+          },
+          {
+            id: 'APR-2042',
+            category: '软件采购',
+            title: 'Figma Enterprise 年度席位增购（+8 席）',
+            amount: '¥36,480.00',
+            requester: '苏晚 · 产品体验部',
+            time: '38分钟前',
+            costCenter: 'CC-DESIGN-02',
+            reason: '新入职交互与品牌设计师共 8 人，需开通组件库发布及 Dev Mode 权限。'
+          },
+          {
+            id: 'APR-2043',
+            category: '差旅报销',
+            title: '上海大客户现场架构驻场差旅费',
+            amount: '¥4,920.00',
+            requester: '林知行 · 解决方案部',
+            time: '2小时前',
+            costCenter: 'CC-SALES-09',
+            reason: '含往返高铁、3 晚协议酒店及客户联调期间交通票据，发票均已验真。'
+          },
+          {
+            id: 'APR-2044',
+            category: '合同用印',
+            title: '年度安全渗透测试服务框架协议',
+            amount: '¥85,000.00',
+            requester: '周予 · 安全合规部',
+            time: '3小时前',
+            costCenter: 'CC-SEC-01',
+            reason: '法务已完成条款终审，需批准财务付款节点（验收后 T+15 结清）。'
+          }
+        ];
+      }
+
+      var state = {
+        tab: 'pending',
+        pending: makeSeed(),
+        history: [],
+        activeId: 'APR-2041',
+        lastAction: null
+      };
+
+      var stage = document.getElementById('stage');
+      var tabPending = document.getElementById('tabPending');
+      var tabHistory = document.getElementById('tabHistory');
+      var undoBar = document.getElementById('undoBar');
+      var undoText = document.getElementById('undoText');
+      var undoBtn = document.getElementById('undoBtn');
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function render() {
+        tabPending.textContent = '待审批 (' + state.pending.length + ')';
+        tabHistory.textContent = '已处理 (' + state.history.length + ')';
+        tabPending.classList.toggle('active', state.tab === 'pending');
+        tabHistory.classList.toggle('active', state.tab === 'history');
+
+        if (state.lastAction) {
+          undoBar.classList.add('show');
+          undoText.textContent = '已' + (state.lastAction.decision === 'approved' ? '同意' : '驳回') + ' ' + state.lastAction.item.id + '（' + state.lastAction.item.amount + '）';
+        } else {
+          undoBar.classList.remove('show');
+        }
+
+        if (state.tab === 'history') {
+          if (!state.history.length) {
+            stage.innerHTML = '<div class="empty-box"><div class="empty-title">暂无已处理记录</div><div class="empty-sub">在待审批队列中完成操作后将自动归档于此</div></div>';
+            return;
+          }
+          stage.innerHTML = '<div class="hist-list">' + state.history.map(function (h) {
+            return (
+              '<div class="hist-item">' +
+                '<div class="q-left">' +
+                  '<div class="q-name">' + esc(h.item.id) + ' · ' + esc(h.item.title) + '</div>' +
+                  '<div class="q-sub">' + esc(h.item.amount) + ' · ' + esc(h.comment || '无附加意见') + '</div>' +
+                '</div>' +
+                '<span class="dec-badge ' + h.decision + '">' + (h.decision === 'approved' ? '已同意' : '已驳回') + '</span>' +
+              '</div>'
+            );
+          }).join('') + '</div>';
+          return;
+        }
+
+        if (!state.pending.length) {
+          stage.innerHTML =
+            '<div class="empty-box">' +
+              '<div class="empty-title">✓ 全部审批待办已清零</div>' +
+              '<div class="empty-sub">当前共归档 ' + state.history.length + ' 笔审批决策，可随时撤销或重置演示。</div>' +
+              '<button type="button" class="btn-reset" id="resetDemoBtn">重置演示队列</button>' +
+            '</div>';
+          return;
+        }
+
+        var current = state.pending.find(function (p) { return p.id === state.activeId; }) || state.pending[0];
+        state.activeId = current.id;
+
+        var queueHtml = state.pending.length > 1
+          ? '<div class="queue-strip"><div class="strip-label">队列预览（点击切换焦点）</div>' +
+              state.pending.map(function (p) {
+                return (
+                  '<button type="button" class="q-item' + (p.id === current.id ? ' current' : '') + '" data-pick="' + p.id + '">' +
+                    '<div class="q-left">' +
+                      '<div class="q-name">' + esc(p.title) + '</div>' +
+                      '<div class="q-sub">' + esc(p.id) + ' · ' + esc(p.requester) + '</div>' +
+                    '</div>' +
+                    '<span class="q-amt">' + esc(p.amount) + '</span>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>'
+          : '';
+
+        stage.innerHTML =
+          '<article class="req-card">' +
+            '<div class="req-top">' +
+              '<span class="cat-badge">' + esc(current.category) + '</span>' +
+              '<span class="req-id">' + esc(current.id) + ' · ' + esc(current.time) + '</span>' +
+            '</div>' +
+            '<div>' +
+              '<div class="amount">' + esc(current.amount) + '</div>' +
+              '<div class="req-title">' + esc(current.title) + '</div>' +
+            '</div>' +
+            '<div class="kv-grid">' +
+              '<div class="kv"><span class="kv-k">申请人</span><span class="kv-v">' + esc(current.requester) + '</span></div>' +
+              '<div class="kv"><span class="kv-k">成本中心</span><span class="kv-v">' + esc(current.costCenter) + '</span></div>' +
+            '</div>' +
+            '<div class="req-reason">' + esc(current.reason) + '</div>' +
+            '<input type="text" class="comment-input" id="commentInput" placeholder="填写审批意见（选填）..." maxlength="80" autocomplete="off" />' +
+            '<div class="action-row">' +
+              '<button type="button" class="btn-reject" data-act="rejected">驳回申请</button>' +
+              '<button type="button" class="btn-approve" data-act="approved">同意放行</button>' +
+            '</div>' +
+          '</article>' +
+          queueHtml;
+      }
+
+      function processDecision(decision) {
+        var idx = state.pending.findIndex(function (p) { return p.id === state.activeId; });
+        if (idx < 0) return;
+        var input = document.getElementById('commentInput');
+        var comment = input ? input.value.trim() : '';
+        var item = state.pending.splice(idx, 1)[0];
+        var record = { item: item, decision: decision, comment: comment, idx: idx };
+        state.history.unshift(record);
+        state.lastAction = record;
+        state.activeId = state.pending[idx] ? state.pending[idx].id : (state.pending[0] ? state.pending[0].id : null);
+        render();
+      }
+
+      tabPending.addEventListener('click', function () { state.tab = 'pending'; render(); });
+      tabHistory.addEventListener('click', function () { state.tab = 'history'; render(); });
+
+      undoBtn.addEventListener('click', function () {
+        if (!state.lastAction) return;
+        var rec = state.lastAction;
+        state.history = state.history.filter(function (h) { return h !== rec; });
+        state.pending.splice(Math.min(rec.idx, state.pending.length), 0, rec.item);
+        state.activeId = rec.item.id;
+        state.lastAction = null;
+        state.tab = 'pending';
+        render();
+      });
+
+      stage.addEventListener('click', function (e) {
+        var actBtn = e.target.closest('[data-act]');
+        if (actBtn) {
+          processDecision(actBtn.getAttribute('data-act'));
+          return;
+        }
+        var pickBtn = e.target.closest('[data-pick]');
+        if (pickBtn) {
+          state.activeId = pickBtn.getAttribute('data-pick');
+          render();
+          return;
+        }
+        if (e.target.id === 'resetDemoBtn') {
+          state.pending = makeSeed();
+          state.history = [];
+          state.activeId = state.pending[0].id;
+          state.lastAction = null;
+          render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

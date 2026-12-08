@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-21 · 智能粘贴解析地址表单 — Smart Paste Address Parser | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-21-smart-address-autocomplete",
+    "num": "FM-21",
+    "category": "h5-forms",
+    "name": "智能粘贴解析地址表单",
+    "en": "Smart Paste Address Parser",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-bento",
+    "bestFor": "电商下单寄件、快递打单、B2B 发票邮寄与客服录单等高频中文地址识别填充场景",
+    "avoidWhen": "仅需选择固定仓库编码或无自然语言地址粘贴需求的内部表单",
+    "scenarios": ["快递寄件与电子面单智能识别录单", "电商结算页一键粘贴收货人完整信息", "企业开票与合同纸质件邮寄地址填写", "CRM 客户拜访与门店地址结构化入库"],
+    "interactions": ["粘贴或点击 3 组真实示例文本，即时拆解姓名、手机号、省/市/区、街道门牌与邮编", "自动为每个识别字段标注置信度标签并触发柔和绿框高亮反馈", "支持人工二次微调并实时更新完成度计数与标准寄件面单预览", "一键清空重置与复制结构化地址 JSON"],
+    "tokens": ["--kb-accent-emerald", "--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["FM-14", "FM-8", "FM-1"],
+    "reusableParts": ["SmartPasteParserBox", "ConfidenceFieldBadge", "StructuredAddressPreview"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.10);
+      --line-strong: rgba(15, 23, 42, 0.20);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --accent-ink: #ffffff;
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.11);
+      --ok-border: rgba(5, 150, 105, 0.42);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.12);
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-hover: #202737;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.19);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.15);
+      --accent-ink: #090b10;
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --ok-border: rgba(52, 211, 153, 0.46);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      max-width: 720px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .hd {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hd-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--ok);
+      letter-spacing: 0.04em;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .score-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+    }
+
+    .score-pill.is-ready {
+      background: var(--ok-soft);
+      border-color: var(--ok-border);
+      color: var(--ok);
+    }
+
+    .paste-box {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .paste-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .paste-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .sample-chips {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      appearance: none;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .raw-textarea {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      padding: 10px 11px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.5;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .raw-textarea::placeholder { color: var(--muted); }
+    .raw-textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .paste-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .paste-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      height: 31px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover { background: var(--surface-hover); border-color: var(--line-strong); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover { filter: brightness(1.06); background: var(--accent); border-color: var(--accent); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+      min-width: 0;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field.span-2 { grid-column: 1 / -1; }
+
+    .region-grid {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .field-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .field-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .conf-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+      opacity: 0;
+      transition: opacity 0.18s ease;
+    }
+
+    .conf-badge.is-high {
+      opacity: 1;
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .conf-badge.is-med {
+      opacity: 1;
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .input {
+      width: 100%;
+      min-width: 0;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .input.is-mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .input.is-parsed {
+      border-color: var(--ok-border);
+      background: var(--ok-soft);
+    }
+
+    .label-preview {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px dashed var(--line-strong);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .lp-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .lp-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    .lp-main {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.5;
+      word-break: break-word;
+    }
+
+    .lp-sub {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .toast {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ok);
+      min-height: 16px;
+    }
+
+    @media (max-width: 560px) {
+      .card { padding: 14px; border-radius: 16px; }
+      .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .region-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="智能粘贴解析地址表单">
+      <header class="hd">
+        <div class="hd-left">
+          <span class="eyebrow">FM-21 · SMART ADDRESS PARSER</span>
+          <h1 class="title">智能粘贴解析地址表单</h1>
+          <p class="sub">粘贴任意非结构化中文收件文本，自动拆解姓名、手机号、省市区与详细街道并标注置信度。</p>
+        </div>
+        <div class="score-pill" id="scorePill">已填充 0 / 5 项</div>
+      </header>
+
+      <div class="paste-box">
+        <div class="paste-top">
+          <span class="paste-label">智能识别区</span>
+          <div class="sample-chips">
+            <button type="button" class="chip" data-sample="0">顺丰寄件示例</button>
+            <button type="button" class="chip" data-sample="1">公司开票地址</button>
+            <button type="button" class="chip" data-sample="2">乱序口语地址</button>
+          </div>
+        </div>
+        <textarea class="raw-textarea" id="rawInput" placeholder="粘贴整段收货人信息，例如：林知夏 13817629045 上海市浦东新区张江高科技园区科苑路88号3号楼1204室"></textarea>
+        <div class="paste-actions">
+          <span class="paste-hint">支持粘贴后自动解析，或点击上方示例快速体验</span>
+          <div class="btn-row">
+            <button type="button" class="btn" id="btnReset">清空重置</button>
+            <button type="button" class="btn btn-primary" id="btnParse">立即智能解析</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-grid">
+        <div class="field">
+          <div class="field-hd">
+            <label class="field-label" for="fName">收件人姓名</label>
+            <span class="conf-badge" id="cName"></span>
+          </div>
+          <input type="text" class="input" id="fName" placeholder="例如：林知夏" />
+        </div>
+
+        <div class="field">
+          <div class="field-hd">
+            <label class="field-label" for="fPhone">联系电话</label>
+            <span class="conf-badge" id="cPhone"></span>
+          </div>
+          <input type="tel" class="input is-mono" id="fPhone" placeholder="11 位手机号或固话" />
+        </div>
+
+        <div class="region-grid">
+          <div class="field">
+            <div class="field-hd">
+              <label class="field-label" for="fProv">省 / 直辖市</label>
+              <span class="conf-badge" id="cProv"></span>
+            </div>
+            <input type="text" class="input" id="fProv" placeholder="省份" />
+          </div>
+          <div class="field">
+            <div class="field-hd">
+              <label class="field-label" for="fCity">城市</label>
+              <span class="conf-badge" id="cCity"></span>
+            </div>
+            <input type="text" class="input" id="fCity" placeholder="城市" />
+          </div>
+          <div class="field">
+            <div class="field-hd">
+              <label class="field-label" for="fDist">区 / 县</label>
+              <span class="conf-badge" id="cDist"></span>
+            </div>
+            <input type="text" class="input" id="fDist" placeholder="区县" />
+          </div>
+        </div>
+
+        <div class="field span-2">
+          <div class="field-hd">
+            <label class="field-label" for="fStreet">详细街道 / 楼栋门牌</label>
+            <span class="conf-badge" id="cStreet"></span>
+          </div>
+          <input type="text" class="input" id="fStreet" placeholder="街道、园区、大厦、室号等" />
+        </div>
+      </div>
+
+      <div class="label-preview" id="labelPreview">
+        <div class="lp-top">
+          <span class="lp-tag">STANDARD SHIPPING LABEL PREVIEW</span>
+          <span class="lp-sub" id="lpZip">邮编：未提供</span>
+        </div>
+        <div class="lp-main" id="lpMain">请粘贴地址文本或手动填写上方结构化字段</div>
+        <div class="lp-sub" id="lpContact">收件人：— · 电话：—</div>
+      </div>
+
+      <footer class="footer">
+        <span class="toast" id="toast" role="status" aria-live="polite"></span>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btnCopyJson">复制地址 JSON</button>
+          <button type="button" class="btn btn-primary" id="btnConfirm">保存并使用该地址</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var SAMPLES = [
+        '收件人：林知夏，电话：138-1762-9045，地址：上海市浦东新区张江高科技园区科苑路88号3号楼1204室 邮编201203',
+        '浙江省杭州市余杭区五常街道文一西路969号阿里巴巴西溪园区A座5层 陈明远 18658124409 (311121)',
+        '帮我寄给周思源，手机号15900873321，广东省深圳市南山区粤海街道科技南十二路18号长虹科技大厦1902'
+      ];
+
+      var MUNICIPALITIES = ['北京市', '上海市', '天津市', '重庆市'];
+      var SHORT_MUNI = { '北京': '北京市', '上海': '上海市', '天津': '天津市', '重庆': '重庆市' };
+
+      var elRaw = document.getElementById('rawInput');
+      var elScore = document.getElementById('scorePill');
+      var elToast = document.getElementById('toast');
+      var elLpMain = document.getElementById('lpMain');
+      var elLpContact = document.getElementById('lpContact');
+      var elLpZip = document.getElementById('lpZip');
+
+      var fields = {
+        name: { input: document.getElementById('fName'), badge: document.getElementById('cName') },
+        phone: { input: document.getElementById('fPhone'), badge: document.getElementById('cPhone') },
+        prov: { input: document.getElementById('fProv'), badge: document.getElementById('cProv') },
+        city: { input: document.getElementById('fCity'), badge: document.getElementById('cCity') },
+        dist: { input: document.getElementById('fDist'), badge: document.getElementById('cDist') },
+        street: { input: document.getElementById('fStreet'), badge: document.getElementById('cStreet') }
+      };
+
+      var parsedZip = '';
+
+      function setToast(msg) {
+        elToast.textContent = msg;
+        clearTimeout(setToast._t);
+        setToast._t = setTimeout(function () { elToast.textContent = ''; }, 2400);
+      }
+
+      function formatPhone(raw) {
+        var digits = raw.replace(/\D/g, '');
+        if (digits.length === 11) {
+          return digits.slice(0, 3) + '-' + digits.slice(3, 7) + '-' + digits.slice(7);
+        }
+        return raw;
+      }
+
+      function parseChineseAddress(raw) {
+        var text = raw.replace(/[\r\n]+/g, ' ').replace(/[，,；;：:（）()]/g, ' ').replace(/\s+/g, ' ').trim();
+        var res = { name: '', phone: '', prov: '', city: '', dist: '', street: '', zip: '', conf: {} };
+        if (!text) return res;
+
+        // 1. Extract mobile phone or landline
+        var phoneMatch = text.match(/(?:\+?86[\s-]?)?(1[3-9]\d[\s-]?\d{4}[\s-]?\d{4})|(\d{3,4}-\d{7,8})/);
+        if (phoneMatch) {
+          res.phone = formatPhone(phoneMatch[1] || phoneMatch[2]);
+          res.conf.phone = { level: 'high', text: '99%' };
+          text = text.replace(phoneMatch[0], ' ');
+        }
+
+        // 2. Extract 6-digit postal code
+        var zipMatch = text.match(/(?:邮编\s*)?([1-8]\d{5})(?!\d)/);
+        if (zipMatch) {
+          res.zip = zipMatch[1];
+          text = text.replace(zipMatch[0], ' ');
+        }
+
+        // 3. Remove common label noise words
+        text = text.replace(/(收件人|收货人|联系人|姓名|电话|手机号|手机|地址|详细地址|帮我寄给|寄给|邮编)/g, ' ')
+          .replace(/\s+/g, ' ').trim();
+
+        // 4. Extract Province / Municipality
+        var provMatch = text.match(/([\u4e00-\u9fa5]{2,5}(?:省|自治区|特别行政区))|(北京市|上海市|天津市|重庆市)/);
+        if (provMatch) {
+          res.prov = provMatch[0];
+          res.conf.prov = { level: 'high', text: '98%' };
+          if (MUNICIPALITIES.indexOf(res.prov) !== -1) {
+            res.city = res.prov;
+            res.conf.city = { level: 'med', text: '直辖补全' };
+          }
+          text = text.replace(provMatch[0], ' ');
+        } else {
+          Object.keys(SHORT_MUNI).forEach(function (k) {
+            if (!res.prov && text.indexOf(k) !== -1) {
+              res.prov = SHORT_MUNI[k];
+              res.city = SHORT_MUNI[k];
+              res.conf.prov = { level: 'med', text: '推断 88%' };
+              res.conf.city = { level: 'med', text: '直辖补全' };
+              text = text.replace(k, ' ');
+            }
+          });
+        }
+
+        // 5. Extract City (if not already municipality)
+        if (!res.city) {
+          var cityMatch = text.match(/([\u4e00-\u9fa5]{2,5}(?:市|自治州|地区|盟))/);
+          if (cityMatch) {
+            res.city = cityMatch[0];
+            res.conf.city = { level: 'high', text: '97%' };
+            text = text.replace(cityMatch[0], ' ');
+          }
+        }
+
+        // 6. Extract District / County
+        var distMatch = text.match(/([\u4e00-\u9fa5]{2,5}(?:区|县|旗))/);
+        if (distMatch) {
+          res.dist = distMatch[0];
+          res.conf.dist = { level: 'high', text: '96%' };
+          text = text.replace(distMatch[0], ' ');
+        }
+
+        // 7. Split remaining tokens into Name (short 2~4 Chinese chars without address keywords) vs Street
+        var tokens = text.split(/\s+/).filter(Boolean);
+        var addrKw = /(路|街|道|巷|弄|号|室|楼|座|层|园|村|镇|广场|大厦|中心|科技|公寓|小区)/;
+        var streetParts = [];
+
+        tokens.forEach(function (tok) {
+          if (!res.name && /^[\u4e00-\u9fa5]{2,4}$/.test(tok) && !addrKw.test(tok)) {
+            res.name = tok;
+            res.conf.name = { level: 'high', text: '95%' };
+          } else {
+            streetParts.push(tok);
+          }
+        });
+
+        res.street = streetParts.join(' ').trim();
+        if (res.street) {
+          res.conf.street = { level: 'high', text: '94%' };
+        }
+
+        return res;
+      }
+
+      function applyBadge(key, confObj) {
+        var f = fields[key];
+        f.badge.className = 'conf-badge';
+        if (confObj && f.input.value.trim()) {
+          f.badge.textContent = confObj.text;
+          f.badge.classList.add(confObj.level === 'high' ? 'is-high' : 'is-med');
+          f.input.classList.add('is-parsed');
+        } else {
+          f.badge.textContent = '';
+          f.input.classList.remove('is-parsed');
+        }
+      }
+
+      function updatePreview() {
+        var vName = fields.name.input.value.trim();
+        var vPhone = fields.phone.input.value.trim();
+        var vProv = fields.prov.input.value.trim();
+        var vCity = fields.city.input.value.trim();
+        var vDist = fields.dist.input.value.trim();
+        var vStreet = fields.street.input.value.trim();
+
+        var filled = 0;
+        if (vName) filled++;
+        if (vPhone) filled++;
+        if (vProv && vCity) filled++;
+        if (vDist) filled++;
+        if (vStreet) filled++;
+
+        elScore.textContent = '已填充 ' + filled + ' / 5 项';
+        elScore.classList.toggle('is-ready', filled === 5);
+
+        var regionStr = [vProv, vCity === vProv ? '' : vCity, vDist].filter(Boolean).join(' ');
+        var fullAddr = [regionStr, vStreet].filter(Boolean).join(' · ');
+        elLpMain.textContent = fullAddr || '请粘贴地址文本或手动填写上方结构化字段';
+        elLpContact.textContent = '收件人：' + (vName || '—') + ' · 电话：' + (vPhone || '—');
+        elLpZip.textContent = '邮编：' + (parsedZip || '未提供');
+      }
+
+      function runParse(showFeedback) {
+        var res = parseChineseAddress(elRaw.value);
+        parsedZip = res.zip;
+        fields.name.input.value = res.name;
+        fields.phone.input.value = res.phone;
+        fields.prov.input.value = res.prov;
+        fields.city.input.value = res.city;
+        fields.dist.input.value = res.dist;
+        fields.street.input.value = res.street;
+
+        Object.keys(fields).forEach(function (k) {
+          applyBadge(k, res.conf[k]);
+        });
+        updatePreview();
+        if (showFeedback) {
+          setToast('已完成智能拆解并高亮识别字段');
+        }
+      }
+
+      Object.keys(fields).forEach(function (k) {
+        fields[k].input.addEventListener('input', function () {
+          fields[k].input.classList.remove('is-parsed');
+          if (!fields[k].input.value.trim()) {
+            fields[k].badge.className = 'conf-badge';
+            fields[k].badge.textContent = '';
+          } else {
+            fields[k].badge.className = 'conf-badge is-med';
+            fields[k].badge.textContent = '已手动编辑';
+          }
+          updatePreview();
+        });
+      });
+
+      elRaw.addEventListener('paste', function () {
+        setTimeout(function () { runParse(true); }, 20);
+      });
+
+      document.getElementById('btnParse').addEventListener('click', function () {
+        if (!elRaw.value.trim()) {
+          setToast('请先粘贴或点选一条地址示例');
+          return;
+        }
+        runParse(true);
+      });
+
+      document.getElementById('btnReset').addEventListener('click', function () {
+        elRaw.value = '';
+        parsedZip = '';
+        Object.keys(fields).forEach(function (k) {
+          fields[k].input.value = '';
+          fields[k].input.classList.remove('is-parsed');
+          fields[k].badge.className = 'conf-badge';
+          fields[k].badge.textContent = '';
+        });
+        updatePreview();
+        setToast('已清空所有地址字段');
+      });
+
+      document.querySelectorAll('[data-sample]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var idx = Number(btn.getAttribute('data-sample'));
+          elRaw.value = SAMPLES[idx] || SAMPLES[0];
+          runParse(true);
+        });
+      });
+
+      document.getElementById('btnCopyJson').addEventListener('click', function () {
+        var data = {
+          name: fields.name.input.value.trim(),
+          phone: fields.phone.input.value.trim(),
+          province: fields.prov.input.value.trim(),
+          city: fields.city.input.value.trim(),
+          district: fields.dist.input.value.trim(),
+          street: fields.street.input.value.trim(),
+          zip: parsedZip || null
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(JSON.stringify(data, null, 2)).catch(function () {});
+        }
+        setToast('已复制结构化地址 JSON');
+      });
+
+      document.getElementById('btnConfirm').addEventListener('click', function () {
+        if (!fields.name.input.value.trim() || !fields.phone.input.value.trim() || !fields.street.input.value.trim()) {
+          setToast('请先完善收件人、电话与详细街道');
+          return;
+        }
+        setToast('地址校验通过，已保存为默认寄件地址');
+      });
+
+      // Initialize with sample 0 for immediate visual clarity
+      elRaw.value = SAMPLES[0];
+      runParse(false);
+    })();
+  </script>
+</body>
+</html>

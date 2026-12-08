@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-4 · 会议纪要与待办行动项拆解卡 — Meeting Action Extractor | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-04-meeting-action-extractor",
+    "num": "CL-4",
+    "name": "会议纪要与待办行动项拆解卡",
+    "en": "Meeting Action Extractor",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-clean",
+    "bestFor": "AI 会议纪要沉淀、复盘会行动项认领、项目例会待办闭环追踪",
+    "avoidWhen": "需要完整富文本协作编辑或逐字音视频波形校对的长篇会议转写界面",
+    "scenarios": ["AI 会议总结", "周会行动项追踪", "跨部门评审纪要"],
+    "interactions": ["勾选完成实时推进进度条", "点击责任人胶囊循环改派", "快速新增行动项并一键复制 Markdown"],
+    "tokens": ["--kb-accent-indigo", "--kb-success", "--kb-font-mono"],
+    "pairsWith": ["CL-2", "CL-3"],
+    "reusableParts": ["结论摘要块", "行动项完成进度条", "责任人快速改派胶囊", "截止日期预警微标"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --ok: #059669;
+      --ok-bg: rgba(5, 150, 105, 0.11);
+      --warn: #d97706;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.1);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.15);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .card {
+      width: 100%;
+      max-width: 660px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .card-head {
+      padding: 16px 18px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .head-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-wrap {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    h1 {
+      font-size: 15.5px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .meta-line {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .copy-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.14s, color 0.14s;
+    }
+
+    .copy-btn:hover { border-color: var(--muted); color: var(--ink); }
+    .copy-btn.copied { border-color: var(--ok); color: var(--ok); background: var(--ok-bg); }
+
+    /* Summary section */
+    .summary-sec {
+      padding: 14px 18px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .sec-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .bullets {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bullets li {
+      position: relative;
+      padding-left: 14px;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+
+    .bullets li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Progress bar */
+    .actions-sec {
+      padding: 14px 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .progress-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .prog-stat {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .track {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .fill.done { background: var(--ok); }
+
+    .action-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      transition: border-color 0.14s, background 0.14s;
+    }
+
+    .item.checked {
+      background: var(--surface-2);
+    }
+
+    .item-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1 1 220px;
+      min-width: 0;
+    }
+
+    .chk {
+      width: 18px;
+      height: 18px;
+      margin-top: 1px;
+      border-radius: 5px;
+      border: 1.5px solid var(--muted);
+      background: var(--surface);
+      color: #ffffff;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 800;
+      transition: all 0.14s;
+    }
+
+    .item.checked .chk {
+      background: var(--ok);
+      border-color: var(--ok);
+    }
+
+    .item-text {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .item.checked .item-text {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .item-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .owner-chip {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 550;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: border-color 0.14s, color 0.14s;
+    }
+
+    .owner-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+    .due-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .due-badge.today { color: var(--warn); background: var(--warn-bg); font-weight: 600; }
+    .due-badge.urgent { color: var(--danger); background: var(--danger-bg); font-weight: 600; }
+
+    /* Quick add */
+    .add-row {
+      display: flex;
+      gap: 8px;
+      padding-top: 4px;
+    }
+
+    .add-row input {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .add-row input:focus { border-color: var(--accent); background: var(--surface); }
+
+    .add-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 440px) {
+      .card-head, .summary-sec, .actions-sec { padding: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card">
+    <header class="card-head">
+      <div class="head-top">
+        <div class="title-wrap">
+          <h1>Q4 支付漏斗优化与复盘同步会</h1>
+          <div class="meta-line">
+            <span>2026-12-10 · 14:00–14:42 (42m)</span>
+            <span>· 参会 6 人</span>
+          </div>
+        </div>
+        <button type="button" class="copy-btn" id="copyBtn">复制 Markdown</button>
+      </div>
+    </header>
+
+    <section class="summary-sec">
+      <div class="sec-label">会议核心结论</div>
+      <ul class="bullets">
+        <li>结算页优惠券默认收起后，移动端首屏支付点击率预计提升 4.2%，本周四开启 20% 灰度放量。</li>
+        <li>微信回调偶发超时定位为下游对账锁竞争，需增加幂等队列并补齐监控告警。</li>
+        <li>发票抬头自动联想功能顺延至下个迭代，优先保障大促期间零资金差错。</li>
+      </ul>
+    </section>
+
+    <section class="actions-sec">
+      <div class="progress-head">
+        <div class="sec-label" style="margin-bottom:0;">待办行动项（点击责任人可改派）</div>
+        <div class="prog-stat" id="progStat">已完成 2 / 5 · 40%</div>
+      </div>
+      <div class="track"><div class="fill" id="progFill" style="width:40%;"></div></div>
+
+      <div class="action-list" id="actionList"></div>
+
+      <form class="add-row" id="addForm">
+        <input type="text" id="newActionInput" placeholder="补充一条新的会议行动项..." maxlength="80" autocomplete="off" />
+        <button type="submit" class="add-btn">+ 添加</button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var OWNERS = ['林知行', '苏晚', '陈默', '周予'];
+      var state = {
+        nextId: 6,
+        items: [
+          { id: 1, text: '输出收银台 20% 灰度实验分组规则与埋点清单', owner: '苏晚', due: '今日 18:00', dueTone: 'today', done: true },
+          { id: 2, text: '补齐微信支付回调幂等锁并压测 500 TPS', owner: '陈默', due: '明日 12:00', dueTone: 'urgent', done: false },
+          { id: 3, text: '走查 320px 小屏与暗黑模式结算弹窗样式', owner: '林知行', due: '12/12', dueTone: '', done: true },
+          { id: 4, text: '配置资金对账延迟 > 30s 的企微机器人告警', owner: '陈默', due: '12/12', dueTone: 'today', done: false },
+          { id: 5, text: '向客服团队同步新版优惠券入口变更话术', owner: '周予', due: '12/13', dueTone: '', done: false }
+        ]
+      };
+
+      var actionList = document.getElementById('actionList');
+      var progStat = document.getElementById('progStat');
+      var progFill = document.getElementById('progFill');
+      var addForm = document.getElementById('addForm');
+      var newActionInput = document.getElementById('newActionInput');
+      var copyBtn = document.getElementById('copyBtn');
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function render() {
+        var total = state.items.length;
+        var doneCount = state.items.filter(function (i) { return i.done; }).length;
+        var pct = total ? Math.round((doneCount / total) * 100) : 0;
+
+        progStat.textContent = '已完成 ' + doneCount + ' / ' + total + ' · ' + pct + '%';
+        progFill.style.width = pct + '%';
+        progFill.classList.toggle('done', pct === 100 && total > 0);
+
+        actionList.innerHTML = state.items.map(function (it) {
+          return (
+            '<div class="item' + (it.done ? ' checked' : '') + '">' +
+              '<div class="item-left">' +
+                '<button type="button" class="chk" data-toggle="' + it.id + '" aria-label="切换完成状态">' + (it.done ? '✓' : '') + '</button>' +
+                '<div class="item-text">' + esc(it.text) + '</div>' +
+              '</div>' +
+              '<div class="item-right">' +
+                '<button type="button" class="owner-chip" data-owner="' + it.id + '" title="点击切换责任人">@' + esc(it.owner) + '</button>' +
+                '<span class="due-badge ' + it.dueTone + '">' + esc(it.due) + '</span>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      actionList.addEventListener('click', function (e) {
+        var tBtn = e.target.closest('[data-toggle]');
+        if (tBtn) {
+          var id = Number(tBtn.getAttribute('data-toggle'));
+          var item = state.items.find(function (i) { return i.id === id; });
+          if (item) {
+            item.done = !item.done;
+            render();
+          }
+          return;
+        }
+
+        var oBtn = e.target.closest('[data-owner]');
+        if (oBtn) {
+          var oid = Number(oBtn.getAttribute('data-owner'));
+          var it = state.items.find(function (i) { return i.id === oid; });
+          if (it) {
+            var idx = OWNERS.indexOf(it.owner);
+            it.owner = OWNERS[(idx + 1) % OWNERS.length];
+            render();
+          }
+        }
+      });
+
+      addForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var text = newActionInput.value.trim();
+        if (!text) return;
+        state.items.push({
+          id: state.nextId++,
+          text: text,
+          owner: OWNERS[state.nextId % OWNERS.length],
+          due: '12/14',
+          dueTone: '',
+          done: false
+        });
+        newActionInput.value = '';
+        render();
+      });
+
+      copyBtn.addEventListener('click', function () {
+        var md = '# Q4 支付漏斗优化与复盘同步会\n\n## 待办行动项\n' +
+          state.items.map(function (i) {
+            return '- [' + (i.done ? 'x' : ' ') + '] ' + i.text + ' (@' + i.owner + ', 截止 ' + i.due + ')';
+          }).join('\n');
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(md).catch(function () {});
+        }
+        copyBtn.textContent = '✓ 已复制纪要';
+        copyBtn.classList.add('copied');
+        setTimeout(function () {
+          copyBtn.textContent = '复制 Markdown';
+          copyBtn.classList.remove('copied');
+        }, 1600);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

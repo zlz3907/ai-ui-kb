@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-5 · 多币种企业钱包与即期换汇条 — Multi-Currency Wallet &amp; FX Strip | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-05-multi-currency-wallet-strip",
+    "num": "CM-5",
+    "category": "h5-commerce",
+    "name": "多币种企业钱包与即期换汇条",
+    "en": "Multi-Currency Wallet & FX Strip",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "fintech-mercury",
+    "bestFor": "跨境电商、外贸 B2B 与全球化 SaaS 企业的资金台账、多币种账户余额与即时换汇工作台",
+    "avoidWhen": "单一本币结算的本土零售场景",
+    "scenarios": ["跨境企业多币种资金池总览", "供应商付款前即期锁汇兑换", "出海 SaaS 全球回款账户切换"],
+    "interactions": ["点击 CNY/USD/EUR/HKD 币种卡快速指定兑出货币", "输入换汇金额或一键互换币种，实时计算牌价点差与手续费", "点击执行即期兑换实时扣减/入账余额并支持一键重置"],
+    "tokens": ["--kb-accent-emerald", "--kb-border-subtle", "--kb-font-mono", "--kb-accent-indigo"],
+    "pairsWith": ["CM-3", "CM-6", "CM-7"],
+    "reusableParts": ["四币种资金余额卡片网格", "双向即期换汇计算条", "透明点差与到账时效摘要栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.17);
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --accent-soft: rgba(15, 118, 110, 0.10);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --red: #dc2626;
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 34px -14px rgba(15, 23, 42, 0.10);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent: #2dd4bf;
+      --accent-hover: #14b8a6;
+      --accent-soft: rgba(45, 212, 191, 0.14);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --red: #f87171;
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 18px 42px -16px rgba(0, 0, 0, 0.7);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .wallet-shell {
+      width: 100%;
+      max-width: 720px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.05em;
+    }
+    .title { font-size: 16.5px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+    .total-usd {
+      text-align: right;
+      flex-shrink: 0;
+    }
+    .total-lbl { font-size: 11px; color: var(--muted); }
+    .total-val {
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .balances-grid {
+      padding: 16px 20px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+    .cur-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      padding: 12px;
+      border-radius: 11px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      cursor: pointer;
+      gap: 6px;
+      min-width: 0;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .cur-card:hover { border-color: var(--line-strong); }
+    .cur-card.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .cur-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .cur-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 750;
+      letter-spacing: 0.03em;
+    }
+    .cur-tag {
+      font-size: 10px;
+      font-weight: 650;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface);
+      color: var(--muted);
+      border: 1px solid var(--line);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .cur-card.selected .cur-tag { color: var(--accent); border-color: var(--accent); }
+    .cur-bal {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cur-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .fx-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .fx-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .fx-title { font-size: 13px; font-weight: 650; color: var(--ink-2); }
+    .rate-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .fx-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      align-items: center;
+      gap: 10px;
+    }
+    .fx-box {
+      border: 1px solid var(--line-strong);
+      border-radius: 12px;
+      padding: 11px 13px;
+      background: var(--surface-2);
+      min-width: 0;
+    }
+    .fx-box-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .fx-box-lbl { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .fx-select {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 3px 7px;
+      border-radius: 6px;
+      outline: none;
+      cursor: pointer;
+    }
+    .fx-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      min-width: 0;
+    }
+    .fx-out {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .swap-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: border-color 140ms ease, color 140ms ease, transform 140ms ease;
+    }
+    .swap-btn:hover { border-color: var(--accent); color: var(--accent); transform: rotate(180deg); }
+
+    .fx-meta {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 11.5px;
+    }
+    .meta-cell .k { color: var(--muted); }
+    .meta-cell .v {
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .fx-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .fx-feedback {
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 0;
+      flex: 1 1 180px;
+    }
+    .fx-feedback.ok { color: var(--green); }
+    .fx-feedback.err { color: var(--red); }
+
+    .btn-group { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+    .btn-exec {
+      border: none;
+      background: var(--accent);
+      color: #06211e;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html:not([data-theme="dark"]) .btn-exec { color: #ffffff; }
+    .btn-exec:hover { background: var(--accent-hover); }
+    .btn-ghost {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    @media (max-width: 600px) {
+      .balances-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 14px 15px; }
+      .fx-row { grid-template-columns: minmax(0, 1fr); }
+      .swap-btn { margin: 0 auto; }
+      .fx-meta { grid-template-columns: minmax(0, 1fr); }
+      .head, .fx-body { padding: 14px 15px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <section class="wallet-shell" aria-label="多币种企业钱包与即期换汇条">
+    <header class="head">
+      <div>
+        <div class="eyebrow">TREASURY FX · CM-5</div>
+        <h1 class="title">多币种企业钱包与即期换汇</h1>
+      </div>
+      <div class="total-usd">
+        <div class="total-lbl">折合总资产 (USD 估值)</div>
+        <div class="total-val" id="totalUsdVal">$142,810.40</div>
+      </div>
+    </header>
+
+    <div class="balances-grid" id="balancesGrid" aria-label="各币种账户余额"></div>
+
+    <div class="fx-body">
+      <div class="fx-header">
+        <span class="fx-title">即期换汇计算器（7×24h 锁汇）</span>
+        <span class="rate-pill" id="liveRatePill">1 USD = 7.2340 CNY</span>
+      </div>
+
+      <div class="fx-row">
+        <div class="fx-box">
+          <div class="fx-box-top">
+            <span class="fx-box-lbl">卖出（兑出）</span>
+            <select id="fromSel" class="fx-select" aria-label="卖出币种">
+              <option value="USD">USD</option>
+              <option value="CNY">CNY</option>
+              <option value="EUR">EUR</option>
+              <option value="HKD">HKD</option>
+            </select>
+          </div>
+          <input type="number" id="amountInput" class="fx-input" value="5000" min="1" step="100" aria-label="卖出金额" />
+        </div>
+
+        <button type="button" class="swap-btn" id="swapBtn" title="互换买卖币种" aria-label="互换买卖币种">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+
+        <div class="fx-box">
+          <div class="fx-box-top">
+            <span class="fx-box-lbl">买入（预计实收）</span>
+            <select id="toSel" class="fx-select" aria-label="买入币种">
+              <option value="CNY" selected>CNY</option>
+              <option value="USD">USD</option>
+              <option value="EUR">EUR</option>
+              <option value="HKD">HKD</option>
+            </select>
+          </div>
+          <div class="fx-out" id="receiveOut">36,115.75</div>
+        </div>
+      </div>
+
+      <div class="fx-meta">
+        <div class="meta-cell">
+          <div class="k">牌价点差 (Spread)</div>
+          <div class="v" id="spreadVal">0.15% (透明直连)</div>
+        </div>
+        <div class="meta-cell">
+          <div class="k">换汇成本折算</div>
+          <div class="v" id="feeVal">$7.50 USD</div>
+        </div>
+        <div class="meta-cell">
+          <div class="k">预计清算到账</div>
+          <div class="v">实时入账 · T+0</div>
+        </div>
+      </div>
+
+      <div class="fx-actions">
+        <div class="fx-feedback" id="fxFeedback" aria-live="polite">点击上方币种卡可快速切换卖出账户</div>
+        <div class="btn-group">
+          <button type="button" class="btn-ghost" id="resetWalletBtn">重置余额</button>
+          <button type="button" class="btn-exec" id="execFxBtn">立即锁汇兑换</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var INITIAL_BALANCES = {
+        CNY: 328500.00,
+        USD: 54200.00,
+        EUR: 28450.00,
+        HKD: 96800.00
+      };
+      var META = {
+        CNY: { sym: '¥', name: '人民币 · 在岸', usdRate: 1 / 7.2340 },
+        USD: { sym: '$', name: '美元 · 纽约直清', usdRate: 1.0 },
+        EUR: { sym: '€', name: '欧元 · SEPA', usdRate: 1.0840 },
+        HKD: { sym: 'HK$', name: '港元 · FPS', usdRate: 1 / 7.8120 }
+      };
+      var SPREAD = 0.0015;
+
+      var state = {
+        balances: Object.assign({}, INITIAL_BALANCES),
+        from: 'USD',
+        to: 'CNY',
+        amount: 5000
+      };
+
+      var balancesGrid = document.getElementById('balancesGrid');
+      var totalUsdVal = document.getElementById('totalUsdVal');
+      var liveRatePill = document.getElementById('liveRatePill');
+      var fromSel = document.getElementById('fromSel');
+      var toSel = document.getElementById('toSel');
+      var amountInput = document.getElementById('amountInput');
+      var receiveOut = document.getElementById('receiveOut');
+      var feeVal = document.getElementById('feeVal');
+      var swapBtn = document.getElementById('swapBtn');
+      var execFxBtn = document.getElementById('execFxBtn');
+      var resetWalletBtn = document.getElementById('resetWalletBtn');
+      var fxFeedback = document.getElementById('fxFeedback');
+
+      function getMidRate(from, to) {
+        return META[from].usdRate / META[to].usdRate;
+      }
+
+      function fmtNum(n) {
+        return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function renderBalances() {
+        var keys = ['CNY', 'USD', 'EUR', 'HKD'];
+        var totalUsd = 0;
+        var html = '';
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          var bal = state.balances[k];
+          totalUsd += bal * META[k].usdRate;
+          var selected = k === state.from;
+          var tag = k === state.from ? '卖出户' : (k === state.to ? '买入户' : '可用');
+          html += '<button type="button" class="cur-card' + (selected ? ' selected' : '') + '" data-cur="' + k + '">' +
+            '<div class="cur-top"><span class="cur-code">' + k + '</span><span class="cur-tag">' + tag + '</span></div>' +
+            '<div class="cur-bal">' + META[k].sym + fmtNum(bal) + '</div>' +
+            '<div class="cur-sub">' + META[k].name + '</div>' +
+          '</button>';
+        }
+        balancesGrid.innerHTML = html;
+        totalUsdVal.textContent = '$' + fmtNum(totalUsd);
+      }
+
+      function renderFx() {
+        fromSel.value = state.from;
+        toSel.value = state.to;
+        var amt = Math.max(0, Number(amountInput.value) || 0);
+        state.amount = amt;
+
+        var mid = getMidRate(state.from, state.to);
+        var effective = mid * (1 - SPREAD);
+        var received = amt * effective;
+        var feeInFrom = amt * SPREAD;
+
+        liveRatePill.textContent = '1 ' + state.from + ' = ' + mid.toFixed(4) + ' ' + state.to;
+        receiveOut.textContent = META[state.to].sym + fmtNum(received);
+        feeVal.textContent = META[state.from].sym + fmtNum(feeInFrom) + ' ' + state.from;
+      }
+
+      function renderAll() {
+        renderBalances();
+        renderFx();
+      }
+
+      balancesGrid.addEventListener('click', function (e) {
+        var card = e.target.closest('.cur-card');
+        if (!card) return;
+        var cur = card.getAttribute('data-cur');
+        if (cur === state.to) {
+          state.to = state.from;
+        }
+        state.from = cur;
+        fxFeedback.className = 'fx-feedback';
+        fxFeedback.textContent = '已切换卖出账户为 ' + cur + '（余额 ' + META[cur].sym + fmtNum(state.balances[cur]) + '）';
+        renderAll();
+      });
+
+      fromSel.addEventListener('change', function () {
+        if (this.value === state.to) state.to = state.from;
+        state.from = this.value;
+        renderAll();
+      });
+
+      toSel.addEventListener('change', function () {
+        if (this.value === state.from) state.from = state.to;
+        state.to = this.value;
+        renderAll();
+      });
+
+      amountInput.addEventListener('input', renderFx);
+
+      swapBtn.addEventListener('click', function () {
+        var tmp = state.from;
+        state.from = state.to;
+        state.to = tmp;
+        renderAll();
+      });
+
+      execFxBtn.addEventListener('click', function () {
+        var amt = Number(amountInput.value) || 0;
+        if (amt <= 0) {
+          fxFeedback.className = 'fx-feedback err';
+          fxFeedback.textContent = '请输入大于 0 的换汇金额';
+          return;
+        }
+        if (amt > state.balances[state.from]) {
+          fxFeedback.className = 'fx-feedback err';
+          fxFeedback.textContent = state.from + ' 余额不足（当前可用 ' + META[state.from].sym + fmtNum(state.balances[state.from]) + '）';
+          return;
+        }
+        var mid = getMidRate(state.from, state.to);
+        var received = amt * mid * (1 - SPREAD);
+        state.balances[state.from] -= amt;
+        state.balances[state.to] += received;
+        fxFeedback.className = 'fx-feedback ok';
+        fxFeedback.textContent = '✓ 已成交：卖出 ' + META[state.from].sym + fmtNum(amt) + ' → 买入 ' + META[state.to].sym + fmtNum(received);
+        renderAll();
+      });
+
+      resetWalletBtn.addEventListener('click', function () {
+        state.balances = Object.assign({}, INITIAL_BALANCES);
+        fxFeedback.className = 'fx-feedback';
+        fxFeedback.textContent = '已恢复初始演示余额';
+        renderAll();
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

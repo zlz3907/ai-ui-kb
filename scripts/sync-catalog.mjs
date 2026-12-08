@@ -23,6 +23,10 @@ const CATEGORY_DEFS = [
   { id: 'h5-overlays',   dir: 'components/h5-overlays',   label: '手势弹层与反馈',   en: 'Overlays & Feedback',     guidePath: 'components/h5-overlays/README.md' },
   { id: 'h5-navigation', dir: 'components/h5-navigation', label: '导航与布局容器',   en: 'Navigation & Layout',     guidePath: 'components/h5-navigation/README.md' },
   { id: 'h5-states',     dir: 'components/h5-states',     label: '系统态与管理原语', en: 'States, Auth & Admin',    guidePath: 'components/h5-states/README.md' },
+  { id: 'h5-editors',    dir: 'components/h5-editors',    label: '编辑器与代码画布', en: 'Editors & Code Canvas',   guidePath: 'components/h5-editors/README.md' },
+  { id: 'h5-commerce',   dir: 'components/h5-commerce',   label: '计费交易与财资',   en: 'Commerce & Billing',      guidePath: 'components/h5-commerce/README.md' },
+  { id: 'h5-collab',     dir: 'components/h5-collab',     label: '协同办公与看板',   en: 'Collab & Workflows',      guidePath: 'components/h5-collab/README.md' },
+  { id: 'h5-mobile',     dir: 'components/h5-mobile',     label: '移动 H5 原生手势', en: 'Mobile H5 Native',        guidePath: 'components/h5-mobile/README.md' },
 ];
 
 const regPath = path.join(ROOT, 'registry.json');
@@ -117,7 +121,7 @@ tplItems.sort((a, b) => {
 
 const totalAll = totalComps + tplItems.length;
 
-existing.schemaVersion = '3.0.0';
+existing.schemaVersion = '3.1.0';
 const compLayer = existing.architecture.find((x) => x.id === 'components');
 compLayer.label = `组件库（${totalComps} 套）`;
 compLayer.summary = `${totalComps} 套零依赖精选基准件：` + newCategories.map((c) => `${c.label} ${c.items.length}`).join(' + ') + '。';
@@ -125,7 +129,7 @@ compLayer.categories = newCategories;
 
 const tplLayer = existing.architecture.find((x) => x.id === 'templates');
 tplLayer.label = `整页模板（${tplItems.length} 套旗舰）`;
-tplLayer.summary = `${tplItems.length} 套高辨识度真实业务整页模板，覆盖 BI 驾驶舱、研发迭代、财务账单、CRM 商机、发布可观测与故障战情室。`;
+tplLayer.summary = `${tplItems.length} 套高辨识度真实业务整页模板，覆盖 BI 驾驶舱、研发迭代、财务账单、CRM 商机、知识库、指标观测、增长漏斗、AI 指令中枢与故障战情室。`;
 tplLayer.items = tplItems;
 
 fs.writeFileSync(regPath, JSON.stringify(existing, null, 2) + '\n', 'utf8');
@@ -134,7 +138,7 @@ fs.writeFileSync(regPath, JSON.stringify(existing, null, 2) + '\n', 'utf8');
 const llmsLines = [
   '# ai-ui-kb — AI Visual & UI Knowledge Base',
   '',
-  `> AI 视觉与移动端/Web UI 知识库（v3.0 · ${totalAll} 套零依赖精选范本：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰业务整页模板 + 全量明暗双态适配 + W3C DTCG Design Tokens + 生态标准推荐 + AI 一句话项目选型 Skill & CLI + 无头 Chrome 全量像素质检）。`,
+  `> AI 视觉与移动端/Web UI 知识库（v3.1 · ${totalAll} 套零依赖精选范本：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰业务整页模板 + 全量明暗双态适配 + W3C DTCG Design Tokens + 生态标准推荐 + AI 一句话项目选型 Skill & CLI + 无头 Chrome 全量像素质检）。`,
   '',
   'Repository: https://github.com/zlz3907/ai-ui-kb',
   'Live Workbench (GitHub Pages): https://zlz3907.github.io/ai-ui-kb/',
@@ -194,7 +198,7 @@ llmsLines.push(
 
 fs.writeFileSync(path.join(ROOT, 'llms.txt'), llmsLines.join('\n'), 'utf8');
 
-console.log(`✓ Synced registry.json (v3.0.0) & llms.txt: ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates)`);
+console.log(`✓ Synced registry.json (v3.1.0) & llms.txt: ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates)`);
 for (const c of newCategories) {
   console.log(`  - ${c.label.padEnd(10)} (${c.id.padEnd(13)}): ${c.items.length}`);
 }

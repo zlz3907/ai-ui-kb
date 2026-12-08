@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-22 · 多因子相关性系数热力矩阵 — Correlation Matrix Grid | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-22-correlation-matrix-grid",
+    "num": "DV-22",
+    "category": "data-viz",
+    "name": "多因子相关性系数热力矩阵",
+    "en": "Multi-Factor Pearson Correlation Matrix",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-editorial",
+    "bestFor": "定量分析产品指标、量化因子或特征工程变量之间的正负线性相关强度（-1.00 ~ +1.00）",
+    "avoidWhen": "仅需展示时间序列留存或单向增长热力，适合使用留存热力图（DV-10）",
+    "scenarios": ["增长归因与产品核心指标相关性分析", "机器学习特征共线性诊断矩阵", "量化多因子组合去重与风险暴露评估"],
+    "interactions": ["点击任意矩阵单元格检视精确 r 值、R² 解释度与迷你散点分布预览", "一键过滤强相关因子对（|r| ≥ 0.60）聚焦关键因果线索", "高亮对称行列标尺，移动端平滑横向滚动零溢出"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-amber", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["DV-10", "DV-18"],
+    "reusableParts": ["靛蓝-中性-琥珀发散色阶条", "5×5 对称等宽相关性网格", "单对因子迷你散点与解释卡片"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --pos: #4f46e5;
+      --neg: #d97706;
+      --diag: #f1f5f9;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --pos: #818cf8;
+      --neg: #fbbf24;
+      --diag: #1d2433;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage { width: 100%; min-width: 0; max-width: 960px; }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title-col { min-width: 0; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    h1 { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+
+    .seg {
+      display: inline-flex;
+      padding: 2px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    .seg button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    html[data-theme="dark"] .seg button[aria-pressed="true"] {
+      background: #232a3b;
+      box-shadow: none;
+    }
+
+    .content-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+    }
+
+    .matrix-pane {
+      min-width: 0;
+      padding: 16px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .matrix-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.corr-table {
+      width: 100%;
+      min-width: 410px;
+      border-collapse: separate;
+      border-spacing: 5px;
+      table-layout: fixed;
+    }
+
+    table.corr-table th {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 4px 2px;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    table.corr-table th.row-h {
+      text-align: right;
+      padding-right: 8px;
+      width: 78px;
+      color: var(--ink-2);
+    }
+
+    table.corr-table th.hl { color: var(--ink); font-weight: 700; }
+
+    .cell-btn {
+      appearance: none;
+      width: 100%;
+      height: 46px;
+      border: 1.5px solid transparent;
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s ease, opacity 0.15s ease, border-color 0.15s ease;
+    }
+
+    .cell-btn:hover { transform: scale(1.03); }
+    .cell-btn.selected { border-color: var(--ink); box-shadow: 0 0 0 2px var(--surface) inset; }
+    .cell-btn.dim { opacity: 0.18; }
+
+    .scale-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .scale-grad {
+      flex: 1;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #d97706 0%, #e2e8f0 50%, #4f46e5 100%);
+    }
+
+    html[data-theme="dark"] .scale-grad {
+      background: linear-gradient(90deg, #fbbf24 0%, #262f42 50%, #818cf8 100%);
+    }
+
+    .inspector {
+      min-width: 0;
+      padding: 16px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pair-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .pair-title { font-size: 14px; font-weight: 700; }
+
+    .dir-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .metric-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .m-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+    }
+
+    .m-k { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .m-v {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .scatter-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    .scatter-cap {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+    }
+
+    svg.scatter {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .narrative {
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    @media (max-width: 760px) {
+      .content-grid { grid-template-columns: minmax(0, 1fr); }
+      .matrix-pane { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+
+    @media (max-width: 480px) {
+      .head, .matrix-pane, .inspector { padding: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="多因子相关性系数热力矩阵">
+      <header class="head">
+        <div class="title-col">
+          <div class="eyebrow">PEARSON CORRELATION · 5×5 SYMMETRIC MATRIX</div>
+          <h1>增长与体验因子相关性热力矩阵</h1>
+        </div>
+        <div class="seg" role="group" aria-label="相关性强弱过滤">
+          <button type="button" data-filter="all" aria-pressed="true">全部系数</button>
+          <button type="button" data-filter="strong" aria-pressed="false">强相关 |r|≥0.60</button>
+        </div>
+      </header>
+
+      <div class="content-grid">
+        <div class="matrix-pane">
+          <div class="matrix-scroll">
+            <table class="corr-table" id="corrTable" aria-label="相关性热力表格"></table>
+          </div>
+          <div class="scale-bar">
+            <span>-1.00 强负相关</span>
+            <div class="scale-grad" aria-hidden="true"></div>
+            <span>+1.00 强正相关</span>
+          </div>
+        </div>
+
+        <aside class="inspector" aria-live="polite">
+          <div class="pair-head">
+            <div class="pair-title" id="pairTitle">首日激活 × 30日留存</div>
+            <span class="dir-badge" id="dirBadge">强正相关</span>
+          </div>
+
+          <div class="metric-row">
+            <div class="m-card">
+              <div class="m-k">Pearson 系数 (r)</div>
+              <div class="m-v" id="valR">+0.84</div>
+            </div>
+            <div class="m-card">
+              <div class="m-k">决定系数 (R²)</div>
+              <div class="m-v" id="valR2">70.6%</div>
+            </div>
+          </div>
+
+          <div class="scatter-box">
+            <div class="scatter-cap">
+              <span>拟合散点示意 (n = 48 样本周)</span>
+              <span id="slopeCap">β > 0</span>
+            </div>
+            <svg class="scatter" id="scatterSvg" viewBox="0 0 260 118" role="img" aria-label="因子对散点示意"></svg>
+          </div>
+
+          <p class="narrative" id="pairNote"></p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var FACTORS = ['30日留存', '首日激活', '接口延迟', '推送频次', '客单价'];
+      var SHORT = ['留存', '激活', '延迟', '推送', '客单'];
+
+      var MATRIX = [
+        [ 1.00,  0.84, -0.76, -0.28,  0.42],
+        [ 0.84,  1.00, -0.68,  0.19,  0.31],
+        [-0.76, -0.68,  1.00,  0.12, -0.51],
+        [-0.28,  0.19,  0.12,  1.00, -0.64],
+        [ 0.42,  0.31, -0.51, -0.64,  1.00]
+      ];
+
+      var NOTES = {
+        '0-1': '完成首日关键路径激活的用户群体，其 30 日留存率显著抬升，是最具杠杆效应的北极星前置因子。',
+        '0-2': 'P95 接口耗时每增加 100ms，长期留存呈现明显负斜率衰减，性能优化直接贡献留存底盘。',
+        '0-3': '过高推送频次与长期留存呈轻度负相关，超出每日 3 次后容易诱发通知关闭与静默流失。',
+        '0-4': '高留存核心用户随信任周期拉长，逐步升级至高客单套餐，二者保持中度正向同步。',
+        '1-2': '首次体验阶段页面与接口延迟会直接打断新手引导漏斗，导致首日激活大幅折损。',
+        '1-3': '首日适度触达提醒对激活略有正向助推，但解释度偏弱（R² < 4%），不宜过度依赖。',
+        '1-4': '高意向付费用户往往激活更快，但客单价仍主要由行业与席位规模决定。',
+        '2-3': '推送频次与系统延迟几乎统计独立（|r| = 0.12），两者无明显共线性干扰。',
+        '2-4': '高客单企业工作区数据量更大，但对慢响应的容忍度更低，延迟升高显著压制大额转化。',
+        '3-4': '高频营销推送主要集中在低客单促活分群，与高客单专业客户群呈明显负相关。'
+      };
+
+      var state = { selR: 0, selC: 1, filter: 'all' };
+      var NS = 'http://www.w3.org/2000/svg';
+
+      function isDark() {
+        return document.documentElement.getAttribute('data-theme') === 'dark';
+      }
+
+      function cellColors(val, isDiag) {
+        var dark = isDark();
+        if (isDiag) {
+          return { bg: 'var(--diag)', fg: 'var(--muted)' };
+        }
+        var mag = Math.min(1, Math.abs(val));
+        if (val >= 0) {
+          var alpha = 0.08 + mag * (dark ? 0.68 : 0.78);
+          var bg = dark ? 'rgba(129, 140, 248,' + alpha.toFixed(2) + ')' : 'rgba(79, 70, 229,' + alpha.toFixed(2) + ')';
+          var fg = mag > 0.52 ? '#ffffff' : 'var(--ink)';
+          return { bg: bg, fg: fg };
+        } else {
+          var alphaN = 0.08 + mag * (dark ? 0.65 : 0.78);
+          var bgN = dark ? 'rgba(251, 191, 36,' + alphaN.toFixed(2) + ')' : 'rgba(217, 119, 6,' + alphaN.toFixed(2) + ')';
+          var fgN = mag > 0.56 ? (dark ? '#090b10' : '#ffffff') : 'var(--ink)';
+          return { bg: bgN, fg: fgN };
+        }
+      }
+
+      function drawScatter(r) {
+        var svg = document.getElementById('scatterSvg');
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        function el(tag, attrs) {
+          var n = document.createElementNS(NS, tag);
+          Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+          return n;
+        }
+
+        var W = 260, H = 118, pad = 16;
+        // Axes
+        svg.appendChild(el('line', { x1: pad, y1: H - pad, x2: W - pad, y2: H - pad, stroke: 'var(--line)', 'stroke-width': 1 }));
+        svg.appendChild(el('line', { x1: pad, y1: pad, x2: pad, y2: H - pad, stroke: 'var(--line)', 'stroke-width': 1 }));
+
+        // Trend line
+        var y1 = 0.5 - r * 0.42;
+        var y2 = 0.5 + r * 0.42;
+        var sy = function (v) { return pad + (1 - v) * (H - pad * 2); };
+        var sx = function (v) { return pad + v * (W - pad * 2); };
+        var strokeCol = r >= 0 ? 'var(--pos)' : 'var(--neg)';
+
+        svg.appendChild(el('line', {
+          x1: sx(0.05).toFixed(1), y1: sy(y1).toFixed(1),
+          x2: sx(0.95).toFixed(1), y2: sy(y2).toFixed(1),
+          stroke: strokeCol, 'stroke-width': 1.6, 'stroke-dasharray': '4 3', opacity: '0.85'
+        }));
+
+        // Deterministic synthetic scatter matching correlation r
+        var spread = Math.sqrt(Math.max(0.02, 1 - r * r));
+        for (var i = 0; i < 28; i++) {
+          var u = (i + 0.5) / 28;
+          var seed = Math.sin(i * 12.9898 + 78.233) * 43758.5453;
+          var noise = (seed - Math.floor(seed)) - 0.5;
+          var xv = 0.08 + u * 0.84;
+          var yv = 0.5 + (xv - 0.5) * r * 0.86 + noise * spread * 0.68;
+          yv = Math.max(0.08, Math.min(0.92, yv));
+          svg.appendChild(el('circle', {
+            cx: sx(xv).toFixed(1),
+            cy: sy(yv).toFixed(1),
+            r: 2.8,
+            fill: strokeCol,
+            opacity: '0.78'
+          }));
+        }
+      }
+
+      function updateInspector() {
+        var rIdx = state.selR, cIdx = state.selC;
+        var r = MATRIX[rIdx][cIdx];
+        var a = Math.min(rIdx, cIdx), b = Math.max(rIdx, cIdx);
+        var isDiag = rIdx === cIdx;
+
+        document.getElementById('pairTitle').textContent = FACTORS[rIdx] + ' × ' + FACTORS[cIdx];
+        var rEl = document.getElementById('valR');
+        rEl.textContent = (r > 0 ? '+' : '') + r.toFixed(2);
+        rEl.style.color = isDiag ? 'var(--muted)' : (r >= 0 ? 'var(--pos)' : 'var(--neg)');
+        document.getElementById('valR2').textContent = (r * r * 100).toFixed(1) + '%';
+
+        var badge = document.getElementById('dirBadge');
+        if (isDiag) {
+          badge.textContent = '自身对角线';
+          badge.style.background = 'var(--diag)';
+          badge.style.color = 'var(--muted)';
+        } else if (r >= 0.6) {
+          badge.textContent = '强正相关';
+          badge.style.background = 'rgba(79,70,229,0.16)';
+          badge.style.color = 'var(--pos)';
+        } else if (r <= -0.6) {
+          badge.textContent = '强负相关';
+          badge.style.background = 'rgba(217,119,6,0.16)';
+          badge.style.color = 'var(--neg)';
+        } else {
+          badge.textContent = Math.abs(r) >= 0.35 ? '中度相关' : '弱相关';
+          badge.style.background = 'var(--diag)';
+          badge.style.color = 'var(--ink-2)';
+        }
+
+        document.getElementById('slopeCap').textContent = isDiag ? 'r = 1.00' : (r >= 0 ? '正向斜率 β > 0' : '负向斜率 β < 0');
+        document.getElementById('pairNote').textContent = isDiag
+          ? '主对角线表示同一因子与自身完全共线（r = +1.00），请点击非对角单元格检视跨因子关联。'
+          : (NOTES[a + '-' + b] || '');
+
+        drawScatter(r);
+      }
+
+      function render() {
+        var table = document.getElementById('corrTable');
+        table.innerHTML = '';
+
+        var thead = document.createElement('thead');
+        var trH = document.createElement('tr');
+        trH.appendChild(document.createElement('th'));
+        SHORT.forEach(function (name, cIdx) {
+          var th = document.createElement('th');
+          th.textContent = name;
+          if (cIdx === state.selC) th.className = 'hl';
+          trH.appendChild(th);
+        });
+        thead.appendChild(trH);
+        table.appendChild(thead);
+
+        var tbody = document.createElement('tbody');
+        FACTORS.forEach(function (name, rIdx) {
+          var tr = document.createElement('tr');
+          var th = document.createElement('th');
+          th.className = 'row-h' + (rIdx === state.selR ? ' hl' : '');
+          th.textContent = name;
+          tr.appendChild(th);
+
+          MATRIX[rIdx].forEach(function (val, cIdx) {
+            var td = document.createElement('td');
+            var btn = document.createElement('button');
+            var isDiag = rIdx === cIdx;
+            var isSelected = (rIdx === state.selR && cIdx === state.selC);
+            var isDim = state.filter === 'strong' && (isDiag || Math.abs(val) < 0.6);
+            var col = cellColors(val, isDiag);
+
+            btn.type = 'button';
+            btn.className = 'cell-btn' + (isSelected ? ' selected' : '') + (isDim ? ' dim' : '');
+            btn.style.background = col.bg;
+            btn.style.color = col.fg;
+            btn.textContent = (val > 0 && !isDiag ? '+' : '') + val.toFixed(2);
+            btn.setAttribute('aria-label', FACTORS[rIdx] + ' 与 ' + FACTORS[cIdx] + ' 相关性 ' + val.toFixed(2));
+            btn.addEventListener('click', function () {
+              state.selR = rIdx;
+              state.selC = cIdx;
+              render();
+            });
+            td.appendChild(btn);
+            tr.appendChild(td);
+          });
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+
+        updateInspector();
+      }
+
+      document.querySelectorAll('[data-filter]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.filter = btn.getAttribute('data-filter');
+          document.querySelectorAll('[data-filter]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          render();
+        });
+      });
+
+      // Re-render on theme switch so cell alpha contrast stays optimal
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          setTimeout(render, 0);
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

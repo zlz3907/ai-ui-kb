@@ -1,0 +1,673 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-2 · 多语言代码块与 Diff 切换器 — Code Block Tabs & Diff | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-02-code-block-tabs-diff",
+    "num": "ED-2",
+    "name": "多语言代码块与 Diff 切换器",
+    "en": "Code Block Tabs & Diff",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-docs",
+    "bestFor": "开发者文档 SDK 示例、API 变更对比、Changelog 迁移指南与代码片段分享",
+    "avoidWhen": "需要完整 IDE 级多文件树编辑或实时终端执行的场景",
+    "scenarios": ["API 开发者文档多语言示例", "版本迁移 Diff 对比", "AI 生成代码审查卡片"],
+    "interactions": ["TS/Python/cURL 语言切换", "Normal 与 Diff 视图切换", "自动换行开关", "点击高亮关注行", "复制按钮形变反馈"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-border-subtle"],
+    "pairsWith": ["ED-1", "ED-3", "ED-4"],
+    "reusableParts": ["多语言标签栏", "带行号代码渲染器", "Diff 增删行样式", "形变复制按钮"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.08);
+      --hl-bg: rgba(79, 70, 229, 0.09);
+      --hl-bar: #4f46e5;
+      --add-bg: rgba(16, 185, 129, 0.12);
+      --add-ink: #047857;
+      --del-bg: rgba(225, 29, 72, 0.11);
+      --del-ink: #be123c;
+      --tok-kw: #4f46e5;
+      --tok-str: #047857;
+      --tok-num: #b45309;
+      --tok-fn: #0369a1;
+      --tok-com: #94a3b8;
+      --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.14);
+      --hl-bg: rgba(129, 140, 248, 0.14);
+      --hl-bar: #818cf8;
+      --add-bg: rgba(16, 185, 129, 0.16);
+      --add-ink: #34d399;
+      --del-bg: rgba(244, 63, 94, 0.16);
+      --del-ink: #fb7185;
+      --tok-kw: #a5b4fc;
+      --tok-str: #6ee7b7;
+      --tok-num: #fcd34d;
+      --tok-fn: #7dd3fc;
+      --tok-com: #64748b;
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .card {
+      width: 100%;
+      max-width: 760px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .lang-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .lang-tab {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s ease;
+    }
+
+    .lang-tab:hover {
+      color: var(--ink);
+      background: var(--surface-3);
+    }
+
+    .lang-tab.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface-3);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .seg-btn.is-active {
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .icon-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.16s ease;
+    }
+
+    .icon-btn:hover { color: var(--ink); }
+    .icon-btn.is-on {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .icon-btn.is-copied {
+      border-color: var(--add-ink);
+      color: var(--add-ink);
+      background: var(--add-bg);
+    }
+
+    .subbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 7px 14px;
+      border-bottom: 1px solid var(--line);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+    }
+
+    .diff-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-add {
+      color: var(--add-ink);
+      background: var(--add-bg);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-del {
+      color: var(--del-ink);
+      background: var(--del-bg);
+      padding: 1px 6px;
+      border-radius: 5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Code viewport */
+    .code-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 8px 0;
+      background: var(--surface);
+    }
+
+    .code-lines {
+      min-width: 100%;
+      display: table;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.7;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .code-lines.is-wrap {
+      display: block;
+    }
+
+    .code-row {
+      display: flex;
+      align-items: stretch;
+      padding-right: 16px;
+      border-left: 2.5px solid transparent;
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    .code-row:hover {
+      background: var(--surface-2);
+    }
+
+    .code-row.is-hl {
+      background: var(--hl-bg);
+      border-left-color: var(--hl-bar);
+    }
+
+    .code-row.is-add {
+      background: var(--add-bg);
+      border-left-color: var(--add-ink);
+    }
+
+    .code-row.is-del {
+      background: var(--del-bg);
+      border-left-color: var(--del-ink);
+    }
+
+    .ln {
+      width: 42px;
+      padding: 0 10px 0 8px;
+      text-align: right;
+      color: var(--muted);
+      user-select: none;
+      flex-shrink: 0;
+      opacity: 0.72;
+    }
+
+    .sign {
+      width: 16px;
+      text-align: center;
+      font-weight: 700;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .code-row.is-add .sign { color: var(--add-ink); }
+    .code-row.is-del .sign { color: var(--del-ink); }
+
+    .code-text {
+      white-space: pre;
+      color: var(--ink);
+      min-width: 0;
+      flex: 1;
+    }
+
+    .code-lines.is-wrap .code-text {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .tok-kw { color: var(--tok-kw); font-weight: 600; }
+    .tok-str { color: var(--tok-str); }
+    .tok-num { color: var(--tok-num); }
+    .tok-fn { color: var(--tok-fn); }
+    .tok-com { color: var(--tok-com); font-style: italic; }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--surface-2);
+      border-top: 1px solid var(--line);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card">
+    <header class="header">
+      <div class="lang-tabs" role="tablist" aria-label="代码语言切换">
+        <button type="button" class="lang-tab is-active" data-lang="ts" role="tab" aria-selected="true">TypeScript</button>
+        <button type="button" class="lang-tab" data-lang="py" role="tab" aria-selected="false">Python</button>
+        <button type="button" class="lang-tab" data-lang="curl" role="tab" aria-selected="false">cURL</button>
+      </div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="展示模式">
+          <button type="button" class="seg-btn is-active" data-view="normal">Normal</button>
+          <button type="button" class="seg-btn" data-view="diff">Diff</button>
+        </div>
+        <button type="button" class="icon-btn" id="wrapBtn" aria-pressed="false">换行</button>
+        <button type="button" class="icon-btn" id="copyBtn">
+          <svg id="copyIcon" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="5" y="5" width="9" height="9" rx="2"></rect>
+            <path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"></path>
+          </svg>
+          <span id="copyLabel">复制</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="subbar">
+      <span id="fileName">sdk/payments/createIntent.ts</span>
+      <span class="diff-badges" id="metaBadge"></span>
+    </div>
+
+    <div class="code-scroll">
+      <div class="code-lines" id="codeLines" role="region" aria-label="代码内容"></div>
+    </div>
+
+    <footer class="footer">
+      <span id="hintText">提示：点击任意代码行可切换焦点高亮</span>
+      <span id="lineSummary">12 行 · UTF-8</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var SNIPPETS = {
+        ts: {
+          file: 'sdk/payments/createIntent.ts',
+          hl: [4, 7, 8],
+          normal: [
+            '// 初始化幂等支付意图（v2.4 SDK）',
+            'import { NexusClient } from "@nexus/sdk";',
+            '',
+            'const client = new NexusClient({ apiKey: process.env.NEXUS_KEY });',
+            '',
+            'export async function createCheckout(orderId: string, amount: number) {',
+            '  return await client.intents.create({',
+            '    amount, currency: "CNY", idempotencyKey: `ord_${orderId}`',
+            '  }, { timeoutMs: 4500 });',
+            '}'
+          ],
+          diff: [
+            { t: 'ctx', s: 'import { NexusClient } from "@nexus/sdk";' },
+            { t: 'del', s: 'const client = new NexusClient(process.env.NEXUS_KEY);' },
+            { t: 'add', s: 'const client = new NexusClient({ apiKey: process.env.NEXUS_KEY, retries: 2 });' },
+            { t: 'ctx', s: '' },
+            { t: 'ctx', s: 'export async function createCheckout(orderId: string, amount: number) {' },
+            { t: 'del', s: '  return await client.intents.create({ amount, currency: "CNY" });' },
+            { t: 'add', s: '  return await client.intents.create({' },
+            { t: 'add', s: '    amount, currency: "CNY", idempotencyKey: `ord_${orderId}`' },
+            { t: 'add', s: '  }, { timeoutMs: 4500 });' },
+            { t: 'ctx', s: '}' }
+          ]
+        },
+        py: {
+          file: 'services/checkout_intent.py',
+          hl: [3, 6],
+          normal: [
+            '# 创建带幂等键的收款意图',
+            'from nexus_sdk import NexusClient',
+            'client = NexusClient(api_key=os.environ["NEXUS_KEY"])',
+            '',
+            'def create_checkout(order_id: str, amount: int):',
+            '    return client.intents.create(',
+            '        amount=amount, currency="CNY",',
+            '        idempotency_key=f"ord_{order_id}", timeout=4.5',
+            '    )'
+          ],
+          diff: [
+            { t: 'ctx', s: 'from nexus_sdk import NexusClient' },
+            { t: 'del', s: 'client = NexusClient(os.environ["NEXUS_KEY"])' },
+            { t: 'add', s: 'client = NexusClient(api_key=os.environ["NEXUS_KEY"], retries=2)' },
+            { t: 'ctx', s: '' },
+            { t: 'ctx', s: 'def create_checkout(order_id: str, amount: int):' },
+            { t: 'del', s: '    return client.intents.create(amount=amount, currency="CNY")' },
+            { t: 'add', s: '    return client.intents.create(' },
+            { t: 'add', s: '        amount=amount, currency="CNY", idempotency_key=f"ord_{order_id}"' },
+            { t: 'add', s: '    )' }
+          ]
+        },
+        curl: {
+          file: 'scripts/create-intent.sh',
+          hl: [3, 4],
+          normal: [
+            '# 通过 REST API 直接创建支付意图',
+            'curl -X POST https://api.nexus.dev/v2/intents \\',
+            '  -H "Authorization: Bearer $NEXUS_KEY" \\',
+            '  -H "Idempotency-Key: ord_90421" \\',
+            '  -H "Content-Type: application/json" \\',
+            '  -d \'{"amount": 19800, "currency": "CNY"}\''
+          ],
+          diff: [
+            { t: 'del', s: 'curl -X POST https://api.nexus.dev/v1/intents \\' },
+            { t: 'add', s: 'curl -X POST https://api.nexus.dev/v2/intents \\' },
+            { t: 'ctx', s: '  -H "Authorization: Bearer $NEXUS_KEY" \\' },
+            { t: 'add', s: '  -H "Idempotency-Key: ord_90421" \\' },
+            { t: 'ctx', s: '  -H "Content-Type: application/json" \\' },
+            { t: 'ctx', s: '  -d \'{"amount": 19800, "currency": "CNY"}\'' }
+          ]
+        }
+      };
+
+      var state = { lang: 'ts', view: 'normal', wrap: false, hlSet: {} };
+      var codeLinesEl = document.getElementById('codeLines');
+      var fileNameEl = document.getElementById('fileName');
+      var metaBadgeEl = document.getElementById('metaBadge');
+      var lineSummaryEl = document.getElementById('lineSummary');
+      var hintTextEl = document.getElementById('hintText');
+      var wrapBtn = document.getElementById('wrapBtn');
+      var copyBtn = document.getElementById('copyBtn');
+      var copyIcon = document.getElementById('copyIcon');
+      var copyLabel = document.getElementById('copyLabel');
+
+      function initHighlights() {
+        Object.keys(SNIPPETS).forEach(function (k) {
+          state.hlSet[k] = {};
+          SNIPPETS[k].hl.forEach(function (n) { state.hlSet[k][n] = true; });
+        });
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function highlightSyntax(line, lang) {
+        var s = escapeHtml(line);
+        if ((lang === 'ts' && /^\s*\/\//.test(line)) || ((lang === 'py' || lang === 'curl') && /^\s*#/.test(line))) {
+          return '<span class="tok-com">' + s + '</span>';
+        }
+        var tokens = [];
+        function stash(html) {
+          var id = tokens.length;
+          tokens.push(html);
+          return '@@T' + id + '@@';
+        }
+        // Strings
+        s = s.replace(/("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'|`(?:[^`\\]|\\.)*`)/g, function (m) {
+          return stash('<span class="tok-str">' + m + '</span>');
+        });
+        // Keywords
+        var kw = lang === 'ts'
+          ? /\b(import|from|const|export|async|function|return|await|new|string|number)\b/g
+          : lang === 'py'
+            ? /\b(from|import|def|return|str|int)\b/g
+            : /\b(curl|POST|GET)\b/g;
+        s = s.replace(kw, function (m) {
+          return stash('<span class="tok-kw">' + m + '</span>');
+        });
+        // Numbers
+        s = s.replace(/\b(\d+(?:\.\d+)?)\b/g, '<span class="tok-num">$1</span>');
+        // Function calls
+        s = s.replace(/\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\()/g, '<span class="tok-fn">$1</span>');
+
+        return s.replace(/@@T(\d+)@@/g, function (_, idx) { return tokens[Number(idx)]; });
+      }
+
+      function render() {
+        var snip = SNIPPETS[state.lang];
+        fileNameEl.textContent = snip.file;
+        codeLinesEl.classList.toggle('is-wrap', state.wrap);
+
+        var rowsHtml = '';
+        if (state.view === 'normal') {
+          var hlMap = state.hlSet[state.lang];
+          var hlCount = 0;
+          snip.normal.forEach(function (line, i) {
+            var num = i + 1;
+            var isHl = !!hlMap[num];
+            if (isHl) hlCount++;
+            rowsHtml += '<div class="code-row' + (isHl ? ' is-hl' : '') + '" data-ln="' + num + '">' +
+              '<span class="ln">' + num + '</span>' +
+              '<span class="code-text">' + (line ? highlightSyntax(line, state.lang) : ' ') + '</span>' +
+              '</div>';
+          });
+          metaBadgeEl.innerHTML = '<span>高亮 ' + hlCount + ' 行</span>';
+          lineSummaryEl.textContent = snip.normal.length + ' 行 · UTF-8';
+          hintTextEl.textContent = '提示：点击任意代码行可切换焦点高亮';
+        } else {
+          var adds = 0, dels = 0, ln = 1;
+          snip.diff.forEach(function (item) {
+            var cls = item.t === 'add' ? ' is-add' : item.t === 'del' ? ' is-del' : '';
+            var sign = item.t === 'add' ? '+' : item.t === 'del' ? '-' : ' ';
+            if (item.t === 'add') adds++;
+            if (item.t === 'del') dels++;
+            var numStr = item.t === 'del' ? '·' : String(ln++);
+            rowsHtml += '<div class="code-row' + cls + '">' +
+              '<span class="ln">' + numStr + '</span>' +
+              '<span class="sign">' + sign + '</span>' +
+              '<span class="code-text">' + (item.s ? highlightSyntax(item.s, state.lang) : ' ') + '</span>' +
+              '</div>';
+          });
+          metaBadgeEl.innerHTML = '<span class="badge-add">+' + adds + '</span><span class="badge-del">-' + dels + '</span>';
+          lineSummaryEl.textContent = snip.diff.length + ' 行变更 · Unified Diff';
+          hintTextEl.textContent = 'v1 → v2.4 幂等与重试升级对比';
+        }
+
+        codeLinesEl.innerHTML = rowsHtml;
+      }
+
+      codeLinesEl.addEventListener('click', function (e) {
+        if (state.view !== 'normal') return;
+        var row = e.target.closest('.code-row');
+        if (!row) return;
+        var ln = Number(row.getAttribute('data-ln'));
+        var map = state.hlSet[state.lang];
+        map[ln] = !map[ln];
+        render();
+      });
+
+      document.querySelectorAll('.lang-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          state.lang = tab.getAttribute('data-lang');
+          document.querySelectorAll('.lang-tab').forEach(function (t) {
+            var active = t === tab;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+          });
+          render();
+        });
+      });
+
+      document.querySelectorAll('.seg-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.view = btn.getAttribute('data-view');
+          document.querySelectorAll('.seg-btn').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          render();
+        });
+      });
+
+      wrapBtn.addEventListener('click', function () {
+        state.wrap = !state.wrap;
+        wrapBtn.classList.toggle('is-on', state.wrap);
+        wrapBtn.setAttribute('aria-pressed', state.wrap ? 'true' : 'false');
+        render();
+      });
+
+      copyBtn.addEventListener('click', function () {
+        var snip = SNIPPETS[state.lang];
+        var raw = state.view === 'normal'
+          ? snip.normal.join('\n')
+          : snip.diff.map(function (d) { return (d.t === 'add' ? '+ ' : d.t === 'del' ? '- ' : '  ') + d.s; }).join('\n');
+
+        var morph = function () {
+          copyBtn.classList.add('is-copied');
+          copyLabel.textContent = '已复制';
+          copyIcon.innerHTML = '<path d="M3 8.5l3.2 3.2L13 4.8"></path>';
+          setTimeout(function () {
+            copyBtn.classList.remove('is-copied');
+            copyLabel.textContent = '复制';
+            copyIcon.innerHTML = '<rect x="5" y="5" width="9" height="9" rx="2"></rect><path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"></path>';
+          }, 1500);
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(raw).then(morph, morph);
+        } else {
+          morph();
+        }
+      });
+
+      initHighlights();
+      render();
+    })();
+  </script>
+</body>
+</html>

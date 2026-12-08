@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-9 · 邮件与通知块级编排器 — Email Block Composer | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-09-email-block-composer",
+    "num": "ED-9",
+    "name": "邮件与通知块级编排器",
+    "en": "Email Block Composer",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "事务性邮件模板配置、生命周期推送编排、用量预警通知与多端预览场景",
+    "avoidWhen": "需要复杂自由拖拽网格和像素级平面设计的营销 EDM 视觉海报工具",
+    "scenarios": ["SaaS 事务邮件模板配置", "用量预警与账单通知编排", "多端邮件预览与变量测试"],
+    "interactions": ["Hero/Text/Metric/CTA 块上下排序与显隐开关", "实时编辑块内容", "{{user_name}} 等模板变量实时插值预览", "桌面端与移动端预览宽度切换"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["ED-1", "ED-11", "OV-1"],
+    "reusableParts": ["块级排序控制列表", "模板变量插值引擎", "多端视口预览容器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --mail-bg: #f8fafc;
+      --mail-card: #ffffff;
+      --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --ink-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --mail-bg: #0d1118;
+      --mail-card: #151a25;
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .shell {
+      width: 100%;
+      max-width: 840px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 11px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title { font-size: 13.5px; font-weight: 700; }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface-3);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .seg-btn.is-active {
+      background: var(--surface);
+      color: var(--ink);
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Variable interpolation bar */
+    .var-bar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .var-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 3px 6px 3px 8px;
+      font-size: 11.5px;
+    }
+
+    .var-chip code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    .var-chip input {
+      width: 78px;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    }
+
+    .builder-col {
+      padding: 12px 14px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .blk-item {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-2);
+      padding: 9px 10px;
+      transition: opacity 0.15s ease;
+    }
+
+    .blk-item.is-off { opacity: 0.52; }
+
+    .blk-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .blk-type {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .blk-ctrls {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .mini-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      height: 24px;
+      padding: 0 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .mini-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .mini-btn.is-on {
+      border-color: var(--emerald);
+      color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .blk-input {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      padding: 6px 8px;
+      outline: none;
+    }
+
+    .blk-input:focus { border-color: var(--accent); }
+
+    /* Live Preview */
+    .preview-col {
+      padding: 14px;
+      background: var(--mail-bg);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-width: 0;
+    }
+
+    .mail-frame {
+      width: 100%;
+      max-width: 440px;
+      background: var(--mail-card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      transition: max-width 0.2s ease;
+    }
+
+    .mail-frame.is-mobile {
+      max-width: 288px;
+    }
+
+    .mail-chrome {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .mail-chrome strong { color: var(--ink); }
+
+    .mail-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .m-hero {
+      padding: 14px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(79, 70, 229, 0.2);
+    }
+
+    .m-hero-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      margin-bottom: 4px;
+    }
+
+    .m-hero-title {
+      font-size: 15px;
+      font-weight: 750;
+      color: var(--ink);
+      line-height: 1.35;
+    }
+
+    .m-text {
+      font-size: 12.5px;
+      line-height: 1.7;
+      color: var(--ink-soft);
+    }
+
+    .m-metric {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 13px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .m-metric-label { font-size: 11.5px; color: var(--muted); }
+    .m-metric-val { font-family: var(--font-mono); font-size: 20px; font-weight: 750; color: var(--accent); }
+
+    .m-cta {
+      display: inline-block;
+      text-align: center;
+      padding: 9px 14px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 650;
+      text-decoration: none;
+    }
+
+    @media (max-width: 680px) {
+      .split { grid-template-columns: minmax(0, 1fr); }
+      .builder-col { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <span class="title">邮件与通知块级编排器</span>
+      <div class="top-actions">
+        <div class="seg" role="group" aria-label="预览视口切换">
+          <button type="button" class="seg-btn is-active" data-vp="desktop">Desktop</button>
+          <button type="button" class="seg-btn" data-vp="mobile">Mobile</button>
+        </div>
+        <button type="button" class="copy-btn" id="copyHtmlBtn">复制 HTML</button>
+      </div>
+    </header>
+
+    <div class="var-bar" aria-label="变量实时插值">
+      <label class="var-chip"><code>{{user_name}}</code><input type="text" id="varUser" value="林清远" /></label>
+      <label class="var-chip"><code>{{workspace}}</code><input type="text" id="varOrg" value="星云智造" /></label>
+      <label class="var-chip"><code>{{usage_pct}}</code><input type="text" id="varPct" value="88%" /></label>
+    </div>
+
+    <div class="split">
+      <section class="builder-col" id="blockList" aria-label="内容块编排列表"></section>
+      <section class="preview-col" aria-label="邮件实时预览">
+        <div class="mail-frame" id="mailFrame">
+          <div class="mail-chrome">主题：<strong>[{{workspace}}] 本月配额已达 {{usage_pct}}</strong></div>
+          <div class="mail-body" id="mailBody"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var blocks = [
+        { id: 'hero', type: 'HERO', enabled: true, text: '{{workspace}} 月度用量预警通知' },
+        { id: 'text', type: 'TEXT', enabled: true, text: '你好 {{user_name}}，你的工作区本月 API 调用配额已使用 {{usage_pct}}，建议提前扩容以免触发限流。' },
+        { id: 'metric', type: 'METRIC', enabled: true, text: '{{usage_pct}}' },
+        { id: 'cta', type: 'CTA', enabled: true, text: '立即升级 {{workspace}} 配额 →' }
+      ];
+
+      var vars = { user_name: '林清远', workspace: '星云智造', usage_pct: '88%' };
+
+      var blockList = document.getElementById('blockList');
+      var mailBody = document.getElementById('mailBody');
+      var mailFrame = document.getElementById('mailFrame');
+      var mailChrome = mailFrame.querySelector('.mail-chrome');
+      var copyHtmlBtn = document.getElementById('copyHtmlBtn');
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function interpolate(tpl) {
+        return tpl.replace(/\{\{(\w+)\}\}/g, function (m, k) {
+          return k in vars ? vars[k] : m;
+        });
+      }
+
+      function renderBlocks() {
+        blockList.innerHTML = blocks.map(function (b, idx) {
+          return '<div class="blk-item' + (b.enabled ? '' : ' is-off') + '">' +
+            '<div class="blk-head">' +
+              '<span class="blk-type">' + b.type + '</span>' +
+              '<div class="blk-ctrls">' +
+                '<button type="button" class="mini-btn" data-act="up" data-i="' + idx + '"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+                '<button type="button" class="mini-btn" data-act="down" data-i="' + idx + '"' + (idx === blocks.length - 1 ? ' disabled' : '') + '>↓</button>' +
+                '<button type="button" class="mini-btn' + (b.enabled ? ' is-on' : '') + '" data-act="toggle" data-i="' + idx + '">' + (b.enabled ? '显示' : '隐藏') + '</button>' +
+              '</div>' +
+            '</div>' +
+            '<input type="text" class="blk-input" data-i="' + idx + '" value="' + escapeHtml(b.text) + '" aria-label="' + b.type + ' 内容" />' +
+          '</div>';
+        }).join('');
+      }
+
+      function renderPreview() {
+        mailChrome.innerHTML = '主题：<strong>' + escapeHtml(interpolate('[{{workspace}}] 本月配额已达 {{usage_pct}}')) + '</strong>';
+        var html = blocks.filter(function (b) { return b.enabled; }).map(function (b) {
+          var txt = escapeHtml(interpolate(b.text));
+          if (b.type === 'HERO') {
+            return '<div class="m-hero"><div class="m-hero-kicker">SYSTEM ALERT</div><div class="m-hero-title">' + txt + '</div></div>';
+          }
+          if (b.type === 'TEXT') {
+            return '<p class="m-text">' + txt + '</p>';
+          }
+          if (b.type === 'METRIC') {
+            return '<div class="m-metric"><span class="m-metric-label">本月配额已用占比</span><span class="m-metric-val">' + txt + '</span></div>';
+          }
+          return '<a href="#preview" class="m-cta" onclick="return false;">' + txt + '</a>';
+        }).join('');
+        mailBody.innerHTML = html || '<p class="m-text">已隐藏所有内容块</p>';
+      }
+
+      blockList.addEventListener('click', function (e) {
+        var btn = e.target.closest('.mini-btn');
+        if (!btn) return;
+        var idx = Number(btn.getAttribute('data-i'));
+        var act = btn.getAttribute('data-act');
+        if (act === 'toggle') {
+          blocks[idx].enabled = !blocks[idx].enabled;
+        } else if (act === 'up' && idx > 0) {
+          var tmpU = blocks[idx - 1];
+          blocks[idx - 1] = blocks[idx];
+          blocks[idx] = tmpU;
+        } else if (act === 'down' && idx < blocks.length - 1) {
+          var tmpD = blocks[idx + 1];
+          blocks[idx + 1] = blocks[idx];
+          blocks[idx] = tmpD;
+        }
+        renderBlocks();
+        renderPreview();
+      });
+
+      blockList.addEventListener('input', function (e) {
+        var inp = e.target.closest('.blk-input');
+        if (!inp) return;
+        blocks[Number(inp.getAttribute('data-i'))].text = inp.value;
+        renderPreview();
+      });
+
+      document.getElementById('varUser').addEventListener('input', function (e) { vars.user_name = e.target.value; renderPreview(); });
+      document.getElementById('varOrg').addEventListener('input', function (e) { vars.workspace = e.target.value; renderPreview(); });
+      document.getElementById('varPct').addEventListener('input', function (e) { vars.usage_pct = e.target.value; renderPreview(); });
+
+      document.querySelectorAll('.seg-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.seg-btn').forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          mailFrame.classList.toggle('is-mobile', btn.getAttribute('data-vp') === 'mobile');
+        });
+      });
+
+      copyHtmlBtn.addEventListener('click', function () {
+        var ok = function () {
+          copyHtmlBtn.textContent = '已复制 ✓';
+          setTimeout(function () { copyHtmlBtn.textContent = '复制 HTML'; }, 1400);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(mailBody.innerHTML).then(ok, ok);
+        } else {
+          ok();
+        }
+      });
+
+      renderBlocks();
+      renderPreview();
+    })();
+  </script>
+</body>
+</html>

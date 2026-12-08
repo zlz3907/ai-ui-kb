@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-11 · 块级文档斜杠编辑器 — Block Slash Editor | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-11-block-slash-editor",
+    "num": "ED-11",
+    "name": "块级文档斜杠编辑器",
+    "en": "Block Slash Editor",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "现代知识库文档、会议纪要、SOP 操作手册与支持斜杠指令切换块类型的轻文档",
+    "avoidWhen": "需要复杂合并单元格排版或传统 Word 打印分栏格式的场景",
+    "scenarios": ["团队知识库与 Wiki 编辑", "项目周报与会议纪要", "任务待办与技术备忘录"],
+    "interactions": ["输入 / 或点击块菜单切换 H2/正文/Callout/待办/代码块", "新增、删除、上下移动文档块", "待办块勾选联动完成度计数", "切换查看结构化 JSON 大纲"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["ED-1", "ED-7", "ED-9"],
+    "reusableParts": ["斜杠命令浮层菜单", "多态内容块容器", "块排序与增删控制条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --ink-soft: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --callout-bg: rgba(79, 70, 229, 0.06);
+      --code-bg: #f1f5f9;
+      --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --ink-soft: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --callout-bg: rgba(129, 140, 248, 0.12);
+      --code-bg: #0d1117;
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .doc-shell {
+      width: 100%;
+      max-width: 740px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 11px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .doc-name { font-size: 13.5px; font-weight: 700; }
+
+    .stat-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-btns {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .canvas {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .block-card {
+      position: relative;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 9px 10px;
+      background: var(--surface);
+      transition: border-color 0.14s ease;
+    }
+
+    .block-card:focus-within {
+      border-color: var(--accent);
+    }
+
+    .block-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 7px;
+    }
+
+    .type-trigger {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .type-trigger:hover {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .block-ops {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .op-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      height: 23px;
+      padding: 0 6px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .op-btn:hover { color: var(--ink); }
+    .op-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    /* Block Input Variants */
+    .blk-input {
+      width: 100%;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      line-height: 1.65;
+    }
+
+    .blk-h2 .blk-input {
+      font-size: 17px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+    }
+
+    .blk-callout {
+      background: var(--callout-bg);
+      border-color: rgba(79, 70, 229, 0.25);
+    }
+
+    .callout-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .callout-icon {
+      font-size: 14px;
+      line-height: 1.5;
+      flex-shrink: 0;
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .check-box {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .check-row.is-done .blk-input {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+
+    .blk-code {
+      background: var(--code-bg);
+    }
+
+    .blk-code .blk-input {
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    /* Slash Menu */
+    .slash-menu {
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 8px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--accent);
+    }
+
+    .slash-opt {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .slash-opt:hover,
+    .slash-opt.is-cur {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .json-drawer {
+      display: none;
+      border-top: 1px solid var(--line);
+      background: var(--code-bg);
+      padding: 12px 14px;
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .json-drawer.is-open { display: block; }
+
+    .json-drawer pre {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.6;
+      color: var(--ink-soft);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="doc-shell">
+    <header class="topbar">
+      <div class="title-group">
+        <span class="doc-name">上线检查单 · 斜杠文档</span>
+        <span class="stat-pill" id="todoStat">待办 1/2</span>
+      </div>
+      <div class="top-btns">
+        <button type="button" class="btn" id="addBottomBtn">+ 新增块</button>
+        <button type="button" class="btn" id="jsonBtn">JSON 大纲</button>
+      </div>
+    </header>
+
+    <section class="canvas" id="canvas" aria-label="文档块编辑区"></section>
+    <section class="json-drawer" id="jsonDrawer"><pre id="jsonPre"></pre></section>
+  </main>
+
+  <script>
+    (function () {
+      var TYPES = [
+        { k: 'h2', label: '/h2 标题' },
+        { k: 'p', label: '/p 正文' },
+        { k: 'callout', label: '/callout 提示框' },
+        { k: 'todo', label: '/todo 待办' },
+        { k: 'code', label: '/code 代码块' }
+      ];
+
+      var blocks = [
+        { id: 1, type: 'h2', text: 'Q3 灰度发布前置检查', done: false },
+        { id: 2, type: 'callout', text: '输入 "/" 或点击左上角类型标签，可随时转换当前块类型。', done: false },
+        { id: 3, type: 'todo', text: '完成数据库只读副本延迟压测 (< 30ms)', done: true },
+        { id: 4, type: 'todo', text: '通知客服团队更新异常回滚话术', done: false },
+        { id: 5, type: 'code', text: 'npx deploy-cli rollout --env=prod --canary=10%', done: false }
+      ];
+
+      var nextId = 6;
+      var openMenuId = null;
+      var showJson = false;
+
+      var canvas = document.getElementById('canvas');
+      var todoStat = document.getElementById('todoStat');
+      var addBottomBtn = document.getElementById('addBottomBtn');
+      var jsonBtn = document.getElementById('jsonBtn');
+      var jsonDrawer = document.getElementById('jsonDrawer');
+      var jsonPre = document.getElementById('jsonPre');
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function typeLabel(k) {
+        var found = TYPES.filter(function (t) { return t.k === k; })[0];
+        return found ? found.label : k;
+      }
+
+      function updateMeta() {
+        var todos = blocks.filter(function (b) { return b.type === 'todo'; });
+        var done = todos.filter(function (b) { return b.done; }).length;
+        todoStat.textContent = todos.length ? '待办 ' + done + '/' + todos.length : blocks.length + ' 个块';
+        if (showJson) {
+          jsonPre.textContent = JSON.stringify(blocks, null, 2);
+        }
+      }
+
+      function render() {
+        canvas.innerHTML = blocks.map(function (b, idx) {
+          var cls = 'block-card blk-' + b.type;
+          var body = '';
+          if (b.type === 'callout') {
+            body = '<div class="callout-row"><span class="callout-icon">✦</span><input type="text" class="blk-input" data-id="' + b.id + '" value="' + escapeHtml(b.text) + '" placeholder="输入提示说明，或输入 / 转换类型..." /></div>';
+          } else if (b.type === 'todo') {
+            body = '<div class="check-row' + (b.done ? ' is-done' : '') + '"><input type="checkbox" class="check-box" data-id="' + b.id + '"' + (b.done ? ' checked' : '') + ' /><input type="text" class="blk-input" data-id="' + b.id + '" value="' + escapeHtml(b.text) + '" placeholder="待办事项..." /></div>';
+          } else {
+            body = '<input type="text" class="blk-input" data-id="' + b.id + '" value="' + escapeHtml(b.text) + '" placeholder="输入内容，或输入 / 打开块类型菜单..." />';
+          }
+
+          var menu = '';
+          if (openMenuId === b.id) {
+            menu = '<div class="slash-menu">' + TYPES.map(function (t) {
+              return '<button type="button" class="slash-opt' + (t.k === b.type ? ' is-cur' : '') + '" data-set-type="' + t.k + '" data-id="' + b.id + '">' + t.label + '</button>';
+            }).join('') + '</div>';
+          }
+
+          return '<div class="' + cls + '">' +
+            '<div class="block-bar">' +
+              '<button type="button" class="type-trigger" data-act="menu" data-id="' + b.id + '">' + typeLabel(b.type) + ' ▾</button>' +
+              '<div class="block-ops">' +
+                '<button type="button" class="op-btn" data-act="up" data-i="' + idx + '"' + (idx === 0 ? ' disabled' : '') + '>↑</button>' +
+                '<button type="button" class="op-btn" data-act="down" data-i="' + idx + '"' + (idx === blocks.length - 1 ? ' disabled' : '') + '>↓</button>' +
+                '<button type="button" class="op-btn" data-act="add" data-i="' + idx + '">+</button>' +
+                '<button type="button" class="op-btn" data-act="del" data-i="' + idx + '"' + (blocks.length <= 1 ? ' disabled' : '') + '>删</button>' +
+              '</div>' +
+            '</div>' +
+            body + menu +
+          '</div>';
+        }).join('');
+        updateMeta();
+      }
+
+      canvas.addEventListener('click', function (e) {
+        var setBtn = e.target.closest('[data-set-type]');
+        if (setBtn) {
+          var id = Number(setBtn.getAttribute('data-id'));
+          var nextType = setBtn.getAttribute('data-set-type');
+          blocks.forEach(function (b) {
+            if (b.id === id) {
+              b.type = nextType;
+              if (b.text === '/') b.text = '';
+            }
+          });
+          openMenuId = null;
+          render();
+          return;
+        }
+
+        var actBtn = e.target.closest('[data-act]');
+        if (!actBtn) return;
+        var act = actBtn.getAttribute('data-act');
+        if (act === 'menu') {
+          var bid = Number(actBtn.getAttribute('data-id'));
+          openMenuId = openMenuId === bid ? null : bid;
+          render();
+          return;
+        }
+        var idx = Number(actBtn.getAttribute('data-i'));
+        if (act === 'up' && idx > 0) {
+          var u = blocks[idx - 1]; blocks[idx - 1] = blocks[idx]; blocks[idx] = u;
+        } else if (act === 'down' && idx < blocks.length - 1) {
+          var d = blocks[idx + 1]; blocks[idx + 1] = blocks[idx]; blocks[idx] = d;
+        } else if (act === 'add') {
+          var nb = { id: nextId++, type: 'p', text: '', done: false };
+          blocks.splice(idx + 1, 0, nb);
+          openMenuId = nb.id;
+        } else if (act === 'del' && blocks.length > 1) {
+          blocks.splice(idx, 1);
+        }
+        render();
+      });
+
+      canvas.addEventListener('input', function (e) {
+        var inp = e.target.closest('.blk-input');
+        if (!inp) return;
+        var id = Number(inp.getAttribute('data-id'));
+        blocks.forEach(function (b) {
+          if (b.id === id) b.text = inp.value;
+        });
+        if (inp.value === '/') {
+          openMenuId = id;
+          render();
+          return;
+        }
+        updateMeta();
+      });
+
+      canvas.addEventListener('change', function (e) {
+        var cb = e.target.closest('.check-box');
+        if (!cb) return;
+        var id = Number(cb.getAttribute('data-id'));
+        blocks.forEach(function (b) {
+          if (b.id === id) b.done = cb.checked;
+        });
+        render();
+      });
+
+      addBottomBtn.addEventListener('click', function () {
+        var nb = { id: nextId++, type: 'p', text: '', done: false };
+        blocks.push(nb);
+        openMenuId = nb.id;
+        render();
+      });
+
+      jsonBtn.addEventListener('click', function () {
+        showJson = !showJson;
+        jsonBtn.classList.toggle('is-active', showJson);
+        jsonDrawer.classList.toggle('is-open', showJson);
+        updateMeta();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-10 · 退款与争议处理仲裁工作卡 — Refund &amp; Dispute Resolver | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-10-refund-dispute-resolver",
+    "num": "CM-10",
+    "category": "h5-commerce",
+    "name": "退款与争议处理仲裁工作卡",
+    "en": "Refund & Dispute Resolver",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-radar",
+    "bestFor": "客服售后工单台、支付通道拒付争议（Chargeback）仲裁与部分/全额退款审批工作流",
+    "avoidWhen": "C 端消费者自行点击的无人工介入极速秒退按钮",
+    "scenarios": ["商家后台售后退款金额核定与审批", "风控拒付争议举证材料勾选与升级", "部分退款校验与审计留痕状态机"],
+    "interactions": ["切换全额退款 / 部分退款，支持实时上限校验与快捷比例填入", "选择争议原因标签与勾选提交的电子举证附件", "点击批准退款或升级风控仲裁触发完整状态机流转并支持重新开启"],
+    "tokens": ["--kb-danger", "--kb-accent-amber", "--kb-success", "--kb-font-mono"],
+    "pairsWith": ["CM-4", "CM-6", "OV-3"],
+    "reusableParts": ["全额/部分退款校验输入组", "争议原因芯片与证据附件胶囊", "审批/升级双路径状态机底栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.17);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.13);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.11);
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 34px -14px rgba(15, 23, 42, 0.10);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.15);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.14);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.15);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 18px 42px -16px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .resolver {
+      width: 100%;
+      max-width: 620px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--amber);
+      letter-spacing: 0.05em;
+    }
+    .title { font-size: 16px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+
+    .case-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--amber-soft);
+      color: var(--amber);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .case-badge.approved { background: var(--green-soft); color: var(--green); }
+    .case-badge.escalated { background: var(--red-soft); color: var(--red); }
+
+    .context-strip {
+      padding: 12px 20px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .ctx-pair .k { color: var(--muted); }
+    .ctx-pair .v {
+      font-family: var(--font-mono);
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      margin-top: 2px;
+    }
+
+    .body-pad {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .block-lbl {
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--ink-2);
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .seg-bar {
+      display: inline-flex;
+      padding: 3px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      gap: 2px;
+    }
+    .seg-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    .amount-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .money-wrap {
+      flex: 1 1 180px;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      border: 1px solid var(--line-strong);
+      border-radius: 9px;
+      background: var(--surface-2);
+      padding: 0 11px;
+    }
+    .money-wrap.invalid { border-color: var(--red); background: var(--red-soft); }
+    .money-sym {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 6px;
+    }
+    .money-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 18px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 9px 0;
+      outline: none;
+      min-width: 0;
+    }
+    .money-input:disabled { opacity: 0.65; }
+    .quick-pcts { display: flex; gap: 5px; flex-wrap: wrap; }
+    .pct-chip {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pct-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .val-msg {
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .val-msg.err { color: var(--red); font-weight: 600; }
+
+    .chips-wrap { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 130ms ease, background 130ms ease, color 130ms ease;
+    }
+    .chip.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 650;
+    }
+
+    .evidence-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    .ev-pill {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      padding: 7px 11px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .ev-pill.checked {
+      border-color: var(--green);
+      background: var(--green-soft);
+      color: var(--green);
+      font-weight: 650;
+    }
+
+    .result-box {
+      display: none;
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .result-box.show { display: block; }
+    .result-box.approved { border-color: rgba(5, 150, 105, 0.35); background: var(--green-soft); color: var(--green); }
+    .result-box.escalated { border-color: rgba(220, 38, 38, 0.35); background: var(--red-soft); color: var(--red); }
+
+    .foot {
+      padding: 14px 20px;
+      background: var(--surface-2);
+      border-top: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .audit-note { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .btn-row { display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0; }
+    .btn-esc {
+      border: 1px solid rgba(220, 38, 38, 0.35);
+      background: var(--surface);
+      color: var(--red);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 650;
+      padding: 9px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-esc:hover { background: var(--red-soft); }
+    .btn-approve {
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 650;
+      padding: 9px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-approve:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-reopen {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      padding: 8px 14px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 480px) {
+      .head, .context-strip, .body-pad, .foot { padding-left: 14px; padding-right: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <section class="resolver" aria-label="退款与争议处理仲裁工作卡">
+    <header class="head">
+      <div>
+        <div class="eyebrow">DISPUTE ARBITRATION · CM-10</div>
+        <h1 class="title">退款与争议处理仲裁工单</h1>
+      </div>
+      <span class="case-badge" id="caseBadge">待仲裁 · #DSP-4092</span>
+    </header>
+
+    <div class="context-strip">
+      <div class="ctx-pair"><div class="k">关联订单</div><div class="v">ORD-2026-88102</div></div>
+      <div class="ctx-pair"><div class="k">原支付金额</div><div class="v">¥1,280.00</div></div>
+      <div class="ctx-pair"><div class="k">可退余额上限</div><div class="v">¥1,280.00</div></div>
+    </div>
+
+    <div class="body-pad">
+      <div>
+        <div class="block-lbl">
+          <span>退款范围与金额核定</span>
+          <div class="seg-bar" role="tablist">
+            <button type="button" class="seg-btn active" data-mode="full" role="tab" aria-selected="true">全额退款</button>
+            <button type="button" class="seg-btn" data-mode="partial" role="tab" aria-selected="false">部分退款</button>
+          </div>
+        </div>
+        <div class="amount-row">
+          <div class="money-wrap" id="moneyWrap">
+            <span class="money-sym">¥</span>
+            <input type="number" id="refundInput" class="money-input" value="1280.00" step="10" min="0.01" max="1280" disabled aria-label="退款金额" />
+          </div>
+          <div class="quick-pcts" id="quickPcts">
+            <button type="button" class="pct-chip" data-pct="0.25">25%</button>
+            <button type="button" class="pct-chip" data-pct="0.50">50%</button>
+            <button type="button" class="pct-chip" data-pct="1">100%</button>
+          </div>
+        </div>
+        <div class="val-msg" id="valMsg" aria-live="polite">将原路退回至客户尾号 4242 银行卡（预计 1–3 个工作日到账）</div>
+      </div>
+
+      <div>
+        <div class="block-lbl"><span>争议归因标签</span></div>
+        <div class="chips-wrap" id="reasonChips">
+          <button type="button" class="chip selected" data-reason="物流破损/缺件">物流破损/缺件</button>
+          <button type="button" class="chip" data-reason="重复扣款">重复扣款</button>
+          <button type="button" class="chip" data-reason="服务未达 SLA">服务未达 SLA</button>
+          <button type="button" class="chip" data-reason="疑似未授权交易">疑似未授权交易</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="block-lbl">
+          <span>关联举证附件（点击勾选归档）</span>
+          <span id="evCount" style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">已附 2 / 3 份</span>
+        </div>
+        <div class="evidence-wrap" id="evidenceWrap">
+          <button type="button" class="ev-pill checked" data-ev="receipt">✓ 支付网关回单.pdf</button>
+          <button type="button" class="ev-pill checked" data-ev="pod">✓ 顺丰签收异常照片.jpg</button>
+          <button type="button" class="ev-pill" data-ev="chat">+ 客服沟通记录.log</button>
+        </div>
+      </div>
+
+      <div class="result-box" id="resultBox" role="status" aria-live="polite"></div>
+    </div>
+
+    <footer class="foot">
+      <span class="audit-note" id="auditNote">操作员：Ops-Lin · SLA 剩余 04:12:00</span>
+      <div class="btn-row" id="activeBtns">
+        <button type="button" class="btn-esc" id="escalateBtn">升级风控仲裁</button>
+        <button type="button" class="btn-approve" id="approveBtn">批准退款 ¥1,280.00</button>
+      </div>
+      <div class="btn-row" id="closedBtns" style="display:none">
+        <button type="button" class="btn-reopen" id="reopenBtn">重新开启工单演示</button>
+      </div>
+    </footer>
+  </section>
+
+  <script>
+    (function () {
+      var MAX_REFUND = 1280;
+      var state = {
+        mode: 'full',
+        amount: 1280,
+        reason: '物流破损/缺件',
+        evidences: { receipt: true, pod: true, chat: false },
+        status: 'open' // open | approved | escalated
+      };
+
+      var segBtns = document.querySelectorAll('.seg-btn');
+      var moneyWrap = document.getElementById('moneyWrap');
+      var refundInput = document.getElementById('refundInput');
+      var quickPcts = document.getElementById('quickPcts');
+      var valMsg = document.getElementById('valMsg');
+      var reasonChips = document.getElementById('reasonChips');
+      var evidenceWrap = document.getElementById('evidenceWrap');
+      var evCount = document.getElementById('evCount');
+      var caseBadge = document.getElementById('caseBadge');
+      var resultBox = document.getElementById('resultBox');
+      var approveBtn = document.getElementById('approveBtn');
+      var escalateBtn = document.getElementById('escalateBtn');
+      var activeBtns = document.getElementById('activeBtns');
+      var closedBtns = document.getElementById('closedBtns');
+      var reopenBtn = document.getElementById('reopenBtn');
+
+      function fmt(n) {
+        return '¥' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function validateAmount() {
+        var val = Number(refundInput.value);
+        if (isNaN(val) || val <= 0) {
+          return { ok: false, msg: '退款金额必须大于 ¥0.00' };
+        }
+        if (val > MAX_REFUND) {
+          return { ok: false, msg: '超出可退余额上限（最高可退 ' + fmt(MAX_REFUND) + '）' };
+        }
+        return { ok: true, val: val };
+      }
+
+      function render() {
+        for (var i = 0; i < segBtns.length; i++) {
+          var active = segBtns[i].getAttribute('data-mode') === state.mode;
+          segBtns[i].classList.toggle('active', active);
+          segBtns[i].setAttribute('aria-selected', String(active));
+        }
+
+        var locked = state.status !== 'open';
+        refundInput.disabled = locked || state.mode === 'full';
+        if (state.mode === 'full') {
+          refundInput.value = MAX_REFUND.toFixed(2);
+        }
+
+        var v = validateAmount();
+        moneyWrap.classList.toggle('invalid', !v.ok);
+        if (!v.ok) {
+          valMsg.textContent = v.msg;
+          valMsg.className = 'val-msg err';
+        } else {
+          state.amount = v.val;
+          var remain = MAX_REFUND - v.val;
+          valMsg.className = 'val-msg';
+          valMsg.textContent = state.mode === 'full'
+            ? '全额原路退回至客户尾号 4242 银行卡（预计 1–3 个工作日到账）'
+            : '部分退款 ' + fmt(v.val) + '，订单留存净额 ' + fmt(remain);
+        }
+
+        var evKeys = Object.keys(state.evidences);
+        var checkedCount = 0;
+        var evBtns = evidenceWrap.querySelectorAll('.ev-pill');
+        for (var e = 0; e < evBtns.length; e++) {
+          var key = evBtns[e].getAttribute('data-ev');
+          var on = !!state.evidences[key];
+          if (on) checkedCount++;
+          evBtns[e].classList.toggle('checked', on);
+          var rawLabel = evBtns[e].textContent.replace(/^[✓+]\s*/, '');
+          evBtns[e].textContent = (on ? '✓ ' : '+ ') + rawLabel;
+        }
+        evCount.textContent = '已附 ' + checkedCount + ' / ' + evKeys.length + ' 份';
+
+        if (state.status === 'open') {
+          caseBadge.className = 'case-badge';
+          caseBadge.textContent = '待仲裁 · #DSP-4092';
+          resultBox.className = 'result-box';
+          activeBtns.style.display = 'flex';
+          closedBtns.style.display = 'none';
+          approveBtn.disabled = !v.ok;
+          approveBtn.textContent = '批准退款 ' + (v.ok ? fmt(v.val) : '');
+        } else if (state.status === 'approved') {
+          caseBadge.className = 'case-badge approved';
+          caseBadge.textContent = '已批准退款 · 已结案';
+          resultBox.className = 'result-box show approved';
+          resultBox.innerHTML = '<strong>✓ 退款指令已下发网关</strong><br/>退款金额：' + fmt(state.amount) + ' · 归因：' + state.reason + ' · 归档附件 ' + checkedCount + ' 份。';
+          activeBtns.style.display = 'none';
+          closedBtns.style.display = 'flex';
+        } else {
+          caseBadge.className = 'case-badge escalated';
+          caseBadge.textContent = '已升级风控仲裁';
+          resultBox.className = 'result-box show escalated';
+          resultBox.innerHTML = '<strong>⚑ 已转交二级风控与发卡行举证队列</strong><br/>争议归因：' + state.reason + ' · 已打包 ' + checkedCount + ' 份电子举证材料，暂停自动扣返。';
+          activeBtns.style.display = 'none';
+          closedBtns.style.display = 'flex';
+        }
+      }
+
+      for (var s = 0; s < segBtns.length; s++) {
+        segBtns[s].addEventListener('click', function () {
+          if (state.status !== 'open') return;
+          state.mode = this.getAttribute('data-mode');
+          if (state.mode === 'partial' && Number(refundInput.value) === MAX_REFUND) {
+            refundInput.value = (MAX_REFUND * 0.5).toFixed(2);
+          }
+          render();
+        });
+      }
+
+      refundInput.addEventListener('input', render);
+
+      quickPcts.addEventListener('click', function (e) {
+        if (state.status !== 'open') return;
+        var btn = e.target.closest('.pct-chip');
+        if (!btn) return;
+        var pct = Number(btn.getAttribute('data-pct'));
+        state.mode = pct === 1 ? 'full' : 'partial';
+        refundInput.value = (MAX_REFUND * pct).toFixed(2);
+        render();
+      });
+
+      reasonChips.addEventListener('click', function (e) {
+        if (state.status !== 'open') return;
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        state.reason = chip.getAttribute('data-reason');
+        var all = reasonChips.querySelectorAll('.chip');
+        for (var i = 0; i < all.length; i++) {
+          all[i].classList.toggle('selected', all[i] === chip);
+        }
+      });
+
+      evidenceWrap.addEventListener('click', function (e) {
+        if (state.status !== 'open') return;
+        var pill = e.target.closest('.ev-pill');
+        if (!pill) return;
+        var key = pill.getAttribute('data-ev');
+        state.evidences[key] = !state.evidences[key];
+        render();
+      });
+
+      approveBtn.addEventListener('click', function () {
+        if (!validateAmount().ok) return;
+        state.status = 'approved';
+        render();
+      });
+
+      escalateBtn.addEventListener('click', function () {
+        state.status = 'escalated';
+        render();
+      });
+
+      reopenBtn.addEventListener('click', function () {
+        state.status = 'open';
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

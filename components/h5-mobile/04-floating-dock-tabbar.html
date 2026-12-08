@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MB-4 · 悬浮胶囊底栏与中置快捷创建键</title>
+<!-- AI_UI_KB_META
+{
+  "id": "mb-04-floating-dock-tabbar",
+  "num": "MB-4",
+  "name": "悬浮胶囊底栏与中置快捷创建键",
+  "en": "Floating Dock Tabbar",
+  "stageBg": "#f4f5f7",
+  "stageBgDark": "#090b10",
+  "stageTone": "light",
+  "themeSupport": "dual",
+  "aesthetic": "apple-bento",
+  "bestFor": "高频多模块移动端 App 或企微工作台主导航，同时凸显高频新建动作入口",
+  "avoidWhen": "一级 Tab 超过 5 个或无明确核心快捷创建动作的纯阅读页",
+  "scenarios": ["移动端主导航框架", "协同工作台悬浮底栏", "快捷创建浮层菜单"],
+  "interactions": ["4 视图无缝切换", "点击消除未读红点", "中置加号 45° 旋转展开", "快捷创建弹层触发"],
+  "tokens": ["--kb-accent-indigo", "--kb-surface-glass", "--kb-accent-rose"],
+  "pairsWith": ["MB-2", "MB-3"],
+  "reusableParts": ["悬浮胶囊 TabBar", "中置凸起 FAB 按钮", "快捷创建浮层网格"]
+}
+-->
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'ai-ui-kb-theme') {
+        document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+      }
+    });
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --dock-bg: rgba(255, 255, 255, 0.9);
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: rgba(15, 23, 42, 0.09);
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --rose: #e11d48;
+    --emerald: #059669;
+    --shadow-dock: 0 14px 32px -8px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.06);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #090b10;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --dock-bg: rgba(20, 25, 36, 0.9);
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.09);
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.16);
+    --rose: #fb7185;
+    --emerald: #34d399;
+    --shadow-dock: 0 16px 36px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.09);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.is-embed body { padding: 10px; min-height: auto; }
+  html.is-phone body { padding: 8px; }
+
+  .mobile-stage {
+    width: 100%;
+    max-width: 360px;
+    height: 510px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .stage-top {
+    padding: 15px 16px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .stage-top h1 {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .sim-btn {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  .view-body {
+    flex: 1;
+    padding: 14px 14px 96px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .item-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 13px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .item-left { min-width: 0; flex: 1; }
+  .item-title {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .item-meta {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .kpi-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .kpi-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px;
+  }
+
+  .kpi-label { font-size: 11px; color: var(--muted); }
+  .kpi-val {
+    font-size: 20px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-top: 4px;
+  }
+
+  /* Quick Create Popover */
+  .popover-backdrop {
+    position: absolute;
+    inset: 0;
+    background: rgba(9, 11, 16, 0.34);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 20;
+  }
+
+  .mobile-stage.create-open .popover-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .create-popover {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 88px;
+    background: var(--dock-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 12px;
+    box-shadow: var(--shadow-dock);
+    transform: translateY(16px) scale(0.95);
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+    z-index: 30;
+  }
+
+  .mobile-stage.create-open .create-popover {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .popover-title {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    padding: 0 4px 8px;
+  }
+
+  .create-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .create-tile {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 14px;
+    padding: 10px 11px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    cursor: pointer;
+    font: inherit;
+    text-align: left;
+    transition: transform 0.14s ease, border-color 0.14s ease;
+  }
+
+  .create-tile:active { transform: scale(0.96); }
+  .create-tile:hover { border-color: var(--accent); }
+
+  .tile-ic {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .tile-label {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  /* Floating Dock */
+  .dock-wrap {
+    position: absolute;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 35;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .floating-dock {
+    height: 62px;
+    background: var(--dock-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border-radius: 999px;
+    box-shadow: var(--shadow-dock);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 54px minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    padding: 0 8px;
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    height: 48px;
+    border-radius: 999px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    cursor: pointer;
+    position: relative;
+    font-family: inherit;
+    transition: color 0.16s ease, background 0.16s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tab-btn.active {
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .tab-btn span {
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .unread-badge {
+    position: absolute;
+    top: 4px;
+    right: 11px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--rose);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.2s ease, opacity 0.2s ease;
+  }
+
+  .unread-badge.hidden {
+    transform: scale(0);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .fab-btn {
+    width: 48px;
+    height: 48px;
+    margin: -18px auto 0;
+    border-radius: 50%;
+    border: 3px solid var(--surface-2);
+    background: var(--ink);
+    color: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px -4px rgba(15, 23, 42, 0.35);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .mobile-stage.create-open .fab-btn {
+    transform: rotate(45deg);
+    background: var(--accent);
+    color: #ffffff;
+  }
+
+  .banner-toast {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    display: none;
+  }
+
+  .banner-toast.show { display: block; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="mobile-stage" id="stage" role="application" aria-label="悬浮胶囊底栏与快捷创建演示">
+    <header class="stage-top">
+      <h1 id="viewTitle">工作台</h1>
+      <button type="button" class="sim-btn" id="btnAddMsg">+ 模拟未读</button>
+    </header>
+
+    <main class="view-body" id="viewBody"></main>
+
+    <div class="popover-backdrop" id="popBackdrop"></div>
+
+    <section class="create-popover" id="createPopover" aria-label="快捷创建菜单">
+      <div class="popover-title">快捷创建</div>
+      <div class="create-grid">
+        <button type="button" class="create-tile" data-create="发起审批单">
+          <span class="tile-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/></svg></span>
+          <span class="tile-label">发起审批</span>
+        </button>
+        <button type="button" class="create-tile" data-create="新建团队日程">
+          <span class="tile-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg></span>
+          <span class="tile-label">新建日程</span>
+        </button>
+        <button type="button" class="create-tile" data-create="扫码核销/入库">
+          <span class="tile-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg></span>
+          <span class="tile-label">扫一扫</span>
+        </button>
+        <button type="button" class="create-tile" data-create="语音速记任务">
+          <span class="tile-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg></span>
+          <span class="tile-label">语音速记</span>
+        </button>
+      </div>
+    </section>
+
+    <div class="dock-wrap">
+      <nav class="floating-dock" aria-label="主导航底栏">
+        <button type="button" class="tab-btn" data-tab="messages" id="tabMessages">
+          <span class="unread-badge" id="unreadBadge">4</span>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span>消息</span>
+        </button>
+        <button type="button" class="tab-btn active" data-tab="workspace">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span>工作台</span>
+        </button>
+        <button type="button" class="fab-btn" id="btnFab" aria-label="快捷创建" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        </button>
+        <button type="button" class="tab-btn" data-tab="schedule">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4"/><path d="M8 2v4"/><path d="M3 10h18"/></svg>
+          <span>日程</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="profile">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+          <span>我的</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var stage = document.getElementById('stage');
+  var viewTitle = document.getElementById('viewTitle');
+  var viewBody = document.getElementById('viewBody');
+  var btnFab = document.getElementById('btnFab');
+  var popBackdrop = document.getElementById('popBackdrop');
+  var unreadBadge = document.getElementById('unreadBadge');
+  var btnAddMsg = document.getElementById('btnAddMsg');
+
+  var currentTab = 'workspace';
+  var unreadCount = 4;
+  var recentCreated = '';
+
+  var VIEWS = {
+    messages: {
+      title: '消息会话',
+      render: function () {
+        return [
+          '<div class="item-card"><div class="item-left"><div class="item-title">华东大区交付保障群</div><div class="item-sub">林若曦：客户终版协议已上传至云盘</div></div><span class="item-meta">14:20</span></div>',
+          '<div class="item-card"><div class="item-left"><div class="item-title">审批通知 · 财务中心</div><div class="item-sub">您提交的差旅报销单已通过复核</div></div><span class="item-meta">13:45</span></div>',
+          '<div class="item-card"><div class="item-left"><div class="item-title">周明远</div><div class="item-sub">[语音 18″] 下午架构评审改到 3 楼会议室</div></div><span class="item-meta">11:08</span></div>'
+        ].join('');
+      }
+    },
+    workspace: {
+      title: '工作台',
+      render: function () {
+        return '<div class="kpi-row">' +
+          '<div class="kpi-box"><div class="kpi-label">待我审批</div><div class="kpi-val">07</div></div>' +
+          '<div class="kpi-box"><div class="kpi-label">本周完成率</div><div class="kpi-val">92%</div></div>' +
+        '</div>' +
+        '<div class="item-card"><div class="item-left"><div class="item-title">Q4 渠道复盘会前材料</div><div class="item-sub">距截止还剩 3 小时 · 协同文档</div></div><span class="item-meta">进行中</span></div>' +
+        '<div class="item-card"><div class="item-left"><div class="item-title">点击底部消息 Tab 可清除未读角标</div><div class="item-sub">点击中间 “+” 呼出悬浮快捷创建面板</div></div><span class="item-meta">提示</span></div>';
+      }
+    },
+    schedule: {
+      title: '今日日程',
+      render: function () {
+        return [
+          '<div class="item-card"><div class="item-left"><div class="item-title">14:30 · 产品与体验双周评审</div><div class="item-sub">A 座 602 · 8 人已接受</div></div><span class="item-meta">即将开始</span></div>',
+          '<div class="item-card"><div class="item-left"><div class="item-title">16:00 · 重点客户线上方案对齐</div><div class="item-sub">企微会议 · 自动开启纪要转写</div></div><span class="item-meta">1h 30m</span></div>',
+          '<div class="item-card"><div class="item-left"><div class="item-title">18:15 · 晚间发布窗口检查</div><div class="item-sub">移动端 v3.4 灰度监控</div></div><span class="item-meta">30m</span></div>'
+        ].join('');
+      }
+    },
+    profile: {
+      title: '个人中心',
+      render: function () {
+        return [
+          '<div class="item-card"><div class="item-left"><div class="item-title">陆景深 · 基础平台部</div><div class="item-sub">工号 E-0411 · 状态：专注研发中</div></div><span class="item-meta">在线</span></div>',
+          '<div class="item-card"><div class="item-left"><div class="item-title">我的收藏与离线文件</div><div class="item-sub">共 24 份已缓存，占用 118 MB</div></div><span class="item-meta">查看</span></div>',
+          '<div class="item-card"><div class="item-left"><div class="item-title">消息免打扰时段</div><div class="item-sub">每日 22:00 – 次日 08:30</div></div><span class="item-meta">已开启</span></div>'
+        ].join('');
+      }
+    }
+  };
+
+  function syncBadge() {
+    unreadBadge.textContent = unreadCount > 99 ? '99+' : String(unreadCount);
+    unreadBadge.classList.toggle('hidden', unreadCount <= 0);
+  }
+
+  function renderView() {
+    var v = VIEWS[currentTab];
+    viewTitle.textContent = v.title;
+    var banner = recentCreated
+      ? '<div class="banner-toast show">已触发快捷入口：' + recentCreated + '</div>'
+      : '';
+    viewBody.innerHTML = banner + v.render();
+  }
+
+  function setCreateOpen(open) {
+    stage.classList.toggle('create-open', open);
+    btnFab.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var tab = btn.getAttribute('data-tab');
+      setCreateOpen(false);
+      currentTab = tab;
+      if (tab === 'messages' && unreadCount > 0) {
+        unreadCount = 0;
+        syncBadge();
+      }
+      document.querySelectorAll('.tab-btn').forEach(function (t) {
+        t.classList.toggle('active', t === btn);
+      });
+      renderView();
+    });
+  });
+
+  btnFab.addEventListener('click', function () {
+    setCreateOpen(!stage.classList.contains('create-open'));
+  });
+
+  popBackdrop.addEventListener('click', function () {
+    setCreateOpen(false);
+  });
+
+  document.querySelectorAll('.create-tile').forEach(function (tile) {
+    tile.addEventListener('click', function () {
+      recentCreated = tile.getAttribute('data-create');
+      setCreateOpen(false);
+      renderView();
+    });
+  });
+
+  btnAddMsg.addEventListener('click', function () {
+    unreadCount += 1;
+    syncBadge();
+  });
+
+  syncBadge();
+  renderView();
+})();
+</script>
+</body>
+</html>

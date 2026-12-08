@@ -1,6 +1,6 @@
-# 旗舰整页业务模板（`templates/` · 10 套）
+# 旗舰整页业务模板（`templates/` · 14 套）
 
-10 套具备极高视觉辨识度、零 AI 塑料味的真实业务整页样板，覆盖金融终端、德系工业仪表、瑞士年报沙盘、Apple Bento、Linear 研发、Stripe 财务、Vercel 发布、Attio 商机、故障战情室与 Mercury 企业司库（全部通过无头 Chrome 明暗双态与 320px/373px 质检）。
+14 套具备极高视觉辨识度、零 AI 塑料味的真实业务整页样板，覆盖金融终端、德系工业仪表、瑞士年报沙盘、Apple Bento、Linear 研发、Stripe 财务、Vercel 发布、Attio 商机、故障战情室、Mercury 企业司库、Notion 知识库、Grafana 指标观测、PostHog 增长分析与 Raycast AI 中枢（全部通过无头 Chrome 明暗双态与 320px/373px 质检）。
 
 | 编号 | 文件名 | 模板名称 | 视觉流派与标杆 | 主题支持 |
 | --- | --- | --- | --- | --- |
@@ -14,3 +14,7 @@
 | **TPL-8** | `attio-crm-deal-pipeline.html` | **Attio 风格高定大客商机与成交管道看板** | Attio Modern CRM Pipeline | 明暗双态 |
 | **TPL-9** | `warroom-sla-incident-cockpit.html` | **故障应急与 SLA 战情指挥室** | SRE Incident War Room & Runbook | 暗色专属 |
 | **TPL-10** | `mercury-treasury-accounts.html` | **Mercury 风格多账户企业司库与大额拨付台** | Mercury Multi-Account Treasury | 明暗双态 |
+| **TPL-11** | `notion-knowledge-wiki.html` | **Notion × Craft 极简知识库文档工作台** | Notion × Craft Wiki Workspace | 明暗双态 |
+| **TPL-12** | `grafana-metrics-explorer.html` | **Grafana × Datadog 极客级实时指标观测台** | Grafana PromQL & Telemetry | 暗色专属 |
+| **TPL-13** | `posthog-product-analytics.html` | **PostHog 风格产品增长漏斗与留存工作台** | PostHog Funnels & Cohorts | 明暗双态 |
+| **TPL-14** | `raycast-ai-command-hub.html` | **Raycast × Arc AI 桌面指令启动中枢** | Raycast Command Palette & AI | 暗色专属 |

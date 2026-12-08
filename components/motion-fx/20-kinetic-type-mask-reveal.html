@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-20 · 杂志级动态排版遮罩切入舞台 — Kinetic Type Mask Reveal | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fx-20-kinetic-type-mask-reveal",
+    "num": "FX-20",
+    "category": "motion-fx",
+    "name": "杂志级动态排版遮罩切入舞台",
+    "en": "Kinetic Type Mask Reveal",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-editorial",
+    "bestFor": "品牌发布页 Hero 大标题、数字杂志首屏与设计宣言的多行裁切遮罩动效入场",
+    "avoidWhen": "高频数据刷新表格、工具型表单页或要求零动画延迟的紧急告警弹窗",
+    "scenarios": ["瑞士排版风格 Hero 标题逐行遮罩切入", "动效曲线（Crisp / Snappy / Editorial）实时对比调校", "配合细线标尺同步展开的编辑级首屏舞台"],
+    "interactions": ["切换 Crisp / Snappy / Editorial 三档缓动与错峰节拍即时重播动效", "点击 Replay 按钮重新触发多行裁切切入与细线展开", "实时展示当前曲线 cubic-bezier 参数与逐行延迟毫秒数"],
+    "tokens": ["--kb-border-subtle", "--kb-font-mono", "--kb-accent-indigo"],
+    "pairsWith": ["FX-5", "FX-9", "LY-1"],
+    "reusableParts": ["逐行 overflow-hidden 排版遮罩容器", "三档缓动节拍控制器", "同步展开瑞士细线分割标尺"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --dur: 720ms;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+      --stagger: 90ms;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f8fafc;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 580px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.18);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.72);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .issue {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-replay {
+      padding: 6px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--surface);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+
+    .btn-replay:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .canvas {
+      padding: 18px 14px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rule {
+      height: 1px;
+      width: 100%;
+      background: var(--line-strong);
+      transform-origin: left center;
+      transform: scaleX(0);
+    }
+
+    .canvas.is-revealed .rule {
+      transform: scaleX(1);
+      transition: transform var(--dur) var(--ease);
+    }
+
+    .lines {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .line-mask {
+      overflow: hidden;
+      padding: 2px 0;
+    }
+
+    .line-inner {
+      display: block;
+      font-size: clamp(22px, 5.2vw, 34px);
+      font-weight: 800;
+      line-height: 1.14;
+      letter-spacing: -0.03em;
+      transform: translate3d(0, 112%, 0);
+      opacity: 0.001;
+    }
+
+    .line-inner.is-accent {
+      color: var(--accent);
+    }
+
+    .canvas.is-revealed .line-inner {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      transition:
+        transform var(--dur) var(--ease),
+        opacity calc(var(--dur) * 0.65) ease;
+    }
+
+    .canvas.is-revealed .line-mask:nth-child(1) .line-inner { transition-delay: 0ms; }
+    .canvas.is-revealed .line-mask:nth-child(2) .line-inner { transition-delay: var(--stagger); }
+    .canvas.is-revealed .line-mask:nth-child(3) .line-inner { transition-delay: calc(var(--stagger) * 2); }
+
+    .sub-mask {
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .sub-inner {
+      display: block;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--muted);
+      transform: translate3d(0, 110%, 0);
+      opacity: 0.001;
+    }
+
+    .canvas.is-revealed .sub-inner {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+      transition:
+        transform var(--dur) var(--ease) calc(var(--stagger) * 3),
+        opacity calc(var(--dur) * 0.7) ease calc(var(--stagger) * 3);
+    }
+
+    .cadence-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .pill.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .telemetry {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .rule { transform: scaleX(1) !important; }
+      .line-inner, .sub-inner { transform: none !important; opacity: 1 !important; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="杂志级动态排版遮罩切入舞台">
+      <div class="top-bar">
+        <span class="issue">ISSUE 04 · SWISS KINETIC TYPE</span>
+        <button type="button" class="btn-replay" id="replayBtn">重播动效 Replay</button>
+      </div>
+
+      <div class="canvas" id="canvas">
+        <div class="rule"></div>
+        <div class="lines">
+          <div class="line-mask"><span class="line-inner">精密秩序，</span></div>
+          <div class="line-mask"><span class="line-inner is-accent">克制即力量。</span></div>
+          <div class="line-mask"><span class="line-inner">Precision in Motion.</span></div>
+        </div>
+        <div class="sub-mask">
+          <span class="sub-inner">每行字形独立裁切于零溢出遮罩盒内，通过错峰节拍与阻尼曲线呈现杂志封面级切入质感。</span>
+        </div>
+      </div>
+
+      <div class="cadence-bar">
+        <div class="tabs" role="tablist" aria-label="动效节拍预设">
+          <button type="button" class="pill is-active" data-preset="crisp" role="tab" aria-selected="true">Crisp 精密</button>
+          <button type="button" class="pill" data-preset="snappy" role="tab" aria-selected="false">Snappy 瞬启</button>
+          <button type="button" class="pill" data-preset="editorial" role="tab" aria-selected="false">Editorial 舒展</button>
+        </div>
+        <span class="telemetry" id="telemetry">620ms · stagger 80ms</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var PRESETS = {
+        crisp: {
+          dur: '620ms',
+          stagger: '80ms',
+          ease: 'cubic-bezier(0.22, 1, 0.36, 1)',
+          meta: '620ms · stagger 80ms · easeOutQuint'
+        },
+        snappy: {
+          dur: '420ms',
+          stagger: '55ms',
+          ease: 'cubic-bezier(0.16, 1, 0.3, 1)',
+          meta: '420ms · stagger 55ms · easeOutExpo'
+        },
+        editorial: {
+          dur: '960ms',
+          stagger: '130ms',
+          ease: 'cubic-bezier(0.19, 1, 0.22, 1)',
+          meta: '960ms · stagger 130ms · slowGlide'
+        }
+      };
+
+      var canvas = document.getElementById('canvas');
+      var replayBtn = document.getElementById('replayBtn');
+      var telemetry = document.getElementById('telemetry');
+      var pills = Array.prototype.slice.call(document.querySelectorAll('.pill'));
+      var currentPreset = 'crisp';
+
+      function applyPreset(key) {
+        currentPreset = key;
+        var p = PRESETS[key];
+        var root = document.documentElement;
+        root.style.setProperty('--dur', p.dur);
+        root.style.setProperty('--stagger', p.stagger);
+        root.style.setProperty('--ease', p.ease);
+        telemetry.textContent = p.meta;
+
+        pills.forEach(function (el) {
+          var on = el.getAttribute('data-preset') === key;
+          el.classList.toggle('is-active', on);
+          el.setAttribute('aria-selected', on ? 'true' : 'false');
+        });
+      }
+
+      function replay() {
+        canvas.classList.remove('is-revealed');
+        void canvas.offsetWidth;
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            canvas.classList.add('is-revealed');
+          });
+        });
+      }
+
+      pills.forEach(function (el) {
+        el.addEventListener('click', function () {
+          applyPreset(el.getAttribute('data-preset'));
+          replay();
+        });
+      });
+
+      replayBtn.addEventListener('click', replay);
+
+      applyPreset(currentPreset);
+      replay();
+    })();
+  </script>
+</body>
+</html>

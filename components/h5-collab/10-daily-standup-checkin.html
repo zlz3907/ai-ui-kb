@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-10 · 异步站会打卡流 — Daily Standup Check-in Feed | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-10-daily-standup-checkin",
+    "num": "CL-10",
+    "name": "异步站会打卡流",
+    "en": "Daily Standup Check-in Feed",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-editorial",
+    "bestFor": "远程/分布式研发团队异步每日站会、阻塞风险聚合暴露、敏捷进度早报打卡",
+    "avoidWhen": "需要实时音视频连麦互动或复杂工时填报核算的考勤工时系统",
+    "scenarios": ["远程团队异步站会", "每日进度打卡", "阻塞风险速览"],
+    "interactions": ["开启/关闭仅看阻塞项开关", "展开快速提交本人昨日/今日/阻塞打卡", "提交后实时计入打卡率并置顶"],
+    "tokens": ["--kb-accent-indigo", "--kb-danger", "--kb-success", "--kb-font-mono"],
+    "pairsWith": ["CL-1", "CL-3"],
+    "reusableParts": ["三段式站会结构卡", "阻塞过滤开关", "轻量打卡表单抽屉"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --ok: #059669;
+      --ok-bg: rgba(5, 150, 105, 0.11);
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.09);
+      --danger-line: rgba(220, 38, 38, 0.28);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.14);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.14);
+      --danger-line: rgba(248, 113, 113, 0.32);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .feed-shell {
+      width: 100%;
+      max-width: 680px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .head-left {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .meta {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .blk-badge {
+      color: var(--danger);
+      background: var(--danger-bg);
+      font-size: 11px;
+      font-weight: 650;
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .head-ctrls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 550;
+      color: var(--ink-2);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      user-select: none;
+    }
+
+    .switch {
+      width: 34px;
+      height: 19px;
+      border-radius: 999px;
+      background: var(--line);
+      border: none;
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.18s;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2.5px;
+      left: 2.5px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.18s;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+    }
+
+    .switch.on { background: var(--danger); }
+    .switch.on::after { transform: translateX(15px); }
+
+    .btn-post {
+      height: 29px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Quick Check-in Form */
+    .composer {
+      display: none;
+      padding: 14px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .composer.open { display: flex; }
+
+    .f-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .f-field label {
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--muted);
+    }
+
+    .f-field input {
+      width: 100%;
+      height: 33px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .f-field input:focus { border-color: var(--accent); }
+
+    .comp-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .btn-ghost {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Feed cards */
+    .feed {
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-2);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .card.has-blocker {
+      border-color: var(--danger-line);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .person {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .av {
+      width: 26px;
+      height: 26px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .p-name { font-size: 13px; font-weight: 650; color: var(--ink); }
+    .p-role { font-size: 11.5px; color: var(--muted); }
+    .p-time { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .rows {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .s-row {
+      display: grid;
+      grid-template-columns: 62px minmax(0, 1fr);
+      gap: 8px;
+      align-items: baseline;
+      font-size: 12.5px;
+      line-height: 1.48;
+    }
+
+    .s-tag {
+      font-size: 11px;
+      font-weight: 650;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .s-val { color: var(--ink-2); word-break: break-word; }
+
+    .blocker-box {
+      padding: 7px 10px;
+      border-radius: 8px;
+      background: var(--danger-bg);
+      border: 1px solid var(--danger-line);
+      color: var(--danger);
+      font-size: 12px;
+      font-weight: 550;
+      line-height: 1.45;
+    }
+
+    .no-blocker {
+      font-size: 11.5px;
+      color: var(--ok);
+      font-weight: 550;
+    }
+
+    @media (max-width: 420px) {
+      .head, .feed, .composer { padding-left: 12px; padding-right: 12px; }
+      .s-row { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="feed-shell">
+    <header class="head">
+      <div class="head-left">
+        <h1>每日异步站会打卡流</h1>
+        <div class="meta">
+          <span id="checkinStat">周二 12/10 · 4/5 已打卡</span>
+          <span class="blk-badge" id="blockerCount">2 项阻塞</span>
+        </div>
+      </div>
+      <div class="head-ctrls">
+        <label class="switch-label">
+          <span>仅看阻塞</span>
+          <button type="button" class="switch" id="blockerSwitch" role="switch" aria-checked="false" aria-label="仅看阻塞项"></button>
+        </label>
+        <button type="button" class="btn-post" id="openComposerBtn">+ 我的打卡</button>
+      </div>
+    </header>
+
+    <form class="composer" id="composerForm">
+      <div class="f-field">
+        <label for="yInput">昨日完成 (Yesterday)</label>
+        <input type="text" id="yInput" placeholder="例如：完成结算页暗黑模式走查并合并 PR #418" maxlength="100" required />
+      </div>
+      <div class="f-field">
+        <label for="tInput">今日计划 (Today)</label>
+        <input type="text" id="tInput" placeholder="例如：推进 20% 灰度放量并观察转化指标" maxlength="100" required />
+      </div>
+      <div class="f-field">
+        <label for="bInput">阻塞风险 (Blocker，无阻塞可留空)</label>
+        <input type="text" id="bInput" placeholder="需要谁协助解决什么问题..." maxlength="100" />
+      </div>
+      <div class="comp-actions">
+        <button type="button" class="btn-ghost" id="cancelBtn">取消</button>
+        <button type="submit" class="btn-post" style="height:30px;">提交站会打卡</button>
+      </div>
+    </form>
+
+    <section class="feed" id="feedList"></section>
+  </main>
+
+  <script>
+    (function () {
+      var state = {
+        blockerOnly: false,
+        totalMembers: 5,
+        entries: [
+          {
+            id: 1,
+            name: '陈默',
+            initials: '陈',
+            role: '后端架构',
+            time: '09:14',
+            yesterday: '完成微信回调幂等队列消费端开发与单元测试。',
+            today: '下午对账集群 500 TPS 压测并输出 P99 监控基线。',
+            blocker: '等待 DBA 放行预发环境只读副本扩容权限（工单 #882）。'
+          },
+          {
+            id: 2,
+            name: '苏晚',
+            initials: '苏',
+            role: '产品设计',
+            time: '09:26',
+            yesterday: '定稿收银台优惠券折叠态交互稿及异常空态说明。',
+            today: '跟进前端视觉验收，准备周五 Demo Day 演示素材。',
+            blocker: ''
+          },
+          {
+            id: 3,
+            name: '林知行',
+            initials: '林',
+            role: '前端负责',
+            time: '09:42',
+            yesterday: '完成移动端 320px 断行治理与 tabular-nums 金额对齐。',
+            today: '接入灰度开关 SDK，联调支付失败兜底弹窗。',
+            blocker: '测试环境沙箱商户证书将于今日 18:00 过期，需财务协助更新。'
+          },
+          {
+            id: 4,
+            name: '周予',
+            initials: '周',
+            role: '质量保障',
+            time: '10:03',
+            yesterday: '补充 18 条核心支付回归用例并接入 CI 门禁。',
+            today: '执行双端暗黑模式与弱网断连专项回归测试。',
+            blocker: ''
+          }
+        ]
+      };
+
+      var feedList = document.getElementById('feedList');
+      var checkinStat = document.getElementById('checkinStat');
+      var blockerCount = document.getElementById('blockerCount');
+      var blockerSwitch = document.getElementById('blockerSwitch');
+      var openComposerBtn = document.getElementById('openComposerBtn');
+      var composerForm = document.getElementById('composerForm');
+      var cancelBtn = document.getElementById('cancelBtn');
+      var yInput = document.getElementById('yInput');
+      var tInput = document.getElementById('tInput');
+      var bInput = document.getElementById('bInput');
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function nowHM() {
+        var d = new Date();
+        return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+      }
+
+      function render() {
+        var blockers = state.entries.filter(function (e) { return e.blocker.trim().length > 0; }).length;
+        checkinStat.textContent = '周二 12/10 · ' + state.entries.length + '/' + Math.max(state.totalMembers, state.entries.length) + ' 已打卡';
+        blockerCount.textContent = blockers + ' 项阻塞';
+
+        blockerSwitch.classList.toggle('on', state.blockerOnly);
+        blockerSwitch.setAttribute('aria-checked', String(state.blockerOnly));
+
+        var list = state.blockerOnly
+          ? state.entries.filter(function (e) { return e.blocker.trim().length > 0; })
+          : state.entries;
+
+        feedList.innerHTML = list.map(function (e) {
+          var hasB = e.blocker.trim().length > 0;
+          return (
+            '<article class="card' + (hasB ? ' has-blocker' : '') + '">' +
+              '<div class="card-head">' +
+                '<div class="person">' +
+                  '<span class="av">' + esc(e.initials) + '</span>' +
+                  '<span class="p-name">' + esc(e.name) + '</span>' +
+                  '<span class="p-role">' + esc(e.role) + '</span>' +
+                '</div>' +
+                '<span class="p-time">' + esc(e.time) + '</span>' +
+              '</div>' +
+              '<div class="rows">' +
+                '<div class="s-row"><span class="s-tag">昨日完成</span><span class="s-val">' + esc(e.yesterday) + '</span></div>' +
+                '<div class="s-row"><span class="s-tag">今日计划</span><span class="s-val">' + esc(e.today) + '</span></div>' +
+                '<div class="s-row">' +
+                  '<span class="s-tag">阻塞风险</span>' +
+                  (hasB
+                    ? '<div class="blocker-box">⚠ ' + esc(e.blocker) + '</div>'
+                    : '<span class="no-blocker">✓ 无阻塞，按计划推进</span>') +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      blockerSwitch.addEventListener('click', function () {
+        state.blockerOnly = !state.blockerOnly;
+        render();
+      });
+
+      openComposerBtn.addEventListener('click', function () {
+        composerForm.classList.toggle('open');
+        if (composerForm.classList.contains('open')) yInput.focus();
+      });
+
+      cancelBtn.addEventListener('click', function () {
+        composerForm.classList.remove('open');
+      });
+
+      composerForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var y = yInput.value.trim();
+        var t = tInput.value.trim();
+        var b = bInput.value.trim();
+        if (!y || !t) return;
+        state.entries.unshift({
+          id: Date.now(),
+          name: '我',
+          initials: '我',
+          role: '项目负责人',
+          time: nowHM(),
+          yesterday: y,
+          today: t,
+          blocker: b
+        });
+        yInput.value = '';
+        tInput.value = '';
+        bInput.value = '';
+        composerForm.classList.remove('open');
+        if (state.blockerOnly && !b) state.blockerOnly = false;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

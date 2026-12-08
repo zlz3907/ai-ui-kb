@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-5 · OKR 目标与关键结果置信度树 — OKR Alignment & Confidence Tree | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-05-okr-alignment-tree",
+    "num": "CL-5",
+    "name": "OKR 目标与关键结果置信度树",
+    "en": "OKR Alignment & Confidence Tree",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-bento",
+    "bestFor": "季度 OKR 对齐复盘、部门关键结果加权进度模拟、目标达成置信度评估",
+    "avoidWhen": "包含上百个跨级部门节点的全公司战略组织拓扑大图",
+    "scenarios": ["季度 OKR 复盘", "目标加权进度追踪", "管理层周报对齐"],
+    "interactions": ["折叠/展开 Objective 目标树", "拖动 KR 滑块实时加权计算父级百分比", "置信度胶囊随分数动态切换健康态"],
+    "tokens": ["--kb-accent-indigo", "--kb-success", "--kb-font-mono"],
+    "pairsWith": ["CL-1", "CL-11"],
+    "reusableParts": ["环形 SVG 进度仪表", "加权目标置信度胶囊", "树状连接线 KR 滑块项"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --ok: #059669;
+      --ok-bg: rgba(5, 150, 105, 0.11);
+      --warn: #d97706;
+      --warn-bg: rgba(217, 119, 6, 0.12);
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.1);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.14);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.15);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .wrap {
+      width: 100%;
+      max-width: 680px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .obj-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .obj-head {
+      padding: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .obj-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1 1 220px;
+    }
+
+    .ring-box {
+      width: 48px;
+      height: 48px;
+      position: relative;
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .ring-box svg {
+      width: 48px;
+      height: 48px;
+      transform: rotate(-90deg);
+    }
+
+    .ring-bg {
+      fill: none;
+      stroke: var(--line);
+      stroke-width: 4;
+    }
+
+    .ring-fg {
+      fill: none;
+      stroke: var(--ok);
+      stroke-width: 4;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.25s ease, stroke 0.25s ease;
+    }
+
+    .ring-val {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .obj-meta {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .obj-tags {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .obj-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      padding: 1px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .conf-pill {
+      font-size: 11px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    .conf-pill.high { color: var(--ok); background: var(--ok-bg); }
+    .conf-pill.mid { color: var(--warn); background: var(--warn-bg); }
+    .conf-pill.low { color: var(--danger); background: var(--danger-bg); }
+
+    h1 {
+      font-size: 14.5px;
+      font-weight: 650;
+      line-height: 1.38;
+      letter-spacing: -0.015em;
+    }
+
+    .obj-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .icon-btn:hover { border-color: var(--muted); color: var(--ink); }
+
+    /* KR Tree body */
+    .kr-tree {
+      padding: 14px 16px 16px 26px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .kr-tree.collapsed { display: none; }
+
+    .kr-tree::before {
+      content: "";
+      position: absolute;
+      left: 16px;
+      top: 0;
+      bottom: 24px;
+      width: 1px;
+      background: var(--line);
+    }
+
+    .kr-item {
+      position: relative;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .kr-item::before {
+      content: "";
+      position: absolute;
+      left: -10px;
+      top: 22px;
+      width: 10px;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .kr-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kr-title-wrap {
+      min-width: 0;
+      flex: 1 1 200px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .kr-kicker {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kr-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.4;
+    }
+
+    .kr-metric {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .kr-metric.high { color: var(--ok); }
+    .kr-metric.mid { color: var(--warn); }
+    .kr-metric.low { color: var(--danger); }
+
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .slider-row input[type="range"] {
+      flex: 1;
+      min-width: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+      height: 6px;
+    }
+
+    .target-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tree-foot {
+      padding: 10px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 440px) {
+      .obj-head { padding: 12px; }
+      .kr-tree { padding: 12px 12px 14px 20px; }
+      .kr-tree::before { left: 10px; }
+      .kr-item::before { left: -10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="wrap">
+    <section class="obj-card">
+      <header class="obj-head">
+        <div class="obj-left">
+          <div class="ring-box" aria-hidden="true">
+            <svg viewBox="0 0 48 48">
+              <circle class="ring-bg" cx="24" cy="24" r="20"></circle>
+              <circle class="ring-fg" id="ringFg" cx="24" cy="24" r="20" stroke-dasharray="125.66" stroke-dashoffset="35"></circle>
+            </svg>
+            <span class="ring-val" id="objPct">72%</span>
+          </div>
+          <div class="obj-meta">
+            <div class="obj-tags">
+              <span class="obj-code">Q4 · O1</span>
+              <span class="conf-pill high" id="confPill">高置信 · 0.72</span>
+            </div>
+            <h1>打造行业领先的 B2B 结算体验与履约效率</h1>
+          </div>
+        </div>
+        <div class="obj-actions">
+          <button type="button" class="icon-btn" id="resetBtn">重置基准</button>
+          <button type="button" class="icon-btn" id="toggleTreeBtn" aria-expanded="true">收起 KR</button>
+        </div>
+      </header>
+
+      <div class="kr-tree" id="krTree"></div>
+
+      <footer class="tree-foot">
+        <span id="weightNote">加权公式：KR1(40%) + KR2(35%) + KR3(25%)</span>
+        <span id="riskSummary">当前风险项：0 项</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var CIRC = 2 * Math.PI * 20;
+      var INITIAL_KRS = [
+        { id: 'KR1', title: '移动端收银台支付成功率由 96.2% 提升至 99.1%', owner: '林知行', weight: 40, progress: 82, unit: '目标 99.1%' },
+        { id: 'KR2', title: '企业大额结算全链路平均耗时压缩至 1.8 秒以内', owner: '陈默', weight: 35, progress: 68, unit: '目标 ≤1.8s' },
+        { id: 'KR3', title: '自助开票与对账工单拦截率达到 85%', owner: '苏晚', weight: 25, progress: 58, unit: '目标 85%' }
+      ];
+
+      var state = {
+        collapsed: false,
+        krs: INITIAL_KRS.map(function (k) { return Object.assign({}, k); })
+      };
+
+      var krTree = document.getElementById('krTree');
+      var ringFg = document.getElementById('ringFg');
+      var objPct = document.getElementById('objPct');
+      var confPill = document.getElementById('confPill');
+      var riskSummary = document.getElementById('riskSummary');
+      var toggleTreeBtn = document.getElementById('toggleTreeBtn');
+      var resetBtn = document.getElementById('resetBtn');
+
+      function tier(v) {
+        if (v >= 70) return 'high';
+        if (v >= 45) return 'mid';
+        return 'low';
+      }
+
+      function updateHeader() {
+        var total = 0;
+        var riskCount = 0;
+        state.krs.forEach(function (k) {
+          total += k.progress * (k.weight / 100);
+          if (k.progress < 45) riskCount++;
+        });
+        var pct = Math.round(total);
+        var score = (pct / 100).toFixed(2);
+        var t = tier(pct);
+
+        objPct.textContent = pct + '%';
+        var offset = CIRC * (1 - pct / 100);
+        ringFg.style.strokeDashoffset = offset.toFixed(2);
+        ringFg.style.stroke = t === 'high' ? 'var(--ok)' : (t === 'mid' ? 'var(--warn)' : 'var(--danger)');
+
+        confPill.className = 'conf-pill ' + t;
+        confPill.textContent = (t === 'high' ? '高置信' : (t === 'mid' ? '需关注' : '高风险')) + ' · ' + score;
+        riskSummary.textContent = riskCount > 0 ? ('高风险 KR：' + riskCount + ' 项需介入') : '全部 KR 处于可控区间';
+      }
+
+      function renderTree() {
+        krTree.classList.toggle('collapsed', state.collapsed);
+        toggleTreeBtn.textContent = state.collapsed ? '展开 KR (3)' : '收起 KR';
+        toggleTreeBtn.setAttribute('aria-expanded', String(!state.collapsed));
+
+        krTree.innerHTML = state.krs.map(function (k, idx) {
+          var t = tier(k.progress);
+          return (
+            '<article class="kr-item">' +
+              '<div class="kr-top">' +
+                '<div class="kr-title-wrap">' +
+                  '<div class="kr-kicker">' +
+                    '<span>' + k.id + '</span>' +
+                    '<span>· 权重 ' + k.weight + '%</span>' +
+                    '<span>· ' + k.owner + '</span>' +
+                  '</div>' +
+                  '<div class="kr-title">' + k.title + '</div>' +
+                '</div>' +
+                '<div class="kr-metric ' + t + '" id="val-' + idx + '">' + k.progress + '%</div>' +
+              '</div>' +
+              '<div class="slider-row">' +
+                '<input type="range" min="0" max="100" value="' + k.progress + '" data-idx="' + idx + '" aria-label="' + k.id + ' 进度" />' +
+                '<span class="target-note">' + k.unit + '</span>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+        updateHeader();
+      }
+
+      krTree.addEventListener('input', function (e) {
+        if (e.target.type !== 'range') return;
+        var idx = Number(e.target.getAttribute('data-idx'));
+        var val = Number(e.target.value);
+        state.krs[idx].progress = val;
+        var valEl = document.getElementById('val-' + idx);
+        if (valEl) {
+          valEl.textContent = val + '%';
+          valEl.className = 'kr-metric ' + tier(val);
+        }
+        updateHeader();
+      });
+
+      toggleTreeBtn.addEventListener('click', function () {
+        state.collapsed = !state.collapsed;
+        krTree.classList.toggle('collapsed', state.collapsed);
+        toggleTreeBtn.textContent = state.collapsed ? '展开 KR (3)' : '收起 KR';
+        toggleTreeBtn.setAttribute('aria-expanded', String(!state.collapsed));
+      });
+
+      resetBtn.addEventListener('click', function () {
+        state.krs = INITIAL_KRS.map(function (k) { return Object.assign({}, k); });
+        renderTree();
+      });
+
+      renderTree();
+    })();
+  </script>
+</body>
+</html>

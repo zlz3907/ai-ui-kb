@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-16 · 实时语音 AI 声波呼吸球 — Realtime Voice AI Orb | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-16-voice-realtime-orb",
+    "num": "AI-16",
+    "category": "h5-ai",
+    "name": "实时语音 AI 声波呼吸球",
+    "en": "Realtime Voice AI Orb",
+    "stageBg": "#090b10",
+    "stageBgDark": "#090b10",
+    "stageTone": "dark",
+    "themeSupport": "dark-only",
+    "aesthetic": "dieter-acoustic",
+    "bestFor": "全双工实时语音对话（WebRTC / Live API）的聆听、推理与播报声学状态指示",
+    "avoidWhen": "纯文字表格录入或无麦克风/语音播报能力的静默后台系统",
+    "scenarios": ["实时语音助手全双工状态球与声波反馈", "车载/移动端免提语音对话打断控制", "低延迟语音 Agent RTT 与电平可视化"],
+    "interactions": ["切换 Listening / Thinking / Speaking 三种声学状态改变呼吸球形态", "实时驱动 16 频段 EQ 声波条响应语音能量", "点击 Mute 冻结麦克风采样或点击 Interrupt 即刻打断 AI 播报"],
+    "tokens": ["--kb-success", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["AI-1", "AI-2", "FX-18"],
+    "reusableParts": ["克制单色翡翠声波呼吸球", "16 频段实时 EQ 电平条", "静音与打断播报硬件感控制栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #11151d;
+      --surface-2: #171c27;
+      --ink: #f1f5f9;
+      --muted: #8b95a7;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.17);
+      --emerald: #34d399;
+      --emerald-dim: rgba(52, 211, 153, 0.16);
+      --emerald-glow: rgba(16, 185, 129, 0.34);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.16);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 460px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.85);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .session-id {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 8px var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .live-dot.is-muted {
+      background: var(--danger);
+      box-shadow: none;
+    }
+
+    .rtt-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .state-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 4px;
+    }
+
+    .state-tab {
+      flex: 1 1 82px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+
+    .state-tab.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+
+    .orb-stage {
+      position: relative;
+      height: 196px;
+      display: grid;
+      place-items: center;
+      border-radius: 14px;
+      background: radial-gradient(circle at 50% 50%, rgba(52, 211, 153, 0.08) 0%, rgba(9, 11, 16, 0) 68%);
+      border: 1px solid var(--line);
+      overflow: hidden;
+    }
+
+    .ring {
+      position: absolute;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+      transition: transform 300ms ease, border-color 300ms ease, opacity 300ms ease;
+    }
+
+    .ring-1 { width: 156px; height: 156px; }
+    .ring-2 { width: 122px; height: 122px; border-style: dashed; border-color: rgba(52, 211, 153, 0.24); }
+
+    .orb-stage[data-mode="listening"] .ring-1 {
+      animation: breathe 2.6s ease-in-out infinite;
+      border-color: rgba(52, 211, 153, 0.22);
+    }
+
+    .orb-stage[data-mode="thinking"] .ring-2 {
+      animation: spin 5.5s linear infinite;
+      border-color: rgba(241, 245, 249, 0.34);
+    }
+
+    .orb-stage[data-mode="speaking"] .ring-1 {
+      animation: pulseSpeak 1.3s ease-in-out infinite;
+      border-color: rgba(52, 211, 153, 0.42);
+    }
+
+    .orb-core {
+      position: relative;
+      width: 86px;
+      height: 86px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 30%, #e2f9f0 0%, #34d399 42%, #065f46 82%, #091314 100%);
+      box-shadow: 0 0 34px var(--emerald-glow), inset 0 1px 10px rgba(255, 255, 255, 0.35);
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), filter 240ms ease, box-shadow 240ms ease;
+    }
+
+    .orb-stage[data-mode="thinking"] .orb-core {
+      background: radial-gradient(circle at 35% 30%, #f8fafc 0%, #94a3b8 46%, #1e293b 86%, #090b10 100%);
+      box-shadow: 0 0 26px rgba(148, 163, 184, 0.28), inset 0 1px 10px rgba(255, 255, 255, 0.35);
+      animation: breathe 1.6s ease-in-out infinite;
+    }
+
+    .orb-stage[data-mode="speaking"] .orb-core {
+      animation: speakCore 0.9s ease-in-out infinite alternate;
+    }
+
+    .orb-stage.is-muted .orb-core {
+      filter: grayscale(0.9) brightness(0.55);
+      box-shadow: none;
+      animation: none;
+    }
+
+    .orb-stage.is-muted .ring { animation: none; opacity: 0.35; }
+
+    @keyframes breathe {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes pulseSpeak {
+      0%, 100% { transform: scale(0.98); opacity: 0.7; }
+      50% { transform: scale(1.13); opacity: 0.25; }
+    }
+
+    @keyframes speakCore {
+      0% { transform: scale(0.97); }
+      100% { transform: scale(1.06); }
+    }
+
+    .caption-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      text-align: center;
+    }
+
+    .mode-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--emerald);
+    }
+
+    .caption-text {
+      font-size: 13px;
+      color: var(--ink);
+      min-height: 20px;
+    }
+
+    .eq-wrap {
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 0 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+
+    .eq-bar {
+      width: 4px;
+      height: 6px;
+      border-radius: 99px;
+      background: var(--emerald);
+      transition: height 90ms linear, background 200ms ease, opacity 200ms ease;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .btn:hover { border-color: var(--emerald); }
+
+    .btn-mute.is-muted {
+      background: var(--danger-soft);
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .btn-interrupt {
+      background: var(--emerald-dim);
+      border-color: rgba(52, 211, 153, 0.4);
+      color: var(--emerald);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      document.documentElement.setAttribute('data-theme', 'dark');
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="实时语音 AI 声波呼吸球">
+      <div class="top-bar">
+        <span class="session-id">
+          <span class="live-dot" id="liveDot"></span>
+          <span>VOICE LIVE · 48kHz PCM</span>
+        </span>
+        <span class="rtt-badge" id="rttBadge">218 ms RTT</span>
+      </div>
+
+      <div class="state-tabs" role="tablist" aria-label="语音状态切换">
+        <button type="button" class="state-tab is-active" data-mode="listening" role="tab" aria-selected="true">Listening</button>
+        <button type="button" class="state-tab" data-mode="thinking" role="tab" aria-selected="false">Thinking</button>
+        <button type="button" class="state-tab" data-mode="speaking" role="tab" aria-selected="false">Speaking</button>
+      </div>
+
+      <div class="orb-stage" id="orbStage" data-mode="listening">
+        <div class="ring ring-1"></div>
+        <div class="ring ring-2"></div>
+        <div class="orb-core" id="orbCore"></div>
+      </div>
+
+      <div class="caption-block">
+        <span class="mode-label" id="modeLabel">LISTENING · VAD ACTIVE</span>
+        <p class="caption-text" id="captionText">“帮我把刚才那份季度复盘总结成三条行动项……”</p>
+      </div>
+
+      <div class="eq-wrap" id="eqWrap" aria-hidden="true"></div>
+
+      <div class="controls">
+        <button type="button" class="btn btn-mute" id="muteBtn" aria-pressed="false">静音麦克风 (Mute)</button>
+        <button type="button" class="btn btn-interrupt" id="interruptBtn">打断播报 (Interrupt)</button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var MODES = {
+        listening: {
+          label: 'LISTENING · VAD ACTIVE',
+          caption: '“帮我把刚才那份季度复盘总结成三条行动项……”',
+          rtt: '218 ms RTT',
+          color: '#34d399'
+        },
+        thinking: {
+          label: 'THINKING · STREAMING CONTEXT',
+          caption: '正在检索 Q3 复盘纪要并组织要点结构…',
+          rtt: '312 ms RTT',
+          color: '#94a3b8'
+        },
+        speaking: {
+          label: 'SPEAKING · FULL-DUPLEX AUDIO',
+          caption: '“第一，将核心检索延迟压降至 180 毫秒以内……”',
+          rtt: '194 ms RTT',
+          color: '#34d399'
+        }
+      };
+
+      var state = { mode: 'listening', muted: false };
+      var orbStage = document.getElementById('orbStage');
+      var liveDot = document.getElementById('liveDot');
+      var rttBadge = document.getElementById('rttBadge');
+      var modeLabel = document.getElementById('modeLabel');
+      var captionText = document.getElementById('captionText');
+      var muteBtn = document.getElementById('muteBtn');
+      var interruptBtn = document.getElementById('interruptBtn');
+      var eqWrap = document.getElementById('eqWrap');
+      var tabs = document.querySelectorAll('.state-tab');
+
+      var BAR_COUNT = 16;
+      var bars = [];
+      for (var i = 0; i < BAR_COUNT; i++) {
+        var b = document.createElement('span');
+        b.className = 'eq-bar';
+        eqWrap.appendChild(b);
+        bars.push(b);
+      }
+
+      function syncUI() {
+        var cfg = MODES[state.mode];
+        orbStage.setAttribute('data-mode', state.mode);
+        orbStage.classList.toggle('is-muted', state.muted);
+        liveDot.classList.toggle('is-muted', state.muted);
+        rttBadge.textContent = state.muted ? 'MIC MUTED' : cfg.rtt;
+        modeLabel.textContent = state.muted ? 'MUTED · INPUT PAUSED' : cfg.label;
+        modeLabel.style.color = state.muted ? '#fb7185' : cfg.color;
+        captionText.textContent = state.muted ? '麦克风已静音，点击取消静音恢复实时采样' : cfg.caption;
+
+        muteBtn.classList.toggle('is-muted', state.muted);
+        muteBtn.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
+        muteBtn.textContent = state.muted ? '取消静音 (Unmute)' : '静音麦克风 (Mute)';
+        interruptBtn.disabled = state.mode !== 'speaking';
+
+        tabs.forEach(function (t) {
+          var active = t.getAttribute('data-mode') === state.mode;
+          t.classList.toggle('is-active', active);
+          t.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+      }
+
+      tabs.forEach(function (t) {
+        t.addEventListener('click', function () {
+          state.mode = t.getAttribute('data-mode');
+          syncUI();
+        });
+      });
+
+      muteBtn.addEventListener('click', function () {
+        state.muted = !state.muted;
+        syncUI();
+      });
+
+      interruptBtn.addEventListener('click', function () {
+        state.mode = 'listening';
+        state.muted = false;
+        syncUI();
+        captionText.textContent = '已打断当前播报，请直接说出您的新指令…';
+      });
+
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var tick = 0;
+
+      function animateEQ() {
+        tick += 0.14;
+        for (var i = 0; i < BAR_COUNT; i++) {
+          var centerWeight = 1 - Math.abs(i - (BAR_COUNT - 1) / 2) / (BAR_COUNT / 1.7);
+          var h = 5;
+          if (!state.muted) {
+            if (state.mode === 'speaking') {
+              h = 7 + Math.abs(Math.sin(tick * 1.45 + i * 0.55)) * 22 * centerWeight;
+            } else if (state.mode === 'listening') {
+              h = 5 + Math.abs(Math.sin(tick * 0.9 + i * 0.7)) * 13 * centerWeight;
+            } else {
+              h = 6 + (Math.sin(tick * 0.7 - i * 0.45) * 0.5 + 0.5) * 8;
+            }
+          }
+          bars[i].style.height = Math.max(4, Math.round(h)) + 'px';
+          bars[i].style.background = state.muted
+            ? 'rgba(255,255,255,0.18)'
+            : (state.mode === 'thinking' ? '#94a3b8' : '#34d399');
+        }
+        if (!reduced) {
+          requestAnimationFrame(animateEQ);
+        }
+      }
+
+      syncUI();
+      animateEQ();
+    })();
+  </script>
+</body>
+</html>

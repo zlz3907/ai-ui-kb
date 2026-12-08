@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-8 · 按量阶梯单价透明费率表 — Graduated Usage Tiered Rate Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-08-usage-tiered-rate-card",
+    "num": "CM-8",
+    "category": "h5-commerce",
+    "name": "按量阶梯单价透明费率表",
+    "en": "Graduated Usage Tiered Rate Card",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "vercel-metered",
+    "bestFor": "API 调用、大模型 Token、短信/CDN 流量等超额累进（Graduated Tier）按量计费产品的透明费用试算",
+    "avoidWhen": "固定月租且不按调用量分段计费的订阅套餐",
+    "scenarios": ["AI API 平台月度调用量阶梯费率试算", "云存储/带宽累进计费透明账单预览", "开发者定价页互动成本估算器"],
+    "interactions": ["拖动 0–5M API 调用量滑块或点选快捷规模预设", "逐档点亮当前命中的超额累进阶梯与消耗占比进度条", "实时计算各档小计、月度总费用与综合等效千次单价（Blended Rate）"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono", "--kb-success"],
+    "pairsWith": ["CM-1", "CM-2", "DV-4"],
+    "reusableParts": ["累进用量模拟滑块与快捷预设组", "逐档点亮阶梯费率行组件", "综合千次单价（Blended Rate）指标卡"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #eef2f6;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.16);
+      --accent: #0f172a;
+      --bar: #2563eb;
+      --bar-soft: rgba(37, 99, 235, 0.11);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 32px -14px rgba(15, 23, 42, 0.10);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #222939;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent: #f1f5f9;
+      --bar: #60a5fa;
+      --bar-soft: rgba(96, 165, 250, 0.15);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.15);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 18px 42px -16px rgba(0, 0, 0, 0.7);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .rate-card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .head {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--bar);
+      letter-spacing: 0.05em;
+    }
+    .title { font-size: 17px; font-weight: 650; letter-spacing: -0.02em; margin-top: 2px; }
+    .sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+
+    .kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+    .kpi-cell {
+      padding: 14px 18px;
+      border-right: 1px solid var(--line);
+      min-width: 0;
+    }
+    .kpi-cell:last-child { border-right: none; }
+    .kpi-k { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .kpi-v {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 750;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .kpi-v.accent { color: var(--bar); }
+
+    .slider-zone {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--line);
+    }
+    .slider-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .slider-lbl { font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+    .presets { display: flex; gap: 6px; flex-wrap: wrap; }
+    .preset-btn {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .preset-btn.active {
+      border-color: var(--bar);
+      background: var(--bar-soft);
+      color: var(--bar);
+    }
+
+    .vol-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      outline: none;
+      cursor: pointer;
+    }
+    .vol-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2.5px solid var(--bar);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.22);
+      cursor: grab;
+    }
+    .vol-slider::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface);
+      border: 2.5px solid var(--bar);
+      cursor: grab;
+    }
+
+    .tiers-list {
+      padding: 16px 20px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .tier-row {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      transition: border-color 150ms ease, background 150ms ease;
+    }
+    .tier-row.active {
+      border-color: var(--bar);
+      background: var(--bar-soft);
+    }
+    .tier-row.free.active {
+      border-color: var(--green);
+      background: var(--green-soft);
+    }
+    .tier-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .tier-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .tier-idx {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tier-row.active .tier-idx { color: var(--bar); border-color: var(--bar); }
+    .tier-row.free.active .tier-idx { color: var(--green); border-color: var(--green); }
+    .tier-range { font-size: 13px; font-weight: 650; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .tier-unit {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tier-mid {
+      margin-top: 9px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .bar-track {
+      flex: 1;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+      min-width: 0;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--bar);
+      transition: width 150ms ease;
+    }
+    .tier-row.free .bar-fill { background: var(--green); }
+    .tier-cost {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      min-width: 78px;
+      text-align: right;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tier-foot {
+      margin-top: 6px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    @media (max-width: 560px) {
+      .kpi-strip { grid-template-columns: minmax(0, 1fr); }
+      .kpi-cell { border-right: none; border-bottom: 1px solid var(--line); padding: 11px 16px; }
+      .kpi-cell:last-child { border-bottom: none; }
+      .head, .slider-zone, .tiers-list { padding-left: 14px; padding-right: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <section class="rate-card" aria-label="按量阶梯单价透明费率表">
+    <header class="head">
+      <div>
+        <div class="eyebrow">METERED PRICING · CM-8</div>
+        <h1 class="title">API 按量阶梯单价透明费率表</h1>
+        <p class="sub">采用超额累进计费（Graduated Tiers）：各档互不覆盖，用量越大综合千次单价越低</p>
+      </div>
+    </header>
+
+    <div class="kpi-strip" aria-live="polite">
+      <div class="kpi-cell">
+        <div class="kpi-k">模拟月调用总量</div>
+        <div class="kpi-v" id="kpiVolume">1,800,000</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-k">预计月度总费用</div>
+        <div class="kpi-v accent" id="kpiTotal">$584.00</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-k">综合千次单价 (Blended)</div>
+        <div class="kpi-v" id="kpiBlended">$0.324 / 1k</div>
+      </div>
+    </div>
+
+    <div class="slider-zone">
+      <div class="slider-top">
+        <span class="slider-lbl">拖动调节月度 API 请求量（0 – 5,000,000 次）</span>
+        <div class="presets" id="presets">
+          <button type="button" class="preset-btn" data-vol="150000">150K</button>
+          <button type="button" class="preset-btn" data-vol="800000">800K</button>
+          <button type="button" class="preset-btn active" data-vol="1800000">1.8M</button>
+          <button type="button" class="preset-btn" data-vol="5000000">5.0M</button>
+        </div>
+      </div>
+      <input type="range" id="volSlider" class="vol-slider" min="0" max="5000000" step="50000" value="1800000" aria-label="月度 API 调用量" />
+    </div>
+
+    <div class="tiers-list" id="tiersList"></div>
+  </section>
+
+  <script>
+    (function () {
+      var TIERS = [
+        { code: 'T1', label: '0 – 100,000 次', start: 0, end: 100000, ratePer1k: 0, free: true },
+        { code: 'T2', label: '100,001 – 1,000,000 次', start: 100000, end: 1000000, ratePer1k: 0.40, free: false },
+        { code: 'T3', label: '1,000,001 – 3,000,000 次', start: 1000000, end: 3000000, ratePer1k: 0.28, free: false },
+        { code: 'T4', label: '3,000,001 – 5,000,000 次', start: 3000000, end: 5000000, ratePer1k: 0.18, free: false }
+      ];
+
+      var volSlider = document.getElementById('volSlider');
+      var presets = document.getElementById('presets');
+      var kpiVolume = document.getElementById('kpiVolume');
+      var kpiTotal = document.getElementById('kpiTotal');
+      var kpiBlended = document.getElementById('kpiBlended');
+      var tiersList = document.getElementById('tiersList');
+
+      function fmtCalls(n) {
+        return n.toLocaleString('en-US');
+      }
+
+      function render(volume) {
+        var pctSlider = (volume / 5000000) * 100;
+        volSlider.style.background = 'linear-gradient(90deg, var(--bar) 0%, var(--bar) ' + pctSlider + '%, var(--surface-3) ' + pctSlider + '%, var(--surface-3) 100%)';
+
+        var presetBtns = presets.querySelectorAll('.preset-btn');
+        for (var p = 0; p < presetBtns.length; p++) {
+          presetBtns[p].classList.toggle('active', Number(presetBtns[p].getAttribute('data-vol')) === volume);
+        }
+
+        var totalCost = 0;
+        var html = '';
+
+        for (var i = 0; i < TIERS.length; i++) {
+          var t = TIERS[i];
+          var cap = t.end - t.start;
+          var used = Math.max(0, Math.min(volume, t.end) - t.start);
+          var fillPct = cap > 0 ? (used / cap) * 100 : 0;
+          var cost = (used / 1000) * t.ratePer1k;
+          totalCost += cost;
+
+          var active = used > 0;
+          var cls = 'tier-row' + (t.free ? ' free' : '') + (active ? ' active' : '');
+          var rateText = t.free ? '免费赠送额度' : ('$' + t.ratePer1k.toFixed(2) + ' / 1k 次');
+          var costText = t.free ? '$0.00' : ('$' + cost.toFixed(2));
+
+          html += '<div class="' + cls + '">' +
+            '<div class="tier-top">' +
+              '<div class="tier-left"><span class="tier-idx">' + t.code + '</span><span class="tier-range">' + t.label + '</span></div>' +
+              '<span class="tier-unit">' + rateText + '</span>' +
+            '</div>' +
+            '<div class="tier-mid">' +
+              '<div class="bar-track"><div class="bar-fill" style="width:' + fillPct.toFixed(1) + '%"></div></div>' +
+              '<div class="tier-cost">' + costText + '</div>' +
+            '</div>' +
+            '<div class="tier-foot">' +
+              '<span>本档计入 ' + fmtCalls(used) + ' / ' + fmtCalls(cap) + ' 次</span>' +
+              '<span>' + fillPct.toFixed(0) + '%</span>' +
+            '</div>' +
+          '</div>';
+        }
+
+        tiersList.innerHTML = html;
+        kpiVolume.textContent = fmtCalls(volume);
+        kpiTotal.textContent = '$' + totalCost.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        var blended = volume > 0 ? (totalCost / (volume / 1000)) : 0;
+        kpiBlended.textContent = '$' + blended.toFixed(3) + ' / 1k';
+      }
+
+      volSlider.addEventListener('input', function () {
+        render(Number(this.value));
+      });
+
+      presets.addEventListener('click', function (e) {
+        var btn = e.target.closest('.preset-btn');
+        if (!btn) return;
+        var val = Number(btn.getAttribute('data-vol'));
+        volSlider.value = String(val);
+        render(val);
+      });
+
+      render(Number(volSlider.value));
+    })();
+  </script>
+</body>
+</html>

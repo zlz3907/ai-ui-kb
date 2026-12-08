@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-11 · 成员排期负荷率矩阵 — Capacity & Workload Matrix | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-11-capacity-workload-matrix",
+    "num": "CL-11",
+    "name": "成员排期负荷率矩阵",
+    "en": "Capacity & Workload Matrix",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "fey-precision",
+    "bestFor": "研发与设计排期容量规划、超载成员预警、迭代人力平衡微调",
+    "avoidWhen": "按小时级工单拆分或财务工时结算的超大规模跨部门 ERP 资源台账",
+    "scenarios": ["迭代人力排期", "团队负荷预警", "资源分配平衡"],
+    "interactions": ["绿/琥珀/红三阶热力负荷着装", "点击任意成员-周次单元格进行 ±10% 负荷微调", "实时重算个人均值、周均值与团队超载数"],
+    "tokens": ["--kb-success", "--kb-danger", "--kb-font-mono"],
+    "pairsWith": ["CL-1", "CL-2"],
+    "reusableParts": ["三阶负荷热力矩阵", "单元格内联调参控制栏", "团队均值与超载 KPI 条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --ok: #059669;
+      --ok-bg: rgba(5, 150, 105, 0.11);
+      --warn: #d97706;
+      --warn-bg: rgba(217, 119, 6, 0.13);
+      --danger: #dc2626;
+      --danger-bg: rgba(220, 38, 38, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --ok: #34d399;
+      --ok-bg: rgba(52, 211, 153, 0.15);
+      --warn: #fbbf24;
+      --warn-bg: rgba(251, 191, 36, 0.16);
+      --danger: #f87171;
+      --danger-bg: rgba(248, 113, 113, 0.17);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .matrix-shell {
+      width: 100%;
+      max-width: 780px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .head {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .kpi-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .kpi-pill.danger {
+      color: var(--danger);
+      background: var(--danger-bg);
+      border-color: transparent;
+    }
+
+    .kpi-pill.ok {
+      color: var(--ok);
+      background: var(--ok-bg);
+      border-color: transparent;
+    }
+
+    .legend {
+      padding: 9px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .legend-items {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .lg {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .sw {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .sw.ok { background: var(--ok); }
+    .sw.warn { background: var(--warn); }
+    .sw.danger { background: var(--danger); }
+
+    /* Table scroll wrapper */
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      width: 100%;
+      min-width: 520px;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--line);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th {
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+
+    th:first-child, td:first-child {
+      width: 136px;
+      text-align: left;
+      padding-left: 16px;
+    }
+
+    th:last-child, td:last-child {
+      width: 72px;
+      padding-right: 16px;
+    }
+
+    .m-name { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .m-role { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+    .cell-btn {
+      width: 100%;
+      border-radius: 9px;
+      border: 1.5px solid transparent;
+      padding: 7px 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font: inherit;
+      transition: transform 0.1s, border-color 0.14s;
+    }
+
+    .cell-btn:active { transform: scale(0.96); }
+    .cell-btn.ok { background: var(--ok-bg); color: var(--ok); }
+    .cell-btn.warn { background: var(--warn-bg); color: var(--warn); }
+    .cell-btn.danger { background: var(--danger-bg); color: var(--danger); }
+    .cell-btn.selected { border-color: var(--ink); }
+
+    .cell-val {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .mini-bar {
+      width: 100%;
+      max-width: 48px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(127, 127, 127, 0.22);
+      overflow: hidden;
+    }
+
+    .mini-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: currentColor;
+    }
+
+    .avg-cell {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--ink-2);
+    }
+
+    tfoot td {
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--muted);
+      border-bottom: none;
+    }
+
+    /* Adjuster Bar */
+    .adjust-bar {
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .adj-info {
+      font-size: 12.5px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .adj-info strong { color: var(--ink); }
+
+    .adj-ctrls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .adj-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .adj-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    @media (max-width: 440px) {
+      .head, .legend, .adjust-bar { padding-left: 12px; padding-right: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="matrix-shell">
+    <header class="head">
+      <h1>成员排期负荷率矩阵</h1>
+      <div class="kpi-strip">
+        <span class="kpi-pill" id="teamAvgPill">团队均值 88%</span>
+        <span class="kpi-pill danger" id="overloadPill">3 处超载 (&gt;100%)</span>
+      </div>
+    </header>
+
+    <div class="legend">
+      <div class="legend-items">
+        <span class="lg"><span class="sw ok"></span>健康 ≤80%</span>
+        <span class="lg"><span class="sw warn"></span>饱满 81–100%</span>
+        <span class="lg"><span class="sw danger"></span>超载 &gt;100%</span>
+      </div>
+      <span>点击单元格调整排期负荷</span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>成员</th>
+            <th>W1 (12/09)</th>
+            <th>W2 (12/16)</th>
+            <th>W3 (12/23)</th>
+            <th>W4 (12/30)</th>
+            <th>个人均值</th>
+          </tr>
+        </thead>
+        <tbody id="matrixBody"></tbody>
+        <tfoot id="matrixFoot"></tfoot>
+      </table>
+    </div>
+
+    <section class="adjust-bar" id="adjustBar"></section>
+  </main>
+
+  <script>
+    (function () {
+      var WEEKS = ['W1', 'W2', 'W3', 'W4'];
+      var state = {
+        selRow: 0,
+        selCol: 1,
+        members: [
+          { name: '林知行', role: '前端架构', loads: [90, 120, 80, 70] },
+          { name: '陈默', role: '后端核心', loads: [110, 100, 110, 80] },
+          { name: '苏晚', role: '产品设计', loads: [70, 80, 90, 60] },
+          { name: '周予', role: '测试保障', loads: [60, 90, 100, 80] }
+        ]
+      };
+
+      var matrixBody = document.getElementById('matrixBody');
+      var matrixFoot = document.getElementById('matrixFoot');
+      var adjustBar = document.getElementById('adjustBar');
+      var teamAvgPill = document.getElementById('teamAvgPill');
+      var overloadPill = document.getElementById('overloadPill');
+
+      function bucket(val) {
+        if (val > 100) return 'danger';
+        if (val > 80) return 'warn';
+        return 'ok';
+      }
+
+      function render() {
+        var total = 0;
+        var count = 0;
+        var overloads = 0;
+        var colSums = [0, 0, 0, 0];
+
+        matrixBody.innerHTML = state.members.map(function (m, rIdx) {
+          var rowSum = 0;
+          var cells = m.loads.map(function (val, cIdx) {
+            rowSum += val;
+            colSums[cIdx] += val;
+            total += val;
+            count++;
+            if (val > 100) overloads++;
+            var b = bucket(val);
+            var isSel = rIdx === state.selRow && cIdx === state.selCol;
+            var barW = Math.min(val, 120) / 1.2;
+            return (
+              '<td>' +
+                '<button type="button" class="cell-btn ' + b + (isSel ? ' selected' : '') + '" data-r="' + rIdx + '" data-c="' + cIdx + '">' +
+                  '<span class="cell-val">' + val + '%</span>' +
+                  '<span class="mini-bar"><span class="mini-fill" style="width:' + barW.toFixed(0) + '%;"></span></span>' +
+                '</button>' +
+              '</td>'
+            );
+          }).join('');
+
+          var rowAvg = Math.round(rowSum / m.loads.length);
+          return (
+            '<tr>' +
+              '<td><div class="m-name">' + m.name + '</div><div class="m-role">' + m.role + '</div></td>' +
+              cells +
+              '<td class="avg-cell">' + rowAvg + '%</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        var teamAvg = Math.round(total / count);
+        teamAvgPill.textContent = '团队均值 ' + teamAvg + '%';
+        overloadPill.className = 'kpi-pill ' + (overloads > 0 ? 'danger' : 'ok');
+        overloadPill.textContent = overloads > 0 ? (overloads + ' 处超载 (>100%)') : '零超载 · 排期健康';
+
+        var colTds = colSums.map(function (sum) {
+          return '<td>' + Math.round(sum / state.members.length) + '%</td>';
+        }).join('');
+        matrixFoot.innerHTML = '<tr><td>周负荷均值</td>' + colTds + '<td>' + teamAvg + '%</td></tr>';
+
+        var curMember = state.members[state.selRow];
+        var curVal = curMember.loads[state.selCol];
+        adjustBar.innerHTML =
+          '<div class="adj-info">当前选中：<strong>' + curMember.name + ' · ' + WEEKS[state.selCol] + '</strong>（负荷 ' + curVal + '%）</div>' +
+          '<div class="adj-ctrls">' +
+            '<button type="button" class="adj-btn" data-delta="-10">-10%</button>' +
+            '<button type="button" class="adj-btn" data-delta="10">+10%</button>' +
+            '<button type="button" class="adj-btn" data-set="80">设为 80%</button>' +
+          '</div>';
+      }
+
+      matrixBody.addEventListener('click', function (e) {
+        var btn = e.target.closest('.cell-btn');
+        if (!btn) return;
+        state.selRow = Number(btn.getAttribute('data-r'));
+        state.selCol = Number(btn.getAttribute('data-c'));
+        render();
+      });
+
+      adjustBar.addEventListener('click', function (e) {
+        var btn = e.target.closest('.adj-btn');
+        if (!btn) return;
+        var m = state.members[state.selRow];
+        if (btn.hasAttribute('data-delta')) {
+          var next = m.loads[state.selCol] + Number(btn.getAttribute('data-delta'));
+          m.loads[state.selCol] = Math.max(0, Math.min(150, next));
+        } else if (btn.hasAttribute('data-set')) {
+          m.loads[state.selCol] = Number(btn.getAttribute('data-set'));
+        }
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

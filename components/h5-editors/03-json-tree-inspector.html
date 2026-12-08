@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-3 · JSON 折叠树检视与路径复制器 — JSON Tree Inspector | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-03-json-tree-inspector",
+    "num": "ED-3",
+    "name": "JSON 折叠树检视与路径复制器",
+    "en": "JSON Tree Inspector",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "devtools-clean",
+    "bestFor": "Webhook 日志调试、API 响应检视、低代码变量映射与 JSONPath 字段提取",
+    "avoidWhen": "需要直接自由文本编辑超大 JSON 文件（>10MB）的场景",
+    "scenarios": ["API 响应结构调试", "Webhook 负载检查", "工作流节点字段路径提取"],
+    "interactions": ["嵌套节点逐层折叠展开", "关键词实时检索高亮键与值", "全部展开/全部折叠", "点击任意节点一键复制 JSONPath"],
+    "tokens": ["--kb-font-mono", "--kb-accent-indigo", "--kb-border-subtle"],
+    "pairsWith": ["ED-2", "ED-6", "ED-12"],
+    "reusableParts": ["递归 JSON 树节点", "高亮搜索栏", "JSONPath 复制反馈条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --key-ink: #0f172a;
+      --str-ink: #047857;
+      --num-ink: #b45309;
+      --bool-ink: #7c3aed;
+      --null-ink: #94a3b8;
+      --mark-bg: #fef08a;
+      --mark-ink: #713f12;
+      --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --key-ink: #e2e8f0;
+      --str-ink: #6ee7b7;
+      --num-ink: #fcd34d;
+      --bool-ink: #c4b5fd;
+      --null-ink: #64748b;
+      --mark-bg: rgba(250, 204, 21, 0.28);
+      --mark-ink: #fef08a;
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .panel {
+      width: 100%;
+      max-width: 720px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--str-ink);
+      background: rgba(16, 185, 129, 0.14);
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .endpoint {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover { background: var(--surface-3); }
+
+    .search-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .match-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      background: var(--surface-3);
+      padding: 4px 8px;
+      border-radius: 7px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tree-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 12px 10px 14px;
+      max-height: 410px;
+      overflow-y: auto;
+    }
+
+    .tree {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.72;
+      min-width: max-content;
+    }
+
+    .node-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px 2px 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .node-row:hover {
+      background: var(--surface-2);
+    }
+
+    .node-row.is-selected {
+      background: var(--accent-soft);
+    }
+
+    .caret {
+      width: 16px;
+      height: 16px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      flex-shrink: 0;
+      transition: transform 0.14s ease;
+    }
+
+    .caret.is-open { transform: rotate(90deg); }
+    .caret.is-leaf { opacity: 0; pointer-events: none; }
+
+    .j-key { color: var(--key-ink); font-weight: 600; }
+    .j-colon { color: var(--muted); margin-right: 4px; }
+    .j-str { color: var(--str-ink); }
+    .j-num { color: var(--num-ink); font-variant-numeric: tabular-nums; }
+    .j-bool { color: var(--bool-ink); font-weight: 600; }
+    .j-null { color: var(--null-ink); font-style: italic; }
+    .j-meta {
+      color: var(--muted);
+      font-size: 11px;
+      margin-left: 4px;
+      background: var(--surface-3);
+      padding: 0 6px;
+      border-radius: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .copy-tag {
+      margin-left: auto;
+      padding-left: 12px;
+      font-size: 10.5px;
+      color: var(--accent);
+      opacity: 0;
+      transition: opacity 0.14s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .node-row:hover .copy-tag,
+    .node-row.is-selected .copy-tag {
+      opacity: 1;
+    }
+
+    .children {
+      padding-left: 18px;
+      border-left: 1px dashed var(--line);
+      margin-left: 11px;
+    }
+
+    .children.is-collapsed {
+      display: none;
+    }
+
+    mark.hl {
+      background: var(--mark-bg);
+      color: var(--mark-ink);
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    .pathbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-top: 1px solid var(--line);
+      font-size: 12px;
+    }
+
+    .path-code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+
+    .path-status {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .path-status.is-ok {
+      color: var(--str-ink);
+      font-weight: 600;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="panel">
+    <header class="topbar">
+      <div class="title-wrap">
+        <span class="status-pill">200 OK</span>
+        <span class="endpoint">GET /v2/orders/ord_8942</span>
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn" id="expandAllBtn">全部展开</button>
+        <button type="button" class="btn" id="collapseAllBtn">全部折叠</button>
+      </div>
+    </header>
+
+    <div class="search-bar">
+      <input type="search" id="searchInput" class="search-input" placeholder="过滤键名或值，例如: id, paid, pro, 19800..." aria-label="检索 JSON 节点" />
+      <span class="match-pill" id="matchPill">全部节点</span>
+    </div>
+
+    <div class="tree-scroll">
+      <div class="tree" id="treeRoot" role="tree" aria-label="JSON 数据树"></div>
+    </div>
+
+    <footer class="pathbar">
+      <code class="path-code" id="activePath">$.data.items[0].id</code>
+      <span class="path-status" id="copyStatus">点击任意节点复制 JSONPath</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      var PAYLOAD = {
+        request_id: "req_01J9XK2M8Q",
+        livemode: true,
+        latency_ms: 24,
+        data: {
+          order_no: "ORD-2026-8942",
+          status: "paid",
+          customer: {
+            id: "cus_4419",
+            name: "林清远",
+            tier: "enterprise",
+            verified: true
+          },
+          items: [
+            { id: "sku_pro_seat", title: "Pro 协同席位", qty: 12, unit_cents: 9900 },
+            { id: "sku_ai_pack", title: "AI 推理加速包", qty: 1, unit_cents: 49900 }
+          ],
+          billing: {
+            currency: "CNY",
+            subtotal_cents: 168700,
+            discount: null,
+            auto_renew: true
+          }
+        }
+      };
+
+      var collapsed = {};
+      var selectedPath = '$.data.items[0].id';
+      var query = '';
+      var matchCount = 0;
+
+      var treeRoot = document.getElementById('treeRoot');
+      var searchInput = document.getElementById('searchInput');
+      var matchPill = document.getElementById('matchPill');
+      var activePathEl = document.getElementById('activePath');
+      var copyStatusEl = document.getElementById('copyStatus');
+      var expandAllBtn = document.getElementById('expandAllBtn');
+      var collapseAllBtn = document.getElementById('collapseAllBtn');
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function highlightText(text) {
+        var safe = escapeHtml(text);
+        if (!query) return safe;
+        var re = new RegExp('(' + query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
+        return safe.replace(re, '<mark class="hl">$1</mark>');
+      }
+
+      function isContainer(val) {
+        return val !== null && typeof val === 'object';
+      }
+
+      function nodeMatches(key, val, q) {
+        if (!q) return true;
+        var lq = q.toLowerCase();
+        if (key !== null && String(key).toLowerCase().indexOf(lq) !== -1) return true;
+        if (!isContainer(val)) {
+          return String(val).toLowerCase().indexOf(lq) !== -1;
+        }
+        var keys = Object.keys(val);
+        for (var i = 0; i < keys.length; i++) {
+          if (nodeMatches(keys[i], val[keys[i]], q)) return true;
+        }
+        return false;
+      }
+
+      function collectPaths(val, path, acc) {
+        if (!isContainer(val)) return;
+        acc.push(path);
+        var isArr = Array.isArray(val);
+        Object.keys(val).forEach(function (k) {
+          var childPath = isArr ? path + '[' + k + ']' : path + '.' + k;
+          collectPaths(val[k], childPath, acc);
+        });
+      }
+
+      function formatPrimitive(val) {
+        if (val === null) return '<span class="j-null">' + highlightText('null') + '</span>';
+        if (typeof val === 'string') return '<span class="j-str">"' + highlightText(val) + '"</span>';
+        if (typeof val === 'number') return '<span class="j-num">' + highlightText(String(val)) + '</span>';
+        if (typeof val === 'boolean') return '<span class="j-bool">' + highlightText(String(val)) + '</span>';
+        return escapeHtml(String(val));
+      }
+
+      function renderNode(key, val, path, isRoot) {
+        if (query && !isRoot && !nodeMatches(key, val, query)) return '';
+
+        var container = isContainer(val);
+        var isArr = Array.isArray(val);
+        var isOpen = query ? true : !collapsed[path];
+        var lq = query.toLowerCase();
+
+        if (query) {
+          if (key !== null && String(key).toLowerCase().indexOf(lq) !== -1) matchCount++;
+          if (!container && String(val).toLowerCase().indexOf(lq) !== -1) matchCount++;
+        }
+
+        var rowCls = 'node-row' + (selectedPath === path ? ' is-selected' : '');
+        var caretCls = 'caret' + (container ? (isOpen ? ' is-open' : '') : ' is-leaf');
+        var caretSvg = '<svg width="10" height="10" viewBox="0 0 10 10" fill="currentColor"><path d="M3 1.8L7.5 5 3 8.2z"/></svg>';
+
+        var keyPart = key !== null
+          ? '<span class="j-key">' + highlightText(String(key)) + '</span><span class="j-colon">:</span>'
+          : '<span class="j-key">$</span><span class="j-colon">:</span>';
+
+        var valPart = '';
+        if (container) {
+          var count = isArr ? val.length : Object.keys(val).length;
+          valPart = '<span class="j-meta">' + (isArr ? '[ ' + count + ' ]' : '{ ' + count + ' }') + '</span>';
+        } else {
+          valPart = formatPrimitive(val);
+        }
+
+        var html = '<div class="tree-branch">' +
+          '<div class="' + rowCls + '" data-path="' + escapeHtml(path) + '" data-container="' + (container ? '1' : '0') + '">' +
+          '<span class="' + caretCls + '" data-toggle="1">' + caretSvg + '</span>' +
+          keyPart + valPart +
+          '<span class="copy-tag">复制路径</span>' +
+          '</div>';
+
+        if (container) {
+          html += '<div class="children' + (isOpen ? '' : ' is-collapsed') + '">';
+          var keys = Object.keys(val);
+          for (var i = 0; i < keys.length; i++) {
+            var k = keys[i];
+            var childPath = isArr ? path + '[' + k + ']' : path + '.' + k;
+            html += renderNode(isArr ? '[' + k + ']' : k, val[k], childPath, false);
+          }
+          html += '</div>';
+        }
+
+        html += '</div>';
+        return html;
+      }
+
+      function render() {
+        matchCount = 0;
+        treeRoot.innerHTML = renderNode(null, PAYLOAD, '$', true);
+        if (query) {
+          matchPill.textContent = matchCount + ' 处匹配';
+        } else {
+          matchPill.textContent = '共 22 个节点';
+        }
+        activePathEl.textContent = selectedPath;
+      }
+
+      function copyPath(path) {
+        selectedPath = path;
+        activePathEl.textContent = path;
+        var ok = function () {
+          copyStatusEl.textContent = '已复制路径 ✓';
+          copyStatusEl.classList.add('is-ok');
+          setTimeout(function () {
+            copyStatusEl.textContent = '点击任意节点复制 JSONPath';
+            copyStatusEl.classList.remove('is-ok');
+          }, 1500);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(path).then(ok, ok);
+        } else {
+          ok();
+        }
+        render();
+      }
+
+      treeRoot.addEventListener('click', function (e) {
+        var row = e.target.closest('.node-row');
+        if (!row) return;
+        var path = row.getAttribute('data-path');
+        var isCont = row.getAttribute('data-container') === '1';
+        var clickedCaret = !!e.target.closest('[data-toggle="1"]');
+
+        if (isCont && (clickedCaret || !e.target.closest('.copy-tag'))) {
+          if (clickedCaret) {
+            collapsed[path] = !collapsed[path];
+            render();
+            return;
+          }
+        }
+        copyPath(path);
+      });
+
+      searchInput.addEventListener('input', function () {
+        query = searchInput.value.trim();
+        render();
+      });
+
+      expandAllBtn.addEventListener('click', function () {
+        collapsed = {};
+        render();
+      });
+
+      collapseAllBtn.addEventListener('click', function () {
+        var all = [];
+        collectPaths(PAYLOAD, '$', all);
+        collapsed = {};
+        all.forEach(function (p) {
+          if (p !== '$') collapsed[p] = true;
+        });
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

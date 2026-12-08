@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-3 · Stripe 风格收银台与税费明细 — Enterprise Checkout Summary | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-03-enterprise-checkout-summary",
+    "num": "CM-3",
+    "category": "h5-commerce",
+    "name": "Stripe 风格收银台与税费明细",
+    "en": "Enterprise Checkout Summary",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-checkout",
+    "bestFor": "高客单价 B2B/SaaS 在线收银台，需清晰展示优惠码核销、增值税切换与多渠道付款",
+    "avoidWhen": "仅需单按钮唤起微信/支付宝原生支付弹窗的超轻量移动端微支付",
+    "scenarios": ["企业年付订阅在线结账页", "支持对公转账/信用卡/支付宝的收银台", "含增值税与优惠码核销的结算卡片"],
+    "interactions": ["切换信用卡 / 支付宝 / 对公电汇三种支付方式", "输入或点击填入优惠码 SAVE20 实时减免 20%", "切换含 6% 增值税 / 跨境免税模式，点击支付进入收据状态"],
+    "tokens": ["--kb-accent-indigo", "--kb-success", "--kb-danger", "--kb-font-mono"],
+    "pairsWith": ["CM-1", "CM-6", "CM-7"],
+    "reusableParts": ["多渠道支付选项卡", "优惠码实时校验输入框", "税费明细与支付成功电子回执"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.10);
+      --line-strong: rgba(15, 23, 42, 0.18);
+      --accent: #635bff;
+      --accent-hover: #5248f0;
+      --accent-soft: rgba(99, 91, 255, 0.10);
+      --green: #059669;
+      --green-soft: rgba(5, 150, 105, 0.12);
+      --red: #dc2626;
+      --red-soft: rgba(220, 38, 38, 0.10);
+      --shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 18px 40px -16px rgba(15, 23, 42, 0.12);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent: #818cf8;
+      --accent-hover: #6366f1;
+      --accent-soft: rgba(129, 140, 248, 0.15);
+      --green: #34d399;
+      --green-soft: rgba(52, 211, 153, 0.15);
+      --red: #f87171;
+      --red-soft: rgba(248, 113, 113, 0.14);
+      --shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 20px 44px -16px rgba(0, 0, 0, 0.7);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .checkout {
+      width: 100%;
+      max-width: 780px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    }
+
+    .summary-col {
+      background: var(--surface-2);
+      border-right: 1px solid var(--line);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .brand-mark {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 13.5px;
+    }
+    .brand-dot {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .test-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .amount-block .lbl { font-size: 12px; color: var(--muted); }
+    .amount-block .val {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .item-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      padding: 12px 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+    .item-name { font-size: 13px; font-weight: 600; }
+    .item-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+    .item-price {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .promo-wrap { display: flex; flex-direction: column; gap: 6px; }
+    .promo-row { display: flex; gap: 6px; }
+    .promo-input {
+      flex: 1 1 120px;
+      min-width: 0;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      text-transform: uppercase;
+      outline: none;
+    }
+    .promo-input:focus { border-color: var(--accent); }
+    .btn-apply {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-apply:hover { border-color: var(--accent); color: var(--accent); }
+    .promo-hint {
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .hint-chip {
+      border: 1px dashed var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .promo-msg { font-size: 11.5px; font-weight: 600; min-height: 16px; }
+    .promo-msg.ok { color: var(--green); }
+    .promo-msg.err { color: var(--red); }
+
+    .vat-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      cursor: pointer;
+      font: inherit;
+      color: var(--ink);
+      width: 100%;
+      text-align: left;
+    }
+    .vat-info { min-width: 0; }
+    .vat-title { font-size: 12.5px; font-weight: 600; }
+    .vat-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .mini-switch {
+      width: 34px;
+      height: 19px;
+      border-radius: 999px;
+      background: var(--line-strong);
+      padding: 2px;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      transition: background 150ms ease;
+    }
+    .vat-toggle.on .mini-switch { background: var(--accent); }
+    .mini-knob {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #fff;
+      transition: transform 150ms ease;
+    }
+    .vat-toggle.on .mini-knob { transform: translateX(15px); }
+
+    .totals { display: flex; flex-direction: column; gap: 7px; font-size: 12.5px; }
+    .t-row { display: flex; justify-content: space-between; gap: 10px; }
+    .t-row .lbl { color: var(--muted); }
+    .t-row .val {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .t-row.discount .val { color: var(--green); }
+    .t-sep { height: 1px; background: var(--line); margin: 3px 0; }
+    .t-row.grand { font-size: 13.5px; font-weight: 700; }
+    .t-row.grand .lbl { color: var(--ink); }
+
+    .pay-col {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .section-h { font-size: 13px; font-weight: 650; margin-bottom: 10px; color: var(--ink); }
+
+    .method-tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .m-tab {
+      flex: 1 1 88px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 9px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 140ms ease, background 140ms ease, color 140ms ease;
+    }
+    .m-tab.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .panel { display: none; flex-direction: column; gap: 11px; }
+    .panel.active { display: flex; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .field label { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    .input {
+      width: 100%;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+    .input:focus { border-color: var(--accent); background: var(--surface); }
+    .field-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .info-box {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      border-radius: 10px;
+      padding: 13px;
+      font-size: 12.5px;
+      color: var(--ink-2);
+      line-height: 1.5;
+    }
+    .info-box code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--ink);
+      font-weight: 650;
+    }
+
+    .pay-btn {
+      width: 100%;
+      border: none;
+      background: var(--accent);
+      color: #fff;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 650;
+      padding: 12px 16px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      transition: background 140ms ease, opacity 140ms ease;
+    }
+    .pay-btn:hover { background: var(--accent-hover); }
+    .pay-btn:disabled { opacity: 0.72; cursor: wait; }
+
+    .secure-foot {
+      margin-top: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .receipt-view {
+      display: none;
+      padding: 28px 22px;
+      text-align: center;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .receipt-view.show { display: flex; }
+    .ok-circle {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--green-soft);
+      color: var(--green);
+      display: grid;
+      place-items: center;
+    }
+    .receipt-card {
+      width: 100%;
+      max-width: 420px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-2);
+      padding: 14px 16px;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+    }
+    .r-line { display: flex; justify-content: space-between; gap: 10px; }
+    .r-line span:first-child { color: var(--muted); }
+    .r-line span:last-child {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-back {
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 9px 16px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-back:hover { border-color: var(--accent); color: var(--accent); }
+
+    @media (max-width: 640px) {
+      .grid-2 { grid-template-columns: minmax(0, 1fr); }
+      .summary-col { border-right: none; border-bottom: 1px solid var(--line); padding: 16px; }
+      .pay-col { padding: 16px; }
+      .amount-block .val { font-size: 26px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <section class="checkout" aria-label="企业收银台与税费明细">
+    <div class="grid-2" id="checkoutMain">
+      <div class="summary-col">
+        <div class="brand-row">
+          <div class="brand-mark">
+            <span class="brand-dot">A</span>
+            <span>Atelier Cloud</span>
+          </div>
+          <span class="test-badge">CHECKOUT · CM-3</span>
+        </div>
+
+        <div class="amount-block">
+          <div class="lbl">应付总计（CNY）</div>
+          <div class="val" id="heroTotal">¥5,088.00</div>
+        </div>
+
+        <div class="item-card">
+          <div>
+            <div class="item-name">Atelier Enterprise 年度订阅</div>
+            <div class="item-sub">20 席位 · 含 SAML SSO 与专属支持</div>
+          </div>
+          <div class="item-price">¥4,800.00</div>
+        </div>
+
+        <div class="promo-wrap">
+          <div class="promo-row">
+            <input type="text" id="promoInput" class="promo-input" placeholder="输入优惠码" autocomplete="off" aria-label="优惠码" />
+            <button type="button" class="btn-apply" id="applyPromoBtn">核销</button>
+          </div>
+          <div class="promo-hint">
+            <span>试用折扣码：</span>
+            <button type="button" class="hint-chip" id="fillSave20">SAVE20 (-20%)</button>
+          </div>
+          <div class="promo-msg" id="promoMsg" aria-live="polite"></div>
+        </div>
+
+        <button type="button" class="vat-toggle on" id="vatToggle" aria-pressed="true">
+          <div class="vat-info">
+            <div class="vat-title">开具 6% 增值税专用发票</div>
+            <div class="vat-sub" id="vatSub">国内企业主体标准软件服务税率</div>
+          </div>
+          <span class="mini-switch"><span class="mini-knob"></span></span>
+        </button>
+
+        <div class="totals" aria-live="polite">
+          <div class="t-row">
+            <span class="lbl">商品小计</span>
+            <span class="val" id="subtotalVal">¥4,800.00</span>
+          </div>
+          <div class="t-row discount" id="discountRow" style="display:none">
+            <span class="lbl">优惠码 SAVE20 (-20%)</span>
+            <span class="val" id="discountVal">-¥960.00</span>
+          </div>
+          <div class="t-row">
+            <span class="lbl" id="vatLabel">增值税 (6%)</span>
+            <span class="val" id="vatVal">¥288.00</span>
+          </div>
+          <div class="t-sep"></div>
+          <div class="t-row grand">
+            <span class="lbl">实付金额</span>
+            <span class="val" id="grandVal">¥5,088.00</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pay-col">
+        <div>
+          <h2 class="section-h">选择支付方式</h2>
+          <div class="method-tabs" role="tablist" aria-label="支付方式">
+            <button type="button" class="m-tab active" data-method="card" role="tab" aria-selected="true">银行卡</button>
+            <button type="button" class="m-tab" data-method="alipay" role="tab" aria-selected="false">支付宝</button>
+            <button type="button" class="m-tab" data-method="wire" role="tab" aria-selected="false">对公电汇</button>
+          </div>
+
+          <div class="panel active" id="panel-card">
+            <div class="field">
+              <label for="cardNum">卡号</label>
+              <input id="cardNum" class="input" type="text" value="4242 •••• •••• 4242" maxlength="19" />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="cardExp">有效期</label>
+                <input id="cardExp" class="input" type="text" value="09 / 29" maxlength="7" />
+              </div>
+              <div class="field">
+                <label for="cardCvc">CVC</label>
+                <input id="cardCvc" class="input" type="text" value="842" maxlength="4" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="cardHolder">持卡人 / 企业抬头</label>
+              <input id="cardHolder" class="input" type="text" value="SHANGHAI ZHIYUN TECH CO." style="font-family:var(--font-sans)" />
+            </div>
+          </div>
+
+          <div class="panel" id="panel-alipay">
+            <div class="info-box">
+              <div style="font-weight:650;color:var(--ink);margin-bottom:4px;">支付宝企业版实时收银</div>
+              点击下方按钮后将生成动态加密订单，支持企业支付宝余额及对公花呗分期，实时自动回传电子回单。
+            </div>
+          </div>
+
+          <div class="panel" id="panel-wire">
+            <div class="info-box">
+              <div style="font-weight:650;color:var(--ink);margin-bottom:6px;">专属虚拟收款账号（T+0 自动对账）</div>
+              户名：<code>上海云匠科技有限公司</code><br />
+              开户行：<code>招商银行上海张江支行</code><br />
+              虚拟账号：<code>6214 8502 9910 3847</code><br />
+              汇款附言请注明订单号，系统自动核销并开票。
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <button type="button" class="pay-btn" id="payBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <span id="payBtnText">立即支付 ¥5,088.00</span>
+          </button>
+          <div class="secure-foot">
+            <span>TLS 1.3 端到端加密 · PCI-DSS Level 1 合规收银</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="receipt-view" id="receiptView" aria-live="polite">
+      <div class="ok-circle" aria-hidden="true">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+      </div>
+      <div>
+        <h2 style="font-size:18px;font-weight:700;">付款成功 · 电子收据已生成</h2>
+        <p style="font-size:12.5px;color:var(--muted);margin-top:4px;">订阅权益已实时开通，电子发票将在 5 分钟内发送至财务邮箱。</p>
+      </div>
+      <div class="receipt-card">
+        <div class="r-line"><span>收据编号</span><span id="rOrderId">RCP-20260419-8841</span></div>
+        <div class="r-line"><span>支付渠道</span><span id="rMethod">银行卡 •••• 4242</span></div>
+        <div class="r-line"><span>优惠抵扣</span><span id="rPromo">未使用</span></div>
+        <div class="r-line"><span>增值税</span><span id="rVat">¥288.00 (6%)</span></div>
+        <div class="t-sep"></div>
+        <div class="r-line" style="font-weight:700;color:var(--ink);"><span>实付金额</span><span id="rPaid">¥5,088.00</span></div>
+      </div>
+      <button type="button" class="btn-back" id="newCheckoutBtn">返回收银台继续体验</button>
+    </div>
+  </section>
+
+  <script>
+    (function () {
+      var BASE = 4800;
+      var state = {
+        method: 'card',
+        promoApplied: false,
+        vatOn: true
+      };
+
+      var heroTotal = document.getElementById('heroTotal');
+      var subtotalVal = document.getElementById('subtotalVal');
+      var discountRow = document.getElementById('discountRow');
+      var discountVal = document.getElementById('discountVal');
+      var vatLabel = document.getElementById('vatLabel');
+      var vatVal = document.getElementById('vatVal');
+      var vatSub = document.getElementById('vatSub');
+      var grandVal = document.getElementById('grandVal');
+      var payBtn = document.getElementById('payBtn');
+      var payBtnText = document.getElementById('payBtnText');
+      var promoInput = document.getElementById('promoInput');
+      var applyPromoBtn = document.getElementById('applyPromoBtn');
+      var fillSave20 = document.getElementById('fillSave20');
+      var promoMsg = document.getElementById('promoMsg');
+      var vatToggle = document.getElementById('vatToggle');
+
+      var checkoutMain = document.getElementById('checkoutMain');
+      var receiptView = document.getElementById('receiptView');
+      var rMethod = document.getElementById('rMethod');
+      var rPromo = document.getElementById('rPromo');
+      var rVat = document.getElementById('rVat');
+      var rPaid = document.getElementById('rPaid');
+      var newCheckoutBtn = document.getElementById('newCheckoutBtn');
+
+      var mTabs = document.querySelectorAll('.m-tab');
+
+      function fmt(n) {
+        return '¥' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function calc() {
+        var discount = state.promoApplied ? BASE * 0.20 : 0;
+        var net = BASE - discount;
+        var vat = state.vatOn ? net * 0.06 : 0;
+        var total = net + vat;
+        return { discount: discount, net: net, vat: vat, total: total };
+      }
+
+      function render() {
+        var c = calc();
+        heroTotal.textContent = fmt(c.total);
+        subtotalVal.textContent = fmt(BASE);
+
+        discountRow.style.display = state.promoApplied ? 'flex' : 'none';
+        discountVal.textContent = '-' + fmt(c.discount);
+
+        vatToggle.classList.toggle('on', state.vatOn);
+        vatToggle.setAttribute('aria-pressed', String(state.vatOn));
+        vatLabel.textContent = state.vatOn ? '增值税 (6%)' : '跨境免税 (0%)';
+        vatSub.textContent = state.vatOn ? '国内企业主体标准软件服务税率' : '已启用跨境零税率 / Reverse Charge';
+        vatVal.textContent = fmt(c.vat);
+        grandVal.textContent = fmt(c.total);
+
+        var verb = state.method === 'wire' ? '生成对公汇款单 ' : '立即支付 ';
+        payBtnText.textContent = verb + fmt(c.total);
+
+        for (var i = 0; i < mTabs.length; i++) {
+          var key = mTabs[i].getAttribute('data-method');
+          var active = key === state.method;
+          mTabs[i].classList.toggle('active', active);
+          mTabs[i].setAttribute('aria-selected', String(active));
+          document.getElementById('panel-' + key).classList.toggle('active', active);
+        }
+      }
+
+      function handlePromo() {
+        var code = promoInput.value.trim().toUpperCase();
+        if (!code) {
+          state.promoApplied = false;
+          promoMsg.textContent = '';
+          promoMsg.className = 'promo-msg';
+        } else if (code === 'SAVE20') {
+          state.promoApplied = true;
+          promoMsg.textContent = '✓ 已核销 SAVE20，立减 20%';
+          promoMsg.className = 'promo-msg ok';
+        } else {
+          state.promoApplied = false;
+          promoMsg.textContent = '优惠码无效，请尝试输入 SAVE20';
+          promoMsg.className = 'promo-msg err';
+        }
+        render();
+      }
+
+      applyPromoBtn.addEventListener('click', handlePromo);
+      promoInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') handlePromo();
+      });
+      fillSave20.addEventListener('click', function () {
+        promoInput.value = 'SAVE20';
+        handlePromo();
+      });
+
+      vatToggle.addEventListener('click', function () {
+        state.vatOn = !state.vatOn;
+        render();
+      });
+
+      for (var t = 0; t < mTabs.length; t++) {
+        mTabs[t].addEventListener('click', function () {
+          state.method = this.getAttribute('data-method');
+          render();
+        });
+      }
+
+      payBtn.addEventListener('click', function () {
+        payBtn.disabled = true;
+        payBtnText.textContent = '正在安全加密处理...';
+        var c = calc();
+        setTimeout(function () {
+          var methodNames = {
+            card: '银行卡 •••• 4242',
+            alipay: '企业支付宝实时扣款',
+            wire: '招商银行对公虚拟户'
+          };
+          rMethod.textContent = methodNames[state.method];
+          rPromo.textContent = state.promoApplied ? 'SAVE20 (-' + fmt(c.discount) + ')' : '未使用';
+          rVat.textContent = state.vatOn ? fmt(c.vat) + ' (6%)' : '¥0.00 (免税)';
+          rPaid.textContent = fmt(c.total);
+          checkoutMain.style.display = 'none';
+          receiptView.classList.add('show');
+          payBtn.disabled = false;
+          render();
+        }, 650);
+      });
+
+      newCheckoutBtn.addEventListener('click', function () {
+        receiptView.classList.remove('show');
+        checkoutMain.style.display = '';
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

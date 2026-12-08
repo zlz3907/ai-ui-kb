@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-19 · 物理阻尼下拉刷新列表容器 — Elastic Pull-to-Refresh | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fx-19-elastic-pull-refresh",
+    "num": "FX-19",
+    "category": "motion-fx",
+    "name": "物理阻尼下拉刷新列表容器",
+    "en": "Elastic Pull-to-Refresh",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-bento",
+    "bestFor": "移动端 H5 信息流、订单动态列表与收件箱的橡皮筋阻尼下拉刷新交互",
+    "avoidWhen": "桌面端宽屏多列数据报表或依赖分页器翻页的后台管理表格",
+    "scenarios": ["移动端动态流阻尼下拉与环形进度指示器", "收件箱/通知中心新条目拉取注入反馈", "触控与桌面鼠标双支持的轻量列表容器"],
+    "interactions": ["在列表区域按住向下拖拽体验指数橡皮筋阻尼拉伸与环形进度同步填充", "拉过阈值松手触发模拟刷新并在顶部插入一条最新时间戳动态", "支持点击顶部模拟刷新按钮进行无障碍与桌面快捷触发"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["NV-8", "OV-6", "FX-6"],
+    "reusableParts": ["指数橡皮筋阻尼位移公式", "SVG 环形下拉进度指示器", "顶部平滑注入动态列表"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.12);
+      --ok: #059669;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --ok: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 440px;
+    }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 14px 36px -22px rgba(15, 23, 42, 0.22);
+      display: flex;
+      flex-direction: column;
+    }
+
+    html[data-theme="dark"] .shell {
+      box-shadow: 0 18px 42px -20px rgba(0, 0, 0, 0.75);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 13px 15px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      z-index: 2;
+    }
+
+    .title-col {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .title { font-size: 14px; font-weight: 700; }
+
+    .btn {
+      padding: 5px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .btn:hover { border-color: var(--accent); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .pull-area {
+      position: relative;
+      background: var(--surface-2);
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+      overflow: hidden;
+    }
+
+    .pull-area:active { cursor: grabbing; }
+
+    .pull-indicator {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      pointer-events: none;
+    }
+
+    .ring-svg {
+      width: 22px;
+      height: 22px;
+      transform: rotate(-90deg);
+      flex-shrink: 0;
+    }
+
+    .ring-svg.is-spinning {
+      animation: spin 0.75s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(270deg); }
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: var(--line-strong);
+      stroke-width: 2.5;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: var(--accent);
+      stroke-width: 2.5;
+      stroke-linecap: round;
+      stroke-dasharray: 56.55;
+      stroke-dashoffset: 56.55;
+    }
+
+    .list-sheet {
+      position: relative;
+      background: var(--surface);
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      will-change: transform;
+    }
+
+    .list-sheet.is-springing {
+      transition: transform 340ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .drag-hint {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      text-align: center;
+      padding-bottom: 4px;
+    }
+
+    .item {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .item.is-fresh {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      animation: freshIn 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes freshIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .item-title {
+      font-size: 12.5px;
+      font-weight: 650;
+      line-height: 1.35;
+    }
+
+    .item-sub {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .item-time {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="物理阻尼下拉刷新列表容器">
+      <header class="top-bar">
+        <div class="title-col">
+          <span class="eyebrow">ELASTIC DAMPING · PULL TO REFRESH</span>
+          <h1 class="title">生产部署动态流</h1>
+        </div>
+        <button type="button" class="btn" id="simBtn">模拟下拉刷新</button>
+      </header>
+
+      <div class="pull-area" id="pullArea">
+        <div class="pull-indicator" aria-live="polite">
+          <svg class="ring-svg" id="ringSvg" viewBox="0 0 24 24" aria-hidden="true">
+            <circle class="ring-track" cx="12" cy="12" r="9"></circle>
+            <circle class="ring-progress" id="ringProgress" cx="12" cy="12" r="9"></circle>
+          </svg>
+          <span id="pullLabel">向下拖拽刷新</span>
+        </div>
+
+        <div class="list-sheet" id="listSheet">
+          <div class="drag-hint">↓ 在此区域按住向下拖拽体验橡皮筋阻尼</div>
+          <div id="feedList" style="display:flex;flex-direction:column;gap:8px;"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var CIRC = 2 * Math.PI * 9;
+      var THRESHOLD = 62;
+      var MAX_PULL = 112;
+
+      var items = [
+        { title: 'edge-gateway-v2.14 灰度放量至 50%', sub: 'ap-east-1 · 0 错误', time: '2m ago', fresh: false },
+        { title: 'RAG 向量索引增量同步完成', sub: '14,280 chunks · 1.8s', time: '9m ago', fresh: false },
+        { title: '自动扩容触发：推理节点 +2', sub: 'GPU Util 78% → 52%', time: '24m ago', fresh: false }
+      ];
+
+      var FRESH_POOL = [
+        { title: 'canary-build #904 通过全部回归门禁', sub: 'Faithfulness 95.6% · P95 920ms' },
+        { title: 'Prompt 缓存命中率升至 74.2%', sub: '单小时节省 $18.40' },
+        { title: 'Webhook 重试队列已全部清空', sub: '286/286 delivered · 200 OK' }
+      ];
+
+      var pullArea = document.getElementById('pullArea');
+      var listSheet = document.getElementById('listSheet');
+      var ringSvg = document.getElementById('ringSvg');
+      var ringProgress = document.getElementById('ringProgress');
+      var pullLabel = document.getElementById('pullLabel');
+      var feedList = document.getElementById('feedList');
+      var simBtn = document.getElementById('simBtn');
+
+      var dragging = false;
+      var refreshing = false;
+      var startY = 0;
+      var currentPull = 0;
+      var refreshCount = 0;
+
+      function damp(raw) {
+        if (raw <= 0) return 0;
+        return MAX_PULL * (1 - Math.exp(-raw / 135));
+      }
+
+      function setPullVisual(px) {
+        currentPull = px;
+        listSheet.style.transform = 'translate3d(0,' + px.toFixed(1) + 'px,0)';
+        var progress = Math.min(1, px / THRESHOLD);
+        ringProgress.style.strokeDashoffset = (CIRC * (1 - progress)).toFixed(2);
+        if (!refreshing) {
+          pullLabel.textContent = px >= THRESHOLD ? '松手立即刷新' : '向下拖拽刷新';
+        }
+      }
+
+      function renderList() {
+        feedList.innerHTML = '';
+        items.slice(0, 5).forEach(function (it) {
+          var row = document.createElement('div');
+          row.className = 'item' + (it.fresh ? ' is-fresh' : '');
+          row.innerHTML =
+            '<div class="item-main">' +
+              '<span class="item-title">' + it.title + '</span>' +
+              '<span class="item-sub">' + it.sub + '</span>' +
+            '</div>' +
+            '<span class="item-time">' + it.time + '</span>';
+          feedList.appendChild(row);
+        });
+      }
+
+      function triggerRefresh() {
+        if (refreshing) return;
+        refreshing = true;
+        simBtn.disabled = true;
+        listSheet.classList.add('is-springing');
+        setPullVisual(56);
+        ringProgress.style.strokeDashoffset = (CIRC * 0.25).toFixed(2);
+        ringSvg.classList.add('is-spinning');
+        pullLabel.textContent = '正在同步最新状态…';
+
+        setTimeout(function () {
+          var pick = FRESH_POOL[refreshCount % FRESH_POOL.length];
+          refreshCount++;
+          items.forEach(function (it) { it.fresh = false; });
+          items.unshift({
+            title: pick.title,
+            sub: pick.sub,
+            time: 'just now',
+            fresh: true
+          });
+          renderList();
+
+          ringSvg.classList.remove('is-spinning');
+          pullLabel.textContent = '已更新至最新';
+          setTimeout(function () {
+            refreshing = false;
+            simBtn.disabled = false;
+            listSheet.classList.add('is-springing');
+            setPullVisual(0);
+          }, 260);
+        }, 780);
+      }
+
+      pullArea.addEventListener('pointerdown', function (e) {
+        if (refreshing) return;
+        dragging = true;
+        startY = e.clientY;
+        listSheet.classList.remove('is-springing');
+        if (pullArea.setPointerCapture) {
+          try { pullArea.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+      });
+
+      pullArea.addEventListener('pointermove', function (e) {
+        if (!dragging || refreshing) return;
+        var raw = e.clientY - startY;
+        setPullVisual(damp(raw));
+      });
+
+      function endDrag() {
+        if (!dragging) return;
+        dragging = false;
+        if (currentPull >= THRESHOLD) {
+          triggerRefresh();
+        } else {
+          listSheet.classList.add('is-springing');
+          setPullVisual(0);
+        }
+      }
+
+      pullArea.addEventListener('pointerup', endDrag);
+      pullArea.addEventListener('pointercancel', endDrag);
+
+      simBtn.addEventListener('click', function () {
+        if (refreshing) return;
+        listSheet.classList.add('is-springing');
+        setPullVisual(THRESHOLD + 12);
+        setTimeout(triggerRefresh, 180);
+      });
+
+      renderList();
+    })();
+  </script>
+</body>
+</html>

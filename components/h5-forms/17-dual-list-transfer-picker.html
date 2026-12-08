@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-17 · 双向穿梭权限与字段选择器 — Dual-List Transfer Picker | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-17-dual-list-transfer-picker",
+    "num": "FM-17",
+    "category": "h5-forms",
+    "name": "双向穿梭权限与字段选择器",
+    "en": "Dual-List Transfer Picker",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "RBAC 角色权限分配、BI 报表导出列配置、多维度白名单与成员批量穿梭选择场景",
+    "avoidWhen": "仅需单选或少于 5 个静态选项的简单表单（请使用 Radio/Checkbox 组或下拉选择）",
+    "scenarios": ["后台 RBAC 角色权限项批量分配", "ERP/BI 报表自定义导出列顺序配置", "数据同步任务字段映射挑选", "通知群组与白名单双向管理"],
+    "interactions": ["左右双面板独立关键词过滤与全选当前列表", "单向/全量穿梭按钮与双击条目快速移动", "已选面板支持上下排序调整与单项快捷移除", "一键切换业务预设模板并复制已选字段 JSON"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono", "--kb-surface"],
+    "pairsWith": ["FM-19", "TB-2", "OV-3"],
+    "reusableParts": ["TransferListPanel", "TransferActionRail", "PresetScopeChips"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #475569;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.10);
+      --line-strong: rgba(15, 23, 42, 0.18);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --accent-ink: #ffffff;
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.10);
+      --shadow: 0 18px 42px -26px rgba(15, 23, 42, 0.22);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-hover: #1f2636;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --accent-ink: #090b10;
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      max-width: 780px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .hd {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hd-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+    }
+
+    .sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .summary-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .preset-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+
+    .preset-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .preset-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .chip-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+
+    .chip-btn:hover {
+      border-color: var(--line-strong);
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .chip-btn.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .transfer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+      min-width: 0;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--surface-2);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .panel-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .panel-check-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      min-width: 0;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+    }
+
+    .panel-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .search-wrap {
+      position: relative;
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 19px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--muted);
+      pointer-events: none;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 32px;
+      padding: 0 28px 0 30px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .search-input::placeholder { color: var(--muted); }
+    .search-input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .clear-search {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+      cursor: pointer;
+      padding: 2px 4px;
+      display: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .clear-search.is-visible { display: inline-flex; }
+
+    .list {
+      list-style: none;
+      height: 268px;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 9px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: var(--surface);
+      cursor: pointer;
+      transition: background 0.14s ease, border-color 0.14s ease;
+      user-select: none;
+      min-width: 0;
+    }
+
+    .item:hover {
+      background: var(--surface-hover);
+      border-color: var(--line);
+    }
+
+    .item.is-checked {
+      background: var(--accent-soft);
+      border-color: rgba(79, 70, 229, 0.30);
+    }
+
+    html[data-theme="dark"] .item.is-checked {
+      border-color: rgba(129, 140, 248, 0.36);
+    }
+
+    .cb {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .item-top {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .item-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tag-core { background: var(--accent-soft); color: var(--accent); }
+    .tag-fin { background: var(--emerald-soft); color: var(--emerald); }
+    .tag-audit { background: var(--amber-soft); color: var(--amber); }
+    .tag-sec { background: var(--rose-soft); color: var(--rose); }
+
+    .item-ops {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      flex-shrink: 0;
+    }
+
+    .mini-op {
+      width: 22px;
+      height: 22px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 11px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .mini-op:hover:not(:disabled) {
+      background: var(--surface);
+      border-color: var(--line);
+      color: var(--ink);
+    }
+
+    .mini-op:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .empty-state {
+      height: 100%;
+      min-height: 120px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 12px;
+      text-align: center;
+      padding: 20px 12px;
+    }
+
+    .rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 4px 0;
+    }
+
+    .move-btn {
+      appearance: none;
+      height: 34px;
+      min-width: 40px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+    }
+
+    .move-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .move-btn.is-primary:not(:disabled) {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .move-btn:active:not(:disabled) { transform: scale(0.97); }
+    .move-btn:disabled {
+      opacity: 0.36;
+      cursor: not-allowed;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .footer-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-hover); border-color: var(--line-strong); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover { filter: brightness(1.06); background: var(--accent); border-color: var(--accent); }
+
+    .toast {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--emerald);
+      opacity: 0;
+      transition: opacity 0.18s ease;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .toast.is-show { opacity: 1; }
+
+    @media (max-width: 600px) {
+      .card { padding: 14px; border-radius: 16px; }
+      .transfer-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .rail {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+        padding: 2px 0;
+      }
+      .move-btn {
+        flex: 1 1 64px;
+        height: 32px;
+      }
+      .list { height: 210px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="双向穿梭权限与字段选择器">
+      <header class="hd">
+        <div class="hd-left">
+          <span class="eyebrow">FM-17 · DUAL-LIST TRANSFER</span>
+          <h1 class="title">权限与导出字段穿梭选择器</h1>
+          <p class="sub">勾选条目后通过中间控制栏穿梭，或双击条目快速移动；右侧支持顺序微调。</p>
+        </div>
+        <div class="summary-pill" id="summaryPill">已选 4 / 12</div>
+      </header>
+
+      <div class="preset-bar">
+        <div class="preset-group">
+          <span class="preset-label">快捷角色模板</span>
+          <button type="button" class="chip-btn is-active" data-preset="analyst">数据分析师</button>
+          <button type="button" class="chip-btn" data-preset="finance">财务复核员</button>
+          <button type="button" class="chip-btn" data-preset="admin">安全管理员</button>
+          <button type="button" class="chip-btn" data-preset="clear">清空已选</button>
+        </div>
+        <span class="toast" id="toastMsg" role="status" aria-live="polite"></span>
+      </div>
+
+      <div class="transfer-grid">
+        <!-- Left Panel -->
+        <div class="panel" id="leftPanel">
+          <div class="panel-hd">
+            <label class="panel-check-label">
+              <input type="checkbox" class="cb" id="leftAllCheck" />
+              <span>可选字段 / 权限</span>
+            </label>
+            <span class="panel-count" id="leftCount">0/0</span>
+          </div>
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" class="search-input" id="leftSearch" placeholder="搜索名称、字段 key 或分组..." autocomplete="off" />
+            <button type="button" class="clear-search" id="leftClear" aria-label="清空左侧搜索">×</button>
+          </div>
+          <ul class="list" id="leftList" role="listbox" aria-label="可选项列表"></ul>
+        </div>
+
+        <!-- Middle Transfer Rail -->
+        <div class="rail" aria-label="穿梭控制">
+          <button type="button" class="move-btn is-primary" id="btnToRight" title="移入已选" aria-label="移入已选">&rarr;</button>
+          <button type="button" class="move-btn" id="btnToLeft" title="移出已选" aria-label="移出已选">&larr;</button>
+          <button type="button" class="move-btn" id="btnAllRight" title="全部移入当前可见项" aria-label="全部移入">&raquo;</button>
+          <button type="button" class="move-btn" id="btnAllLeft" title="全部移出当前可见项" aria-label="全部移出">&laquo;</button>
+        </div>
+
+        <!-- Right Panel -->
+        <div class="panel" id="rightPanel">
+          <div class="panel-hd">
+            <label class="panel-check-label">
+              <input type="checkbox" class="cb" id="rightAllCheck" />
+              <span>已分配 / 导出列</span>
+            </label>
+            <span class="panel-count" id="rightCount">0/0</span>
+          </div>
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" class="search-input" id="rightSearch" placeholder="筛选已选项..." autocomplete="off" />
+            <button type="button" class="clear-search" id="rightClear" aria-label="清空右侧搜索">×</button>
+          </div>
+          <ul class="list" id="rightList" role="listbox" aria-label="已选项列表"></ul>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <div class="footer-meta" id="footerMeta">已选字段：order_id, gmv_cny, region_code, created_at</div>
+        <div class="footer-actions">
+          <button type="button" class="btn" id="btnReset">恢复默认</button>
+          <button type="button" class="btn btn-primary" id="btnCopy">复制配置 JSON</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var ALL_ITEMS = [
+        { id: 'order_id', name: '订单编号', code: 'order.read_id', group: '核心', tagClass: 'tag-core' },
+        { id: 'gmv_cny', name: '实付金额 (CNY)', code: 'finance.gmv_cny', group: '财务', tagClass: 'tag-fin' },
+        { id: 'region_code', name: '业务区域代码', code: 'geo.region_code', group: '核心', tagClass: 'tag-core' },
+        { id: 'created_at', name: '创建时间戳', code: 'meta.created_at', group: '核心', tagClass: 'tag-core' },
+        { id: 'tax_amount', name: '税额明细', code: 'finance.tax_amount', group: '财务', tagClass: 'tag-fin' },
+        { id: 'settlement_acct', name: '结算银行账户', code: 'finance.bank_mask', group: '财务', tagClass: 'tag-fin' },
+        { id: 'refund_status', name: '退款审批状态', code: 'order.refund_state', group: '财务', tagClass: 'tag-fin' },
+        { id: 'customer_tier', name: '客户分层等级', code: 'crm.customer_tier', group: '核心', tagClass: 'tag-core' },
+        { id: 'audit_operator', name: '操作人留痕', code: 'audit.operator_id', group: '审计', tagClass: 'tag-audit' },
+        { id: 'audit_ip', name: '终端来源 IP', code: 'audit.client_ip', group: '审计', tagClass: 'tag-audit' },
+        { id: 'pii_decrypt', name: '手机号明文查看', code: 'sec.pii_phone_raw', group: '敏感', tagClass: 'tag-sec' },
+        { id: 'api_key_rotate', name: '密钥轮换权限', code: 'sec.apikey_rotate', group: '敏感', tagClass: 'tag-sec' }
+      ];
+
+      var PRESETS = {
+        analyst: ['order_id', 'gmv_cny', 'region_code', 'created_at', 'customer_tier'],
+        finance: ['order_id', 'gmv_cny', 'tax_amount', 'settlement_acct', 'refund_status', 'created_at'],
+        admin: ['order_id', 'audit_operator', 'audit_ip', 'pii_decrypt', 'api_key_rotate'],
+        clear: []
+      };
+
+      var state = {
+        selectedIds: PRESETS.analyst.slice(),
+        leftChecked: new Set(),
+        rightChecked: new Set(),
+        leftQuery: '',
+        rightQuery: '',
+        activePreset: 'analyst'
+      };
+
+      var elLeftList = document.getElementById('leftList');
+      var elRightList = document.getElementById('rightList');
+      var elLeftAll = document.getElementById('leftAllCheck');
+      var elRightAll = document.getElementById('rightAllCheck');
+      var elLeftCount = document.getElementById('leftCount');
+      var elRightCount = document.getElementById('rightCount');
+      var elLeftSearch = document.getElementById('leftSearch');
+      var elRightSearch = document.getElementById('rightSearch');
+      var elLeftClear = document.getElementById('leftClear');
+      var elRightClear = document.getElementById('rightClear');
+      var elBtnToRight = document.getElementById('btnToRight');
+      var elBtnToLeft = document.getElementById('btnToLeft');
+      var elBtnAllRight = document.getElementById('btnAllRight');
+      var elBtnAllLeft = document.getElementById('btnAllLeft');
+      var elSummary = document.getElementById('summaryPill');
+      var elFooterMeta = document.getElementById('footerMeta');
+      var elToast = document.getElementById('toastMsg');
+      var presetBtns = document.querySelectorAll('[data-preset]');
+
+      var toastTimer = null;
+      function showToast(msg) {
+        elToast.textContent = msg;
+        elToast.classList.add('is-show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          elToast.classList.remove('is-show');
+        }, 2000);
+      }
+
+      function getById(id) {
+        for (var i = 0; i < ALL_ITEMS.length; i++) {
+          if (ALL_ITEMS[i].id === id) return ALL_ITEMS[i];
+        }
+        return null;
+      }
+
+      function matchesQuery(item, q) {
+        if (!q) return true;
+        var s = q.trim().toLowerCase();
+        return (
+          item.name.toLowerCase().indexOf(s) !== -1 ||
+          item.code.toLowerCase().indexOf(s) !== -1 ||
+          item.id.toLowerCase().indexOf(s) !== -1 ||
+          item.group.toLowerCase().indexOf(s) !== -1
+        );
+      }
+
+      function getLeftItems() {
+        var selectedSet = new Set(state.selectedIds);
+        return ALL_ITEMS.filter(function (it) {
+          return !selectedSet.has(it.id) && matchesQuery(it, state.leftQuery);
+        });
+      }
+
+      function getRightItems() {
+        return state.selectedIds
+          .map(getById)
+          .filter(function (it) {
+            return it && matchesQuery(it, state.rightQuery);
+          });
+      }
+
+      function renderPanel(listEl, items, checkedSet, side) {
+        listEl.innerHTML = '';
+        if (items.length === 0) {
+          var empty = document.createElement('li');
+          empty.className = 'empty-state';
+          empty.textContent = side === 'left'
+            ? (state.leftQuery ? '未找到匹配的可选项' : '所有项目均已移入右侧')
+            : (state.rightQuery ? '未找到匹配的已选项' : '暂无已选项，请从左侧勾选移入');
+          listEl.appendChild(empty);
+          return;
+        }
+
+        items.forEach(function (item, idx) {
+          var li = document.createElement('li');
+          li.className = 'item' + (checkedSet.has(item.id) ? ' is-checked' : '');
+          li.setAttribute('role', 'option');
+          li.setAttribute('aria-selected', checkedSet.has(item.id) ? 'true' : 'false');
+
+          var cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.className = 'cb';
+          cb.checked = checkedSet.has(item.id);
+          cb.addEventListener('click', function (e) { e.stopPropagation(); });
+          cb.addEventListener('change', function () {
+            toggleCheck(side, item.id);
+          });
+
+          var main = document.createElement('div');
+          main.className = 'item-main';
+
+          var top = document.createElement('div');
+          top.className = 'item-top';
+
+          var nameSpan = document.createElement('span');
+          nameSpan.className = 'item-name';
+          nameSpan.textContent = item.name;
+
+          var tagSpan = document.createElement('span');
+          tagSpan.className = 'tag ' + item.tagClass;
+          tagSpan.textContent = item.group;
+
+          top.appendChild(nameSpan);
+          top.appendChild(tagSpan);
+
+          var codeSpan = document.createElement('span');
+          codeSpan.className = 'item-code';
+          codeSpan.textContent = item.code;
+
+          main.appendChild(top);
+          main.appendChild(codeSpan);
+
+          li.appendChild(cb);
+          li.appendChild(main);
+
+          if (side === 'right' && !state.rightQuery) {
+            var ops = document.createElement('div');
+            ops.className = 'item-ops';
+
+            var upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.className = 'mini-op';
+            upBtn.textContent = '↑';
+            upBtn.title = '上移';
+            upBtn.disabled = idx === 0;
+            upBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              reorderRight(idx, idx - 1);
+            });
+
+            var downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.className = 'mini-op';
+            downBtn.textContent = '↓';
+            downBtn.title = '下移';
+            downBtn.disabled = idx === items.length - 1;
+            downBtn.addEventListener('click', function (e) {
+              e.stopPropagation();
+              reorderRight(idx, idx + 1);
+            });
+
+            ops.appendChild(upBtn);
+            ops.appendChild(downBtn);
+            li.appendChild(ops);
+          }
+
+          li.addEventListener('click', function () {
+            toggleCheck(side, item.id);
+          });
+
+          li.addEventListener('dblclick', function () {
+            if (side === 'left') {
+              state.selectedIds.push(item.id);
+              state.leftChecked.delete(item.id);
+              state.activePreset = '';
+              showToast('已移入 ' + item.name);
+            } else {
+              state.selectedIds = state.selectedIds.filter(function (id) { return id !== item.id; });
+              state.rightChecked.delete(item.id);
+              state.activePreset = '';
+              showToast('已移出 ' + item.name);
+            }
+            render();
+          });
+
+          listEl.appendChild(li);
+        });
+      }
+
+      function toggleCheck(side, id) {
+        var set = side === 'left' ? state.leftChecked : state.rightChecked;
+        if (set.has(id)) set.delete(id);
+        else set.add(id);
+        render();
+      }
+
+      function reorderRight(fromIdx, toIdx) {
+        if (toIdx < 0 || toIdx >= state.selectedIds.length) return;
+        var moved = state.selectedIds.splice(fromIdx, 1)[0];
+        state.selectedIds.splice(toIdx, 0, moved);
+        render();
+      }
+
+      function render() {
+        var leftVisible = getLeftItems();
+        var rightVisible = getRightItems();
+
+        var totalLeft = ALL_ITEMS.length - state.selectedIds.length;
+        var totalRight = state.selectedIds.length;
+
+        renderPanel(elLeftList, leftVisible, state.leftChecked, 'left');
+        renderPanel(elRightList, rightVisible, state.rightChecked, 'right');
+
+        var leftCheckedVisible = leftVisible.filter(function (i) { return state.leftChecked.has(i.id); }).length;
+        var rightCheckedVisible = rightVisible.filter(function (i) { return state.rightChecked.has(i.id); }).length;
+
+        elLeftCount.textContent = leftCheckedVisible + ' / ' + leftVisible.length + (state.leftQuery ? ' (共' + totalLeft + ')' : '');
+        elRightCount.textContent = rightCheckedVisible + ' / ' + rightVisible.length + (state.rightQuery ? ' (共' + totalRight + ')' : '');
+
+        elLeftAll.disabled = leftVisible.length === 0;
+        elLeftAll.checked = leftVisible.length > 0 && leftCheckedVisible === leftVisible.length;
+        elLeftAll.indeterminate = leftCheckedVisible > 0 && leftCheckedVisible < leftVisible.length;
+
+        elRightAll.disabled = rightVisible.length === 0;
+        elRightAll.checked = rightVisible.length > 0 && rightCheckedVisible === rightVisible.length;
+        elRightAll.indeterminate = rightCheckedVisible > 0 && rightCheckedVisible < rightVisible.length;
+
+        elBtnToRight.disabled = state.leftChecked.size === 0;
+        elBtnToLeft.disabled = state.rightChecked.size === 0;
+        elBtnAllRight.disabled = leftVisible.length === 0;
+        elBtnAllLeft.disabled = rightVisible.length === 0;
+
+        elLeftClear.classList.toggle('is-visible', state.leftQuery.length > 0);
+        elRightClear.classList.toggle('is-visible', state.rightQuery.length > 0);
+
+        elSummary.textContent = '已选 ' + totalRight + ' / ' + ALL_ITEMS.length;
+
+        if (totalRight === 0) {
+          elFooterMeta.textContent = '当前未分配任何权限或字段';
+        } else {
+          var preview = state.selectedIds.slice(0, 4).join(', ');
+          if (totalRight > 4) preview += ' +' + (totalRight - 4) + ' 项';
+          elFooterMeta.textContent = '已选键名：' + preview;
+        }
+
+        presetBtns.forEach(function (btn) {
+          btn.classList.toggle('is-active', btn.getAttribute('data-preset') === state.activePreset);
+        });
+      }
+
+      elLeftAll.addEventListener('change', function () {
+        var visible = getLeftItems();
+        if (elLeftAll.checked) {
+          visible.forEach(function (it) { state.leftChecked.add(it.id); });
+        } else {
+          visible.forEach(function (it) { state.leftChecked.delete(it.id); });
+        }
+        render();
+      });
+
+      elRightAll.addEventListener('change', function () {
+        var visible = getRightItems();
+        if (elRightAll.checked) {
+          visible.forEach(function (it) { state.rightChecked.add(it.id); });
+        } else {
+          visible.forEach(function (it) { state.rightChecked.delete(it.id); });
+        }
+        render();
+      });
+
+      elBtnToRight.addEventListener('click', function () {
+        var count = 0;
+        ALL_ITEMS.forEach(function (it) {
+          if (state.leftChecked.has(it.id) && state.selectedIds.indexOf(it.id) === -1) {
+            state.selectedIds.push(it.id);
+            count++;
+          }
+        });
+        state.leftChecked.clear();
+        state.activePreset = '';
+        if (count) showToast('已移入 ' + count + ' 项');
+        render();
+      });
+
+      elBtnToLeft.addEventListener('click', function () {
+        var count = state.rightChecked.size;
+        state.selectedIds = state.selectedIds.filter(function (id) { return !state.rightChecked.has(id); });
+        state.rightChecked.clear();
+        state.activePreset = '';
+        if (count) showToast('已移出 ' + count + ' 项');
+        render();
+      });
+
+      elBtnAllRight.addEventListener('click', function () {
+        var visible = getLeftItems();
+        visible.forEach(function (it) {
+          if (state.selectedIds.indexOf(it.id) === -1) state.selectedIds.push(it.id);
+          state.leftChecked.delete(it.id);
+        });
+        state.activePreset = '';
+        showToast('已全部移入 ' + visible.length + ' 项');
+        render();
+      });
+
+      elBtnAllLeft.addEventListener('click', function () {
+        var visible = getRightItems();
+        var visibleSet = new Set(visible.map(function (i) { return i.id; }));
+        state.selectedIds = state.selectedIds.filter(function (id) { return !visibleSet.has(id); });
+        visibleSet.forEach(function (id) { state.rightChecked.delete(id); });
+        state.activePreset = '';
+        showToast('已移出 ' + visible.length + ' 项');
+        render();
+      });
+
+      elLeftSearch.addEventListener('input', function () {
+        state.leftQuery = elLeftSearch.value;
+        render();
+      });
+
+      elRightSearch.addEventListener('input', function () {
+        state.rightQuery = elRightSearch.value;
+        render();
+      });
+
+      elLeftClear.addEventListener('click', function () {
+        state.leftQuery = '';
+        elLeftSearch.value = '';
+        elLeftSearch.focus();
+        render();
+      });
+
+      elRightClear.addEventListener('click', function () {
+        state.rightQuery = '';
+        elRightSearch.value = '';
+        elRightSearch.focus();
+        render();
+      });
+
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-preset');
+          state.selectedIds = (PRESETS[key] || []).slice();
+          state.leftChecked.clear();
+          state.rightChecked.clear();
+          state.activePreset = key;
+          showToast('已应用模板：' + btn.textContent);
+          render();
+        });
+      });
+
+      document.getElementById('btnReset').addEventListener('click', function () {
+        state.selectedIds = PRESETS.analyst.slice();
+        state.leftChecked.clear();
+        state.rightChecked.clear();
+        state.leftQuery = '';
+        state.rightQuery = '';
+        elLeftSearch.value = '';
+        elRightSearch.value = '';
+        state.activePreset = 'analyst';
+        showToast('已恢复默认配置');
+        render();
+      });
+
+      document.getElementById('btnCopy').addEventListener('click', function () {
+        var payload = JSON.stringify({
+          selectedCount: state.selectedIds.length,
+          fields: state.selectedIds.map(function (id) {
+            var it = getById(id);
+            return { id: it.id, scope: it.code, label: it.name };
+          })
+        }, null, 2);
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payload).then(function () {
+            showToast('已复制 JSON (' + state.selectedIds.length + ' 项)');
+          }).catch(function () {
+            showToast('已生成 JSON (' + state.selectedIds.length + ' 项)');
+          });
+        } else {
+          showToast('已生成 JSON (' + state.selectedIds.length + ' 项)');
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

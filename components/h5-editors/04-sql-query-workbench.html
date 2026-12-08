@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-4 · 轻量 SQL 查询工作台 — SQL Query Workbench | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-04-sql-query-workbench",
+    "num": "ED-4",
+    "name": "轻量 SQL 查询工作台",
+    "en": "SQL Query Workbench",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "BI 自助取数、数据分析沙盒、后台运维只读查询与 AI Text-to-SQL 验证工作台",
+    "avoidWhen": "需要复杂多标签事务管理、存储过程调试或执行计划可视化图的重型 DBA 客户端",
+    "scenarios": ["BI 自助 SQL 查询", "AI 生成 SQL 一键运行验证", "运营数据报表抽检"],
+    "interactions": ["预设查询模板切换", "点击 Schema 字段芯片插入光标位置", "运行查询并模拟毫秒耗时", "结果集列排序与 CSV 复制"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-border-subtle"],
+    "pairsWith": ["ED-3", "ED-5", "ED-8"],
+    "reusableParts": ["预设 SQL 胶囊栏", "Schema 字段芯片插入器", "耗时状态栏", "可排序只读结果表"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --amber: #b45309;
+      --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --amber: #fcd34d;
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .bench {
+      width: 100%;
+      max-width: 800px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 11px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .db-info {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .db-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      padding: 2px 7px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .db-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .run-btn {
+      appearance: none;
+      border: 0;
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      height: 30px;
+      padding: 0 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, transform 0.1s ease;
+    }
+
+    .run-btn:hover { background: var(--accent-hover); }
+    .run-btn:active { transform: scale(0.98); }
+    .run-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    .bar-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+
+    .bar-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-right: 2px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .preset-pill {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 550;
+      padding: 4px 9px;
+      border-radius: 99px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+
+    .preset-pill.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .chip-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+      padding: 8px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .col-chip {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.14s ease, color 0.14s ease;
+    }
+
+    .col-chip:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .col-chip span {
+      color: var(--muted);
+      margin-left: 3px;
+      font-size: 10px;
+    }
+
+    .sql-editor {
+      width: 100%;
+      min-height: 116px;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      outline: none;
+      resize: vertical;
+      padding: 12px 14px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      line-height: 1.65;
+    }
+
+    .result-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .result-metrics {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .metric-ok {
+      color: var(--emerald);
+      font-weight: 600;
+    }
+
+    .copy-csv {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+      min-width: 460px;
+    }
+
+    th {
+      text-align: left;
+      padding: 9px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      cursor: pointer;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    th:hover { color: var(--ink); }
+
+    td {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: var(--surface-2); }
+
+    td.num {
+      font-family: var(--font-mono);
+      text-align: right;
+    }
+
+    .plan-tag {
+      display: inline-block;
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1.5px 7px;
+      border-radius: 99px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="bench">
+    <header class="topbar">
+      <div class="db-info">
+        <span class="db-badge">READ-ONLY</span>
+        <span class="db-name">analytics_prod.pg16</span>
+      </div>
+      <button type="button" class="run-btn" id="runBtn">
+        <svg width="11" height="11" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true"><path d="M2.5 1.5L10.5 6l-8 4.5z"/></svg>
+        <span id="runLabel">运行查询</span>
+      </button>
+    </header>
+
+    <div class="bar-row" role="group" aria-label="预设 SQL 查询">
+      <span class="bar-label">预设:</span>
+      <button type="button" class="preset-pill is-active" data-preset="revenue">套餐 MRR 排行</button>
+      <button type="button" class="preset-pill" data-preset="churn">高风险续费客户</button>
+      <button type="button" class="preset-pill" data-preset="funnel">渠道转化漏斗</button>
+    </div>
+
+    <div class="chip-row" aria-label="Schema 字段快速插入">
+      <span class="bar-label">字段插入:</span>
+      <button type="button" class="col-chip" data-col="org_name">org_name<span>text</span></button>
+      <button type="button" class="col-chip" data-col="plan_tier">plan_tier<span>enum</span></button>
+      <button type="button" class="col-chip" data-col="mrr_cny">mrr_cny<span>int</span></button>
+      <button type="button" class="col-chip" data-col="active_seats">active_seats<span>int</span></button>
+      <button type="button" class="col-chip" data-col="retention_pct">retention_pct<span>float</span></button>
+    </div>
+
+    <textarea id="sqlInput" class="sql-editor" spellcheck="false" aria-label="SQL 编辑器"></textarea>
+
+    <div class="result-bar">
+      <div class="result-metrics">
+        <span class="metric-ok" id="execStatus">● 执行成功</span>
+        <span id="execMeta">5 行 · 21 ms</span>
+      </div>
+      <button type="button" class="copy-csv" id="csvBtn">复制 CSV</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var PRESETS = {
+        revenue: {
+          sql: "SELECT org_name, plan_tier, active_seats, mrr_cny, retention_pct\nFROM workspace_billing\nWHERE status = 'active'\nORDER BY mrr_cny DESC\nLIMIT 5;",
+          cols: [
+            { k: 'org_name', label: 'org_name', num: false },
+            { k: 'plan_tier', label: 'plan_tier', num: false, tag: true },
+            { k: 'active_seats', label: 'active_seats', num: true },
+            { k: 'mrr_cny', label: 'mrr_cny', num: true },
+            { k: 'retention_pct', label: 'retention_pct', num: true }
+          ],
+          rows: [
+            { org_name: '星云智造科技', plan_tier: 'Enterprise', active_seats: 148, mrr_cny: 88400, retention_pct: 98.4 },
+            { org_name: '极光跨境物流', plan_tier: 'Enterprise', active_seats: 96, mrr_cny: 57600, retention_pct: 96.1 },
+            { org_name: '青藤在线教育', plan_tier: 'Scale', active_seats: 64, mrr_cny: 31200, retention_pct: 94.8 },
+            { org_name: '像素引擎工作室', plan_tier: 'Scale', active_seats: 42, mrr_cny: 20580, retention_pct: 91.5 },
+            { org_name: '云杉医疗数据', plan_tier: 'Pro', active_seats: 28, mrr_cny: 11200, retention_pct: 97.2 }
+          ]
+        },
+        churn: {
+          sql: "SELECT org_name, plan_tier, active_seats, mrr_cny, retention_pct\nFROM workspace_billing\nWHERE retention_pct < 85.0\nORDER BY mrr_cny DESC;",
+          cols: [
+            { k: 'org_name', label: 'org_name', num: false },
+            { k: 'plan_tier', label: 'plan_tier', num: false, tag: true },
+            { k: 'active_seats', label: 'active_seats', num: true },
+            { k: 'mrr_cny', label: 'mrr_cny', num: true },
+            { k: 'retention_pct', label: 'retention_pct', num: true }
+          ],
+          rows: [
+            { org_name: '北辰零售集团', plan_tier: 'Enterprise', active_seats: 52, mrr_cny: 36400, retention_pct: 74.2 },
+            { org_name: '微光互动传媒', plan_tier: 'Scale', active_seats: 21, mrr_cny: 10500, retention_pct: 79.8 },
+            { org_name: '海岳供应链', plan_tier: 'Pro', active_seats: 14, mrr_cny: 5600, retention_pct: 82.1 }
+          ]
+        },
+        funnel: {
+          sql: "SELECT channel, signups, activated, paid_orgs, conv_rate\nFROM acquisition_funnel_30d\nORDER BY paid_orgs DESC;",
+          cols: [
+            { k: 'channel', label: 'channel', num: false },
+            { k: 'signups', label: 'signups', num: true },
+            { k: 'activated', label: 'activated', num: true },
+            { k: 'paid_orgs', label: 'paid_orgs', num: true },
+            { k: 'conv_rate', label: 'conv_rate', num: true }
+          ],
+          rows: [
+            { channel: 'Docs & SEO', signups: 4280, activated: 1940, paid_orgs: 312, conv_rate: '7.29%' },
+            { channel: 'GitHub Referrals', signups: 2610, activated: 1420, paid_orgs: 248, conv_rate: '9.50%' },
+            { channel: 'Partner Agency', signups: 890, activated: 510, paid_orgs: 134, conv_rate: '15.06%' },
+            { channel: 'Paid Search', signups: 3150, activated: 980, paid_orgs: 96, conv_rate: '3.05%' }
+          ]
+        }
+      };
+
+      var activeKey = 'revenue';
+      var currentCols = PRESETS.revenue.cols;
+      var currentRows = PRESETS.revenue.rows.slice();
+      var sortState = { col: null, asc: false };
+
+      var sqlInput = document.getElementById('sqlInput');
+      var runBtn = document.getElementById('runBtn');
+      var runLabel = document.getElementById('runLabel');
+      var execStatus = document.getElementById('execStatus');
+      var execMeta = document.getElementById('execMeta');
+      var thead = document.getElementById('thead');
+      var tbody = document.getElementById('tbody');
+      var csvBtn = document.getElementById('csvBtn');
+
+      function renderTable() {
+        var headHtml = '<tr>';
+        currentCols.forEach(function (c) {
+          var arrow = sortState.col === c.k ? (sortState.asc ? ' ↑' : ' ↓') : '';
+          headHtml += '<th data-col="' + c.k + '">' + c.label + arrow + '</th>';
+        });
+        headHtml += '</tr>';
+        thead.innerHTML = headHtml;
+
+        var bodyHtml = '';
+        currentRows.forEach(function (row) {
+          bodyHtml += '<tr>';
+          currentCols.forEach(function (c) {
+            var val = row[c.k];
+            if (c.tag) {
+              bodyHtml += '<td><span class="plan-tag">' + val + '</span></td>';
+            } else if (c.num) {
+              var formatted = typeof val === 'number' ? val.toLocaleString('en-US') : val;
+              bodyHtml += '<td class="num">' + formatted + '</td>';
+            } else {
+              bodyHtml += '<td>' + val + '</td>';
+            }
+          });
+          bodyHtml += '</tr>';
+        });
+        tbody.innerHTML = bodyHtml;
+      }
+
+      function executeQuery() {
+        var sql = sqlInput.value.trim();
+        runBtn.disabled = true;
+        runLabel.textContent = '执行中...';
+        execStatus.textContent = '◌ 查询运行中';
+
+        var delay = 140 + Math.floor(Math.random() * 140);
+        setTimeout(function () {
+          var preset = PRESETS[activeKey];
+          if (/funnel/i.test(sql)) preset = PRESETS.funnel;
+          else if (/retention_pct\s*</i.test(sql)) preset = PRESETS.churn;
+
+          currentCols = preset.cols;
+          currentRows = preset.rows.slice();
+
+          var limitMatch = sql.match(/LIMIT\s+(\d+)/i);
+          if (limitMatch) {
+            currentRows = currentRows.slice(0, Math.max(1, Number(limitMatch[1])));
+          }
+
+          sortState = { col: null, asc: false };
+          var ms = 14 + Math.floor(Math.random() * 28);
+          execStatus.textContent = '● 执行成功';
+          execMeta.textContent = currentRows.length + ' 行 · ' + ms + ' ms';
+          runBtn.disabled = false;
+          runLabel.textContent = '运行查询';
+          renderTable();
+        }, delay);
+      }
+
+      document.querySelectorAll('.preset-pill').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          activeKey = btn.getAttribute('data-preset');
+          document.querySelectorAll('.preset-pill').forEach(function (b) {
+            b.classList.toggle('is-active', b === btn);
+          });
+          sqlInput.value = PRESETS[activeKey].sql;
+          executeQuery();
+        });
+      });
+
+      document.querySelectorAll('.col-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var col = chip.getAttribute('data-col');
+          var start = sqlInput.selectionStart || sqlInput.value.length;
+          var end = sqlInput.selectionEnd || sqlInput.value.length;
+          var val = sqlInput.value;
+          sqlInput.value = val.slice(0, start) + col + val.slice(end);
+          sqlInput.focus();
+          sqlInput.setSelectionRange(start + col.length, start + col.length);
+        });
+      });
+
+      thead.addEventListener('click', function (e) {
+        var th = e.target.closest('th');
+        if (!th) return;
+        var col = th.getAttribute('data-col');
+        if (sortState.col === col) {
+          sortState.asc = !sortState.asc;
+        } else {
+          sortState.col = col;
+          sortState.asc = false;
+        }
+        currentRows.sort(function (a, b) {
+          var av = a[col], bv = b[col];
+          var an = parseFloat(String(av).replace(/[% ,]/g, ''));
+          var bn = parseFloat(String(bv).replace(/[% ,]/g, ''));
+          var cmp = (!isNaN(an) && !isNaN(bn)) ? an - bn : String(av).localeCompare(String(bv));
+          return sortState.asc ? cmp : -cmp;
+        });
+        renderTable();
+      });
+
+      runBtn.addEventListener('click', executeQuery);
+      sqlInput.addEventListener('keydown', function (e) {
+        if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+          e.preventDefault();
+          executeQuery();
+        }
+      });
+
+      csvBtn.addEventListener('click', function () {
+        var header = currentCols.map(function (c) { return c.label; }).join(',');
+        var lines = currentRows.map(function (r) {
+          return currentCols.map(function (c) { return r[c.k]; }).join(',');
+        });
+        var csv = [header].concat(lines).join('\n');
+        var ok = function () {
+          csvBtn.textContent = '已复制 ✓';
+          setTimeout(function () { csvBtn.textContent = '复制 CSV'; }, 1300);
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(csv).then(ok, ok);
+        } else {
+          ok();
+        }
+      });
+
+      sqlInput.value = PRESETS.revenue.sql;
+      renderTable();
+    })();
+  </script>
+</body>
+</html>

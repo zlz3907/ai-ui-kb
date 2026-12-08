@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-5 · 公式与变量表达式编排器 — Formula & Variable Builder | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-05-formula-variable-builder",
+    "num": "ED-5",
+    "name": "公式与变量表达式编排器",
+    "en": "Formula & Variable Builder",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-precision",
+    "bestFor": "SaaS 指标计算器、计费规则配置、CRM 佣金公式编排与无代码字段推导",
+    "avoidWhen": "需要跨多张表格引用与宏函数的电子表格引擎场景",
+    "scenarios": ["SaaS 经营指标公式定义", "电商/金融费率规则引擎", "低代码计算字段配置"],
+    "interactions": ["点击变量与运算符胶囊组装公式", "预设业务公式一键切换", "无 eval 安全递归下降实时求值", "可编辑变量值联动重算结果"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-border-subtle"],
+    "pairsWith": ["ED-4", "ED-12", "DV-2"],
+    "reusableParts": ["变量与运算符胶囊库", "安全数学表达式解析器", "变量沙盒调参网格"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.1);
+      --amber: #b45309;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.16);
+      --amber: #fcd34d;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .card {
+      width: 100%;
+      max-width: 720px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 13px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .presets {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 99px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+
+    .preset-btn.is-active,
+    .preset-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .section {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:last-child { border-bottom: 0; }
+
+    .label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .sec-label {
+      font-size: 11px;
+      font-weight: 650;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .status-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 99px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-badge.is-ok {
+      color: var(--emerald);
+      background: var(--emerald-soft);
+    }
+
+    .status-badge.is-err {
+      color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    .expr-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-2);
+    }
+
+    .expr-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .fx-tag {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 3px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .expr-input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+
+    .clear-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .clear-btn:hover { color: var(--ink); }
+
+    .pill-bank {
+      margin-top: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .var-pill {
+      appearance: none;
+      border: 1px solid rgba(79, 70, 229, 0.28);
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 4px 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: transform 0.1s ease;
+    }
+
+    .var-pill:active { transform: scale(0.95); }
+
+    .op-pill {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface-3);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 28px;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .op-pill:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* Live Output Hero */
+    .result-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .result-left { min-width: 0; }
+
+    .result-kicker {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+
+    .result-val {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 750;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .result-val.is-err {
+      font-size: 13px;
+      color: var(--rose);
+      font-weight: 600;
+    }
+
+    .substituted {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 6px 10px;
+      border-radius: 8px;
+      max-width: 100%;
+      overflow-x: auto;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Editable Variables Grid */
+    .vars-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .var-card {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      min-width: 0;
+    }
+
+    .var-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      margin-bottom: 6px;
+    }
+
+    .var-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .var-desc {
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .var-input {
+      width: 100%;
+      height: 30px;
+      padding: 0 8px;
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    .var-input:focus { border-color: var(--accent); }
+
+    @media (max-width: 560px) {
+      .vars-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card">
+    <header class="header">
+      <h1 class="title">指标公式编排器</h1>
+      <div class="presets">
+        <button type="button" class="preset-btn is-active" data-formula="MRR * 12 * (1 - Churn)">净年化 ARR</button>
+        <button type="button" class="preset-btn" data-formula="(MRR / Seats) / Churn">单席位 LTV</button>
+        <button type="button" class="preset-btn" data-formula="MRR * Margin - CAC">月度毛利净额</button>
+      </div>
+    </header>
+
+    <section class="section">
+      <div class="label-row">
+        <span class="sec-label">表达式定义</span>
+        <span class="status-badge is-ok" id="statusBadge">语法合法</span>
+      </div>
+      <div class="expr-box">
+        <span class="fx-tag">fx</span>
+        <input type="text" id="exprInput" class="expr-input" spellcheck="false" aria-label="数学公式输入框" />
+        <button type="button" class="clear-btn" id="clearBtn">清空</button>
+      </div>
+      <div class="pill-bank" aria-label="点击插入变量或运算符">
+        <button type="button" class="var-pill" data-ins="MRR">MRR</button>
+        <button type="button" class="var-pill" data-ins="Churn">Churn</button>
+        <button type="button" class="var-pill" data-ins="Seats">Seats</button>
+        <button type="button" class="var-pill" data-ins="CAC">CAC</button>
+        <button type="button" class="var-pill" data-ins="Margin">Margin</button>
+        <button type="button" class="var-pill" data-ins="Growth">Growth</button>
+        <button type="button" class="op-pill" data-ins=" + ">+</button>
+        <button type="button" class="op-pill" data-ins=" - ">-</button>
+        <button type="button" class="op-pill" data-ins=" * ">*</button>
+        <button type="button" class="op-pill" data-ins=" / ">/</button>
+        <button type="button" class="op-pill" data-ins="(">(</button>
+        <button type="button" class="op-pill" data-ins=")">)</button>
+      </div>
+    </section>
+
+    <section class="result-card" aria-live="polite">
+      <div class="result-left">
+        <div class="result-kicker">实时安全求值结果</div>
+        <div class="result-val" id="resultVal">0</div>
+      </div>
+      <div class="substituted" id="substitutedExpr">—</div>
+    </section>
+
+    <section class="section">
+      <div class="label-row">
+        <span class="sec-label">沙盒变量参数（可修改实时重算）</span>
+      </div>
+      <div class="vars-grid" id="varsGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var VARS = [
+        { key: 'MRR', desc: '月经常性收入', val: 128000, step: 1000 },
+        { key: 'Churn', desc: '月流失率', val: 0.035, step: 0.005 },
+        { key: 'Seats', desc: '付费席位数', val: 640, step: 10 },
+        { key: 'CAC', desc: '获客成本', val: 18500, step: 500 },
+        { key: 'Margin', desc: '毛利率', val: 0.82, step: 0.01 },
+        { key: 'Growth', desc: '月增长率', val: 0.12, step: 0.01 }
+      ];
+
+      var exprInput = document.getElementById('exprInput');
+      var statusBadge = document.getElementById('statusBadge');
+      var resultVal = document.getElementById('resultVal');
+      var substitutedExpr = document.getElementById('substitutedExpr');
+      var varsGrid = document.getElementById('varsGrid');
+      var clearBtn = document.getElementById('clearBtn');
+
+      function getVarMap() {
+        var map = {};
+        VARS.forEach(function (v) { map[v.key] = v.val; });
+        return map;
+      }
+
+      // Safe recursive-descent arithmetic evaluator (zero eval / Function)
+      function tokenize(input) {
+        var tokens = [];
+        var i = 0;
+        while (i < input.length) {
+          var ch = input[i];
+          if (/\s/.test(ch)) { i++; continue; }
+          if (/[0-9.]/.test(ch)) {
+            var numStr = '';
+            while (i < input.length && /[0-9.]/.test(input[i])) numStr += input[i++];
+            if (isNaN(Number(numStr))) throw new Error('无效数字: ' + numStr);
+            tokens.push({ t: 'num', v: Number(numStr) });
+            continue;
+          }
+          if (/[A-Za-z_]/.test(ch)) {
+            var id = '';
+            while (i < input.length && /[A-Za-z0-9_]/.test(input[i])) id += input[i++];
+            tokens.push({ t: 'id', v: id });
+            continue;
+          }
+          if ('+-*/()'.indexOf(ch) !== -1) {
+            tokens.push({ t: 'op', v: ch });
+            i++;
+            continue;
+          }
+          throw new Error('不支持的字符: ' + ch);
+        }
+        return tokens;
+      }
+
+      function safeEvaluate(expr, env) {
+        var tokens = tokenize(expr);
+        if (!tokens.length) throw new Error('请输入表达式');
+        var pos = 0;
+
+        function peek() { return tokens[pos]; }
+        function consume() { return tokens[pos++]; }
+
+        function parseExpr() {
+          var left = parseTerm();
+          while (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) {
+            var op = consume().v;
+            var right = parseTerm();
+            left = op === '+' ? left + right : left - right;
+          }
+          return left;
+        }
+
+        function parseTerm() {
+          var left = parseUnary();
+          while (peek() && peek().t === 'op' && (peek().v === '*' || peek().v === '/')) {
+            var op = consume().v;
+            var right = parseUnary();
+            if (op === '/' && right === 0) throw new Error('除数不能为 0');
+            left = op === '*' ? left * right : left / right;
+          }
+          return left;
+        }
+
+        function parseUnary() {
+          if (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) {
+            var op = consume().v;
+            var val = parseUnary();
+            return op === '-' ? -val : val;
+          }
+          return parsePrimary();
+        }
+
+        function parsePrimary() {
+          var tok = peek();
+          if (!tok) throw new Error('表达式不完整');
+          if (tok.t === 'num') { consume(); return tok.v; }
+          if (tok.t === 'id') {
+            consume();
+            if (!(tok.v in env)) throw new Error('未知变量: ' + tok.v);
+            return env[tok.v];
+          }
+          if (tok.t === 'op' && tok.v === '(') {
+            consume();
+            var val = parseExpr();
+            if (!peek() || peek().t !== 'op' || peek().v !== ')') throw new Error('缺少右括号 )');
+            consume();
+            return val;
+          }
+          throw new Error('语法错误: ' + tok.v);
+        }
+
+        var result = parseExpr();
+        if (pos < tokens.length) throw new Error('多余的符号: ' + tokens[pos].v);
+        return result;
+      }
+
+      function renderVars() {
+        varsGrid.innerHTML = VARS.map(function (v, idx) {
+          return '<div class="var-card">' +
+            '<div class="var-head"><span class="var-name">' + v.key + '</span><span class="var-desc">' + v.desc + '</span></div>' +
+            '<input type="number" class="var-input" data-idx="' + idx + '" step="' + v.step + '" value="' + v.val + '" aria-label="' + v.key + '" />' +
+            '</div>';
+        }).join('');
+      }
+
+      function evaluateAndRender() {
+        var raw = exprInput.value.trim();
+        var env = getVarMap();
+        try {
+          var val = safeEvaluate(raw, env);
+          if (!isFinite(val)) throw new Error('计算结果溢出');
+          statusBadge.textContent = '语法合法';
+          statusBadge.className = 'status-badge is-ok';
+          resultVal.className = 'result-val';
+          resultVal.textContent = Math.abs(val) >= 100
+            ? val.toLocaleString('en-US', { maximumFractionDigits: 2 })
+            : val.toFixed(4).replace(/\.?0+$/, '');
+
+          var sub = raw.replace(/\b([A-Za-z_][A-Za-z0-9_]*)\b/g, function (m) {
+            return (m in env) ? String(env[m]) : m;
+          });
+          substitutedExpr.textContent = '= ' + sub;
+        } catch (err) {
+          statusBadge.textContent = '语法错误';
+          statusBadge.className = 'status-badge is-err';
+          resultVal.className = 'result-val is-err';
+          resultVal.textContent = err.message;
+          substitutedExpr.textContent = '请检查变量名与括号配对';
+        }
+      }
+
+      document.querySelectorAll('.var-pill, .op-pill').forEach(function (pill) {
+        pill.addEventListener('click', function () {
+          var token = pill.getAttribute('data-ins');
+          var start = exprInput.selectionStart || exprInput.value.length;
+          var end = exprInput.selectionEnd || exprInput.value.length;
+          var val = exprInput.value;
+          exprInput.value = val.slice(0, start) + token + val.slice(end);
+          exprInput.focus();
+          var nextPos = start + token.length;
+          exprInput.setSelectionRange(nextPos, nextPos);
+          evaluateAndRender();
+        });
+      });
+
+      document.querySelectorAll('.preset-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.preset-btn').forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          exprInput.value = btn.getAttribute('data-formula');
+          evaluateAndRender();
+        });
+      });
+
+      varsGrid.addEventListener('input', function (e) {
+        var inp = e.target.closest('.var-input');
+        if (!inp) return;
+        var idx = Number(inp.getAttribute('data-idx'));
+        var n = parseFloat(inp.value);
+        VARS[idx].val = isNaN(n) ? 0 : n;
+        evaluateAndRender();
+      });
+
+      exprInput.addEventListener('input', evaluateAndRender);
+      clearBtn.addEventListener('click', function () {
+        exprInput.value = '';
+        exprInput.focus();
+        evaluateAndRender();
+      });
+
+      renderVars();
+      exprInput.value = 'MRR * 12 * (1 - Churn)';
+      evaluateAndRender();
+    })();
+  </script>
+</body>
+</html>

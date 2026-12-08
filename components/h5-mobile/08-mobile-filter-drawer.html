@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MB-8 · 移动端多维筛选抽屉</title>
+<!-- AI_UI_KB_META
+{
+  "id": "mb-08-mobile-filter-drawer",
+  "num": "MB-8",
+  "name": "移动端多维筛选抽屉",
+  "en": "Mobile Filter Drawer",
+  "stageBg": "#f4f5f7",
+  "stageBgDark": "#090b10",
+  "stageTone": "light",
+  "themeSupport": "dual",
+  "aesthetic": "clean-linear",
+  "bestFor": "移动端商品列表、采购单检索、客户线索池等多维度组合筛选与实时计数",
+  "avoidWhen": "仅需单一关键词搜索或 2 个互斥 Tab 切换的简单列表",
+  "scenarios": ["移动端订单多维筛选", "企微审批单检索", "商品与预算带过滤"],
+  "interactions": ["顶部筛选条快启抽屉", "品类/状态多选胶囊", "价格带单选切换", "实时结果数与重置应用"],
+  "tokens": ["--kb-accent-indigo", "--kb-surface-card", "--kb-font-mono"],
+  "pairsWith": ["MB-3", "MB-9"],
+  "reusableParts": ["多维胶囊筛选组", "动态计数底部提交条", "可折叠底部抽屉壳"]
+}
+-->
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'ai-ui-kb-theme') {
+        document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+      }
+    });
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: rgba(15, 23, 42, 0.09);
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --emerald: #059669;
+    --amber: #d97706;
+    --backdrop: rgba(15, 23, 42, 0.44);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #090b10;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.09);
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.18);
+    --emerald: #34d399;
+    --amber: #fbbf24;
+    --backdrop: rgba(0, 0, 0, 0.62);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.is-embed body { padding: 10px; min-height: auto; }
+  html.is-phone body { padding: 8px; }
+
+  .mobile-shell {
+    width: 100%;
+    max-width: 360px;
+    height: 526px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top-bar {
+    padding: 14px 14px 10px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .top-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .top-head h1 { font-size: 15px; font-weight: 600; }
+
+  .match-count {
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .chip-bar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    max-width: 100%;
+    padding-bottom: 2px;
+  }
+
+  .trigger-chip {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 5px 11px;
+    font-size: 11px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  .trigger-chip.active {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: transparent;
+  }
+
+  .feed-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .order-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 11px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .order-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .order-title {
+    font-size: 13px;
+    font-weight: 600;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .order-price {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .order-tags {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .mini-tag {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Drawer Overlay */
+  .drawer-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--backdrop);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+    z-index: 20;
+  }
+
+  .mobile-shell.drawer-open .drawer-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .filter-drawer {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    border-radius: 22px 22px 0 0;
+    transform: translateY(104%);
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    max-height: 84%;
+  }
+
+  .mobile-shell.drawer-open .filter-drawer {
+    transform: translateY(0);
+  }
+
+  .drawer-handle {
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--line);
+    margin: 9px auto 4px;
+  }
+
+  .drawer-head {
+    padding: 4px 16px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .drawer-head h2 { font-size: 14px; font-weight: 600; }
+
+  .close-btn {
+    border: none;
+    background: var(--surface-2);
+    color: var(--muted);
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    font-size: 14px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .drawer-body {
+    padding: 14px 16px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .group-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .pill-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+  }
+
+  .opt-pill {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 10px;
+    padding: 6px 11px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  .opt-pill.selected {
+    background: var(--accent-soft);
+    color: var(--accent);
+    border-color: var(--accent);
+    font-weight: 600;
+  }
+
+  .drawer-footer {
+    padding: 10px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 10px;
+    background: var(--surface);
+  }
+
+  .btn-reset {
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .btn-apply {
+    height: 40px;
+    border-radius: 12px;
+    border: none;
+    background: var(--ink);
+    color: var(--surface);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .empty-list {
+    text-align: center;
+    padding: 36px 16px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="mobile-shell drawer-open" id="shell" role="region" aria-label="移动端多维筛选抽屉演示">
+    <header class="top-bar">
+      <div class="top-head">
+        <h1>采购与合同列表</h1>
+        <span class="match-count" id="matchCount">共 8 条</span>
+      </div>
+      <div class="chip-bar" id="chipBar">
+        <button type="button" class="trigger-chip active" id="btnOpenDrawer">
+          <span>筛选</span>
+          <span id="filterBadge">1</span>
+        </button>
+        <button type="button" class="trigger-chip" data-open="cat" id="chipCat">品类</button>
+        <button type="button" class="trigger-chip" data-open="status" id="chipStatus">状态</button>
+        <button type="button" class="trigger-chip" data-open="price" id="chipPrice">价格带</button>
+      </div>
+    </header>
+
+    <main class="feed-list" id="feedList"></main>
+
+    <div class="drawer-backdrop" id="backdrop"></div>
+
+    <section class="filter-drawer" id="drawer" role="dialog" aria-modal="true" aria-label="多维筛选面板">
+      <div class="drawer-handle"></div>
+      <div class="drawer-head">
+        <h2>多维组合筛选</h2>
+        <button type="button" class="close-btn" id="btnCloseDrawer" aria-label="关闭筛选">×</button>
+      </div>
+      <div class="drawer-body">
+        <div>
+          <div class="group-label"><span>采购品类（可多选）</span><span id="catHint">已选 1 项</span></div>
+          <div class="pill-grid" id="catPills"></div>
+        </div>
+        <div>
+          <div class="group-label"><span>单据状态（可多选）</span><span id="statusHint">全部</span></div>
+          <div class="pill-grid" id="statusPills"></div>
+        </div>
+        <div>
+          <div class="group-label"><span>金额价格带（单选）</span><span id="priceHint">不限</span></div>
+          <div class="pill-grid" id="pricePills"></div>
+        </div>
+      </div>
+      <footer class="drawer-footer">
+        <button type="button" class="btn-reset" id="btnReset">重置</button>
+        <button type="button" class="btn-apply" id="btnApply">查看 8 条结果</button>
+      </footer>
+    </section>
+  </div>
+
+<script>
+(function () {
+  var ITEMS = [
+    { id: 'PO-101', title: '华东 GPU 弹性算力包', cat: '云服务', status: '待审批', price: 18400 },
+    { id: 'PO-102', title: '设计团队商业字体授权', cat: 'SaaS', status: '执行中', price: 32000 },
+    { id: 'PO-103', title: '会议室 4K 投屏终端 6 台', cat: '硬件', status: '待审批', price: 9600 },
+    { id: 'PO-104', title: '企微安全合规审计咨询', cat: '咨询', status: '已结项', price: 24500 },
+    { id: 'PO-105', title: '日志监控与 APM 年度订阅', cat: 'SaaS', status: '执行中', price: 14200 },
+    { id: 'PO-106', title: '新员工便携显示器采购', cat: '硬件', status: '已结项', price: 4200 },
+    { id: 'PO-107', title: 'CDN 跨境加速流量包', cat: '云服务', status: '预警', price: 28800 },
+    { id: 'PO-108', title: '客户增长体系专项顾问', cat: '咨询', status: '待审批', price: 4800 }
+  ];
+
+  var CATS = ['云服务', 'SaaS', '硬件', '咨询'];
+  var STATUSES = ['待审批', '执行中', '已结项', '预警'];
+  var PRICES = [
+    { id: 'all', label: '不限金额', min: 0, max: Infinity },
+    { id: 'low', label: '¥5k 以下', min: 0, max: 5000 },
+    { id: 'mid', label: '¥5k–20k', min: 5000, max: 20000 },
+    { id: 'high', label: '¥20k 以上', min: 20000, max: Infinity }
+  ];
+
+  var draft = { cats: ['云服务', 'SaaS'], statuses: [], price: 'all' };
+  var applied = { cats: ['云服务', 'SaaS'], statuses: [], price: 'all' };
+
+  var shell = document.getElementById('shell');
+  var feedList = document.getElementById('feedList');
+  var matchCount = document.getElementById('matchCount');
+  var filterBadge = document.getElementById('filterBadge');
+  var chipCat = document.getElementById('chipCat');
+  var chipStatus = document.getElementById('chipStatus');
+  var chipPrice = document.getElementById('chipPrice');
+  var catPills = document.getElementById('catPills');
+  var statusPills = document.getElementById('statusPills');
+  var pricePills = document.getElementById('pricePills');
+  var catHint = document.getElementById('catHint');
+  var statusHint = document.getElementById('statusHint');
+  var priceHint = document.getElementById('priceHint');
+  var btnApply = document.getElementById('btnApply');
+
+  function filterItems(cfg) {
+    var band = PRICES.filter(function (p) { return p.id === cfg.price; })[0] || PRICES[0];
+    return ITEMS.filter(function (item) {
+      var okCat = cfg.cats.length === 0 || cfg.cats.indexOf(item.cat) !== -1;
+      var okStatus = cfg.statuses.length === 0 || cfg.statuses.indexOf(item.status) !== -1;
+      var okPrice = item.price >= band.min && item.price <= band.max;
+      return okCat && okStatus && okPrice;
+    });
+  }
+
+  function renderFeed() {
+    var list = filterItems(applied);
+    matchCount.textContent = '共 ' + list.length + ' 条';
+    var totalFilters = applied.cats.length + applied.statuses.length + (applied.price !== 'all' ? 1 : 0);
+    filterBadge.textContent = totalFilters > 0 ? String(totalFilters) : '全部';
+
+    chipCat.classList.toggle('active', applied.cats.length > 0);
+    chipCat.textContent = applied.cats.length ? '品类 (' + applied.cats.length + ')' : '品类';
+    chipStatus.classList.toggle('active', applied.statuses.length > 0);
+    chipStatus.textContent = applied.statuses.length ? '状态 (' + applied.statuses.length + ')' : '状态';
+    var band = PRICES.filter(function (p) { return p.id === applied.price; })[0];
+    chipPrice.classList.toggle('active', applied.price !== 'all');
+    chipPrice.textContent = applied.price !== 'all' ? band.label : '价格带';
+
+    if (list.length === 0) {
+      feedList.innerHTML = '<div class="empty-list">当前筛选条件下无匹配单据，请调整筛选条件。</div>';
+      return;
+    }
+
+    feedList.innerHTML = list.map(function (it) {
+      return '<article class="order-card">' +
+        '<div class="order-row">' +
+          '<div class="order-title">' + it.title + '</div>' +
+          '<div class="order-price">¥ ' + it.price.toLocaleString('en-US') + '</div>' +
+        '</div>' +
+        '<div class="order-tags">' +
+          '<span class="mini-tag">' + it.id + '</span>' +
+          '<span class="mini-tag">' + it.cat + '</span>' +
+          '<span class="mini-tag">' + it.status + '</span>' +
+        '</div>' +
+      '</article>';
+    }).join('');
+  }
+
+  function renderDrawer() {
+    catPills.innerHTML = '';
+    CATS.forEach(function (c) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt-pill' + (draft.cats.indexOf(c) !== -1 ? ' selected' : '');
+      btn.textContent = c;
+      btn.addEventListener('click', function () {
+        var idx = draft.cats.indexOf(c);
+        if (idx === -1) draft.cats.push(c);
+        else draft.cats.splice(idx, 1);
+        renderDrawer();
+      });
+      catPills.appendChild(btn);
+    });
+
+    statusPills.innerHTML = '';
+    STATUSES.forEach(function (s) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt-pill' + (draft.statuses.indexOf(s) !== -1 ? ' selected' : '');
+      btn.textContent = s;
+      btn.addEventListener('click', function () {
+        var idx = draft.statuses.indexOf(s);
+        if (idx === -1) draft.statuses.push(s);
+        else draft.statuses.splice(idx, 1);
+        renderDrawer();
+      });
+      statusPills.appendChild(btn);
+    });
+
+    pricePills.innerHTML = '';
+    PRICES.forEach(function (p) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'opt-pill' + (draft.price === p.id ? ' selected' : '');
+      btn.textContent = p.label;
+      btn.addEventListener('click', function () {
+        draft.price = p.id;
+        renderDrawer();
+      });
+      pricePills.appendChild(btn);
+    });
+
+    catHint.textContent = draft.cats.length ? '已选 ' + draft.cats.length + ' 项' : '全部';
+    statusHint.textContent = draft.statuses.length ? '已选 ' + draft.statuses.length + ' 项' : '全部';
+    var band = PRICES.filter(function (p) { return p.id === draft.price; })[0];
+    priceHint.textContent = band ? band.label : '不限';
+
+    var count = filterItems(draft).length;
+    btnApply.textContent = '查看 ' + count + ' 条结果';
+  }
+
+  function openDrawer() {
+    draft = { cats: applied.cats.slice(), statuses: applied.statuses.slice(), price: applied.price };
+    renderDrawer();
+    shell.classList.add('drawer-open');
+  }
+
+  function closeDrawer() {
+    shell.classList.remove('drawer-open');
+  }
+
+  document.getElementById('btnOpenDrawer').addEventListener('click', openDrawer);
+  document.querySelectorAll('[data-open]').forEach(function (btn) {
+    btn.addEventListener('click', openDrawer);
+  });
+  document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
+  document.getElementById('backdrop').addEventListener('click', closeDrawer);
+
+  document.getElementById('btnReset').addEventListener('click', function () {
+    draft = { cats: [], statuses: [], price: 'all' };
+    renderDrawer();
+  });
+
+  btnApply.addEventListener('click', function () {
+    applied = { cats: draft.cats.slice(), statuses: draft.statuses.slice(), price: draft.price };
+    renderFeed();
+    closeDrawer();
+  });
+
+  renderFeed();
+  renderDrawer();
+})();
+</script>
+</body>
+</html>

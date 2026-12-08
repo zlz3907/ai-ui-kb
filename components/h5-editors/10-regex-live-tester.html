@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-10 · 正则表达式实时匹配实验室 — Regex Live Tester | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-10-regex-live-tester",
+    "num": "ED-10",
+    "name": "正则表达式实时匹配实验室",
+    "en": "Regex Live Tester",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "devtools-clean",
+    "bestFor": "日志提取规则调试、表单校验正则测试、数据脱敏模式验证与开发者工具箱",
+    "avoidWhen": "面向非技术终端用户的简单关键词搜索框场景",
+    "scenarios": ["表单校验正则在线调试", "日志采集捕获组提取", "数据安全脱敏规则验证"],
+    "interactions": ["实时编辑正则与 g/i/m 标志开关", "Email/IPv4/OrderID 预设一键切换", "测试文本行内多色高亮匹配", "命中计数与捕获组索引明细列表"],
+    "tokens": ["--kb-font-mono", "--kb-accent-indigo", "--kb-border-subtle"],
+    "pairsWith": ["ED-2", "ED-3", "ED-8"],
+    "reusableParts": ["正则斜杠输入框与标志开关", "安全正则防死循环执行器", "行内高亮渲染视图", "捕获组列表"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --hl-a: rgba(79, 70, 229, 0.22);
+      --hl-b: rgba(16, 185, 129, 0.24);
+      --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.18);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.18);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.18);
+      --hl-a: rgba(129, 140, 248, 0.34);
+      --hl-b: rgba(52, 211, 153, 0.3);
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .lab {
+      width: 100%;
+      max-width: 760px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title { font-size: 13.5px; font-weight: 700; }
+
+    .presets {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .preset-pill {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 99px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .preset-pill.is-active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .pattern-sec {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .regex-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: var(--surface-2);
+    }
+
+    .regex-row:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .regex-row.is-err {
+      border-color: var(--rose);
+      background: var(--rose-soft);
+    }
+
+    .slash {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--muted);
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .pattern-input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .flag-group {
+      display: inline-flex;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .flag-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .flag-btn.is-on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .err-msg {
+      margin-top: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--rose);
+      display: none;
+    }
+
+    .err-msg.is-show { display: block; }
+
+    .body-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+
+    .pane {
+      padding: 12px 14px;
+      min-width: 0;
+    }
+
+    .pane-left {
+      border-right: 1px solid var(--line);
+    }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--muted);
+    }
+
+    .count-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 99px;
+      color: var(--emerald);
+      background: var(--emerald-soft);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .hl-preview {
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.72;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin-bottom: 10px;
+      min-height: 86px;
+    }
+
+    .m-hl-0 {
+      background: var(--hl-a);
+      border-radius: 4px;
+      padding: 1px 2px;
+    }
+
+    .m-hl-1 {
+      background: var(--hl-b);
+      border-radius: 4px;
+      padding: 1px 2px;
+    }
+
+    .sample-input {
+      width: 100%;
+      min-height: 86px;
+      padding: 9px 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      resize: vertical;
+      outline: none;
+    }
+
+    .sample-input:focus { border-color: var(--accent); }
+
+    .matches-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 240px;
+      overflow-y: auto;
+    }
+
+    .match-card {
+      padding: 8px 10px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface-2);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .match-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .match-idx {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .match-val {
+      color: var(--accent);
+      font-weight: 700;
+      overflow-wrap: anywhere;
+    }
+
+    .groups-row {
+      margin-top: 5px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .grp-pill {
+      font-size: 10.5px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 640px) {
+      .body-grid { grid-template-columns: minmax(0, 1fr); }
+      .pane-left { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="lab">
+    <header class="topbar">
+      <span class="title">正则表达式实时匹配实验室</span>
+      <div class="presets">
+        <button type="button" class="preset-pill is-active" data-key="order">OrderID</button>
+        <button type="button" class="preset-pill" data-key="email">Email</button>
+        <button type="button" class="preset-pill" data-key="ipv4">IPv4</button>
+      </div>
+    </header>
+
+    <section class="pattern-sec">
+      <div class="regex-row" id="regexRow">
+        <span class="slash">/</span>
+        <input type="text" id="patternInput" class="pattern-input" spellcheck="false" aria-label="正则表达式" />
+        <span class="slash">/</span>
+        <div class="flag-group" role="group" aria-label="正则标志位">
+          <button type="button" class="flag-btn is-on" data-flag="g" aria-pressed="true">g</button>
+          <button type="button" class="flag-btn is-on" data-flag="i" aria-pressed="true">i</button>
+          <button type="button" class="flag-btn" data-flag="m" aria-pressed="false">m</button>
+        </div>
+      </div>
+      <div class="err-msg" id="errMsg"></div>
+    </section>
+
+    <div class="body-grid">
+      <section class="pane pane-left">
+        <div class="pane-head">
+          <span>行内高亮预览</span>
+          <span class="count-badge" id="matchCount">0 处命中</span>
+        </div>
+        <div class="hl-preview" id="hlPreview" aria-live="polite"></div>
+        <div class="pane-head"><span>测试文本（可编辑）</span></div>
+        <textarea id="sampleInput" class="sample-input" spellcheck="false" aria-label="正则测试文本"></textarea>
+      </section>
+
+      <section class="pane">
+        <div class="pane-head">
+          <span>匹配与捕获组明细</span>
+          <span id="flagSummary">/gi</span>
+        </div>
+        <div class="matches-list" id="matchesList"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var PRESETS = {
+        order: {
+          pattern: '(ORD)-(\\d{4})-([A-Z0-9]{4})',
+          flags: { g: true, i: true, m: false },
+          text: '已同步订单 ORD-2026-9A4F 与 ord-2026-7K2M，跳过草稿 TMP-001，补单 ORD-2025-88C1 结算完成。'
+        },
+        email: {
+          pattern: '([a-z0-9._%+-]+)@([a-z0-9.-]+\\.[a-z]{2,})',
+          flags: { g: true, i: true, m: false },
+          text: '抄送名单：ops@nebula.io, billing+cn@aurora.dev；无效地址 foo@bar 已自动忽略。'
+        },
+        ipv4: {
+          pattern: '\\b(\\d{1,3}\\.\\d{1,3}\\.\\d{1,3}\\.\\d{1,3})\\b',
+          flags: { g: true, i: false, m: true },
+          text: 'gateway 10.24.0.18 -> upstream 192.168.10.42 (latency 12ms)\nfallback 172.16.4.9 active'
+        }
+      };
+
+      var flags = { g: true, i: true, m: false };
+      var patternInput = document.getElementById('patternInput');
+      var sampleInput = document.getElementById('sampleInput');
+      var regexRow = document.getElementById('regexRow');
+      var errMsg = document.getElementById('errMsg');
+      var hlPreview = document.getElementById('hlPreview');
+      var matchCount = document.getElementById('matchCount');
+      var flagSummary = document.getElementById('flagSummary');
+      var matchesList = document.getElementById('matchesList');
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function getFlagStr() {
+        return (flags.g ? 'g' : '') + (flags.i ? 'i' : '') + (flags.m ? 'm' : '');
+      }
+
+      function syncFlagButtons() {
+        document.querySelectorAll('.flag-btn').forEach(function (btn) {
+          var f = btn.getAttribute('data-flag');
+          btn.classList.toggle('is-on', !!flags[f]);
+          btn.setAttribute('aria-pressed', flags[f] ? 'true' : 'false');
+        });
+        flagSummary.textContent = '/' + (getFlagStr() || 'none');
+      }
+
+      function evaluate() {
+        var pat = patternInput.value;
+        var text = sampleInput.value;
+        var fStr = getFlagStr();
+        flagSummary.textContent = '/' + (fStr || 'none');
+
+        if (!pat) {
+          regexRow.classList.remove('is-err');
+          errMsg.classList.remove('is-show');
+          hlPreview.textContent = text;
+          matchCount.textContent = '0 处命中';
+          matchesList.innerHTML = '<div class="match-card">请输入正则表达式</div>';
+          return;
+        }
+
+        var re;
+        try {
+          re = new RegExp(pat, fStr);
+          regexRow.classList.remove('is-err');
+          errMsg.classList.remove('is-show');
+        } catch (err) {
+          regexRow.classList.add('is-err');
+          errMsg.textContent = '语法错误：' + err.message;
+          errMsg.classList.add('is-show');
+          hlPreview.textContent = text;
+          matchCount.textContent = '语法错误';
+          matchesList.innerHTML = '';
+          return;
+        }
+
+        var found = [];
+        var safety = 0;
+        if (flags.g) {
+          var m;
+          while ((m = re.exec(text)) !== null && safety < 80) {
+            safety++;
+            found.push({
+              full: m[0],
+              index: m.index,
+              end: m.index + m[0].length,
+              groups: m.slice(1)
+            });
+            if (m[0].length === 0) re.lastIndex++;
+          }
+        } else {
+          var single = re.exec(text);
+          if (single) {
+            found.push({
+              full: single[0],
+              index: single.index,
+              end: single.index + single[0].length,
+              groups: single.slice(1)
+            });
+          }
+        }
+
+        // Build inline highlighted text
+        var out = '';
+        var cursor = 0;
+        found.forEach(function (item, idx) {
+          if (item.index < cursor) return;
+          out += escapeHtml(text.slice(cursor, item.index));
+          out += '<span class="m-hl-' + (idx % 2) + '">' + escapeHtml(item.full) + '</span>';
+          cursor = item.end;
+        });
+        out += escapeHtml(text.slice(cursor));
+        hlPreview.innerHTML = out || ' ';
+
+        matchCount.textContent = found.length + ' 处命中';
+
+        if (!found.length) {
+          matchesList.innerHTML = '<div class="match-card">当前文本无匹配项</div>';
+          return;
+        }
+
+        matchesList.innerHTML = found.map(function (item, idx) {
+          var grpHtml = item.groups.length
+            ? '<div class="groups-row">' + item.groups.map(function (g, gi) {
+                return '<span class="grp-pill">$' + (gi + 1) + ': ' + escapeHtml(g === undefined ? '∅' : g) + '</span>';
+              }).join('') + '</div>'
+            : '';
+          return '<div class="match-card">' +
+            '<div class="match-top"><span class="match-val">' + escapeHtml(item.full) + '</span><span class="match-idx">#' + (idx + 1) + ' [' + item.index + '..' + item.end + ']</span></div>' +
+            grpHtml +
+          '</div>';
+        }).join('');
+      }
+
+      document.querySelectorAll('.flag-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var f = btn.getAttribute('data-flag');
+          flags[f] = !flags[f];
+          syncFlagButtons();
+          evaluate();
+        });
+      });
+
+      document.querySelectorAll('.preset-pill').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          document.querySelectorAll('.preset-pill').forEach(function (b) { b.classList.remove('is-active'); });
+          btn.classList.add('is-active');
+          var p = PRESETS[btn.getAttribute('data-key')];
+          patternInput.value = p.pattern;
+          sampleInput.value = p.text;
+          flags = { g: p.flags.g, i: p.flags.i, m: p.flags.m };
+          syncFlagButtons();
+          evaluate();
+        });
+      });
+
+      patternInput.addEventListener('input', evaluate);
+      sampleInput.addEventListener('input', evaluate);
+
+      patternInput.value = PRESETS.order.pattern;
+      sampleInput.value = PRESETS.order.text;
+      syncFlagButtons();
+      evaluate();
+    })();
+  </script>
+</body>
+</html>

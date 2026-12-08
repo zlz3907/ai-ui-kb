@@ -1,0 +1,1245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-13 · PostHog 风格产品增长漏斗与留存工作台 — PostHog Product Analytics | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-13-posthog-product-analytics",
+    "num": "TPL-13",
+    "category": "templates",
+    "name": "PostHog 风格产品增长漏斗与留存工作台",
+    "en": "PostHog Product Analytics",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "posthog-analytics",
+    "bestFor": "PLG 产品增长分析、转化漏斗诊断、周留存队列追踪与实时用户行为埋点事件流监控",
+    "avoidWhen": "纯财务总账核算或底层服务器硬件指标监控场景",
+    "scenarios": ["SaaS 产品激活转化漏斗与流失归因分析", "W0–W4 新用户周留存 Cohort 队列追踪", "前端与企业微信渠道实时埋点事件流排查"],
+    "interactions": ["分群筛选栏（All / Web / Enterprise WeChat / Paid）全局联动重算漏斗、留存矩阵与事件流", "4 阶段交互式转化漏斗展示逐步转化率与流失率，点击阶段展开流失诊断洞察", "W0–W4 留存热力矩阵支持点选任意单元格查看精准留存人数与均值偏差", "实时埋点事件流支持按事件类型与关键词过滤并点击展开属性详情"],
+    "tokens": ["--kb-accent-orange", "--kb-accent-indigo", "--kb-emerald", "--kb-font-mono"],
+    "pairsWith": ["DV-3", "DV-4", "FM-5"],
+    "reusableParts": ["多渠道人群分群筛选条", "4 阶段转化漏斗与流失率卡片", "紧凑型 W0–W4 留存热力矩阵", "可筛选的实时埋点事件流面板"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8f9fb;
+      --surface-3: #eef1f5;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --accent: #ea580c;
+      --accent-soft: rgba(234, 88, 12, 0.11);
+      --cobalt: #2563eb;
+      --cobalt-soft: rgba(37, 99, 235, 0.11);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.10);
+      --shadow: 0 20px 44px -28px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.05);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #171c28;
+      --surface-3: #1f2636;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #8a97ae;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.17);
+      --accent: #fb923c;
+      --accent-soft: rgba(251, 146, 60, 0.16);
+      --cobalt: #60a5fa;
+      --cobalt-soft: rgba(96, 165, 250, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --shadow: 0 26px 58px -26px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding: 18px 14px;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .workbench {
+      width: 100%;
+      max-width: 1180px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Bar */
+    .wb-header {
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .wb-title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .wb-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(234, 88, 12, 0.28);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .wb-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .wb-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .filter-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .seg-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      flex-wrap: wrap;
+    }
+
+    .seg-pill {
+      height: 27px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s;
+    }
+
+    .seg-pill:hover { color: var(--ink); }
+
+    .seg-pill.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.10), inset 0 0 0 1px var(--line);
+    }
+
+    .win-btn {
+      height: 31px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .win-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Main Body */
+    .wb-body {
+      padding: 16px 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      min-width: 0;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-val-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      font-family: var(--font-mono);
+    }
+
+    .kpi-delta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .kpi-delta.up { background: var(--emerald-soft); color: var(--emerald); }
+    .kpi-delta.warn { background: var(--accent-soft); color: var(--accent); }
+
+    /* Two-column Main Panels */
+    .analytics-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .panel {
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: var(--surface);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .panel-head {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .panel-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 4-Stage Interactive Conversion Funnel */
+    .funnel-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .funnel-stage {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      padding: 11px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      cursor: pointer;
+      gap: 8px;
+      transition: border-color 0.14s, background 0.14s;
+    }
+
+    .funnel-stage:hover { border-color: var(--line-strong); }
+
+    .funnel-stage.selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stage-name-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .stage-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .stage-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .stage-event {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .stage-metrics {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      flex-wrap: wrap;
+    }
+
+    .stage-users {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stage-rate {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--cobalt);
+      background: var(--cobalt-soft);
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .dropoff-pill {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--rose);
+      background: var(--rose-soft);
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--surface-3);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent), #fb923c);
+      transition: width 0.25s ease;
+    }
+
+    .funnel-insight {
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px dashed var(--line-strong);
+      background: var(--surface-2);
+      font-size: 12px;
+      color: var(--ink-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .funnel-insight strong { color: var(--ink); }
+
+    /* Cohort Retention Matrix */
+    .cohort-wrap {
+      padding: 12px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .table-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.cohort-table {
+      width: 100%;
+      min-width: 380px;
+      border-collapse: separate;
+      border-spacing: 4px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.cohort-table th {
+      padding: 5px 6px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    table.cohort-table th:first-child,
+    table.cohort-table td:first-child {
+      text-align: left;
+      padding-left: 4px;
+    }
+
+    .cohort-label {
+      color: var(--ink);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .cohort-size {
+      color: var(--muted);
+      font-size: 10.5px;
+      display: block;
+    }
+
+    .ret-cell {
+      width: 100%;
+      min-width: 48px;
+      height: 34px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      transition: transform 0.12s, border-color 0.12s;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ret-cell:hover { transform: translateY(-1px); border-color: var(--ink); }
+    .ret-cell.selected { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+    .ret-empty {
+      height: 34px;
+      border-radius: 6px;
+      background: var(--surface-2);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      font-size: 11px;
+      opacity: 0.45;
+    }
+
+    .cohort-readout {
+      padding: 9px 11px;
+      border-radius: 8px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 12px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Live Event Stream */
+    .stream-controls {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .event-filter-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .ev-pill {
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ev-pill.active {
+      background: var(--ink);
+      color: var(--bg);
+      border-color: var(--ink);
+    }
+
+    .stream-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stream-search {
+      height: 27px;
+      width: 170px;
+      max-width: 100%;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+    }
+
+    .stream-search:focus { border-color: var(--accent); }
+
+    .live-toggle {
+      height: 27px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid rgba(5, 150, 105, 0.35);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .live-toggle.paused {
+      border-color: var(--line-strong);
+      background: var(--surface-2);
+      color: var(--muted);
+    }
+
+    table.events-table {
+      width: 100%;
+      min-width: 580px;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.events-table th {
+      text-align: left;
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    table.events-table td {
+      padding: 9px 14px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    table.events-table tbody tr {
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    table.events-table tbody tr:hover { background: var(--surface-2); }
+    table.events-table tr:last-child td { border-bottom: none; }
+
+    .ev-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ev-badge.pageview { background: var(--cobalt-soft); color: var(--cobalt); }
+    .ev-badge.signup { background: var(--accent-soft); color: var(--accent); }
+    .ev-badge.sdk { background: var(--surface-3); color: var(--ink); }
+    .ev-badge.paid { background: var(--emerald-soft); color: var(--emerald); }
+
+    .payload-drawer {
+      display: none;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-top: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      overflow-x: auto;
+      max-width: 100%;
+    }
+
+    .payload-drawer.open { display: block; }
+
+    @media (max-width: 960px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .analytics-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 768px) {
+      .wb-header,
+      .wb-body { padding-left: 12px; padding-right: 12px; }
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+      .stream-search { width: 100%; flex: 1; min-width: 120px; }
+    }
+
+    html.is-phone .wb-header,
+    html.is-phone .wb-body { padding-left: 10px; padding-right: 10px; }
+    html.is-phone .kpi-grid,
+    html.is-phone .analytics-grid { grid-template-columns: minmax(0, 1fr); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div class="workbench">
+    <!-- Top Header & Segment Filter Bar -->
+    <header class="wb-header">
+      <div class="wb-title-group">
+        <div class="wb-mark">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 3.5h11l-4.2 5v4l-2.6-1.3V8.5l-4.2-5z"/></svg>
+        </div>
+        <div style="min-width:0">
+          <div class="wb-title">Growth Funnel &amp; Retention · PostHog Workbench</div>
+          <div class="wb-sub" id="segmentSubtitle">SEGMENT: ALL USERS · WINDOW: LAST 30 DAYS</div>
+        </div>
+      </div>
+
+      <div class="filter-strip">
+        <div class="seg-bar" id="segmentBar" role="group" aria-label="人群分群筛选">
+          <button class="seg-pill active" type="button" data-seg="all">All</button>
+          <button class="seg-pill" type="button" data-seg="web">Web</button>
+          <button class="seg-pill" type="button" data-seg="wecom">Enterprise WeChat</button>
+          <button class="seg-pill" type="button" data-seg="paid">Paid</button>
+        </div>
+        <button class="win-btn active" type="button" data-win="30D">30D</button>
+        <button class="win-btn" type="button" data-win="90D">90D</button>
+      </div>
+    </header>
+
+    <div class="wb-body">
+      <!-- KPI Strip -->
+      <section class="kpi-grid" aria-label="核心增长指标">
+        <div class="kpi-card">
+          <div class="kpi-label">漏斗起点独立访客</div>
+          <div class="kpi-val-row">
+            <span class="kpi-val" id="kpiVisitors">48,200</span>
+            <span class="kpi-delta up" id="kpiVisitorsDelta">+14.2%</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">端到端付费转化率</div>
+          <div class="kpi-val-row">
+            <span class="kpi-val" id="kpiConv">7.4%</span>
+            <span class="kpi-delta up" id="kpiConvDelta">+1.1pt</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">W4 队列平均留存</div>
+          <div class="kpi-val-row">
+            <span class="kpi-val" id="kpiRet">34.8%</span>
+            <span class="kpi-delta up" id="kpiRetDelta">+2.6pt</span>
+          </div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">首次激活中位耗时</div>
+          <div class="kpi-val-row">
+            <span class="kpi-val" id="kpiTime">6m 40s</span>
+            <span class="kpi-delta warn" id="kpiTimeDelta">-42s</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Funnel + Cohort Matrix -->
+      <section class="analytics-grid">
+        <!-- 4-Stage Conversion Funnel -->
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">4 阶段激活转化漏斗</div>
+            <span class="panel-badge" id="funnelBadge">OVERALL 7.4% · 4 STEPS</span>
+          </div>
+          <div class="funnel-body">
+            <div id="funnelStages" style="display:flex;flex-direction:column;gap:9px;"></div>
+            <div class="funnel-insight" id="funnelInsight"></div>
+          </div>
+        </div>
+
+        <!-- Compact W0-W4 Cohort Retention Matrix -->
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">W0–W4 周留存队列矩阵</div>
+            <span class="panel-badge">RETENTION HEATMAP</span>
+          </div>
+          <div class="cohort-wrap">
+            <div class="table-scroll">
+              <table class="cohort-table">
+                <thead>
+                  <tr>
+                    <th>Cohort</th>
+                    <th>W0</th>
+                    <th>W1</th>
+                    <th>W2</th>
+                    <th>W3</th>
+                    <th>W4</th>
+                  </tr>
+                </thead>
+                <tbody id="cohortBody"></tbody>
+              </table>
+            </div>
+            <div class="cohort-readout" id="cohortReadout">
+              点击任意留存单元格查看该周队列留存人数与基准偏差。
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Live Event Stream -->
+      <section class="panel">
+        <div class="panel-head">
+          <div class="panel-title">实时行为埋点事件流 · Live Events</div>
+          <span class="panel-badge" id="eventCountBadge">6 条匹配事件</span>
+        </div>
+        <div class="stream-controls">
+          <div class="event-filter-pills" id="eventFilterBar">
+            <button class="ev-pill active" type="button" data-ev="all">All</button>
+            <button class="ev-pill" type="button" data-ev="$pageview">$pageview</button>
+            <button class="ev-pill" type="button" data-ev="workspace_created">workspace_created</button>
+            <button class="ev-pill" type="button" data-ev="sdk_connected">sdk_connected</button>
+            <button class="ev-pill" type="button" data-ev="plan_upgraded">plan_upgraded</button>
+          </div>
+          <div class="stream-right">
+            <input class="stream-search" id="eventSearchInput" type="text" placeholder="搜索用户或渠道..." aria-label="搜索事件流" />
+            <button class="live-toggle" id="streamLiveBtn" type="button">● LIVE</button>
+          </div>
+        </div>
+        <div class="table-scroll">
+          <table class="events-table">
+            <thead>
+              <tr>
+                <th>Event</th>
+                <th>Distinct User</th>
+                <th>Channel</th>
+                <th>Latency</th>
+                <th>Timestamp</th>
+              </tr>
+            </thead>
+            <tbody id="eventsTableBody"></tbody>
+          </table>
+        </div>
+        <div class="payload-drawer" id="payloadDrawer"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var SEGMENTS = {
+        all: {
+          label: 'ALL USERS',
+          deltaV: '+14.2%', deltaC: '+1.1pt', deltaR: '+2.6pt', time: '6m 40s', deltaT: '-42s',
+          funnel: [
+            { name: '访问产品落地页', ev: '$pageview', count: 48200, median: '0s', note: '自然搜索与文档外链占比 61%，移动端首屏跳出率 28.4%。' },
+            { name: '创建团队工作区', ev: 'workspace_created', count: 16870, median: '2m 15s', note: 'OAuth 一键登录转化率比邮箱验证码高 1.9 倍，建议默认置顶。' },
+            { name: '接入首条埋点流', ev: 'sdk_connected', count: 8140, median: '6m 40s', note: '最大流失环节（-51.7%）：CLI 自动检测脚本尚未覆盖 Next.js App Router。' },
+            { name: '升级至付费订阅', ev: 'plan_upgraded', count: 3567, median: '4d 11h', note: '接入 SDK 后 72 小时内触发配额提醒的团队转化率达 43.8%。' }
+          ],
+          cohorts: [
+            { week: 'Nov 03', size: 2480, vals: [100, 62, 48, 40, 35] },
+            { week: 'Nov 10', size: 2710, vals: [100, 64, 51, 43, 37] },
+            { week: 'Nov 17', size: 2940, vals: [100, 66, 52, 44, null] },
+            { week: 'Nov 24', size: 3120, vals: [100, 68, 55, null, null] },
+            { week: 'Dec 01', size: 3390, vals: [100, 71, null, null, null] }
+          ]
+        },
+        web: {
+          label: 'WEB APP',
+          deltaV: '+11.8%', deltaC: '+0.8pt', deltaR: '+1.9pt', time: '5m 52s', deltaT: '-28s',
+          funnel: [
+            { name: '访问产品落地页', ev: '$pageview', count: 31400, median: '0s', note: 'Chrome / Arc 桌面端占比 84%，技术博客引流质量最高。' },
+            { name: '创建团队工作区', ev: 'workspace_created', count: 11240, median: '1m 58s', note: 'GitHub SSO 贡献 54% 新注册工作区。' },
+            { name: '接入首条埋点流', ev: 'sdk_connected', count: 5510, median: '5m 52s', note: 'npm init 交互式向导将接入时长缩短至 6 分钟内。' },
+            { name: '升级至付费订阅', ev: 'plan_upgraded', count: 2135, median: '3d 19h', note: 'Web 自助信用卡支付占付费用户的 78%。' }
+          ],
+          cohorts: [
+            { week: 'Nov 03', size: 1640, vals: [100, 60, 46, 38, 33] },
+            { week: 'Nov 10', size: 1790, vals: [100, 63, 49, 41, 35] },
+            { week: 'Nov 17', size: 1920, vals: [100, 65, 50, 42, null] },
+            { week: 'Nov 24', size: 2050, vals: [100, 67, 53, null, null] },
+            { week: 'Dec 01', size: 2210, vals: [100, 69, null, null, null] }
+          ]
+        },
+        wecom: {
+          label: 'ENTERPRISE WECHAT',
+          deltaV: '+26.5%', deltaC: '+2.3pt', deltaR: '+4.8pt', time: '8m 12s', deltaT: '-1m 05s',
+          funnel: [
+            { name: '访问产品落地页', ev: '$pageview', count: 11800, median: '0s', note: '企微应用市场与架构师社群分享带来高意向 B2B 线索。' },
+            { name: '创建团队工作区', ev: 'workspace_created', count: 4480, median: '2m 44s', note: '企微组织架构免密授权转化率达 38.0%。' },
+            { name: '接入首条埋点流', ev: 'sdk_connected', count: 2150, median: '8m 12s', note: '内网代理配置步骤导致部分私有化客户延迟接入。' },
+            { name: '升级至付费订阅', ev: 'plan_upgraded', count: 1120, median: '6d 04h', note: '对公转账与年度 SLA 合同客单价为 Web 渠道的 3.4 倍。' }
+          ],
+          cohorts: [
+            { week: 'Nov 03', size: 610, vals: [100, 69, 57, 49, 44] },
+            { week: 'Nov 10', size: 680, vals: [100, 72, 60, 52, 47] },
+            { week: 'Nov 17', size: 740, vals: [100, 74, 62, 54, null] },
+            { week: 'Nov 24', size: 790, vals: [100, 75, 64, null, null] },
+            { week: 'Dec 01', size: 860, vals: [100, 78, null, null, null] }
+          ]
+        },
+        paid: {
+          label: 'PAID PRO & ENT',
+          deltaV: '+19.4%', deltaC: '+4.6pt', deltaR: '+6.1pt', time: '4m 18s', deltaT: '-54s',
+          funnel: [
+            { name: '访问产品落地页', ev: '$pageview', count: 5000, median: '0s', note: '定向企业试用链接访问，意图极高。' },
+            { name: '创建团队工作区', ev: 'workspace_created', count: 3850, median: '1m 20s', note: '77% 试用组织在首日即邀请 >= 3 位成员。' },
+            { name: '接入首条埋点流', ev: 'sdk_connected', count: 3120, median: '4m 18s', note: '专属解决方案架构师协助接入，转化高达 81%。' },
+            { name: '升级至付费订阅', ev: 'plan_upgraded', count: 2490, median: '2d 08h', note: '留存与扩购 NRR 达到 128%，高价值席位持续增长。' }
+          ],
+          cohorts: [
+            { week: 'Nov 03', size: 420, vals: [100, 86, 79, 74, 71] },
+            { week: 'Nov 10', size: 455, vals: [100, 88, 82, 76, 73] },
+            { week: 'Nov 17', size: 490, vals: [100, 89, 83, 78, null] },
+            { week: 'Nov 24', size: 515, vals: [100, 91, 85, null, null] },
+            { week: 'Dec 01', size: 548, vals: [100, 92, null, null, null] }
+          ]
+        }
+      };
+
+      var EVENTS_SEED = [
+        { ev: 'plan_upgraded', cls: 'paid', user: 'org_acme_fin@ent', channel: 'wecom', lat: '118ms', time: '18:10:44', props: '{"plan":"Enterprise Annual","seats":45,"mrr_usd":2400}' },
+        { ev: 'sdk_connected', cls: 'sdk', user: 'lin.zhiyuan@atlas.io', channel: 'web', lat: '42ms', time: '18:10:39', props: '{"sdk":"@posthog/js@1.198","framework":"vite","events_first_min":312}' },
+        { ev: 'workspace_created', cls: 'signup', user: 'ops@xingyun-ai.cn', channel: 'wecom', lat: '84ms', time: '18:10:28', props: '{"auth":"wecom_sso","region":"cn-east","team_size":"50-200"}' },
+        { ev: '$pageview', cls: 'pageview', user: 'anon_9f2c81a', channel: 'web', lat: '19ms', time: '18:10:15', props: '{"path":"/pricing","referrer":"github.com","viewport":"1440x900"}' },
+        { ev: 'sdk_connected', cls: 'sdk', user: 'dev@nova-pay.com', channel: 'paid', lat: '37ms', time: '18:09:56', props: '{"sdk":"python-3.7","ingest_region":"sg","batch_size":50}' },
+        { ev: 'plan_upgraded', cls: 'paid', user: 'billing@kestrel.dev', channel: 'web', lat: '142ms', time: '18:09:41', props: '{"plan":"Scale Pro","seats":18,"mrr_usd":890}' }
+      ];
+
+      var state = {
+        seg: 'all',
+        win: '30D',
+        selectedStep: 2,
+        selectedCell: { r: 1, c: 4 },
+        evFilter: 'all',
+        evSearch: '',
+        liveStream: true,
+        events: EVENTS_SEED.slice(),
+        selectedEventIdx: null
+      };
+
+      function winMult() {
+        return state.win === '90D' ? 2.65 : 1;
+      }
+
+      function renderAll() {
+        var seg = SEGMENTS[state.seg];
+        var mult = winMult();
+        var steps = seg.funnel.map(function (st) {
+          return {
+            name: st.name,
+            ev: st.ev,
+            count: Math.round(st.count * mult),
+            median: st.median,
+            note: st.note
+          };
+        });
+
+        var first = steps[0].count;
+        var last = steps[steps.length - 1].count;
+        var overall = ((last / first) * 100).toFixed(1);
+
+        var w4Vals = seg.cohorts.map(function (c) { return c.vals[4]; }).filter(function (v) { return v !== null; });
+        var w4Avg = (w4Vals.reduce(function (a, b) { return a + b; }, 0) / w4Vals.length).toFixed(1);
+
+        document.getElementById('segmentSubtitle').textContent =
+          'SEGMENT: ' + seg.label + ' · WINDOW: LAST ' + (state.win === '90D' ? '90 DAYS' : '30 DAYS');
+        document.getElementById('kpiVisitors').textContent = first.toLocaleString();
+        document.getElementById('kpiVisitorsDelta').textContent = seg.deltaV;
+        document.getElementById('kpiConv').textContent = overall + '%';
+        document.getElementById('kpiConvDelta').textContent = seg.deltaC;
+        document.getElementById('kpiRet').textContent = w4Avg + '%';
+        document.getElementById('kpiRetDelta').textContent = seg.deltaR;
+        document.getElementById('kpiTime').textContent = seg.time;
+        document.getElementById('kpiTimeDelta').textContent = seg.deltaT;
+        document.getElementById('funnelBadge').textContent = 'OVERALL ' + overall + '% · 4 STEPS';
+
+        renderFunnel(steps);
+        renderCohorts(seg.cohorts);
+        renderEvents();
+      }
+
+      function renderFunnel(steps) {
+        var first = steps[0].count;
+        var html = steps.map(function (st, idx) {
+          var pctOfFirst = ((st.count / first) * 100).toFixed(1);
+          var prevCount = idx === 0 ? st.count : steps[idx - 1].count;
+          var dropPct = idx === 0 ? 0 : (((prevCount - st.count) / prevCount) * 100).toFixed(1);
+          var isSel = state.selectedStep === idx;
+
+          return (
+            '<button type="button" class="funnel-stage' + (isSel ? ' selected' : '') + '" data-step-idx="' + idx + '">' +
+              '<div class="stage-top">' +
+                '<div class="stage-name-wrap">' +
+                  '<span class="stage-num">' + (idx + 1) + '</span>' +
+                  '<div>' +
+                    '<div class="stage-name">' + st.name + '</div>' +
+                    '<div class="stage-event">' + st.ev + ' · 中位耗时 ' + st.median + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="stage-metrics">' +
+                  '<span class="stage-users">' + st.count.toLocaleString() + '</span>' +
+                  '<span class="stage-rate">' + pctOfFirst + '%</span>' +
+                  (idx > 0 ? '<span class="dropoff-pill">-' + dropPct + '% 流失</span>' : '') +
+                '</div>' +
+              '</div>' +
+              '<div class="bar-track"><div class="bar-fill" style="width:' + Math.max(4, Number(pctOfFirst)) + '%"></div></div>' +
+            '</button>'
+          );
+        }).join('');
+
+        document.getElementById('funnelStages').innerHTML = html;
+
+        var activeStep = steps[state.selectedStep] || steps[0];
+        document.getElementById('funnelInsight').innerHTML =
+          '<span><strong>阶段 ' + (state.selectedStep + 1) + ' 诊断：</strong>' + activeStep.note + '</span>' +
+          '<span style="font-family:var(--font-mono);color:var(--accent)">EVENT: ' + activeStep.ev + '</span>';
+      }
+
+      function cellStyle(val) {
+        var alpha = (0.12 + (val / 100) * 0.72).toFixed(2);
+        var bg = 'rgba(37, 99, 235, ' + alpha + ')';
+        var fg = val >= 55 ? '#ffffff' : 'var(--ink)';
+        return 'background:' + bg + ';color:' + fg + ';';
+      }
+
+      function renderCohorts(cohorts) {
+        var tbody = document.getElementById('cohortBody');
+        tbody.innerHTML = cohorts.map(function (row, rIdx) {
+          var cells = row.vals.map(function (v, cIdx) {
+            if (v === null) {
+              return '<td><div class="ret-empty">—</div></td>';
+            }
+            var sel = state.selectedCell && state.selectedCell.r === rIdx && state.selectedCell.c === cIdx;
+            return (
+              '<td><button type="button" class="ret-cell' + (sel ? ' selected' : '') + '" style="' + cellStyle(v) + '" data-r="' + rIdx + '" data-c="' + cIdx + '">' + v + '%</button></td>'
+            );
+          }).join('');
+
+          return (
+            '<tr>' +
+              '<td><span class="cohort-label">' + row.week + '</span><span class="cohort-size">n=' + row.size.toLocaleString() + '</span></td>' +
+              cells +
+            '</tr>'
+          );
+        }).join('');
+
+        var selR = state.selectedCell ? state.selectedCell.r : 0;
+        var selC = state.selectedCell ? state.selectedCell.c : 1;
+        var rowObj = cohorts[selR] || cohorts[0];
+        var val = rowObj.vals[selC];
+        if (val === null || val === undefined) {
+          selC = 1;
+          val = rowObj.vals[1];
+        }
+        var retained = Math.round(rowObj.size * (val / 100));
+        document.getElementById('cohortReadout').innerHTML =
+          '<strong>' + rowObj.week + ' 队列 · W' + selC + '：</strong>留存率 <strong>' + val + '%</strong>（' + retained.toLocaleString() + ' / ' + rowObj.size.toLocaleString() + ' 活跃组织），较上月同周期基准 <strong>+2.4pt</strong>。';
+      }
+
+      function renderEvents() {
+        var q = state.evSearch.trim().toLowerCase();
+        var filtered = state.events.filter(function (item) {
+          if (state.seg !== 'all' && item.channel !== state.seg) return false;
+          if (state.evFilter !== 'all' && item.ev !== state.evFilter) return false;
+          if (q && (item.user.toLowerCase().indexOf(q) === -1 && item.channel.toLowerCase().indexOf(q) === -1 && item.ev.toLowerCase().indexOf(q) === -1)) return false;
+          return true;
+        });
+
+        document.getElementById('eventCountBadge').textContent = filtered.length + ' 条匹配事件';
+
+        var tbody = document.getElementById('eventsTableBody');
+        tbody.innerHTML = filtered.slice(0, 7).map(function (item, idx) {
+          return (
+            '<tr data-ev-idx="' + idx + '">' +
+              '<td><span class="ev-badge ' + item.cls + '">' + item.ev + '</span></td>' +
+              '<td style="font-family:var(--font-mono);color:var(--ink)">' + item.user + '</td>' +
+              '<td style="font-family:var(--font-mono)">' + item.channel + '</td>' +
+              '<td style="font-family:var(--font-mono)">' + item.lat + '</td>' +
+              '<td style="font-family:var(--font-mono)">' + item.time + '</td>' +
+            '</tr>'
+          );
+        }).join('');
+
+        var drawer = document.getElementById('payloadDrawer');
+        if (state.selectedEventIdx !== null && filtered[state.selectedEventIdx]) {
+          var ev = filtered[state.selectedEventIdx];
+          drawer.textContent = 'EVENT PAYLOAD [' + ev.ev + ' · ' + ev.user + '] → ' + ev.props;
+          drawer.classList.add('open');
+        } else {
+          drawer.classList.remove('open');
+        }
+      }
+
+      document.getElementById('segmentBar').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-seg]');
+        if (!btn) return;
+        state.seg = btn.getAttribute('data-seg');
+        state.selectedEventIdx = null;
+        document.querySelectorAll('#segmentBar .seg-pill').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        renderAll();
+      });
+
+      document.querySelectorAll('[data-win]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.win = btn.getAttribute('data-win');
+          document.querySelectorAll('[data-win]').forEach(function (b) {
+            b.classList.toggle('active', b === btn);
+          });
+          renderAll();
+        });
+      });
+
+      document.getElementById('funnelStages').addEventListener('click', function (e) {
+        var card = e.target.closest('[data-step-idx]');
+        if (!card) return;
+        state.selectedStep = parseInt(card.getAttribute('data-step-idx'), 10);
+        renderAll();
+      });
+
+      document.getElementById('cohortBody').addEventListener('click', function (e) {
+        var cell = e.target.closest('.ret-cell');
+        if (!cell) return;
+        state.selectedCell = {
+          r: parseInt(cell.getAttribute('data-r'), 10),
+          c: parseInt(cell.getAttribute('data-c'), 10)
+        };
+        renderCohorts(SEGMENTS[state.seg].cohorts);
+      });
+
+      document.getElementById('eventFilterBar').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-ev]');
+        if (!btn) return;
+        state.evFilter = btn.getAttribute('data-ev');
+        state.selectedEventIdx = null;
+        document.querySelectorAll('#eventFilterBar .ev-pill').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        renderEvents();
+      });
+
+      document.getElementById('eventSearchInput').addEventListener('input', function (e) {
+        state.evSearch = e.target.value;
+        state.selectedEventIdx = null;
+        renderEvents();
+      });
+
+      document.getElementById('eventsTableBody').addEventListener('click', function (e) {
+        var tr = e.target.closest('[data-ev-idx]');
+        if (!tr) return;
+        var idx = parseInt(tr.getAttribute('data-ev-idx'), 10);
+        state.selectedEventIdx = state.selectedEventIdx === idx ? null : idx;
+        renderEvents();
+      });
+
+      document.getElementById('streamLiveBtn').addEventListener('click', function () {
+        state.liveStream = !state.liveStream;
+        this.classList.toggle('paused', !state.liveStream);
+        this.textContent = state.liveStream ? '● LIVE' : '❚❚ PAUSED';
+      });
+
+      var LIVE_POOL = [
+        { ev: 'sdk_connected', cls: 'sdk', user: 'cto@meridian-labs.io', channel: 'paid', lat: '31ms', props: '{"sdk":"@posthog/node","env":"prod","batch":true}' },
+        { ev: '$pageview', cls: 'pageview', user: 'anon_4b81f0e', channel: 'web', lat: '21ms', props: '{"path":"/docs/funnels","country":"SG"}' },
+        { ev: 'workspace_created', cls: 'signup', user: 'pm@yunhe-tech.cn', channel: 'wecom', lat: '76ms', props: '{"auth":"wecom_sso","invited_members":6}' },
+        { ev: 'plan_upgraded', cls: 'paid', user: 'finance@lumina.ai', channel: 'paid', lat: '104ms', props: '{"plan":"Enterprise","seats":60,"mrr_usd":3200}' }
+      ];
+      var liveCursor = 0;
+
+      setInterval(function () {
+        if (!state.liveStream) return;
+        var sample = LIVE_POOL[liveCursor % LIVE_POOL.length];
+        liveCursor += 1;
+        var now = new Date();
+        var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
+        var ts = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+        state.events.unshift({
+          ev: sample.ev,
+          cls: sample.cls,
+          user: sample.user,
+          channel: sample.channel,
+          lat: sample.lat,
+          time: ts,
+          props: sample.props
+        });
+        if (state.events.length > 14) state.events.pop();
+        renderEvents();
+      }, 3600);
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-21 · 极简几何网格区域气泡分布图 — Region Bubble Geo Map | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-21-region-bubble-geo-map",
+    "num": "DV-21",
+    "category": "data-viz",
+    "name": "极简几何网格区域气泡分布图",
+    "en": "Minimalist Geometric Grid Regional Bubble Map",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-bento",
+    "bestFor": "无需重型 GeoJSON 地图库的五大区营收、订单密度与同比增速空间分布下钻",
+    "avoidWhen": "需要精确到街道经纬度或行政边界矢量投影的 GIS 地理信息系统",
+    "scenarios": ["全国五大区销售业绩空间总览", "跨境与国内分仓订单密度监控", "高管经营周报大区下钻看板"],
+    "interactions": ["点击地图气泡或大区标签下钻检视营收、订单、增速与重点城市构成", "切换 营收 / 订单 / 同比 三维度实时重算气泡比例尺", "悬浮大区气泡高亮拓扑连线与核心指标"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-emerald", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["DV-15", "DV-16"],
+    "reusableParts": ["零依赖几何六边形网格底图", "比例气泡与外环高亮 SVG 图层", "大区下钻 KPI 与城市贡献明细面板"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --hex-bg: #eef2f7;
+      --hex-stroke: #dfe5ee;
+      --hex-land: #dde5f2;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.14);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.13);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --hex-bg: #151a26;
+      --hex-stroke: rgba(255, 255, 255, 0.06);
+      --hex-land: #1f2739;
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.18);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.16);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage { width: 100%; min-width: 0; max-width: 960px; }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title-col { min-width: 0; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    h1 { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+
+    .seg {
+      display: inline-flex;
+      padding: 2px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    .seg button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    html[data-theme="dark"] .seg button[aria-pressed="true"] {
+      background: #232a3b;
+      box-shadow: none;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.95fr);
+    }
+
+    .map-pane {
+      min-width: 0;
+      padding: 14px;
+      border-right: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    svg.geomap {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .region-node { cursor: pointer; }
+    .bubble-core { transition: r 0.25s ease, fill-opacity 0.2s ease; }
+
+    .region-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .r-pill {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .r-pill[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .drill {
+      min-width: 0;
+      padding: 16px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .drill-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .drill-title { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+    .drill-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .kpi-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 11px;
+      min-width: 0;
+    }
+
+    .kpi-k { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .kpi-v {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .cities {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .cities-title {
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--ink-2);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .city-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .city-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+
+    .city-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .bar-bg {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 0.25s ease;
+    }
+
+    .summary-foot {
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    @media (max-width: 740px) {
+      .layout { grid-template-columns: minmax(0, 1fr); }
+      .map-pane { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+
+    @media (max-width: 480px) {
+      .head, .map-pane, .drill { padding: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="极简几何网格区域气泡分布图">
+      <header class="head">
+        <div class="title-col">
+          <div class="eyebrow">REGIONAL DISTRIBUTION · HEX GRID GEO BUBBLES</div>
+          <h1>五大业务区经营规模空间分布</h1>
+        </div>
+        <div class="seg" role="group" aria-label="气泡比例维度">
+          <button type="button" data-lens="rev" aria-pressed="true">营收规模</button>
+          <button type="button" data-lens="orders" aria-pressed="false">订单密度</button>
+          <button type="button" data-lens="yoy" aria-pressed="false">同比增速</button>
+        </div>
+      </header>
+
+      <div class="layout">
+        <div class="map-pane">
+          <svg class="geomap" id="geoSvg" viewBox="0 0 520 330" role="img" aria-label="五大区域六边形网格气泡图"></svg>
+          <div class="region-pills" id="regionPills" role="group" aria-label="大区快捷选择"></div>
+        </div>
+
+        <aside class="drill" aria-live="polite">
+          <div class="drill-head">
+            <div class="drill-title" id="drName">华东大区</div>
+            <span class="drill-code" id="drYoy">YoY +24.6%</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <div class="kpi-k">季度营收</div>
+              <div class="kpi-v" id="drRev">¥4,820 万</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-k">履约订单</div>
+              <div class="kpi-v" id="drOrders">164.2k</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-k">全局占比</div>
+              <div class="kpi-v" id="drShare">34.8%</div>
+            </div>
+            <div class="kpi-box">
+              <div class="kpi-k">客单均值</div>
+              <div class="kpi-v" id="drAov">¥293.5</div>
+            </div>
+          </div>
+
+          <div class="cities">
+            <div class="cities-title">
+              <span>核心节点城市贡献</span>
+              <span style="font-family:var(--font-mono);font-size:10.5px;color:var(--muted);">TOP 3</span>
+            </div>
+            <div id="cityList"></div>
+          </div>
+
+          <p class="summary-foot" id="drNote"></p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var REGIONS = [
+        {
+          id: 'huabei', name: '华北大区', short: '华北', gx: 268, gy: 92,
+          rev: 2940, orders: 96.8, yoy: 14.2, aov: 303.7, color: 'var(--accent)',
+          cities: [
+            { name: '北京', val: '¥1,580万', pct: 54 },
+            { name: '天津', val: '¥740万', pct: 25 },
+            { name: '青岛', val: '¥620万', pct: 21 }
+          ],
+          note: '企业级大客户复购率高达 82%，高客单驱动华北区毛利稳健。'
+        },
+        {
+          id: 'huadong', name: '华东大区', short: '华东', gx: 332, gy: 174,
+          rev: 4820, orders: 164.2, yoy: 24.6, aov: 293.5, color: 'var(--accent)',
+          cities: [
+            { name: '上海', val: '¥2,140万', pct: 44 },
+            { name: '杭州', val: '¥1,510万', pct: 31 },
+            { name: '苏州', val: '¥1,170万', pct: 25 }
+          ],
+          note: '全国最大营收引擎，长三角当日达履约覆盖率已提升至 94%。'
+        },
+        {
+          id: 'huanan', name: '华南大区', short: '华南', gx: 276, gy: 252,
+          rev: 3180, orders: 121.5, yoy: 19.8, aov: 261.7, color: 'var(--emerald)',
+          cities: [
+            { name: '深圳', val: '¥1,490万', pct: 47 },
+            { name: '广州', val: '¥1,020万', pct: 32 },
+            { name: '厦门', val: '¥670万', pct: 21 }
+          ],
+          note: '高频订单增长强劲，消费电子与跨境供应链需求拉动显著。'
+        },
+        {
+          id: 'xinan', name: '西南大区', short: '西南', gx: 158, gy: 204,
+          rev: 1620, orders: 64.0, yoy: 29.4, aov: 253.1, color: 'var(--emerald)',
+          cities: [
+            { name: '成都', val: '¥860万', pct: 53 },
+            { name: '重庆', val: '¥510万', pct: 31 },
+            { name: '昆明', val: '¥250万', pct: 16 }
+          ],
+          note: '增速位列国内第一，新开成都区域前置仓缩短平均配送 9.4 小时。'
+        },
+        {
+          id: 'overseas', name: '海外业务', short: '海外', gx: 442, gy: 122,
+          rev: 1290, orders: 38.4, yoy: 42.1, aov: 335.9, color: 'var(--amber)',
+          cities: [
+            { name: '新加坡', val: '¥560万', pct: 43 },
+            { name: '东京', val: '¥440万', pct: 34 },
+            { name: '悉尼', val: '¥290万', pct: 23 }
+          ],
+          note: '亚太独立站与本地仓双轮驱动，客单价与同比增速领跑全盘。'
+        }
+      ];
+
+      var TOTAL_REV = REGIONS.reduce(function (a, r) { return a + r.rev; }, 0);
+      var state = { lens: 'rev', active: 'huadong' };
+      var svg = document.getElementById('geoSvg');
+      var NS = 'http://www.w3.org/2000/svg';
+
+      // Land hex grid silhouette (col, row)
+      var LAND_HEXES = [
+        [4,1],[5,1],[6,1],[7,1],[8,1],
+        [3,2],[4,2],[5,2],[6,2],[7,2],[8,2],[9,2],[11,2],[12,2],
+        [2,3],[3,3],[4,3],[5,3],[6,3],[7,3],[8,3],[9,3],[11,3],[12,3],
+        [2,4],[3,4],[4,4],[5,4],[6,4],[7,4],[8,4],[9,4],
+        [3,5],[4,5],[5,5],[6,5],[7,5],[8,5],
+        [4,6],[5,6],[6,6],[7,6]
+      ];
+
+      function el(tag, attrs, text) {
+        var n = document.createElementNS(NS, tag);
+        if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+        if (text !== undefined) n.textContent = text;
+        return n;
+      }
+
+      function hexPoints(cx, cy, r) {
+        var pts = [];
+        for (var i = 0; i < 6; i++) {
+          var a = (Math.PI / 180) * (60 * i - 30);
+          pts.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1));
+        }
+        return pts.join(' ');
+      }
+
+      function bubbleRadius(r) {
+        if (state.lens === 'rev') return 16 + (r.rev / 4820) * 24;
+        if (state.lens === 'orders') return 16 + (r.orders / 164.2) * 24;
+        return 16 + (r.yoy / 42.1) * 24;
+      }
+
+      function bubbleLabel(r) {
+        if (state.lens === 'rev') return '¥' + (r.rev / 100).toFixed(1) + 'M';
+        if (state.lens === 'orders') return r.orders.toFixed(0) + 'k';
+        return '+' + r.yoy.toFixed(1) + '%';
+      }
+
+      function renderDrill() {
+        var r = REGIONS.find(function (x) { return x.id === state.active; }) || REGIONS[1];
+        document.getElementById('drName').textContent = r.name;
+        document.getElementById('drYoy').textContent = 'YoY +' + r.yoy.toFixed(1) + '%';
+        document.getElementById('drRev').textContent = '¥' + r.rev.toLocaleString() + ' 万';
+        document.getElementById('drOrders').textContent = r.orders.toFixed(1) + 'k';
+        document.getElementById('drShare').textContent = ((r.rev / TOTAL_REV) * 100).toFixed(1) + '%';
+        document.getElementById('drAov').textContent = '¥' + r.aov.toFixed(1);
+        document.getElementById('drNote').textContent = r.note;
+
+        var list = document.getElementById('cityList');
+        list.innerHTML = '';
+        r.cities.forEach(function (c) {
+          var row = document.createElement('div');
+          row.className = 'city-row';
+          row.innerHTML =
+            '<div class="city-meta"><span>' + c.name + '</span><span class="city-val">' + c.val + ' · ' + c.pct + '%</span></div>' +
+            '<div class="bar-bg"><div class="bar-fill" style="width:' + c.pct + '%;background:' + r.color + '"></div></div>';
+          list.appendChild(row);
+        });
+      }
+
+      function renderPills() {
+        var wrap = document.getElementById('regionPills');
+        wrap.innerHTML = '';
+        REGIONS.forEach(function (r) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'r-pill';
+          btn.setAttribute('aria-pressed', r.id === state.active ? 'true' : 'false');
+          btn.textContent = r.short + ' ' + bubbleLabel(r);
+          btn.addEventListener('click', function () {
+            state.active = r.id;
+            render();
+          });
+          wrap.appendChild(btn);
+        });
+      }
+
+      function render() {
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        // Background hex grid
+        var hexR = 17;
+        var dx = Math.sqrt(3) * hexR;
+        var dy = 1.5 * hexR;
+        var landSet = {};
+        LAND_HEXES.forEach(function (p) { landSet[p[0] + ',' + p[1]] = true; });
+
+        for (var row = 0; row < 8; row++) {
+          for (var col = 0; col < 15; col++) {
+            var cx = 36 + col * dx + (row % 2 ? dx / 2 : 0);
+            var cy = 38 + row * dy;
+            if (cx > 492 || cy > 306) continue;
+            var isLand = !!landSet[col + ',' + row];
+            svg.appendChild(el('polygon', {
+              points: hexPoints(cx, cy, hexR - 1.5),
+              fill: isLand ? 'var(--hex-land)' : 'var(--hex-bg)',
+              stroke: 'var(--hex-stroke)',
+              'stroke-width': 1
+            }));
+          }
+        }
+
+        // Subtle connecting arcs from hub (华东) to others
+        var hub = REGIONS[1];
+        REGIONS.forEach(function (r) {
+          if (r.id === hub.id) return;
+          var activeLink = (state.active === r.id || state.active === hub.id);
+          svg.appendChild(el('line', {
+            x1: hub.gx, y1: hub.gy, x2: r.gx, y2: r.gy,
+            stroke: activeLink ? 'var(--accent)' : 'var(--line)',
+            'stroke-width': activeLink ? 1.4 : 1,
+            'stroke-dasharray': r.id === 'overseas' ? '4 4' : '2 3',
+            opacity: activeLink ? '0.65' : '0.5'
+          }));
+        });
+
+        // Overseas divider label
+        svg.appendChild(el('text', {
+          x: 442, y: 54, 'text-anchor': 'middle', fill: 'var(--muted)',
+          'font-family': 'var(--font-mono)', 'font-size': '9.5', 'letter-spacing': '0.08em'
+        }, 'APAC HUB'));
+
+        // Proportional bubbles
+        REGIONS.forEach(function (r) {
+          var rad = bubbleRadius(r);
+          var isAct = r.id === state.active;
+          var g = el('g', { class: 'region-node' });
+
+          // Outer halo ring
+          g.appendChild(el('circle', {
+            cx: r.gx, cy: r.gy, r: (rad + (isAct ? 9 : 4)).toFixed(1),
+            fill: 'none',
+            stroke: r.color,
+            'stroke-width': isAct ? 1.8 : 1,
+            'stroke-dasharray': isAct ? '' : '3 3',
+            opacity: isAct ? '0.85' : '0.35'
+          }));
+
+          // Core bubble
+          g.appendChild(el('circle', {
+            cx: r.gx, cy: r.gy, r: rad.toFixed(1),
+            fill: r.color,
+            'fill-opacity': isAct ? '0.92' : '0.72',
+            stroke: 'var(--surface)',
+            'stroke-width': isAct ? 2.4 : 1.5,
+            class: 'bubble-core'
+          }));
+
+          // Region label inside
+          g.appendChild(el('text', {
+            x: r.gx, y: r.gy - 2, 'text-anchor': 'middle',
+            fill: '#ffffff', 'font-size': '11.5', 'font-weight': '700'
+          }, r.short));
+
+          // Metric readout inside
+          g.appendChild(el('text', {
+            x: r.gx, y: r.gy + 12, 'text-anchor': 'middle',
+            fill: '#ffffff', 'font-family': 'var(--font-mono)', 'font-size': '9.5', 'font-weight': '600', opacity: '0.92'
+          }, bubbleLabel(r)));
+
+          g.addEventListener('click', function () {
+            state.active = r.id;
+            render();
+          });
+          svg.appendChild(g);
+        });
+
+        renderDrill();
+        renderPills();
+      }
+
+      document.querySelectorAll('[data-lens]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.lens = btn.getAttribute('data-lens');
+          document.querySelectorAll('[data-lens]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

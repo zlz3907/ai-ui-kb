@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-12 · 需求池投票与路线图状态板 — Feature Upvote & Roadmap Board | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-12-feature-upvote-roadmap",
+    "num": "CL-12",
+    "name": "需求池投票与路线图状态板",
+    "en": "Feature Upvote & Roadmap Board",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "vercel-minimal",
+    "bestFor": "SaaS 公开路线图、内外部用户需求池收集、高票需求动态排序公示",
+    "avoidWhen": "内部高度涉密或需要多层审批流与代码仓库深度绑定的研发缺陷追踪系统",
+    "scenarios": ["SaaS 公开路线图", "用户需求池投票", "产品迭代透明度公示"],
+    "interactions": ["点击投票按钮即时增减并按票数实时重排", "按规划中/开发中/已发布状态筛选", "内联提交新需求自动入池并计票"],
+    "tokens": ["--kb-accent-indigo", "--kb-success", "--kb-font-mono"],
+    "pairsWith": ["CL-6", "CL-1"],
+    "reusableParts": ["垂直投票排序按钮", "路线图三态状态徽标", "内联需求提交通道"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --plan: #64748b;
+      --plan-bg: rgba(100, 116, 139, 0.12);
+      --build: #d97706;
+      --build-bg: rgba(217, 119, 6, 0.12);
+      --ship: #059669;
+      --ship-bg: rgba(5, 150, 105, 0.11);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --plan: #94a3b8;
+      --plan-bg: rgba(148, 163, 184, 0.14);
+      --build: #fbbf24;
+      --build-bg: rgba(251, 191, 36, 0.15);
+      --ship: #34d399;
+      --ship-bg: rgba(52, 211, 153, 0.15);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .roadmap {
+      width: 100%;
+      max-width: 680px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .head {
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+
+    .head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 15.5px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn-submit {
+      height: 29px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--ink);
+      background: var(--ink);
+      color: var(--surface);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-submit:hover { opacity: 0.9; }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .tab {
+      height: 27px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 550;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tab.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Inline idea composer */
+    .idea-form {
+      display: none;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .idea-form.open { display: flex; }
+
+    .idea-form input {
+      flex: 1 1 200px;
+      min-width: 0;
+      height: 33px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12.5px;
+      outline: none;
+    }
+
+    .idea-form input:focus { border-color: var(--accent); }
+
+    .idea-form select {
+      height: 33px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      flex-shrink: 0;
+    }
+
+    .btn-ghost {
+      height: 33px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Feature List */
+    .list {
+      padding: 12px 16px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .feat-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: var(--surface-2);
+      padding: 11px 12px;
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      min-width: 0;
+      transition: border-color 0.15s;
+    }
+
+    .feat-card.bumped { animation: bumpPulse 0.45s ease; }
+
+    @keyframes bumpPulse {
+      0% { border-color: var(--accent); }
+      100% { border-color: var(--line); }
+    }
+
+    .vote-btn {
+      width: 46px;
+      min-height: 48px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      white-space: nowrap;
+      transition: all 0.14s;
+    }
+
+    .vote-btn:hover { border-color: var(--accent); }
+
+    .vote-btn.voted {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .vote-arrow { font-size: 10px; line-height: 1; }
+    .vote-num { font-family: var(--font-mono); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .feat-body {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .feat-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .feat-title {
+      font-size: 13.5px;
+      font-weight: 650;
+      color: var(--ink);
+      line-height: 1.38;
+      word-break: break-word;
+    }
+
+    .st-pill {
+      font-size: 10.5px;
+      font-weight: 650;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .st-pill.planned { color: var(--plan); background: var(--plan-bg); }
+    .st-pill.building { color: var(--build); background: var(--build-bg); }
+    .st-pill.shipped { color: var(--ship); background: var(--ship-bg); }
+
+    .feat-desc {
+      font-size: 12px;
+      line-height: 1.48;
+      color: var(--muted);
+    }
+
+    .feat-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cat-tag {
+      padding: 1px 6px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .empty {
+      padding: 26px 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 11px;
+    }
+
+    @media (max-width: 420px) {
+      .head, .list, .idea-form { padding-left: 12px; padding-right: 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="roadmap">
+    <header class="head">
+      <div class="head-top">
+        <div>
+          <h1>需求池投票与路线图</h1>
+          <div class="sub">按票数实时重排 · 点击左侧 ▲ 支持你最期待的特性</div>
+        </div>
+        <button type="button" class="btn-submit" id="toggleIdeaBtn">+ 提交新需求</button>
+      </div>
+      <div class="tabs" id="statusTabs"></div>
+    </header>
+
+    <form class="idea-form" id="ideaForm">
+      <input type="text" id="ideaTitle" placeholder="一句话描述你的需求建议..." maxlength="60" autocomplete="off" required />
+      <select id="ideaCat" aria-label="需求分类">
+        <option value="协同效率">协同效率</option>
+        <option value="AI 能力">AI 能力</option>
+        <option value="开放集成">开放集成</option>
+        <option value="移动端">移动端</option>
+      </select>
+      <button type="submit" class="btn-submit" style="height:33px;">发布并投 1 票</button>
+      <button type="button" class="btn-ghost" id="cancelIdeaBtn">取消</button>
+    </form>
+
+    <section class="list" id="featList"></section>
+  </main>
+
+  <script>
+    (function () {
+      var STATUS_MAP = {
+        planned: '规划中 Planned',
+        building: '开发中 Building',
+        shipped: '已发布 Shipped'
+      };
+
+      var state = {
+        status: 'ALL',
+        lastVotedId: null,
+        nextId: 6,
+        features: [
+          { id: 1, title: '飞书 / 企微审批单双向实时同步', desc: '在看板流转任务状态时自动同步更新关联审批单进度。', cat: '开放集成', status: 'building', votes: 46, voted: true, comments: 12 },
+          { id: 2, title: 'AI 自动从周会录音拆解行动项与截止期', desc: '上传会议纪要一键识别责任人与时间节点并创建待办。', cat: 'AI 能力', status: 'planned', votes: 45, voted: false, comments: 19 },
+          { id: 3, title: '离线弱网编辑队列与冲突自动合并', desc: '高铁或地下车库断网期间编辑内容本地暂存，恢复即同步。', cat: '移动端', status: 'planned', votes: 31, voted: false, comments: 8 },
+          { id: 4, title: '多维排期负荷率矩阵一键导出 PDF 周报', desc: '自动聚合超载成员预警与季度 OKR 置信度变化。', cat: '协同效率', status: 'building', votes: 28, voted: false, comments: 6 },
+          { id: 5, title: '全站 High-Craft 暗黑模式与跟随系统切换', desc: '统一 1px 细线边框语义与高对比度 tabular-nums 排版。', cat: '移动端', status: 'shipped', votes: 54, voted: true, comments: 15 }
+        ]
+      };
+
+      var statusTabs = document.getElementById('statusTabs');
+      var featList = document.getElementById('featList');
+      var toggleIdeaBtn = document.getElementById('toggleIdeaBtn');
+      var ideaForm = document.getElementById('ideaForm');
+      var ideaTitle = document.getElementById('ideaTitle');
+      var ideaCat = document.getElementById('ideaCat');
+      var cancelIdeaBtn = document.getElementById('cancelIdeaBtn');
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function render() {
+        var counts = {
+          ALL: state.features.length,
+          planned: state.features.filter(function (f) { return f.status === 'planned'; }).length,
+          building: state.features.filter(function (f) { return f.status === 'building'; }).length,
+          shipped: state.features.filter(function (f) { return f.status === 'shipped'; }).length
+        };
+
+        var tabDefs = [
+          { key: 'ALL', label: '全部 ' + counts.ALL },
+          { key: 'planned', label: '规划中 ' + counts.planned },
+          { key: 'building', label: '开发中 ' + counts.building },
+          { key: 'shipped', label: '已发布 ' + counts.shipped }
+        ];
+
+        statusTabs.innerHTML = tabDefs.map(function (t) {
+          return '<button type="button" class="tab' + (state.status === t.key ? ' active' : '') + '" data-st="' + t.key + '">' + t.label + '</button>';
+        }).join('');
+
+        var visible = state.features
+          .filter(function (f) { return state.status === 'ALL' || f.status === state.status; })
+          .slice()
+          .sort(function (a, b) { return b.votes - a.votes || a.id - b.id; });
+
+        if (!visible.length) {
+          featList.innerHTML = '<div class="empty">该路线图阶段暂无需求条目</div>';
+          return;
+        }
+
+        featList.innerHTML = visible.map(function (f) {
+          var bumpCls = state.lastVotedId === f.id ? ' bumped' : '';
+          return (
+            '<article class="feat-card' + bumpCls + '">' +
+              '<button type="button" class="vote-btn' + (f.voted ? ' voted' : '') + '" data-vote="' + f.id + '" aria-pressed="' + f.voted + '">' +
+                '<span class="vote-arrow">▲</span>' +
+                '<span class="vote-num">' + f.votes + '</span>' +
+              '</button>' +
+              '<div class="feat-body">' +
+                '<div class="feat-top">' +
+                  '<div class="feat-title">' + esc(f.title) + '</div>' +
+                  '<span class="st-pill ' + f.status + '">' + STATUS_MAP[f.status] + '</span>' +
+                '</div>' +
+                '<div class="feat-desc">' + esc(f.desc) + '</div>' +
+                '<div class="feat-meta">' +
+                  '<span class="cat-tag">' + esc(f.cat) + '</span>' +
+                  '<span>' + f.comments + ' 条讨论</span>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('');
+      }
+
+      statusTabs.addEventListener('click', function (e) {
+        var tab = e.target.closest('.tab');
+        if (!tab) return;
+        state.status = tab.getAttribute('data-st');
+        state.lastVotedId = null;
+        render();
+      });
+
+      featList.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-vote]');
+        if (!btn) return;
+        var id = Number(btn.getAttribute('data-vote'));
+        var feat = state.features.find(function (f) { return f.id === id; });
+        if (!feat) return;
+        feat.voted = !feat.voted;
+        feat.votes += feat.voted ? 1 : -1;
+        state.lastVotedId = feat.id;
+        render();
+      });
+
+      toggleIdeaBtn.addEventListener('click', function () {
+        ideaForm.classList.toggle('open');
+        if (ideaForm.classList.contains('open')) ideaTitle.focus();
+      });
+
+      cancelIdeaBtn.addEventListener('click', function () {
+        ideaForm.classList.remove('open');
+        ideaTitle.value = '';
+      });
+
+      ideaForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var title = ideaTitle.value.trim();
+        if (!title) return;
+        var newId = state.nextId++;
+        state.features.push({
+          id: newId,
+          title: title,
+          desc: '刚由社区成员提交的新建议，等待更多团队成员投票评估优先级。',
+          cat: ideaCat.value,
+          status: 'planned',
+          votes: 1,
+          voted: true,
+          comments: 0
+        });
+        state.lastVotedId = newId;
+        if (state.status !== 'ALL' && state.status !== 'planned') {
+          state.status = 'ALL';
+        }
+        ideaTitle.value = '';
+        ideaForm.classList.remove('open');
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

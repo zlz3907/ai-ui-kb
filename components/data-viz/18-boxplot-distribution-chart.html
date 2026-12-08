@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-18 · 统计箱线图与分位分布对比 — Boxplot Distribution Chart | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-18-boxplot-distribution-chart",
+    "num": "DV-18",
+    "category": "data-viz",
+    "name": "统计箱线图与分位分布对比",
+    "en": "Boxplot Percentile Distribution Chart",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-editorial",
+    "bestFor": "跨服务延迟、区域客单价或实验组分布的离散程度、中位数偏移与离群点对比",
+    "avoidWhen": "向非技术受众汇报单一均值指标，或样本量极小不足以形成分位数分布",
+    "scenarios": ["微服务接口延迟分布与长尾排查", "大区履约时效四分位对比", "A/B 实验数值分布偏态分析"],
+    "interactions": ["点击任意分组箱体高亮并检视 Min/Q1/Median/Q3/Max 精确分位读数", "切换 API 延迟与响应载荷两组数据集", "开关离群异常点显示并查看离群样本明细"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-amber", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["DV-24", "DV-22"],
+    "reusableParts": ["五数概括检视卡", "纯 SVG 须线与 IQR 箱体组件", "离群点高亮开关栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --grid: rgba(15, 23, 42, 0.06);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.14);
+      --box-fill: rgba(79, 70, 229, 0.14);
+      --box-active: rgba(79, 70, 229, 0.28);
+      --whisker: #475569;
+      --outlier: #d97706;
+      --outlier-soft: rgba(217, 119, 6, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --grid: rgba(255, 255, 255, 0.055);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --box-fill: rgba(129, 140, 248, 0.18);
+      --box-active: rgba(129, 140, 248, 0.34);
+      --whisker: #94a3b8;
+      --outlier: #fbbf24;
+      --outlier-soft: rgba(251, 191, 36, 0.18);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage { width: 100%; min-width: 0; max-width: 940px; }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title-col { min-width: 0; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    h1 { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      padding: 2px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    .seg button, .pill-toggle {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    html[data-theme="dark"] .seg button[aria-pressed="true"] {
+      background: #232a3b;
+      box-shadow: none;
+    }
+
+    .pill-toggle {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .pill-toggle[aria-pressed="true"] {
+      border-color: var(--outlier);
+      color: var(--outlier);
+      background: var(--outlier-soft);
+    }
+
+    .dot-o {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--outlier);
+      flex-shrink: 0;
+    }
+
+    .body-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.95fr);
+    }
+
+    .chart-pane {
+      min-width: 0;
+      padding: 14px 12px 10px 14px;
+      border-right: 1px solid var(--line);
+    }
+
+    .chart-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    svg.boxplot {
+      width: 100%;
+      min-width: 340px;
+      height: auto;
+      display: block;
+    }
+
+    .grid-line { stroke: var(--grid); stroke-width: 1; }
+    .axis-label {
+      fill: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .group-label {
+      fill: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .group-label.active { fill: var(--accent); }
+
+    .box-group { cursor: pointer; }
+    .box-rect {
+      fill: var(--box-fill);
+      stroke: var(--accent);
+      stroke-width: 1.6;
+      transition: fill 0.16s ease, stroke-width 0.16s ease;
+    }
+    .box-group.active .box-rect {
+      fill: var(--box-active);
+      stroke-width: 2.2;
+    }
+    .whisker-line { stroke: var(--whisker); stroke-width: 1.4; }
+    .median-line { stroke: var(--accent); stroke-width: 2.6; }
+
+    .inspector {
+      min-width: 0;
+      padding: 16px;
+      background: var(--surface-2);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .insp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .insp-title { font-size: 14px; font-weight: 650; }
+    .insp-badge {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .stat-cell {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 10px;
+      min-width: 0;
+    }
+
+    .stat-cell.highlight {
+      grid-column: 1 / -1;
+      border-color: var(--accent);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stat-k {
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-cell.highlight .stat-k { margin-bottom: 0; }
+
+    .stat-v {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-cell.highlight .stat-v { color: var(--accent); font-size: 17px; }
+
+    .outlier-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 11px;
+    }
+
+    .outlier-title {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      margin-bottom: 7px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .outlier-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .o-chip {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--outlier-soft);
+      color: var(--outlier);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .note {
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    .group-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--line);
+    }
+
+    .g-tab {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .g-tab[aria-pressed="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    @media (max-width: 720px) {
+      .body-grid { grid-template-columns: minmax(0, 1fr); }
+      .chart-pane { border-right: 0; border-bottom: 1px solid var(--line); }
+    }
+
+    @media (max-width: 480px) {
+      .head, .inspector { padding: 12px; }
+      .group-tabs { padding: 9px 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="统计箱线图与分位分布对比">
+      <header class="head">
+        <div class="title-col">
+          <div class="eyebrow">FIVE-NUMBER DISTRIBUTION · IQR &amp; OUTLIERS</div>
+          <h1>核心服务分布箱线图对比</h1>
+        </div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="指标切换">
+            <button type="button" data-metric="latency" aria-pressed="true">延迟 (ms)</button>
+            <button type="button" data-metric="payload" aria-pressed="false">载荷 (KB)</button>
+          </div>
+          <button type="button" class="pill-toggle" id="outlierToggle" aria-pressed="true">
+            <span class="dot-o"></span>离群点
+          </button>
+        </div>
+      </header>
+
+      <div class="body-grid">
+        <div class="chart-pane">
+          <div class="chart-scroll">
+            <svg class="boxplot" id="boxSvg" viewBox="0 0 540 310" role="img" aria-label="四组服务箱线图"></svg>
+          </div>
+        </div>
+
+        <aside class="inspector" aria-live="polite">
+          <div class="insp-head">
+            <div class="insp-title" id="inspName">API Gateway</div>
+            <span class="insp-badge" id="inspSamples">n = 12,480</span>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-cell highlight">
+              <div class="stat-k">Median 中位数 (P50)</div>
+              <div class="stat-v" id="stMed">--</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-k">Q1 (25%)</div>
+              <div class="stat-v" id="stQ1">--</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-k">Q3 (75%)</div>
+              <div class="stat-v" id="stQ3">--</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-k">Min 须线底</div>
+              <div class="stat-v" id="stMin">--</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-k">Max 须线顶</div>
+              <div class="stat-v" id="stMax">--</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-k">IQR 四分位距</div>
+              <div class="stat-v" id="stIqr">--</div>
+            </div>
+            <div class="stat-cell">
+              <div class="stat-k">分布偏态</div>
+              <div class="stat-v" id="stSkew">--</div>
+            </div>
+          </div>
+
+          <div class="outlier-box">
+            <div class="outlier-title">
+              <span>离群样本 (&gt; Q3 + 1.5×IQR)</span>
+              <span id="outlierCount" style="font-family:var(--font-mono);color:var(--muted);">3 个</span>
+            </div>
+            <div class="outlier-chips" id="outlierChips"></div>
+          </div>
+
+          <p class="note" id="inspNote"></p>
+        </aside>
+      </div>
+
+      <div class="group-tabs" id="groupTabs" role="group" aria-label="快速切换服务分组"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var DATA = {
+        latency: {
+          unit: 'ms',
+          maxY: 320,
+          groups: [
+            {
+              name: 'API Gateway', short: 'Gateway', samples: '12,480',
+              min: 18, q1: 36, med: 54, q3: 78, max: 132,
+              outliers: [186, 214, 248],
+              note: '箱体紧凑且中位数居中，仅在冷启动窗口出现少量上游超时离群点。'
+            },
+            {
+              name: 'Checkout Core', short: 'Checkout', samples: '8,920',
+              min: 42, q1: 88, med: 126, q3: 174, max: 245,
+              outliers: [288, 304],
+              note: 'IQR 跨度达 86ms，受风控同步校验分支影响呈现明显右偏长尾。'
+            },
+            {
+              name: 'Search Engine', short: 'Search', samples: '24,150',
+              min: 24, q1: 52, med: 79, q3: 118, max: 196,
+              outliers: [242, 265, 294, 308],
+              note: '常规召回稳定在 80ms 内，但复杂通配符查询触发高频高延迟离群。'
+            },
+            {
+              name: 'Auth Service', short: 'Auth', samples: '31,600',
+              min: 12, q1: 24, med: 35, q3: 49, max: 82,
+              outliers: [128, 154],
+              note: '全链路表现最稳定，95% 以上令牌校验落在 50ms 以内。'
+            }
+          ]
+        },
+        payload: {
+          unit: 'KB',
+          maxY: 160,
+          groups: [
+            {
+              name: 'API Gateway', short: 'Gateway', samples: '12,480',
+              min: 6, q1: 18, med: 30, q3: 46, max: 78,
+              outliers: [112, 126],
+              note: '聚合接口返回结构规整，中位载荷 30KB 适合常规移动端弱网。'
+            },
+            {
+              name: 'Checkout Core', short: 'Checkout', samples: '8,920',
+              min: 14, q1: 32, med: 52, q3: 76, max: 118,
+              outliers: [144, 152],
+              note: '包含多 SKU 优惠明细与税费拆单字段，上四分位偏高。'
+            },
+            {
+              name: 'Search Engine', short: 'Search', samples: '24,150',
+              min: 18, q1: 42, med: 64, q3: 92, max: 132,
+              outliers: [148, 156],
+              note: '列表分页返回富媒体摘要，建议针对移动端开启字段裁剪。'
+            },
+            {
+              name: 'Auth Service', short: 'Auth', samples: '31,600',
+              min: 2, q1: 5, med: 8, q3: 13, max: 24,
+              outliers: [42],
+              note: 'JWT 与权限声明载荷极轻，网络传输成本几乎可忽略。'
+            }
+          ]
+        }
+      };
+
+      var state = { metric: 'latency', active: 1, showOutliers: true };
+      var svg = document.getElementById('boxSvg');
+      var NS = 'http://www.w3.org/2000/svg';
+
+      function el(tag, attrs, text) {
+        var n = document.createElementNS(NS, tag);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+        }
+        if (text !== undefined) n.textContent = text;
+        return n;
+      }
+
+      function updateInspector() {
+        var ds = DATA[state.metric];
+        var g = ds.groups[state.active];
+        var u = ' ' + ds.unit;
+        var iqr = g.q3 - g.q1;
+        var upperGap = g.q3 - g.med;
+        var lowerGap = g.med - g.q1;
+        var skew = upperGap > lowerGap * 1.15 ? '右偏 +' : lowerGap > upperGap * 1.15 ? '左偏 -' : '近对称';
+
+        document.getElementById('inspName').textContent = g.name;
+        document.getElementById('inspSamples').textContent = 'n = ' + g.samples;
+        document.getElementById('stMed').textContent = g.med + u;
+        document.getElementById('stQ1').textContent = g.q1 + u;
+        document.getElementById('stQ3').textContent = g.q3 + u;
+        document.getElementById('stMin').textContent = g.min + u;
+        document.getElementById('stMax').textContent = g.max + u;
+        document.getElementById('stIqr').textContent = iqr + u;
+        document.getElementById('stSkew').textContent = skew;
+        document.getElementById('inspNote').textContent = g.note;
+
+        var chips = document.getElementById('outlierChips');
+        chips.innerHTML = '';
+        document.getElementById('outlierCount').textContent = g.outliers.length + ' 个';
+        g.outliers.forEach(function (val) {
+          var sp = document.createElement('span');
+          sp.className = 'o-chip';
+          sp.textContent = val + u;
+          chips.appendChild(sp);
+        });
+      }
+
+      function renderTabs() {
+        var ds = DATA[state.metric];
+        var wrap = document.getElementById('groupTabs');
+        wrap.innerHTML = '';
+        ds.groups.forEach(function (g, idx) {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'g-tab';
+          b.setAttribute('aria-pressed', idx === state.active ? 'true' : 'false');
+          b.textContent = g.name;
+          b.addEventListener('click', function () {
+            state.active = idx;
+            render();
+          });
+          wrap.appendChild(b);
+        });
+      }
+
+      function render() {
+        var ds = DATA[state.metric];
+        var W = 540, H = 310;
+        var padL = 46, padR = 20, padT = 18, padB = 42;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+        var yOf = function (v) { return padT + (1 - v / ds.maxY) * plotH; };
+
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        // Horizontal ticks
+        for (var i = 0; i <= 4; i++) {
+          var v = (ds.maxY / 4) * i;
+          var y = yOf(v);
+          svg.appendChild(el('line', { x1: padL, y1: y.toFixed(1), x2: W - padR, y2: y.toFixed(1), class: 'grid-line' }));
+          svg.appendChild(el('text', {
+            x: padL - 8,
+            y: (y + 3.5).toFixed(1),
+            'text-anchor': 'end',
+            class: 'axis-label'
+          }, Math.round(v) + ''));
+        }
+
+        // Unit label
+        svg.appendChild(el('text', { x: padL - 8, y: 11, 'text-anchor': 'end', class: 'axis-label' }, ds.unit));
+
+        var colW = plotW / ds.groups.length;
+        var boxW = Math.min(54, colW * 0.44);
+
+        ds.groups.forEach(function (g, idx) {
+          var cx = padL + colW * idx + colW / 2;
+          var grp = el('g', { class: 'box-group' + (idx === state.active ? ' active' : '') });
+
+          // Active column subtle highlight
+          if (idx === state.active) {
+            grp.appendChild(el('rect', {
+              x: (cx - colW * 0.4).toFixed(1),
+              y: padT,
+              width: (colW * 0.8).toFixed(1),
+              height: plotH,
+              rx: 8,
+              fill: 'var(--accent-soft)',
+              opacity: '0.45'
+            }));
+          }
+
+          // Vertical whiskers
+          grp.appendChild(el('line', { x1: cx, y1: yOf(g.max), x2: cx, y2: yOf(g.q3), class: 'whisker-line' }));
+          grp.appendChild(el('line', { x1: cx, y1: yOf(g.q1), x2: cx, y2: yOf(g.min), class: 'whisker-line' }));
+          // Caps
+          grp.appendChild(el('line', { x1: cx - 14, y1: yOf(g.max), x2: cx + 14, y2: yOf(g.max), class: 'whisker-line' }));
+          grp.appendChild(el('line', { x1: cx - 14, y1: yOf(g.min), x2: cx + 14, y2: yOf(g.min), class: 'whisker-line' }));
+
+          // IQR Box
+          var yQ3 = yOf(g.q3), yQ1 = yOf(g.q1);
+          grp.appendChild(el('rect', {
+            x: (cx - boxW / 2).toFixed(1),
+            y: yQ3.toFixed(1),
+            width: boxW.toFixed(1),
+            height: Math.max(4, yQ1 - yQ3).toFixed(1),
+            rx: 4,
+            class: 'box-rect'
+          }));
+
+          // Median line
+          var yMed = yOf(g.med);
+          grp.appendChild(el('line', {
+            x1: (cx - boxW / 2).toFixed(1),
+            y1: yMed.toFixed(1),
+            x2: (cx + boxW / 2).toFixed(1),
+            y2: yMed.toFixed(1),
+            class: 'median-line'
+          }));
+
+          // Median tag on active
+          if (idx === state.active) {
+            grp.appendChild(el('text', {
+              x: (cx + boxW / 2 + 6).toFixed(1),
+              y: (yMed + 3.5).toFixed(1),
+              class: 'axis-label',
+              fill: 'var(--accent)',
+              'font-weight': '700'
+            }, g.med + ds.unit));
+          }
+
+          // Outliers
+          if (state.showOutliers) {
+            g.outliers.forEach(function (ov, oi) {
+              var jitter = ((oi % 2 === 0 ? -1 : 1) * (oi > 0 ? 5 : 0));
+              grp.appendChild(el('circle', {
+                cx: (cx + jitter).toFixed(1),
+                cy: yOf(ov).toFixed(1),
+                r: idx === state.active ? 4.2 : 3.4,
+                fill: 'var(--outlier)',
+                stroke: 'var(--surface)',
+                'stroke-width': 1.4
+              }));
+            });
+          }
+
+          // X label
+          grp.appendChild(el('text', {
+            x: cx.toFixed(1),
+            y: H - 14,
+            'text-anchor': 'middle',
+            class: 'group-label' + (idx === state.active ? ' active' : '')
+          }, g.short));
+
+          // Invisible click column
+          grp.appendChild(el('rect', {
+            x: (padL + colW * idx).toFixed(1),
+            y: padT,
+            width: colW.toFixed(1),
+            height: H - padT,
+            fill: 'transparent'
+          }));
+
+          grp.addEventListener('click', function () {
+            state.active = idx;
+            render();
+          });
+
+          svg.appendChild(grp);
+        });
+
+        updateInspector();
+        renderTabs();
+      }
+
+      document.querySelectorAll('[data-metric]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.metric = btn.getAttribute('data-metric');
+          document.querySelectorAll('[data-metric]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          render();
+        });
+      });
+
+      var outBtn = document.getElementById('outlierToggle');
+      outBtn.addEventListener('click', function () {
+        state.showOutliers = !state.showOutliers;
+        outBtn.setAttribute('aria-pressed', state.showOutliers ? 'true' : 'false');
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

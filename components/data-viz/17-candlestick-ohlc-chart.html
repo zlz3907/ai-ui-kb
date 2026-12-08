@@ -1,0 +1,769 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-17 · 金融 K 线 OHLC 与成交量十字光标图 — Candlestick OHLC Chart | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-17-candlestick-ohlc-chart",
+    "num": "DV-17",
+    "category": "data-viz",
+    "name": "金融 K 线 OHLC 与成交量十字光标图",
+    "en": "Candlestick OHLC & Volume Crosshair Chart",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "证券行情、数字资产交易终端或大宗商品价格波动的开高低收与量能联动分析",
+    "avoidWhen": "仅需展示单一收盘趋势或非金融连续指标，使用折线/面积图更直观",
+    "scenarios": ["股票与加密资产交易终端", "量化策略回测价格与量能复盘", "商品期货日内波段与均线监控"],
+    "interactions": ["悬停或点击任意 K 线触发十字光标并刷新顶部 OHLC/成交量等宽读数", "切换 1D / 1W / 1M 时间周期重绘完整蜡烛与量能柱", "开关 MA5 均线叠加层与方向键逐根复盘"],
+    "tokens": ["--kb-accent-emerald", "--kb-accent-rose", "--kb-accent-indigo", "--kb-font-mono"],
+    "pairsWith": ["DV-7", "DV-23"],
+    "reusableParts": ["等宽 OHLC 顶部行情条", "联动十字光标 SVG 坐标系", "主图 K 线与副图量能柱复合画布"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --grid: rgba(15, 23, 42, 0.06);
+      --up: #059669;
+      --up-soft: rgba(5, 150, 105, 0.14);
+      --up-vol: rgba(5, 150, 105, 0.28);
+      --down: #e11d48;
+      --down-soft: rgba(225, 29, 72, 0.13);
+      --down-vol: rgba(225, 29, 72, 0.26);
+      --ma: #4f46e5;
+      --crosshair: rgba(15, 23, 42, 0.35);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --grid: rgba(255, 255, 255, 0.055);
+      --up: #10b981;
+      --up-soft: rgba(16, 185, 129, 0.18);
+      --up-vol: rgba(16, 185, 129, 0.34);
+      --down: #f43f5e;
+      --down-soft: rgba(244, 63, 94, 0.18);
+      --down-vol: rgba(244, 63, 94, 0.32);
+      --ma: #818cf8;
+      --crosshair: rgba(226, 232, 240, 0.36);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 960px;
+    }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.65);
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .symbol-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 8px 10px;
+      min-width: 0;
+    }
+
+    .ticker {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .ticker-sub {
+      font-size: 12px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .price-now {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+
+    .delta-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .delta-pill.up { background: var(--up-soft); color: var(--up); }
+    .delta-pill.down { background: var(--down-soft); color: var(--down); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .seg {
+      display: inline-flex;
+      padding: 2px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    .seg button, .toggle-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    html[data-theme="dark"] .seg button[aria-pressed="true"] {
+      background: #232a3b;
+      box-shadow: none;
+    }
+
+    .toggle-btn {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .toggle-btn[aria-pressed="true"] {
+      border-color: var(--ma);
+      color: var(--ma);
+      background: var(--accent-soft);
+    }
+
+    .ma-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ma);
+      flex-shrink: 0;
+    }
+
+    .ohlc-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 14px;
+      padding: 9px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+    }
+
+    .ohlc-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .ohlc-k { color: var(--muted); font-size: 10.5px; }
+    .ohlc-v { color: var(--ink); font-weight: 600; }
+    .ohlc-v.up { color: var(--up); }
+    .ohlc-v.down { color: var(--down); }
+    .ohlc-v.ma { color: var(--ma); }
+
+    .chart-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 10px 12px 6px;
+    }
+
+    .chart-wrap {
+      min-width: 520px;
+      width: 100%;
+    }
+
+    svg.kline {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+      touch-action: pan-x;
+    }
+
+    .axis-text {
+      fill: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .grid-line {
+      stroke: var(--grid);
+      stroke-width: 1;
+    }
+
+    .divider-line {
+      stroke: var(--line);
+      stroke-width: 1;
+    }
+
+    .cross-line {
+      stroke: var(--crosshair);
+      stroke-width: 1;
+      stroke-dasharray: 3 3;
+      pointer-events: none;
+    }
+
+    .ma-path {
+      fill: none;
+      stroke: var(--ma);
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      pointer-events: none;
+    }
+
+    .candle-hit {
+      fill: transparent;
+      cursor: crosshair;
+    }
+
+    .candle-hit:hover {
+      fill: var(--accent-soft);
+    }
+
+    .footbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--line);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .foot-metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 16px;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .foot-metrics strong { color: var(--ink); font-weight: 600; }
+
+    .kbd-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 480px) {
+      .topbar { padding: 12px; }
+      .ohlc-strip { padding: 8px 12px; gap: 5px 10px; font-size: 11px; }
+      .footbar { padding: 9px 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="金融 K 线 OHLC 与成交量图表">
+      <header class="topbar">
+        <div class="symbol-group">
+          <span class="ticker">NVDA · NASDAQ</span>
+          <span class="ticker-sub">英伟达 / USD</span>
+          <span class="price-now" id="hdrPrice">138.42</span>
+          <span class="delta-pill up" id="hdrDelta">+2.18%</span>
+        </div>
+        <div class="controls">
+          <div class="seg" role="group" aria-label="时间周期切换">
+            <button type="button" data-tf="1D" aria-pressed="true">1D</button>
+            <button type="button" data-tf="1W" aria-pressed="false">1W</button>
+            <button type="button" data-tf="1M" aria-pressed="false">1M</button>
+          </div>
+          <button type="button" class="toggle-btn" id="maToggle" aria-pressed="true">
+            <span class="ma-dot"></span>MA5
+          </button>
+        </div>
+      </header>
+
+      <div class="ohlc-strip" aria-live="polite">
+        <span class="ohlc-item"><span class="ohlc-k">TIME</span><span class="ohlc-v" id="rdTime">--</span></span>
+        <span class="ohlc-item"><span class="ohlc-k">O</span><span class="ohlc-v" id="rdO">--</span></span>
+        <span class="ohlc-item"><span class="ohlc-k">H</span><span class="ohlc-v" id="rdH">--</span></span>
+        <span class="ohlc-item"><span class="ohlc-k">L</span><span class="ohlc-v" id="rdL">--</span></span>
+        <span class="ohlc-item"><span class="ohlc-k">C</span><span class="ohlc-v" id="rdC">--</span></span>
+        <span class="ohlc-item"><span class="ohlc-k">CHG</span><span class="ohlc-v" id="rdChg">--</span></span>
+        <span class="ohlc-item"><span class="ohlc-k">VOL</span><span class="ohlc-v" id="rdVol">--</span></span>
+        <span class="ohlc-item" id="rdMaWrap"><span class="ohlc-k">MA5</span><span class="ohlc-v ma" id="rdMa">--</span></span>
+      </div>
+
+      <div class="chart-scroll">
+        <div class="chart-wrap">
+          <svg class="kline" id="klineSvg" viewBox="0 0 880 390" role="img" aria-label="OHLC 蜡烛图与成交量柱图"></svg>
+        </div>
+      </div>
+
+      <footer class="footbar">
+        <div class="foot-metrics">
+          <span>区间高点 <strong id="ftHigh">--</strong></span>
+          <span>区间低点 <strong id="ftLow">--</strong></span>
+          <span>累计成交量 <strong id="ftVol">--</strong></span>
+        </div>
+        <span class="kbd-hint">悬停/点击蜡烛或 ← → 键逐根检视</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var DATASETS = {
+        '1D': [
+          { t: '09:30', o: 131.40, h: 132.90, l: 130.80, c: 132.45, v: 4.8 },
+          { t: '09:45', o: 132.45, h: 133.20, l: 131.70, c: 132.00, v: 3.6 },
+          { t: '10:00', o: 132.00, h: 133.60, l: 131.85, c: 133.35, v: 4.1 },
+          { t: '10:15', o: 133.35, h: 134.40, l: 133.05, c: 134.10, v: 5.2 },
+          { t: '10:30', o: 134.10, h: 134.65, l: 133.20, c: 133.48, v: 3.9 },
+          { t: '10:45', o: 133.48, h: 133.90, l: 132.60, c: 132.92, v: 4.4 },
+          { t: '11:00', o: 132.92, h: 134.10, l: 132.75, c: 133.86, v: 3.3 },
+          { t: '11:15', o: 133.86, h: 134.95, l: 133.60, c: 134.72, v: 4.9 },
+          { t: '11:30', o: 134.72, h: 135.40, l: 134.25, c: 135.15, v: 5.6 },
+          { t: '11:45', o: 135.15, h: 135.60, l: 134.40, c: 134.68, v: 3.1 },
+          { t: '12:00', o: 134.68, h: 135.05, l: 133.95, c: 134.30, v: 2.7 },
+          { t: '12:15', o: 134.30, h: 135.30, l: 134.15, c: 135.12, v: 3.4 },
+          { t: '12:30', o: 135.12, h: 136.20, l: 134.90, c: 135.98, v: 5.1 },
+          { t: '12:45', o: 135.98, h: 136.85, l: 135.60, c: 136.40, v: 6.2 },
+          { t: '13:00', o: 136.40, h: 136.60, l: 135.15, c: 135.42, v: 4.7 },
+          { t: '13:15', o: 135.42, h: 136.10, l: 134.95, c: 135.88, v: 3.8 },
+          { t: '13:30', o: 135.88, h: 137.10, l: 135.75, c: 136.92, v: 5.5 },
+          { t: '13:45', o: 136.92, h: 137.55, l: 136.40, c: 137.24, v: 4.9 },
+          { t: '14:00', o: 137.24, h: 137.48, l: 136.15, c: 136.50, v: 4.2 },
+          { t: '14:15', o: 136.50, h: 137.60, l: 136.30, c: 137.45, v: 5.3 },
+          { t: '14:30', o: 137.45, h: 138.30, l: 137.10, c: 137.98, v: 6.4 },
+          { t: '14:45', o: 137.98, h: 138.75, l: 137.50, c: 137.76, v: 4.6 },
+          { t: '15:00', o: 137.76, h: 138.90, l: 137.65, c: 138.62, v: 6.8 },
+          { t: '15:30', o: 138.62, h: 139.20, l: 138.10, c: 138.42, v: 5.9 }
+        ],
+        '1W': [
+          { t: 'Mon AM', o: 124.20, h: 126.10, l: 123.60, c: 125.75, v: 18.4 },
+          { t: 'Mon PM', o: 125.75, h: 127.00, l: 125.10, c: 126.40, v: 15.2 },
+          { t: 'Tue AM', o: 126.40, h: 126.90, l: 124.80, c: 125.20, v: 16.9 },
+          { t: 'Tue PM', o: 125.20, h: 126.50, l: 124.50, c: 126.18, v: 14.3 },
+          { t: 'Wed AM', o: 126.18, h: 128.40, l: 126.00, c: 128.10, v: 22.1 },
+          { t: 'Wed PM', o: 128.10, h: 129.60, l: 127.45, c: 129.15, v: 19.7 },
+          { t: 'Thu AM', o: 129.15, h: 130.80, l: 128.70, c: 130.42, v: 21.4 },
+          { t: 'Thu PM', o: 130.42, h: 131.20, l: 129.10, c: 129.65, v: 17.8 },
+          { t: 'Fri AM', o: 129.65, h: 132.10, l: 129.40, c: 131.80, v: 24.6 },
+          { t: 'Fri PM', o: 131.80, h: 133.40, l: 131.10, c: 132.90, v: 20.5 },
+          { t: 'Mon2 AM', o: 132.90, h: 134.50, l: 132.20, c: 134.15, v: 23.0 },
+          { t: 'Mon2 PM', o: 134.15, h: 134.80, l: 132.90, c: 133.40, v: 16.4 },
+          { t: 'Tue2 AM', o: 133.40, h: 135.90, l: 133.15, c: 135.48, v: 25.2 },
+          { t: 'Tue2 PM', o: 135.48, h: 136.80, l: 134.90, c: 136.22, v: 18.9 },
+          { t: 'Wed2 AM', o: 136.22, h: 136.95, l: 134.70, c: 135.10, v: 19.3 },
+          { t: 'Wed2 PM', o: 135.10, h: 137.40, l: 134.85, c: 137.05, v: 22.8 },
+          { t: 'Thu2 AM', o: 137.05, h: 138.60, l: 136.60, c: 138.18, v: 26.1 },
+          { t: 'Thu2 PM', o: 138.18, h: 139.20, l: 137.50, c: 138.42, v: 21.7 }
+        ],
+        '1M': [
+          { t: '04-02', o: 112.50, h: 115.20, l: 111.40, c: 114.80, v: 46.2 },
+          { t: '04-04', o: 114.80, h: 117.10, l: 113.90, c: 116.40, v: 41.8 },
+          { t: '04-07', o: 116.40, h: 117.60, l: 114.20, c: 114.95, v: 39.5 },
+          { t: '04-09', o: 114.95, h: 116.80, l: 112.80, c: 113.60, v: 48.1 },
+          { t: '04-11', o: 113.60, h: 117.90, l: 113.10, c: 117.30, v: 52.4 },
+          { t: '04-14', o: 117.30, h: 120.40, l: 116.80, c: 119.85, v: 58.7 },
+          { t: '04-16', o: 119.85, h: 122.10, l: 118.90, c: 121.40, v: 49.3 },
+          { t: '04-18', o: 121.40, h: 122.90, l: 119.60, c: 120.20, v: 44.0 },
+          { t: '04-21', o: 120.20, h: 124.30, l: 119.90, c: 123.75, v: 55.6 },
+          { t: '04-23', o: 123.75, h: 126.80, l: 123.10, c: 126.10, v: 61.2 },
+          { t: '04-25', o: 126.10, h: 127.40, l: 124.30, c: 125.05, v: 47.9 },
+          { t: '04-28', o: 125.05, h: 129.20, l: 124.80, c: 128.60, v: 59.8 },
+          { t: '04-30', o: 128.60, h: 131.50, l: 127.90, c: 130.90, v: 64.1 },
+          { t: '05-02', o: 130.90, h: 132.40, l: 129.10, c: 129.85, v: 50.3 },
+          { t: '05-05', o: 129.85, h: 134.10, l: 129.50, c: 133.50, v: 57.4 },
+          { t: '05-07', o: 133.50, h: 136.20, l: 132.80, c: 135.75, v: 62.0 },
+          { t: '05-09', o: 135.75, h: 137.80, l: 134.90, c: 136.90, v: 54.6 },
+          { t: '05-12', o: 136.90, h: 139.20, l: 136.10, c: 138.42, v: 66.5 }
+        ]
+      };
+
+      var state = { tf: '1D', showMa: true, activeIdx: -1 };
+      var svg = document.getElementById('klineSvg');
+      var NS = 'http://www.w3.org/2000/svg';
+
+      function el(tag, attrs, text) {
+        var node = document.createElementNS(NS, tag);
+        if (attrs) {
+          Object.keys(attrs).forEach(function (k) {
+            node.setAttribute(k, attrs[k]);
+          });
+        }
+        if (text !== undefined) node.textContent = text;
+        return node;
+      }
+
+      function computeMA(data, period) {
+        return data.map(function (_, i) {
+          if (i < period - 1) return null;
+          var sum = 0;
+          for (var j = i - period + 1; j <= i; j++) sum += data[j].c;
+          return sum / period;
+        });
+      }
+
+      function updateReadout(data, ma, idx) {
+        var d = data[idx];
+        var prev = idx > 0 ? data[idx - 1].c : d.o;
+        var chg = d.c - prev;
+        var pct = (chg / prev) * 100;
+        var isUp = d.c >= d.o;
+
+        document.getElementById('rdTime').textContent = d.t;
+        document.getElementById('rdO').textContent = d.o.toFixed(2);
+        document.getElementById('rdH').textContent = d.h.toFixed(2);
+        document.getElementById('rdL').textContent = d.l.toFixed(2);
+        var cEl = document.getElementById('rdC');
+        cEl.textContent = d.c.toFixed(2);
+        cEl.className = 'ohlc-v ' + (isUp ? 'up' : 'down');
+
+        var chgEl = document.getElementById('rdChg');
+        chgEl.textContent = (chg >= 0 ? '+' : '') + chg.toFixed(2) + ' (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)';
+        chgEl.className = 'ohlc-v ' + (chg >= 0 ? 'up' : 'down');
+
+        document.getElementById('rdVol').textContent = d.v.toFixed(1) + 'M';
+        document.getElementById('rdMaWrap').style.display = state.showMa ? 'inline-flex' : 'none';
+        document.getElementById('rdMa').textContent = ma[idx] !== null ? ma[idx].toFixed(2) : '—';
+      }
+
+      function render() {
+        var data = DATASETS[state.tf];
+        var ma = computeMA(data, 5);
+        if (state.activeIdx < 0 || state.activeIdx >= data.length) {
+          state.activeIdx = data.length - 1;
+        }
+
+        // Update header summary for timeframe
+        var first = data[0], last = data[data.length - 1];
+        var tfPct = ((last.c - first.o) / first.o) * 100;
+        document.getElementById('hdrPrice').textContent = last.c.toFixed(2);
+        var hdrDelta = document.getElementById('hdrDelta');
+        hdrDelta.textContent = (tfPct >= 0 ? '+' : '') + tfPct.toFixed(2) + '%';
+        hdrDelta.className = 'delta-pill ' + (tfPct >= 0 ? 'up' : 'down');
+
+        var maxP = -Infinity, minP = Infinity, maxV = 0, sumV = 0;
+        data.forEach(function (d) {
+          if (d.h > maxP) maxP = d.h;
+          if (d.l < minP) minP = d.l;
+          if (d.v > maxV) maxV = d.v;
+          sumV += d.v;
+        });
+
+        document.getElementById('ftHigh').textContent = '$' + maxP.toFixed(2);
+        document.getElementById('ftLow').textContent = '$' + minP.toFixed(2);
+        document.getElementById('ftVol').textContent = sumV.toFixed(1) + 'M';
+
+        var padP = (maxP - minP) * 0.12 || 1;
+        var yTopP = maxP + padP;
+        var yBotP = minP - padP;
+
+        var W = 880, H = 390;
+        var padL = 14, padR = 58, padT = 16;
+        var priceH = 242;
+        var volTop = padT + priceH + 22;
+        var volH = 74;
+        var plotW = W - padL - padR;
+
+        var py = function (val) {
+          return padT + ((yTopP - val) / (yTopP - yBotP)) * priceH;
+        };
+        var vy = function (v) {
+          return volTop + volH - (v / (maxV * 1.12)) * volH;
+        };
+
+        var step = plotW / data.length;
+        var bodyW = Math.max(6, Math.min(20, step * 0.56));
+
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        // Price horizontal gridlines
+        for (var g = 0; g <= 4; g++) {
+          var ratio = g / 4;
+          var y = padT + ratio * priceH;
+          var val = yTopP - ratio * (yTopP - yBotP);
+          svg.appendChild(el('line', { x1: padL, y1: y.toFixed(1), x2: W - padR, y2: y.toFixed(1), class: 'grid-line' }));
+          svg.appendChild(el('text', { x: W - padR + 8, y: (y + 3.5).toFixed(1), class: 'axis-text' }, val.toFixed(2)));
+        }
+
+        // Divider between price & volume
+        svg.appendChild(el('line', { x1: padL, y1: volTop - 10, x2: W - padR, y2: volTop - 10, class: 'divider-line' }));
+        svg.appendChild(el('text', { x: W - padR + 8, y: volTop + 6, class: 'axis-text' }, maxV.toFixed(0) + 'M'));
+        svg.appendChild(el('text', { x: W - padR + 8, y: volTop + volH, class: 'axis-text' }, '0M'));
+
+        // Crosshair group
+        var crossGroup = el('g', { id: 'crossGroup' });
+        var crossV = el('line', { x1: 0, y1: padT, x2: 0, y2: volTop + volH, class: 'cross-line' });
+        var crossH = el('line', { x1: padL, y1: 0, x2: W - padR, y2: 0, class: 'cross-line' });
+        var priceTagBg = el('rect', { x: W - padR + 2, y: 0, width: 52, height: 18, rx: 4, fill: 'var(--ink)' });
+        var priceTagTxt = el('text', { x: W - padR + 28, y: 0, 'text-anchor': 'middle', fill: 'var(--surface)', 'font-family': 'var(--font-mono)', 'font-size': '10', 'font-weight': '600' });
+        crossGroup.appendChild(crossV);
+        crossGroup.appendChild(crossH);
+        crossGroup.appendChild(priceTagBg);
+        crossGroup.appendChild(priceTagTxt);
+
+        // Candlesticks & Volume bars
+        var candlesLayer = el('g');
+        var volLayer = el('g');
+        var labelStep = Math.max(1, Math.ceil(data.length / 6));
+
+        data.forEach(function (d, i) {
+          var cx = padL + step * i + step / 2;
+          var isUp = d.c >= d.o;
+          var color = isUp ? 'var(--up)' : 'var(--down)';
+          var volColor = isUp ? 'var(--up-vol)' : 'var(--down-vol)';
+
+          // Volume bar
+          var vTopY = vy(d.v);
+          volLayer.appendChild(el('rect', {
+            x: (cx - bodyW / 2).toFixed(1),
+            y: vTopY.toFixed(1),
+            width: bodyW.toFixed(1),
+            height: Math.max(2, volTop + volH - vTopY).toFixed(1),
+            rx: 1.5,
+            fill: volColor
+          }));
+
+          // Wick
+          candlesLayer.appendChild(el('line', {
+            x1: cx.toFixed(1),
+            y1: py(d.h).toFixed(1),
+            x2: cx.toFixed(1),
+            y2: py(d.l).toFixed(1),
+            stroke: color,
+            'stroke-width': 1.5
+          }));
+
+          // Body
+          var yOpen = py(d.o), yClose = py(d.c);
+          var rectY = Math.min(yOpen, yClose);
+          var rectH = Math.max(2, Math.abs(yOpen - yClose));
+          candlesLayer.appendChild(el('rect', {
+            x: (cx - bodyW / 2).toFixed(1),
+            y: rectY.toFixed(1),
+            width: bodyW.toFixed(1),
+            height: rectH.toFixed(1),
+            rx: 1.2,
+            fill: color
+          }));
+
+          // X axis time label
+          if (i % labelStep === 0 || i === data.length - 1) {
+            svg.appendChild(el('text', {
+              x: cx.toFixed(1),
+              y: H - 10,
+              'text-anchor': 'middle',
+              class: 'axis-text'
+            }, d.t));
+          }
+        });
+
+        svg.appendChild(volLayer);
+        svg.appendChild(candlesLayer);
+
+        // MA5 path
+        if (state.showMa) {
+          var pts = [];
+          ma.forEach(function (val, i) {
+            if (val !== null) {
+              var cx = padL + step * i + step / 2;
+              pts.push((pts.length === 0 ? 'M' : 'L') + cx.toFixed(1) + ',' + py(val).toFixed(1));
+            }
+          });
+          if (pts.length > 1) {
+            svg.appendChild(el('path', { d: pts.join(' '), class: 'ma-path' }));
+          }
+        }
+
+        svg.appendChild(crossGroup);
+
+        function setCrosshair(idx) {
+          state.activeIdx = idx;
+          var d = data[idx];
+          var cx = padL + step * idx + step / 2;
+          var cy = py(d.c);
+          crossV.setAttribute('x1', cx.toFixed(1));
+          crossV.setAttribute('x2', cx.toFixed(1));
+          crossH.setAttribute('y1', cy.toFixed(1));
+          crossH.setAttribute('y2', cy.toFixed(1));
+          priceTagBg.setAttribute('y', (cy - 9).toFixed(1));
+          priceTagTxt.setAttribute('y', (cy + 3.5).toFixed(1));
+          priceTagTxt.textContent = d.c.toFixed(2);
+          updateReadout(data, ma, idx);
+        }
+
+        // Hit targets for hover & click
+        var hitLayer = el('g');
+        data.forEach(function (d, i) {
+          var hx = padL + step * i;
+          var hit = el('rect', {
+            x: hx.toFixed(1),
+            y: padT,
+            width: step.toFixed(1),
+            height: volTop + volH - padT,
+            class: 'candle-hit'
+          });
+          hit.addEventListener('mouseenter', function () { setCrosshair(i); });
+          hit.addEventListener('click', function () { setCrosshair(i); });
+          hitLayer.appendChild(hit);
+        });
+        svg.appendChild(hitLayer);
+
+        setCrosshair(state.activeIdx);
+      }
+
+      document.querySelectorAll('[data-tf]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.tf = btn.getAttribute('data-tf');
+          state.activeIdx = -1;
+          document.querySelectorAll('[data-tf]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          render();
+        });
+      });
+
+      var maBtn = document.getElementById('maToggle');
+      maBtn.addEventListener('click', function () {
+        state.showMa = !state.showMa;
+        maBtn.setAttribute('aria-pressed', state.showMa ? 'true' : 'false');
+        render();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        var data = DATASETS[state.tf];
+        if (e.key === 'ArrowLeft') {
+          state.activeIdx = Math.max(0, state.activeIdx - 1);
+          render();
+        } else if (e.key === 'ArrowRight') {
+          state.activeIdx = Math.min(data.length - 1, state.activeIdx + 1);
+          render();
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-18 · 跨时区日期时间联动选择器 — Timezone-Aware Datetime Picker | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-18-timezone-datetime-picker",
+    "num": "FM-18",
+    "category": "h5-forms",
+    "name": "跨时区日期时间联动选择器",
+    "en": "Timezone-Aware Datetime Picker",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-precision",
+    "bestFor": "跨国会议排期、全球发布窗口（Release Window）与跨境定时任务调度表单",
+    "avoidWhen": "仅面向单一本地时区的普通日期选择（请使用标准日期选择器 FM-5）",
+    "scenarios": ["跨国团队视频会议时间协同排期", "SaaS 全球多区域灰度发布窗口设定", "国际航班与跨境物流节点时间核对", "海外营销定时推送与活动倒计时配置"],
+    "interactions": ["日期、时间与基准 IANA 时区三向联动并自动处理夏令时", "实时并排展示上海、UTC、纽约、伦敦四个时区的本地时间与跨日标记", "24 小时工作时段进度条直观标识办公/弹性/非办公时段", "快捷偏移按钮与一键复制 ISO-8601 及多时区邀约文案"],
+    "tokens": ["--kb-accent-cyan", "--kb-border-subtle", "--kb-font-mono", "--kb-surface"],
+    "pairsWith": ["FM-5", "FM-10", "FM-15"],
+    "reusableParts": ["BaseTimezoneControlBar", "WorldClockCardGrid", "WorkingHoursBar24h"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.10);
+      --line-strong: rgba(15, 23, 42, 0.20);
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.10);
+      --accent-ink: #ffffff;
+      --work: #059669;
+      --work-soft: rgba(5, 150, 105, 0.12);
+      --flex: #d97706;
+      --flex-soft: rgba(217, 119, 6, 0.13);
+      --off: #e11d48;
+      --off-soft: rgba(225, 29, 72, 0.11);
+      --track: rgba(15, 23, 42, 0.08);
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-hover: #202737;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.19);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --accent-ink: #082f49;
+      --work: #34d399;
+      --work-soft: rgba(52, 211, 153, 0.14);
+      --flex: #fbbf24;
+      --flex-soft: rgba(251, 191, 36, 0.15);
+      --off: #fb7185;
+      --off-soft: rgba(251, 113, 133, 0.15);
+      --track: rgba(255, 255, 255, 0.09);
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      max-width: 760px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      min-width: 0;
+    }
+
+    .hd {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hd-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .overlap-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .overlap-badge.is-good { background: var(--work-soft); color: var(--work); }
+    .overlap-badge.is-mid { background: var(--flex-soft); color: var(--flex); }
+    .overlap-badge.is-low { background: var(--off-soft); color: var(--off); }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .controls-box {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .inputs-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.85fr) minmax(0, 1.35fr);
+      gap: 10px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
+    .input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    select.input {
+      font-family: var(--font-sans);
+      cursor: pointer;
+    }
+
+    .input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .quick-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quick-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .pill-btn {
+      appearance: none;
+      height: 27px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+    }
+
+    .pill-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .iso-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      max-width: 100%;
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .clocks-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .tz-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      padding: 13px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      transition: border-color 0.16s ease, background 0.16s ease;
+      min-width: 0;
+    }
+
+    .tz-card.is-base {
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+    }
+
+    .tz-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .tz-city-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .tz-city {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .base-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-badge {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .status-work { background: var(--work-soft); color: var(--work); }
+    .status-flex { background: var(--flex-soft); color: var(--flex); }
+    .status-off { background: var(--off-soft); color: var(--off); }
+
+    .tz-mid {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tz-time {
+      font-family: var(--font-mono);
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+
+    .tz-date-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .day-delta {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tz-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      gap: 6px;
+    }
+
+    .bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .bar-workband {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 37.5%;
+      width: 37.5%;
+      background: var(--work-soft);
+      border-left: 1px solid var(--work);
+      border-right: 1px solid var(--work);
+    }
+
+    .bar-marker {
+      position: absolute;
+      top: -2px;
+      width: 4px;
+      height: 10px;
+      border-radius: 2px;
+      background: var(--accent);
+      transform: translateX(-50%);
+      transition: left 0.2s ease;
+    }
+
+    .bar-ticks {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-hover); border-color: var(--line-strong); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover { filter: brightness(1.06); background: var(--accent); border-color: var(--accent); }
+
+    @media (max-width: 600px) {
+      .card { padding: 14px; border-radius: 16px; }
+      .inputs-grid { grid-template-columns: minmax(0, 1fr); }
+      .clocks-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="跨时区日期时间联动选择器">
+      <header class="hd">
+        <div class="hd-left">
+          <span class="eyebrow">FM-18 · TIMEZONE DATETIME SYNC</span>
+          <h1 class="title">跨时区发布与会议时间联动选择器</h1>
+          <p class="sub">基于 IANA 时区规则实时换算，自动标注夏令时偏移、跨日差异与办公时段覆盖度。</p>
+        </div>
+        <div class="overlap-badge is-good" id="overlapBadge">
+          <span class="dot"></span>
+          <span id="overlapText">3 / 4 区域处于办公/弹性时段</span>
+        </div>
+      </header>
+
+      <div class="controls-box">
+        <div class="inputs-grid">
+          <label class="field">
+            <span class="field-label">日期 (DATE)</span>
+            <input type="date" class="input" id="dateInput" />
+          </label>
+          <label class="field">
+            <span class="field-label">时间 (24H)</span>
+            <input type="time" class="input" id="timeInput" step="300" />
+          </label>
+          <label class="field">
+            <span class="field-label">基准时区 (BASE TIMEZONE)</span>
+            <select class="input" id="tzSelect">
+              <option value="Asia/Shanghai">上海 · Asia/Shanghai (CST)</option>
+              <option value="UTC">协调世界时 · UTC</option>
+              <option value="America/New_York">纽约 · America/New_York (ET)</option>
+              <option value="Europe/London">伦敦 · Europe/London (UK)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="quick-row">
+          <div class="quick-pills">
+            <button type="button" class="pill-btn" data-shift="now">此刻</button>
+            <button type="button" class="pill-btn" data-shift="+1h">+1 小时</button>
+            <button type="button" class="pill-btn" data-shift="+3h">+3 小时</button>
+            <button type="button" class="pill-btn" data-shift="golden">亚欧美黄金窗口 (21:00 CST)</button>
+          </div>
+          <div class="iso-chip" id="isoReadout">UTC ISO</div>
+        </div>
+      </div>
+
+      <div class="clocks-grid" id="clocksGrid"></div>
+
+      <footer class="footer">
+        <div class="legend">
+          <span class="legend-item"><span class="swatch" style="background:var(--work)"></span>办公 09:00–18:00</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--flex)"></span>弹性 07:00–09:00 / 18:00–21:00</span>
+          <span class="legend-item"><span class="swatch" style="background:var(--off)"></span>非工作时段</span>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="btnCopyIso">复制 ISO</button>
+          <button type="button" class="btn btn-primary" id="btnCopyInvite">复制多时区邀约</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var ZONES = [
+        { tz: 'Asia/Shanghai', city: '上海 / 北京', code: 'Asia/Shanghai' },
+        { tz: 'UTC', city: '协调世界时', code: 'UTC / Zulu' },
+        { tz: 'America/New_York', city: '纽约', code: 'America/New_York' },
+        { tz: 'Europe/London', city: '伦敦', code: 'Europe/London' }
+      ];
+
+      var elDate = document.getElementById('dateInput');
+      var elTime = document.getElementById('timeInput');
+      var elTz = document.getElementById('tzSelect');
+      var elGrid = document.getElementById('clocksGrid');
+      var elIso = document.getElementById('isoReadout');
+      var elOverlapBadge = document.getElementById('overlapBadge');
+      var elOverlapText = document.getElementById('overlapText');
+      var elBtnCopyIso = document.getElementById('btnCopyIso');
+      var elBtnCopyInvite = document.getElementById('btnCopyInvite');
+
+      function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+      function getZonedParts(date, timeZone) {
+        var fmt = new Intl.DateTimeFormat('en-CA', {
+          timeZone: timeZone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23'
+        });
+        var parts = fmt.formatToParts(date);
+        var map = {};
+        parts.forEach(function (p) { map[p.type] = p.value; });
+        var hh = Number(map.hour);
+        if (hh === 24) hh = 0;
+        return {
+          year: Number(map.year),
+          month: Number(map.month),
+          day: Number(map.day),
+          hour: hh,
+          minute: Number(map.minute)
+        };
+      }
+
+      function getOffsetLabel(date, timeZone) {
+        if (timeZone === 'UTC') return 'UTC+0';
+        try {
+          var fmt = new Intl.DateTimeFormat('en-US', {
+            timeZone: timeZone,
+            timeZoneName: 'shortOffset'
+          });
+          var parts = fmt.formatToParts(date);
+          for (var i = 0; i < parts.length; i++) {
+            if (parts[i].type === 'timeZoneName') {
+              return parts[i].value.replace('GMT', 'UTC');
+            }
+          }
+        } catch (e) {}
+        return timeZone;
+      }
+
+      function getWeekdayZh(date, timeZone) {
+        return new Intl.DateTimeFormat('zh-CN', { timeZone: timeZone, weekday: 'short' }).format(date);
+      }
+
+      // Convert wall clock time in target timeZone into an exact UTC Date
+      function zonedWallToUtc(y, m, d, hh, mm, timeZone) {
+        var utcGuess = Date.UTC(y, m - 1, d, hh, mm, 0);
+        for (var i = 0; i < 3; i++) {
+          var p = getZonedParts(new Date(utcGuess), timeZone);
+          var asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, 0);
+          var targetUtc = Date.UTC(y, m - 1, d, hh, mm, 0);
+          var diff = targetUtc - asUtc;
+          if (diff === 0) break;
+          utcGuess += diff;
+        }
+        return new Date(utcGuess);
+      }
+
+      var currentUtcDate = zonedWallToUtc(2026, 6, 18, 21, 0, 'Asia/Shanghai');
+
+      function syncInputsFromUtc() {
+        var baseTz = elTz.value;
+        var p = getZonedParts(currentUtcDate, baseTz);
+        elDate.value = p.year + '-' + pad2(p.month) + '-' + pad2(p.day);
+        elTime.value = pad2(p.hour) + ':' + pad2(p.minute);
+      }
+
+      function updateUtcFromInputs() {
+        if (!elDate.value || !elTime.value) return;
+        var dParts = elDate.value.split('-').map(Number);
+        var tParts = elTime.value.split(':').map(Number);
+        if (dParts.length < 3 || tParts.length < 2) return;
+        currentUtcDate = zonedWallToUtc(dParts[0], dParts[1], dParts[2], tParts[0], tParts[1], elTz.value);
+      }
+
+      function classifyHour(h) {
+        if (h >= 9 && h < 18) return { kind: 'work', label: '办公时段', cls: 'status-work' };
+        if ((h >= 7 && h < 9) || (h >= 18 && h < 21)) return { kind: 'flex', label: '弹性时段', cls: 'status-flex' };
+        return { kind: 'off', label: '非工作时段', cls: 'status-off' };
+      }
+
+      function dayKey(p) {
+        return Date.UTC(p.year, p.month - 1, p.day) / 86400000;
+      }
+
+      function render() {
+        var baseTz = elTz.value;
+        var baseParts = getZonedParts(currentUtcDate, baseTz);
+        var baseDayNum = dayKey(baseParts);
+
+        elIso.textContent = currentUtcDate.toISOString().replace('.000Z', 'Z');
+        elGrid.innerHTML = '';
+
+        var friendlyCount = 0;
+
+        ZONES.forEach(function (z) {
+          var p = getZonedParts(currentUtcDate, z.tz);
+          var status = classifyHour(p.hour);
+          if (status.kind !== 'off') friendlyCount++;
+
+          var deltaDays = Math.round(dayKey(p) - baseDayNum);
+          var deltaText = deltaDays === 0 ? '同日' : (deltaDays > 0 ? '+' + deltaDays + '天' : deltaDays + '天');
+          var pct = ((p.hour * 60 + p.minute) / 1440) * 100;
+          var offsetStr = getOffsetLabel(currentUtcDate, z.tz);
+          var weekday = getWeekdayZh(currentUtcDate, z.tz);
+
+          var card = document.createElement('article');
+          card.className = 'tz-card' + (z.tz === baseTz ? ' is-base' : '');
+
+          card.innerHTML =
+            '<div class="tz-top">' +
+              '<div class="tz-city-wrap">' +
+                '<span class="tz-city">' + z.city + '</span>' +
+                (z.tz === baseTz ? '<span class="base-tag">基准</span>' : '') +
+              '</div>' +
+              '<span class="status-badge ' + status.cls + '">' + status.label + '</span>' +
+            '</div>' +
+            '<div class="tz-mid">' +
+              '<div class="tz-time">' + pad2(p.hour) + ':' + pad2(p.minute) + '</div>' +
+              '<div class="tz-date-row">' +
+                '<span>' + p.year + '-' + pad2(p.month) + '-' + pad2(p.day) + ' ' + weekday + '</span>' +
+                '<span class="day-delta">' + deltaText + '</span>' +
+              '</div>' +
+            '</div>' +
+            '<div class="bar-wrap">' +
+              '<div class="bar-track">' +
+                '<div class="bar-workband"></div>' +
+                '<div class="bar-marker" style="left:' + pct.toFixed(2) + '%"></div>' +
+              '</div>' +
+              '<div class="bar-ticks"><span>00:00</span><span>09:00</span><span>18:00</span><span>24:00</span></div>' +
+            '</div>' +
+            '<div class="tz-meta">' +
+              '<span>' + z.code + '</span>' +
+              '<span>' + offsetStr + '</span>' +
+            '</div>';
+
+          card.addEventListener('click', function () {
+            if (elTz.value !== z.tz) {
+              elTz.value = z.tz;
+              syncInputsFromUtc();
+              render();
+            }
+          });
+
+          elGrid.appendChild(card);
+        });
+
+        elOverlapBadge.classList.remove('is-good', 'is-mid', 'is-low');
+        if (friendlyCount >= 3) {
+          elOverlapBadge.classList.add('is-good');
+        } else if (friendlyCount === 2) {
+          elOverlapBadge.classList.add('is-mid');
+        } else {
+          elOverlapBadge.classList.add('is-low');
+        }
+        elOverlapText.textContent = friendlyCount + ' / ' + ZONES.length + ' 区域处于办公或弹性时段';
+      }
+
+      elDate.addEventListener('change', function () { updateUtcFromInputs(); render(); });
+      elTime.addEventListener('input', function () { updateUtcFromInputs(); render(); });
+      elTz.addEventListener('change', function () {
+        // Keep exact UTC instant and display wall-clock in newly chosen base timezone
+        syncInputsFromUtc();
+        render();
+      });
+
+      document.querySelectorAll('[data-shift]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = btn.getAttribute('data-shift');
+          if (mode === 'now') {
+            currentUtcDate = new Date();
+          } else if (mode === '+1h') {
+            currentUtcDate = new Date(currentUtcDate.getTime() + 3600000);
+          } else if (mode === '+3h') {
+            currentUtcDate = new Date(currentUtcDate.getTime() + 10800000);
+          } else if (mode === 'golden') {
+            var p = getZonedParts(currentUtcDate, 'Asia/Shanghai');
+            elTz.value = 'Asia/Shanghai';
+            currentUtcDate = zonedWallToUtc(p.year, p.month, p.day, 21, 0, 'Asia/Shanghai');
+          }
+          syncInputsFromUtc();
+          render();
+        });
+      });
+
+      function flashBtn(btn, msg) {
+        var orig = btn.textContent;
+        btn.textContent = msg;
+        setTimeout(function () { btn.textContent = orig; }, 1600);
+      }
+
+      elBtnCopyIso.addEventListener('click', function () {
+        var iso = currentUtcDate.toISOString();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(iso).catch(function () {});
+        }
+        flashBtn(elBtnCopyIso, '已复制 ISO');
+      });
+
+      elBtnCopyInvite.addEventListener('click', function () {
+        var lines = ['【跨时区协同时间】'];
+        ZONES.forEach(function (z) {
+          var p = getZonedParts(currentUtcDate, z.tz);
+          lines.push(z.city + ' (' + getOffsetLabel(currentUtcDate, z.tz) + '): ' + p.year + '-' + pad2(p.month) + '-' + pad2(p.day) + ' ' + pad2(p.hour) + ':' + pad2(p.minute));
+        });
+        var text = lines.join('\n');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        flashBtn(elBtnCopyInvite, '已复制邀约文本');
+      });
+
+      syncInputsFromUtc();
+      render();
+    })();
+  </script>
+</body>
+</html>

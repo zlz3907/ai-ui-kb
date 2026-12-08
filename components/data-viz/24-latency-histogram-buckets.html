@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-24 · 接口耗时分布直方图与 SLA 门禁线 — Latency Histogram Buckets | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-24-latency-histogram-buckets",
+    "num": "DV-24",
+    "category": "data-viz",
+    "name": "接口耗时分布直方图与 SLA 门禁线",
+    "en": "Latency Histogram Buckets & SLA Gate Line",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "dieter-rams",
+    "bestFor": "APM 可观测性、网关 SLO 评估与长尾延迟分桶诊断，直观模拟不同 SLA 阈值下的达标率",
+    "avoidWhen": "关注耗时随时间变化的波动趋势而非静态分桶频率分布",
+    "scenarios": ["微服务接口 SLO / SLA 门禁评估", "网关分桶耗时直方图与长尾定位", "AI 推理延迟合规率实时测算"],
+    "interactions": ["拖动 SLA 门禁滑块实时移动虚线标尺并重算合规率与超时请求数", "切换三大核心接口分桶分布（Checkout / Search / Infer）", "点击任意耗时分桶柱查看精确请求数与累计分位占比"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-emerald", "--kb-accent-rose", "--kb-font-mono"],
+    "pairsWith": ["DV-18", "DV-20"],
+    "reusableParts": ["交互式 SLA 阈值滑块与虚线门禁", "合规/越界双色分桶直方图", "实时达标率与 P50/P95/P99 等宽读数条"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --grid: rgba(15, 23, 42, 0.06);
+      --ok-bar: #4f46e5;
+      --ok-bar-soft: rgba(79, 70, 229, 0.78);
+      --breach-bar: #e11d48;
+      --breach-soft: rgba(225, 29, 72, 0.14);
+      --good: #059669;
+      --good-soft: rgba(5, 150, 105, 0.12);
+      --warn: #d97706;
+      --warn-soft: rgba(217, 119, 6, 0.14);
+      --gate: #e11d48;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --grid: rgba(255, 255, 255, 0.055);
+      --ok-bar: #818cf8;
+      --ok-bar-soft: rgba(129, 140, 248, 0.82);
+      --breach-bar: #f43f5e;
+      --breach-soft: rgba(244, 63, 94, 0.18);
+      --good: #10b981;
+      --good-soft: rgba(16, 185, 129, 0.16);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.16);
+      --gate: #fb7185;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage { width: 100%; min-width: 0; max-width: 960px; }
+
+    .card {
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.14);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.65);
+    }
+
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title-col { min-width: 0; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    h1 { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+
+    .seg {
+      display: inline-flex;
+      padding: 2px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      gap: 2px;
+      flex-wrap: wrap;
+    }
+
+    .seg button {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 5px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .seg button[aria-pressed="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    html[data-theme="dark"] .seg button[aria-pressed="true"] {
+      background: #232a3b;
+      box-shadow: none;
+    }
+
+    .sla-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .sla-kpi {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 9px 11px;
+      min-width: 0;
+    }
+
+    .sla-k { font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+    .sla-v {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .sla-v.good { color: var(--good); }
+    .sla-v.warn { color: var(--warn); }
+    .sla-v.bad { color: var(--breach-bar); }
+
+    .chart-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding: 14px 12px 6px;
+    }
+
+    .chart-inner {
+      min-width: 500px;
+      width: 100%;
+    }
+
+    svg.hist {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .grid-line { stroke: var(--grid); stroke-width: 1; }
+    .axis-text {
+      fill: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+    .bar-rect {
+      cursor: pointer;
+      transition: fill 0.16s ease, opacity 0.16s ease;
+    }
+    .bar-rect:hover { opacity: 0.85; }
+
+    .slider-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-2);
+    }
+
+    .slider-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 220px;
+    }
+
+    .slider-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .sla-pill {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--breach-soft);
+      color: var(--gate);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    input[type="range"].sla-range {
+      flex: 1;
+      min-width: 120px;
+      accent-color: var(--gate);
+      cursor: pointer;
+    }
+
+    .bucket-inspect {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .bucket-inspect strong { color: var(--ink); }
+
+    @media (max-width: 680px) {
+      .sla-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 480px) {
+      .head, .sla-strip, .slider-bar { padding: 11px 12px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="接口耗时分布直方图与 SLA 门禁线">
+      <header class="head">
+        <div class="title-col">
+          <div class="eyebrow">APM LATENCY HISTOGRAM · INTERACTIVE SLA GATE</div>
+          <h1>接口分桶耗时分布与 SLA 达标评估</h1>
+        </div>
+        <div class="seg" role="group" aria-label="接口切换">
+          <button type="button" data-ep="checkout" aria-pressed="true">POST /checkout</button>
+          <button type="button" data-ep="search" aria-pressed="false">GET /search</button>
+          <button type="button" data-ep="infer" aria-pressed="false">POST /infer</button>
+        </div>
+      </header>
+
+      <div class="sla-strip" aria-live="polite">
+        <div class="sla-kpi">
+          <div class="sla-k">SLA 合规率</div>
+          <div class="sla-v good" id="kpiPass">94.2%</div>
+        </div>
+        <div class="sla-kpi">
+          <div class="sla-k">越界超时请求</div>
+          <div class="sla-v bad" id="kpiBreach">2,840</div>
+        </div>
+        <div class="sla-kpi">
+          <div class="sla-k">P50 / P95</div>
+          <div class="sla-v" id="kpiP5095">74 / 218ms</div>
+        </div>
+        <div class="sla-kpi">
+          <div class="sla-k">P99 长尾</div>
+          <div class="sla-v" id="kpiP99">384ms</div>
+        </div>
+      </div>
+
+      <div class="chart-scroll">
+        <div class="chart-inner">
+          <svg class="hist" id="histSvg" viewBox="0 0 860 286" role="img" aria-label="接口耗时分桶直方图"></svg>
+        </div>
+      </div>
+
+      <footer class="slider-bar">
+        <div class="slider-group">
+          <label class="slider-label" for="slaSlider">SLA 门禁阈值</label>
+          <span class="sla-pill" id="slaLabel">≤ 200ms</span>
+          <input type="range" class="sla-range" id="slaSlider" min="1" max="9" step="1" value="6" aria-label="调整 SLA 门禁分桶阈值" />
+        </div>
+        <div class="bucket-inspect" id="bucketInspect">点击任意分桶检视精确计数</div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var BUCKETS = [
+        { label: '<20',   upper: 20 },
+        { label: '20-40', upper: 40 },
+        { label: '40-60', upper: 60 },
+        { label: '60-100', upper: 100 },
+        { label: '100-150', upper: 150 },
+        { label: '150-200', upper: 200 },
+        { label: '200-300', upper: 300 },
+        { label: '300-400', upper: 400 },
+        { label: '400-500', upper: 500 },
+        { label: '>500ms', upper: 999 }
+      ];
+
+      var ENDPOINTS = {
+        checkout: {
+          counts: [1420, 4860, 9640, 12850, 9420, 5680, 2940, 1180, 620, 390],
+          p50: 84, p95: 256, p99: 438
+        },
+        search: {
+          counts: [6840, 14200, 12600, 7450, 3120, 1480, 640, 280, 150, 90],
+          p50: 46, p95: 142, p99: 292
+        },
+        infer: {
+          counts: [180, 620, 1840, 4920, 8640, 11250, 9480, 5120, 2640, 1410],
+          p50: 178, p95: 422, p99: 560
+        }
+      };
+
+      // slaStep = number of compliant buckets (1..9 => upper boundary of BUCKETS[slaStep-1])
+      var state = { ep: 'checkout', slaStep: 6, selectedBucket: 3 };
+      var svg = document.getElementById('histSvg');
+      var NS = 'http://www.w3.org/2000/svg';
+
+      function el(tag, attrs, text) {
+        var n = document.createElementNS(NS, tag);
+        if (attrs) Object.keys(attrs).forEach(function (k) { n.setAttribute(k, attrs[k]); });
+        if (text !== undefined) n.textContent = text;
+        return n;
+      }
+
+      function render() {
+        var ep = ENDPOINTS[state.ep];
+        var counts = ep.counts;
+        var total = counts.reduce(function (a, b) { return a + b; }, 0);
+        var within = 0;
+        for (var i = 0; i < state.slaStep; i++) within += counts[i];
+        var breach = total - within;
+        var passPct = (within / total) * 100;
+        var gateMs = BUCKETS[state.slaStep - 1].upper;
+
+        var passEl = document.getElementById('kpiPass');
+        passEl.textContent = passPct.toFixed(2) + '%';
+        passEl.className = 'sla-v ' + (passPct >= 95 ? 'good' : passPct >= 85 ? 'warn' : 'bad');
+
+        document.getElementById('kpiBreach').textContent = breach.toLocaleString();
+        document.getElementById('kpiP5095').textContent = ep.p50 + ' / ' + ep.p95 + 'ms';
+        document.getElementById('kpiP99').textContent = ep.p99 + 'ms';
+        document.getElementById('slaLabel').textContent = '≤ ' + gateMs + 'ms';
+
+        // Selected bucket readout
+        var bi = state.selectedBucket;
+        var cum = 0;
+        for (var j = 0; j <= bi; j++) cum += counts[j];
+        document.getElementById('bucketInspect').innerHTML =
+          '分桶 <strong>' + BUCKETS[bi].label + (bi < 9 ? 'ms' : '') + '</strong> · 请求 <strong>' +
+          counts[bi].toLocaleString() + '</strong> (' + ((counts[bi] / total) * 100).toFixed(1) + '%) · 累计 <strong>' +
+          ((cum / total) * 100).toFixed(1) + '%</strong>';
+
+        // Draw SVG histogram
+        var W = 860, H = 286;
+        var padL = 52, padR = 20, padT = 26, padB = 38;
+        var plotW = W - padL - padR;
+        var plotH = H - padT - padB;
+        var maxC = Math.max.apply(null, counts) * 1.12;
+        var yOf = function (v) { return padT + (1 - v / maxC) * plotH; };
+
+        while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+        // Horizontal gridlines
+        for (var g = 0; g <= 4; g++) {
+          var v = (maxC / 4) * g;
+          var y = yOf(v);
+          svg.appendChild(el('line', { x1: padL, y1: y.toFixed(1), x2: W - padR, y2: y.toFixed(1), class: 'grid-line' }));
+          svg.appendChild(el('text', {
+            x: padL - 8, y: (y + 3.5).toFixed(1), 'text-anchor': 'end', class: 'axis-text'
+          }, v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v) + ''));
+        }
+
+        // Breach shaded zone background
+        var stepW = plotW / BUCKETS.length;
+        var gateX = padL + state.slaStep * stepW;
+        svg.appendChild(el('rect', {
+          x: gateX.toFixed(1),
+          y: padT,
+          width: (W - padR - gateX).toFixed(1),
+          height: plotH,
+          fill: 'var(--breach-soft)'
+        }));
+
+        // Bars
+        var barGap = 10;
+        var barW = stepW - barGap;
+        counts.forEach(function (c, idx) {
+          var x = padL + idx * stepW + barGap / 2;
+          var y = yOf(c);
+          var h = Math.max(2, padT + plotH - y);
+          var isBreach = idx >= state.slaStep;
+          var isSel = idx === state.selectedBucket;
+
+          var rect = el('rect', {
+            x: x.toFixed(1),
+            y: y.toFixed(1),
+            width: barW.toFixed(1),
+            height: h.toFixed(1),
+            rx: 4,
+            fill: isBreach ? 'var(--breach-bar)' : 'var(--ok-bar)',
+            'fill-opacity': isSel ? '1' : '0.82',
+            stroke: isSel ? 'var(--ink)' : 'none',
+            'stroke-width': isSel ? 1.8 : 0,
+            class: 'bar-rect'
+          });
+          rect.addEventListener('click', function () {
+            state.selectedBucket = idx;
+            render();
+          });
+          svg.appendChild(rect);
+
+          // Value label above active or tall bars
+          svg.appendChild(el('text', {
+            x: (x + barW / 2).toFixed(1),
+            y: (y - 5).toFixed(1),
+            'text-anchor': 'middle',
+            class: 'axis-text',
+            fill: isSel ? 'var(--ink)' : 'var(--muted)',
+            'font-weight': isSel ? '700' : '400'
+          }, c >= 1000 ? (c / 1000).toFixed(1) + 'k' : c + ''));
+
+          // Bucket X label
+          svg.appendChild(el('text', {
+            x: (x + barW / 2).toFixed(1),
+            y: H - 12,
+            'text-anchor': 'middle',
+            class: 'axis-text',
+            fill: isBreach ? 'var(--breach-bar)' : 'var(--muted)',
+            'font-weight': isSel ? '700' : '500'
+          }, BUCKETS[idx].label));
+        });
+
+        // Vertical SLA dashed gate line
+        svg.appendChild(el('line', {
+          x1: gateX.toFixed(1), y1: padT - 6, x2: gateX.toFixed(1), y2: padT + plotH,
+          stroke: 'var(--gate)', 'stroke-width': 2, 'stroke-dasharray': '5 4'
+        }));
+
+        // Gate badge pill at top
+        var tagW = 104;
+        var tagX = Math.max(padL, Math.min(W - padR - tagW, gateX - tagW / 2));
+        svg.appendChild(el('rect', {
+          x: tagX.toFixed(1), y: 2, width: tagW, height: 19, rx: 5,
+          fill: 'var(--gate)'
+        }));
+        svg.appendChild(el('text', {
+          x: (tagX + tagW / 2).toFixed(1), y: 15, 'text-anchor': 'middle',
+          fill: '#ffffff', 'font-family': 'var(--font-mono)', 'font-size': '10', 'font-weight': '700'
+        }, 'SLA ≤ ' + gateMs + 'ms'));
+      }
+
+      document.querySelectorAll('[data-ep]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.ep = btn.getAttribute('data-ep');
+          document.querySelectorAll('[data-ep]').forEach(function (b) {
+            b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
+          });
+          render();
+        });
+      });
+
+      document.getElementById('slaSlider').addEventListener('input', function (e) {
+        state.slaStep = parseInt(e.target.value, 10);
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

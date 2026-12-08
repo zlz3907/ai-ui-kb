@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-4 · 履约与物流全链路状态追踪卡 — Order Fulfillment Tracker | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-04-order-fulfillment-tracker",
+    "num": "CM-4",
+    "category": "h5-commerce",
+    "name": "履约与物流全链路状态追踪卡",
+    "en": "Order Fulfillment Tracker",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-logistics",
+    "bestFor": "电商订单详情、硬件交付追踪与跨境物流节点实时透明化展示",
+    "avoidWhen": "纯虚拟即时到账商品且无多阶段履约流程的订单",
+    "scenarios": ["商城订单详情页物流卡片", "硬件设备发货与签收全链路追踪", "跨境包裹清关节点透明展示"],
+    "interactions": ["在两笔不同履约状态的样本运单间切换", "一键复制运单号并反馈成功状态", "折叠/展开全部时间戳物流节点明细"],
+    "tokens": ["--kb-accent-teal", "--kb-border-subtle", "--kb-font-mono", "--kb-success"],
+    "pairsWith": ["CM-3", "CM-9", "CM-10"],
+    "reusableParts": ["四阶段水平状态步进条", "运单号复制胶囊", "可折叠时间戳物流时间线"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.16);
+      --teal: #0d9488;
+      --teal-soft: rgba(13, 148, 136, 0.12);
+      --blue: #2563eb;
+      --blue-soft: rgba(37, 99, 235, 0.11);
+      --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 14px 32px -14px rgba(15, 23, 42, 0.10);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --teal: #2dd4bf;
+      --teal-soft: rgba(45, 212, 191, 0.14);
+      --blue: #60a5fa;
+      --blue-soft: rgba(96, 165, 250, 0.15);
+      --shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 18px 40px -16px rgba(0, 0, 0, 0.68);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .tracker {
+      width: 100%;
+      max-width: 620px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .top-bar {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+    }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--teal);
+      letter-spacing: 0.05em;
+    }
+    .ship-tabs {
+      display: inline-flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .ship-tab {
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+    }
+    .ship-tab.active {
+      border-color: var(--teal);
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    .hero {
+      padding: 18px 20px 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .status-group { min-width: 0; flex: 1 1 220px; }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--teal-soft);
+      color: var(--teal);
+      margin-bottom: 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .eta-title {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .route-sub {
+      margin-top: 4px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .track-box {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .carrier-lbl { font-size: 11.5px; color: var(--muted); font-weight: 500; }
+    .copy-pill {
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+    .copy-pill:hover { border-color: var(--teal); color: var(--teal); }
+
+    .stepper-wrap {
+      padding: 4px 20px 18px;
+      border-bottom: 1px solid var(--line);
+    }
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      position: relative;
+    }
+    .step {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 6px;
+      position: relative;
+      min-width: 0;
+    }
+    .step-line {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      width: 100%;
+      height: 2px;
+      background: var(--line-strong);
+      z-index: 0;
+    }
+    .step:last-child .step-line { display: none; }
+    .step.done .step-line { background: var(--teal); }
+    .step-node {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      position: relative;
+      z-index: 1;
+    }
+    .step.done .step-node {
+      border-color: var(--teal);
+      background: var(--teal);
+      color: #ffffff;
+    }
+    .step.current .step-node {
+      border-color: var(--teal);
+      background: var(--surface);
+      color: var(--teal);
+      box-shadow: 0 0 0 4px var(--teal-soft);
+    }
+    .step-lbl {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .step.done .step-lbl, .step.current .step-lbl { color: var(--ink); }
+    .step-time {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .logs-section { padding: 14px 20px 18px; }
+    .logs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .logs-title { font-size: 12.5px; font-weight: 650; color: var(--ink-2); }
+    .toggle-logs {
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .toggle-logs:hover { border-color: var(--teal); color: var(--teal); }
+
+    .log-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+    .log-item {
+      display: grid;
+      grid-template-columns: 18px minmax(0, 1fr);
+      gap: 12px;
+      padding-bottom: 14px;
+      position: relative;
+    }
+    .log-item:last-child { padding-bottom: 0; }
+    .log-rail {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+    .log-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--line-strong);
+      margin-top: 4px;
+      flex-shrink: 0;
+    }
+    .log-item.first .log-dot {
+      background: var(--teal);
+      box-shadow: 0 0 0 3px var(--teal-soft);
+    }
+    .log-stem {
+      width: 1.5px;
+      flex: 1;
+      background: var(--line);
+      margin-top: 4px;
+    }
+    .log-item:last-child .log-stem { display: none; }
+
+    .log-body { min-width: 0; }
+    .log-top {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .log-msg { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .log-item:not(.first) .log-msg { font-weight: 500; color: var(--ink-2); }
+    .log-ts {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .log-loc {
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 480px) {
+      .hero { padding: 14px 15px; }
+      .track-box { align-items: flex-start; }
+      .stepper-wrap { padding: 4px 12px 14px; }
+      .logs-section { padding: 12px 15px 16px; }
+      .step-lbl { font-size: 10.5px; }
+      .eta-title { font-size: 16.5px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <article class="tracker" aria-label="履约与物流全链路状态追踪卡">
+    <div class="top-bar">
+      <span class="eyebrow">FULFILLMENT · CM-4</span>
+      <div class="ship-tabs" role="tablist" aria-label="切换样本运单">
+        <button type="button" class="ship-tab active" data-ship="domestic" role="tab" aria-selected="true">国内特快 · 派送中</button>
+        <button type="button" class="ship-tab" data-ship="crossborder" role="tab" aria-selected="false">跨境空运 · 清关中</button>
+      </div>
+    </div>
+
+    <header class="hero">
+      <div class="status-group">
+        <div class="status-pill" id="statusPill">
+          <span class="pulse-dot"></span>
+          <span id="statusText">正在派送中</span>
+        </div>
+        <h1 class="eta-title" id="etaTitle">预计今日 17:30 前送达</h1>
+        <p class="route-sub" id="routeSub">深圳保税仓 → 上海浦东张江高科 · Mac Studio 开发套件</p>
+      </div>
+      <div class="track-box">
+        <span class="carrier-lbl" id="carrierLbl">顺丰标快 · 航空件</span>
+        <button type="button" class="copy-pill" id="copyBtn" title="复制运单号">
+          <span id="trackCode">SF14988204192</span>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="stepper-wrap">
+      <div class="stepper" id="stepper"></div>
+    </div>
+
+    <section class="logs-section">
+      <div class="logs-head">
+        <span class="logs-title" id="logsTitle">路由轨迹明细（共 5 条）</span>
+        <button type="button" class="toggle-logs" id="toggleLogsBtn">展开全部节点</button>
+      </div>
+      <div class="log-list" id="logList" aria-live="polite"></div>
+    </section>
+  </article>
+
+  <script>
+    (function () {
+      var SHIPMENTS = {
+        domestic: {
+          status: '派送员已揽件派送中',
+          eta: '预计今日 17:30 前送达',
+          route: '深圳前海仓 → 上海浦东张江 · 工业传感器套件 (2.4 kg)',
+          carrier: '顺丰特快 · 航空次日达',
+          code: 'SF14988204192',
+          stage: 3,
+          stageTimes: ['04-17 19:20', '04-18 02:15', '04-19 08:40', '待签收'],
+          logs: [
+            { ts: '04-19 14:12', msg: '快件已到达【上海张江营业点】，派送员陈师傅正在派送', loc: '上海市浦东新区 · 138****4021' },
+            { ts: '04-19 08:40', msg: '快件完成上海虹桥航空枢纽分拣，发往浦东集散中心', loc: '上海虹桥枢纽' },
+            { ts: '04-18 22:05', msg: '已装机起飞（航班 SF-O37184）', loc: '深圳宝安国际机场' },
+            { ts: '04-18 02:15', msg: '仓库质检封装完毕，已交付承运商揽收', loc: '深圳前海智能履约中心' },
+            { ts: '04-17 19:20', msg: '企业采购订单审核通过，系统生成电子面单', loc: '订单中心 #PO-90412' }
+          ]
+        },
+        crossborder: {
+          status: '目的国海关清关查验中',
+          eta: '预计 04-22 18:00 前送达',
+          route: '东京羽田枢纽 → 杭州滨江研发园 · 光学镜头模组 (1.1 kg)',
+          carrier: 'DHL Express · Priority Air',
+          code: 'DHL9041771284',
+          stage: 2,
+          stageTimes: ['04-16 11:05', '04-17 09:30', '进行中', '未开始'],
+          logs: [
+            { ts: '04-19 10:28', msg: '已提交商业发票与原产地证，海关电子审单放行排队中', loc: '上海浦东国际快件监管中心' },
+            { ts: '04-18 19:50', msg: '航班落地上海浦东国际机场 (PVG)，移交报关代理', loc: '上海 PVG 货运站' },
+            { ts: '04-18 15:10', msg: '已完成东京出口清关并离港飞往中国上海', loc: 'Tokyo Narita Hub (NRT)' },
+            { ts: '04-17 09:30', msg: '防震恒温箱封装完成，承运商扫描出库', loc: 'Tokyo Shinagawa Warehouse' },
+            { ts: '04-16 11:05', msg: '跨境采购单确认，自动申报 HS 编码 9002.11', loc: 'Global Order Desk' }
+          ]
+        }
+      };
+
+      var STAGE_LABELS = ['已下单', '已出库', '干线运输', '已签收'];
+      var state = { key: 'domestic', expanded: false };
+
+      var shipTabs = document.querySelectorAll('.ship-tab');
+      var statusText = document.getElementById('statusText');
+      var etaTitle = document.getElementById('etaTitle');
+      var routeSub = document.getElementById('routeSub');
+      var carrierLbl = document.getElementById('carrierLbl');
+      var trackCode = document.getElementById('trackCode');
+      var copyBtn = document.getElementById('copyBtn');
+      var stepper = document.getElementById('stepper');
+      var logsTitle = document.getElementById('logsTitle');
+      var toggleLogsBtn = document.getElementById('toggleLogsBtn');
+      var logList = document.getElementById('logList');
+
+      function render() {
+        var s = SHIPMENTS[state.key];
+        for (var i = 0; i < shipTabs.length; i++) {
+          var active = shipTabs[i].getAttribute('data-ship') === state.key;
+          shipTabs[i].classList.toggle('active', active);
+          shipTabs[i].setAttribute('aria-selected', String(active));
+        }
+
+        statusText.textContent = s.status;
+        etaTitle.textContent = s.eta;
+        routeSub.textContent = s.route;
+        carrierLbl.textContent = s.carrier;
+        trackCode.textContent = s.code;
+
+        var stepHtml = '';
+        for (var k = 0; k < STAGE_LABELS.length; k++) {
+          var cls = 'step';
+          var icon = String(k + 1);
+          if (k < s.stage) {
+            cls += ' done';
+            icon = '✓';
+          } else if (k === s.stage) {
+            cls += ' current';
+          }
+          stepHtml += '<div class="' + cls + '">' +
+            '<div class="step-line"></div>' +
+            '<div class="step-node">' + icon + '</div>' +
+            '<div class="step-lbl">' + STAGE_LABELS[k] + '</div>' +
+            '<div class="step-time">' + s.stageTimes[k] + '</div>' +
+          '</div>';
+        }
+        stepper.innerHTML = stepHtml;
+
+        var visibleCount = state.expanded ? s.logs.length : 2;
+        logsTitle.textContent = '路由轨迹明细（显示 ' + visibleCount + ' / ' + s.logs.length + ' 条）';
+        toggleLogsBtn.textContent = state.expanded ? '收起历史节点' : '展开全部 ' + s.logs.length + ' 条';
+
+        var logHtml = '';
+        for (var j = 0; j < visibleCount; j++) {
+          var item = s.logs[j];
+          logHtml += '<div class="log-item' + (j === 0 ? ' first' : '') + '">' +
+            '<div class="log-rail"><span class="log-dot"></span><span class="log-stem"></span></div>' +
+            '<div class="log-body">' +
+              '<div class="log-top"><span class="log-msg">' + item.msg + '</span><span class="log-ts">' + item.ts + '</span></div>' +
+              '<div class="log-loc">' + item.loc + '</div>' +
+            '</div>' +
+          '</div>';
+        }
+        logList.innerHTML = logHtml;
+      }
+
+      for (var t = 0; t < shipTabs.length; t++) {
+        shipTabs[t].addEventListener('click', function () {
+          state.key = this.getAttribute('data-ship');
+          state.expanded = false;
+          render();
+        });
+      }
+
+      toggleLogsBtn.addEventListener('click', function () {
+        state.expanded = !state.expanded;
+        render();
+      });
+
+      var copyTimer = null;
+      copyBtn.addEventListener('click', function () {
+        var code = SHIPMENTS[state.key].code;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(function () {});
+        }
+        trackCode.textContent = '已复制 ' + code;
+        if (copyTimer) clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () {
+          trackCode.textContent = SHIPMENTS[state.key].code;
+        }, 1600);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,1055 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-22 · 金融级实名合规校验步进表单 — Financial KYC Identity Stepper | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-22-kyc-identity-stepper-form",
+    "num": "FM-22",
+    "category": "h5-forms",
+    "name": "金融级实名合规校验步进表单",
+    "en": "Financial KYC Identity Stepper",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-precision",
+    "bestFor": "支付商户入网、对公结算开户、金融理财实名认证与企业合规尽调（KYC/KYB）流程",
+    "avoidWhen": "轻量注册或无需证件合法性校验的普通用户资料填写（请使用单页表单 FM-1）",
+    "scenarios": ["B2B 支付与清算商户 KYB 进件认证", "个人金融账户实名开户与风控核验", "电子签章与发票抬头企业主体资质校验", "合规审计留痕与核验回执凭证出具"],
+    "interactions": ["3 步式合规向导（主体信息 / 证件格式校验 / 核验回执）支持回退修改", "内置 GB 32100-2015 统一社会信用代码 Mod-31 与 GB 11643-1999 身份证 Mod 11-2 实时校验算法", "实时拆解证件结构字段并逐项点亮合规校验清单", "校验通过后生成脱敏金融级核验回执单并支持一键复制流水号"],
+    "tokens": ["--kb-accent-teal", "--kb-border-subtle", "--kb-font-mono", "--kb-surface"],
+    "pairsWith": ["FM-7", "FM-12", "FB-3"],
+    "reusableParts": ["ComplianceStepperHeader", "LiveChecksumChecklist", "KycVerificationReceipt"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.10);
+      --line-strong: rgba(15, 23, 42, 0.20);
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.10);
+      --accent-ink: #ffffff;
+      --ok: #059669;
+      --ok-soft: rgba(5, 150, 105, 0.11);
+      --err: #e11d48;
+      --err-soft: rgba(225, 29, 72, 0.10);
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-hover: #202737;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.19);
+      --accent: #14b8a6;
+      --accent-soft: rgba(20, 184, 166, 0.15);
+      --accent-ink: #042f2e;
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --err: #fb7185;
+      --err-soft: rgba(251, 113, 133, 0.14);
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      max-width: 680px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      min-width: 0;
+    }
+
+    .hd {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hd-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      letter-spacing: 0.04em;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .sec-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* 3-Step Horizontal Stepper */
+    .stepper {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 8px;
+      border-radius: 13px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+
+    .step-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 9px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      min-width: 0;
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .step-btn:disabled { cursor: default; opacity: 0.65; }
+
+    .step-btn.is-active {
+      background: var(--surface);
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+
+    .step-btn.is-done {
+      color: var(--ok);
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      border: 1px solid var(--line-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .step-btn.is-active .step-num {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .step-btn.is-done .step-num {
+      background: var(--ok-soft);
+      border-color: var(--ok);
+      color: var(--ok);
+    }
+
+    .step-label {
+      font-size: 12px;
+      font-weight: 650;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pane { display: none; flex-direction: column; gap: 13px; min-width: 0; }
+    .pane.is-active { display: flex; }
+
+    .type-switch {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .type-card {
+      appearance: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      gap: 3px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .type-card:hover { border-color: var(--line-strong); }
+    .type-card.is-selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .tc-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .tc-desc { font-size: 11.5px; color: var(--muted); }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .field.span-2 { grid-column: 1 / -1; }
+
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .input {
+      width: 100%;
+      min-width: 0;
+      height: 38px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .input.is-mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.04em;
+    }
+
+    .input:focus {
+      border-color: var(--accent);
+      background: var(--surface);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .input.is-valid { border-color: var(--ok); }
+    .input.is-invalid { border-color: var(--err); }
+
+    .sample-link {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--accent);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .sample-link:hover { text-decoration: underline; }
+
+    .check-panel {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .check-list {
+      list-style: none;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+    }
+
+    .check-item {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 0;
+    }
+
+    .check-item.is-pass { color: var(--ok); font-weight: 600; }
+    .check-item.is-fail { color: var(--err); font-weight: 600; }
+
+    .ci-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1px solid currentColor;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-family: var(--font-mono);
+      flex-shrink: 0;
+    }
+
+    .segment-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid var(--line);
+    }
+
+    .seg-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .seg-chip strong { color: var(--accent); }
+
+    .consent-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+      cursor: pointer;
+    }
+
+    .consent-row input {
+      margin-top: 2px;
+      width: 15px;
+      height: 15px;
+      accent-color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Step 3 Receipt Card */
+    .receipt {
+      border-radius: 14px;
+      border: 1px solid var(--ok);
+      background: var(--surface-2);
+      overflow: hidden;
+    }
+
+    .receipt-hd {
+      padding: 13px 15px;
+      background: var(--ok-soft);
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .receipt-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .ok-circle {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--ok);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .receipt-title { font-size: 14px; font-weight: 700; color: var(--ink); }
+    .receipt-sub { font-size: 11.5px; color: var(--muted); }
+
+    .receipt-level {
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--ok);
+      color: var(--ok);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .receipt-rows {
+      padding: 12px 15px;
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
+    }
+
+    .r-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+
+    .r-k { font-size: 11px; color: var(--muted); }
+    .r-v {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      word-break: break-all;
+    }
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .err-msg {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--err);
+      min-height: 16px;
+    }
+
+    .err-msg.is-ok { color: var(--ok); }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      appearance: none;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--surface-hover); border-color: var(--line-strong); }
+    .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--accent-ink);
+    }
+
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent); border-color: var(--accent); }
+
+    @media (max-width: 560px) {
+      .card { padding: 14px; border-radius: 16px; }
+      .stepper { grid-template-columns: minmax(0, 1fr); }
+      .type-switch { grid-template-columns: minmax(0, 1fr); }
+      .form-grid { grid-template-columns: minmax(0, 1fr); }
+      .check-list { grid-template-columns: minmax(0, 1fr); }
+      .receipt-rows { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="金融级实名合规校验步进表单">
+      <header class="hd">
+        <div class="hd-left">
+          <span class="eyebrow">FM-22 · FINANCIAL KYC / KYB STEPPER</span>
+          <h1 class="title">金融级实名合规校验步进表单</h1>
+          <p class="sub">三步完成主体建档、国标校验位实时核验与脱敏回执签发。</p>
+        </div>
+        <span class="sec-badge">GB 32100 / GB 11643</span>
+      </header>
+
+      <nav class="stepper" aria-label="合规步骤">
+        <button type="button" class="step-btn is-active" data-step="1">
+          <span class="step-num" id="sNum1">1</span>
+          <span class="step-label">01 主体信息</span>
+        </button>
+        <button type="button" class="step-btn" data-step="2" disabled>
+          <span class="step-num" id="sNum2">2</span>
+          <span class="step-label">02 证件格式校验</span>
+        </button>
+        <button type="button" class="step-btn" data-step="3" disabled>
+          <span class="step-num" id="sNum3">3</span>
+          <span class="step-label">03 核验回执</span>
+        </button>
+      </nav>
+
+      <!-- Step 1: Subject Info -->
+      <div class="pane is-active" id="pane1">
+        <div class="type-switch" role="radiogroup" aria-label="认证主体类型">
+          <button type="button" class="type-card is-selected" data-entity="enterprise">
+            <span class="tc-title">企业主体 (KYB)</span>
+            <span class="tc-desc">核验 18 位统一社会信用代码（Mod-31）</span>
+          </button>
+          <button type="button" class="type-card" data-entity="individual">
+            <span class="tc-title">个人实名 (KYC)</span>
+            <span class="tc-desc">核验 18 位居民身份证号（Mod 11-2）</span>
+          </button>
+        </div>
+
+        <div class="form-grid">
+          <div class="field span-2">
+            <label class="field-label" for="entityName">
+              <span id="entityNameLabel">企业法定全称</span>
+              <button type="button" class="sample-link" id="btnFillStep1">填充示例数据</button>
+            </label>
+            <input type="text" class="input" id="entityName" placeholder="例如：上海星河数科清算服务有限公司" />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="contactPhone">合规联系手机号</label>
+            <input type="tel" class="input is-mono" id="contactPhone" placeholder="11 位手机号" maxlength="11" />
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="bizScope">所属行业 / 场景</label>
+            <select class="input" id="bizScope">
+              <option value="跨境结算与贸易">跨境结算与贸易</option>
+              <option value="企业软件与 SaaS">企业软件与 SaaS</option>
+              <option value="供应链金融服务">供应链金融服务</option>
+              <option value="零售电商平台">零售电商平台</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Credential Validation -->
+      <div class="pane" id="pane2">
+        <div class="field">
+          <label class="field-label" for="credInput">
+            <span id="credLabel">统一社会信用代码 (18位)</span>
+            <button type="button" class="sample-link" id="btnFillCred">填入国标合规示例</button>
+          </label>
+          <input type="text" class="input is-mono" id="credInput" maxlength="18" placeholder="输入 18 位证件号码，自动实时校验" autocomplete="off" />
+        </div>
+
+        <div class="check-panel">
+          <ul class="check-list" id="checkList"></ul>
+          <div class="segment-strip" id="segmentStrip"></div>
+        </div>
+
+        <label class="consent-row">
+          <input type="checkbox" id="consentCheck" checked />
+          <span>本人/本机构确认以上信息真实有效，授权依据《反洗钱与客户身份识别办法》进行格式与实名核验留痕。</span>
+        </label>
+      </div>
+
+      <!-- Step 3: Verification Receipt -->
+      <div class="pane" id="pane3">
+        <div class="receipt">
+          <div class="receipt-hd">
+            <div class="receipt-title-wrap">
+              <span class="ok-circle">✓</span>
+              <div>
+                <div class="receipt-title">合规核验已通过并签发电子回执</div>
+                <div class="receipt-sub" id="recTime">签发时间：—</div>
+              </div>
+            </div>
+            <span class="receipt-level">L2 · CHECKSUM PASSED</span>
+          </div>
+          <div class="receipt-rows" id="receiptRows"></div>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <div class="err-msg" id="feedbackMsg" role="status" aria-live="polite"></div>
+        <div class="btn-row">
+          <button type="button" class="btn" id="btnPrev" style="display:none;">上一步</button>
+          <button type="button" class="btn" id="btnCopyReceipt" style="display:none;">复制回执流水号</button>
+          <button type="button" class="btn btn-primary" id="btnNext">下一步：证件校验</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var USCC_CHARS = '0123456789ABCDEFGHJKLMNPQRTUWXY';
+      var USCC_WEIGHTS = [1, 3, 9, 27, 19, 26, 16, 17, 20, 29, 25, 13, 8, 24, 10, 30, 28];
+      var ID_WEIGHTS = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+      var ID_CHECK = ['1', '0', 'X', '9', '8', '7', '6', '5', '4', '3', '2'];
+
+      var SAMPLE_USCC = '91310115MA1K4E8924';
+      var SAMPLE_ID = '31011519900815421X';
+
+      var state = {
+        step: 1,
+        maxStep: 1,
+        entityType: 'enterprise',
+        receiptNo: ''
+      };
+
+      var elName = document.getElementById('entityName');
+      var elNameLabel = document.getElementById('entityNameLabel');
+      var elPhone = document.getElementById('contactPhone');
+      var elBiz = document.getElementById('bizScope');
+      var elCredLabel = document.getElementById('credLabel');
+      var elCred = document.getElementById('credInput');
+      var elCheckList = document.getElementById('checkList');
+      var elSegments = document.getElementById('segmentStrip');
+      var elConsent = document.getElementById('consentCheck');
+      var elReceiptRows = document.getElementById('receiptRows');
+      var elRecTime = document.getElementById('recTime');
+      var elFeedback = document.getElementById('feedbackMsg');
+      var elBtnPrev = document.getElementById('btnPrev');
+      var elBtnNext = document.getElementById('btnNext');
+      var elBtnCopyRec = document.getElementById('btnCopyReceipt');
+
+      var stepBtns = document.querySelectorAll('.step-btn');
+      var typeCards = document.querySelectorAll('.type-card');
+      var panes = [
+        document.getElementById('pane1'),
+        document.getElementById('pane2'),
+        document.getElementById('pane3')
+      ];
+
+      function setFeedback(msg, isOk) {
+        elFeedback.textContent = msg || '';
+        elFeedback.classList.toggle('is-ok', !!isOk);
+      }
+
+      function validateUSCC(code) {
+        var v = code.trim().toUpperCase();
+        var rLen = v.length === 18;
+        var rCharset = /^[0-9A-HJ-NPQRTUWXY]{18}$/.test(v);
+        var rPrefix = /^[159Y][1239][0-9]{6}/.test(v);
+        var rChecksum = false;
+        if (rLen && rCharset) {
+          var sum = 0;
+          for (var i = 0; i < 17; i++) {
+            sum += USCC_CHARS.indexOf(v[i]) * USCC_WEIGHTS[i];
+          }
+          var expected = USCC_CHARS[(31 - (sum % 31)) % 31];
+          rChecksum = v[17] === expected;
+        }
+        return {
+          valid: rLen && rCharset && rPrefix && rChecksum,
+          value: v,
+          checks: [
+            { label: '长度须为 18 位 (' + v.length + '/18)', pass: rLen },
+            { label: '不含 I/O/Z/S/V 合法字符集', pass: v.length > 0 && /^[0-9A-HJ-NPQRTUWXY]+$/.test(v) },
+            { label: '登记部门 + 行政区划前缀合规', pass: rPrefix },
+            { label: 'GB 32100 Mod-31 校验位匹配', pass: rChecksum }
+          ],
+          segments: v.length >= 8 ? [
+            { k: '登记部门', v: v.slice(0, 1) === '9' ? '9 (工商)' : v.slice(0, 1) },
+            { k: '机构类别', v: v.slice(1, 2) === '1' ? '1 (企业)' : v.slice(1, 2) },
+            { k: '行政区划', v: v.slice(2, 8) },
+            { k: '主体标识', v: v.slice(8, 17) || '—' },
+            { k: '校验码', v: v.slice(17, 18) || '—' }
+          ] : []
+        };
+      }
+
+      function validateID(code) {
+        var v = code.trim().toUpperCase();
+        var rLen = v.length === 18;
+        var rRegex = /^[1-9]\d{5}(19|20)\d{2}(0[1-9]|1[0-2])(0[1-9]|[12]\d|3[01])\d{3}[\dX]$/.test(v);
+        var rDate = false;
+        if (rRegex) {
+          var y = Number(v.slice(6, 10));
+          var m = Number(v.slice(10, 12));
+          var d = Number(v.slice(12, 14));
+          var dt = new Date(y, m - 1, d);
+          rDate = dt.getFullYear() === y && dt.getMonth() === m - 1 && dt.getDate() === d;
+        }
+        var rChecksum = false;
+        if (rLen && /^\d{17}[\dX]$/.test(v)) {
+          var sum = 0;
+          for (var i = 0; i < 17; i++) {
+            sum += Number(v[i]) * ID_WEIGHTS[i];
+          }
+          rChecksum = v[17] === ID_CHECK[sum % 11];
+        }
+        var gender = v.length >= 17 && /\d/.test(v[16]) ? (Number(v[16]) % 2 === 1 ? '男' : '女') : '—';
+        return {
+          valid: rLen && rRegex && rDate && rChecksum,
+          value: v,
+          checks: [
+            { label: '长度须为 18 位 (' + v.length + '/18)', pass: rLen },
+            { label: '17 位数字 + 末位数字或 X', pass: v.length > 0 && /^\d{1,17}[\dX]?$/.test(v) },
+            { label: '出生日期日历合法性校验', pass: rDate },
+            { label: 'ISO 7064 Mod 11-2 校验位匹配', pass: rChecksum }
+          ],
+          segments: v.length >= 14 ? [
+            { k: '区划代码', v: v.slice(0, 6) },
+            { k: '出生日期', v: v.slice(6, 10) + '-' + v.slice(10, 12) + '-' + v.slice(12, 14) },
+            { k: '性别推算', v: gender },
+            { k: '校验码', v: v.slice(17, 18) || '—' }
+          ] : []
+        };
+      }
+
+      function getCredValidation() {
+        return state.entityType === 'enterprise'
+          ? validateUSCC(elCred.value)
+          : validateID(elCred.value);
+      }
+
+      function renderCredStatus() {
+        var res = getCredValidation();
+        var hasVal = res.value.length > 0;
+        elCred.classList.toggle('is-valid', res.valid);
+        elCred.classList.toggle('is-invalid', hasVal && !res.valid);
+
+        elCheckList.innerHTML = '';
+        res.checks.forEach(function (c) {
+          var li = document.createElement('li');
+          li.className = 'check-item ' + (c.pass ? 'is-pass' : (hasVal ? 'is-fail' : ''));
+          li.innerHTML =
+            '<span class="ci-dot">' + (c.pass ? '✓' : (hasVal ? '!' : '·')) + '</span>' +
+            '<span>' + c.label + '</span>';
+          elCheckList.appendChild(li);
+        });
+
+        elSegments.innerHTML = '';
+        if (res.segments.length === 0) {
+          var hint = document.createElement('span');
+          hint.className = 'seg-chip';
+          hint.textContent = '输入完整证件号后将自动展示编码结构拆解';
+          elSegments.appendChild(hint);
+        } else {
+          res.segments.forEach(function (s) {
+            var span = document.createElement('span');
+            span.className = 'seg-chip';
+            span.innerHTML = s.k + ': <strong>' + s.v + '</strong>';
+            elSegments.appendChild(span);
+          });
+        }
+      }
+
+      function maskCredential(v) {
+        if (v.length < 10) return v;
+        return v.slice(0, 6) + '********' + v.slice(-4);
+      }
+
+      function renderReceipt() {
+        var now = new Date();
+        var pad = function (n) { return n < 10 ? '0' + n : String(n); };
+        var ts = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate()) +
+          ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+        state.receiptNo = 'KYC-' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' +
+          Math.floor(100000 + Math.random() * 899999);
+
+        elRecTime.textContent = '签发时间：' + ts + ' (CST)';
+
+        var vCred = elCred.value.trim().toUpperCase();
+        var rows = [
+          { k: '核验回执流水号', v: state.receiptNo },
+          { k: '主体类型', v: state.entityType === 'enterprise' ? '企业主体 (KYB)' : '个人实名 (KYC)' },
+          { k: '认证主体名称', v: elName.value.trim() },
+          { k: '证件号 (脱敏)', v: maskCredential(vCred) },
+          { k: '联系手机 (脱敏)', v: elPhone.value.trim().replace(/^(\d{3})\d{4}(\d{4})$/, '$1****$2') },
+          { k: '合规行业场景', v: elBiz.value }
+        ];
+
+        elReceiptRows.innerHTML = '';
+        rows.forEach(function (r) {
+          var div = document.createElement('div');
+          div.className = 'r-item';
+          div.innerHTML = '<span class="r-k">' + r.k + '</span><span class="r-v">' + r.v + '</span>';
+          elReceiptRows.appendChild(div);
+        });
+      }
+
+      function updateEntityLabels() {
+        if (state.entityType === 'enterprise') {
+          elNameLabel.textContent = '企业法定全称';
+          elName.placeholder = '例如：上海星河数科清算服务有限公司';
+          elCredLabel.textContent = '统一社会信用代码 (18位 GB 32100)';
+          elCred.placeholder = '例如：91310115MA1K4E8924';
+        } else {
+          elNameLabel.textContent = '个人真实姓名';
+          elName.placeholder = '例如：沈清禾';
+          elCredLabel.textContent = '居民身份证号码 (18位 GB 11643)';
+          elCred.placeholder = '例如：31011519900815421X';
+        }
+        typeCards.forEach(function (c) {
+          c.classList.toggle('is-selected', c.getAttribute('data-entity') === state.entityType);
+        });
+        renderCredStatus();
+      }
+
+      function renderStep() {
+        panes.forEach(function (p, i) {
+          p.classList.toggle('is-active', i + 1 === state.step);
+        });
+
+        stepBtns.forEach(function (b, i) {
+          var num = i + 1;
+          b.classList.toggle('is-active', num === state.step);
+          b.classList.toggle('is-done', num < state.step);
+          b.disabled = num > state.maxStep;
+          var badge = document.getElementById('sNum' + num);
+          badge.textContent = num < state.step ? '✓' : String(num);
+        });
+
+        elBtnPrev.style.display = state.step === 2 ? 'inline-flex' : 'none';
+        elBtnCopyRec.style.display = state.step === 3 ? 'inline-flex' : 'none';
+
+        if (state.step === 1) {
+          elBtnNext.textContent = '下一步：证件校验';
+        } else if (state.step === 2) {
+          elBtnNext.textContent = '提交合规核验';
+        } else {
+          elBtnNext.textContent = '发起新的核验';
+        }
+        setFeedback('');
+      }
+
+      typeCards.forEach(function (c) {
+        c.addEventListener('click', function () {
+          state.entityType = c.getAttribute('data-entity');
+          elCred.value = '';
+          updateEntityLabels();
+        });
+      });
+
+      stepBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var target = Number(b.getAttribute('data-step'));
+          if (target <= state.maxStep && target !== state.step) {
+            state.step = target;
+            renderStep();
+          }
+        });
+      });
+
+      document.getElementById('btnFillStep1').addEventListener('click', function () {
+        if (state.entityType === 'enterprise') {
+          elName.value = '上海星河数科清算服务有限公司';
+        } else {
+          elName.value = '沈清禾';
+        }
+        elPhone.value = '13817629045';
+        setFeedback('已填入示例主体信息', true);
+      });
+
+      document.getElementById('btnFillCred').addEventListener('click', function () {
+        elCred.value = state.entityType === 'enterprise' ? SAMPLE_USCC : SAMPLE_ID;
+        renderCredStatus();
+        setFeedback('已填入通过国标校验位测试的示例证件号', true);
+      });
+
+      elCred.addEventListener('input', function () {
+        elCred.value = elCred.value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+        renderCredStatus();
+        setFeedback('');
+      });
+
+      elBtnPrev.addEventListener('click', function () {
+        if (state.step > 1) {
+          state.step--;
+          renderStep();
+        }
+      });
+
+      elBtnNext.addEventListener('click', function () {
+        if (state.step === 1) {
+          if (elName.value.trim().length < 2) {
+            setFeedback('请输入完整的主体名称（至少 2 个字符）');
+            elName.focus();
+            return;
+          }
+          if (!/^1[3-9]\d{9}$/.test(elPhone.value.trim())) {
+            setFeedback('请输入正确的 11 位中国大陆手机号');
+            elPhone.focus();
+            return;
+          }
+          state.step = 2;
+          state.maxStep = Math.max(state.maxStep, 2);
+          if (!elCred.value) {
+            elCred.value = state.entityType === 'enterprise' ? SAMPLE_USCC : SAMPLE_ID;
+          }
+          renderStep();
+          renderCredStatus();
+          return;
+        }
+
+        if (state.step === 2) {
+          var check = getCredValidation();
+          if (!check.valid) {
+            setFeedback('证件格式或国标校验位未通过，请检查输入');
+            elCred.focus();
+            return;
+          }
+          if (!elConsent.checked) {
+            setFeedback('请先勾选合规实名核验授权声明');
+            return;
+          }
+          state.step = 3;
+          state.maxStep = 3;
+          renderReceipt();
+          renderStep();
+          setFeedback('核验回执已生成', true);
+          return;
+        }
+
+        // Step 3 -> Reset new KYC
+        state.step = 1;
+        state.maxStep = 1;
+        elName.value = '';
+        elPhone.value = '';
+        elCred.value = '';
+        renderStep();
+        renderCredStatus();
+      });
+
+      elBtnCopyRec.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(state.receiptNo).catch(function () {});
+        }
+        setFeedback('已复制回执流水号：' + state.receiptNo, true);
+      });
+
+      // Pre-fill Step 1 cleanly so reviewers can click straight through or edit
+      elName.value = '上海星河数科清算服务有限公司';
+      elPhone.value = '13817629045';
+      updateEntityLabels();
+      renderStep();
+    })();
+  </script>
+</body>
+</html>

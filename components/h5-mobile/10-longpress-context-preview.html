@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MB-10 · 长按触觉预览与悬浮快捷菜单</title>
+<!-- AI_UI_KB_META
+{
+  "id": "mb-10-longpress-context-preview",
+  "num": "MB-10",
+  "name": "长按触觉预览与悬浮快捷菜单",
+  "en": "Long-Press Context Preview",
+  "stageBg": "#f4f5f7",
+  "stageBgDark": "#090b10",
+  "stageTone": "light",
+  "themeSupport": "dual",
+  "aesthetic": "apple-bento",
+  "bestFor": "移动端消息气泡、日程卡片或待办列表的无打扰长按快捷操作与表情回应",
+  "avoidWhen": "桌面端强依赖右键菜单或卡片本身已有大量显性操作按钮的布局",
+  "scenarios": ["企微消息长按菜单", "移动端快捷表情回应", "卡片上下文浮层预览"],
+  "interactions": ["长按按压缩放触发", "背景高斯模糊聚焦", "快捷表情栏与浮层菜单", "收藏/删除撤销联动"],
+  "tokens": ["--kb-surface-glass", "--kb-accent-indigo", "--kb-accent-rose"],
+  "pairsWith": ["MB-2", "MB-5"],
+  "reusableParts": ["长按计时按压态", "表情快选胶囊栏", "上下文悬浮菜单"]
+}
+-->
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'ai-ui-kb-theme') {
+        document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+      }
+    });
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --menu-bg: rgba(255, 255, 255, 0.94);
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: rgba(15, 23, 42, 0.09);
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --amber: #d97706;
+    --rose: #e11d48;
+    --overlay-bg: rgba(15, 23, 42, 0.34);
+    --shadow-pop: 0 20px 44px -10px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.06);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #090b10;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --menu-bg: rgba(24, 29, 41, 0.94);
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.1);
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.18);
+    --amber: #fbbf24;
+    --rose: #fb7185;
+    --overlay-bg: rgba(0, 0, 0, 0.56);
+    --shadow-pop: 0 22px 48px -10px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  html.is-embed body { padding: 10px; min-height: auto; }
+  html.is-phone body { padding: 8px; }
+
+  .mobile-shell {
+    width: 100%;
+    max-width: 360px;
+    height: 520px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top-header {
+    padding: 14px 16px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .top-header h1 { font-size: 15px; font-weight: 600; }
+
+  .hint-pill {
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .msg-list {
+    flex: 1;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    overflow-y: auto;
+    transition: filter 0.22s ease;
+  }
+
+  .mobile-shell.preview-open .msg-list {
+    filter: blur(5px);
+  }
+
+  .msg-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px 13px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    cursor: pointer;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.16s ease;
+    position: relative;
+  }
+
+  .msg-card.pressing {
+    transform: scale(0.965);
+    border-color: var(--accent);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sender-wrap {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+  }
+
+  .sender-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .sender-name {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .head-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .msg-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .preview-trigger {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--muted);
+    border-radius: 999px;
+    padding: 2px 8px;
+    font-size: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  .msg-text {
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--ink);
+  }
+
+  .card-foot {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .tag-chip {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .tag-chip.saved {
+    background: rgba(217, 119, 6, 0.14);
+    color: var(--amber);
+  }
+
+  .tag-chip.react {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* Context Preview Layer */
+  .context-layer {
+    position: absolute;
+    inset: 0;
+    background: var(--overlay-bg);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 18px 14px;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 30;
+  }
+
+  .mobile-shell.preview-open .context-layer {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .emoji-bar {
+    align-self: flex-start;
+    background: var(--menu-bg);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 5px 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: var(--shadow-pop);
+    transform: translateY(8px) scale(0.92);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mobile-shell.preview-open .emoji-bar {
+    transform: translateY(0) scale(1);
+  }
+
+  .emoji-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    font-size: 16px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.12s ease, background 0.12s ease;
+  }
+
+  .emoji-btn:hover { background: var(--surface-2); transform: scale(1.14); }
+
+  .elevated-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px;
+    box-shadow: var(--shadow-pop);
+    transform: scale(0.96);
+    transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mobile-shell.preview-open .elevated-card {
+    transform: scale(1.01);
+  }
+
+  .floating-menu {
+    width: 210px;
+    background: var(--menu-bg);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    box-shadow: var(--shadow-pop);
+    transform: translateY(-6px) scale(0.94);
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .mobile-shell.preview-open .floating-menu {
+    transform: translateY(0) scale(1);
+  }
+
+  .menu-item {
+    width: 100%;
+    height: 42px;
+    padding: 0 14px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .menu-item + .menu-item { border-top: 1px solid var(--line); }
+  .menu-item:hover { background: var(--surface-2); }
+  .menu-item.danger { color: var(--rose); font-weight: 600; }
+
+  .toast-bar {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 12px;
+    background: var(--ink);
+    color: var(--surface);
+    border-radius: 12px;
+    padding: 9px 12px;
+    font-size: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    transform: translateY(70px);
+    opacity: 0;
+    transition: transform 0.22s ease, opacity 0.2s ease;
+    z-index: 40;
+  }
+
+  .toast-bar.show {
+    transform: translateY(0);
+    opacity: 1;
+  }
+
+  .undo-link {
+    border: none;
+    background: rgba(255, 255, 255, 0.16);
+    color: inherit;
+    border-radius: 999px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="mobile-shell" id="shell" role="region" aria-label="长按触觉预览与悬浮快捷菜单">
+    <header class="top-header">
+      <h1>项目动态流</h1>
+      <span class="hint-pill">长按卡片或点“预览”</span>
+    </header>
+
+    <main class="msg-list" id="msgList"></main>
+
+    <div class="context-layer" id="contextLayer" role="dialog" aria-modal="true" aria-label="快捷操作预览">
+      <div class="emoji-bar" id="emojiBar">
+        <button type="button" class="emoji-btn" data-emoji="👍" aria-label="点赞">👍</button>
+        <button type="button" class="emoji-btn" data-emoji="🔥" aria-label="赞叹">🔥</button>
+        <button type="button" class="emoji-btn" data-emoji="👀" aria-label="关注">👀</button>
+        <button type="button" class="emoji-btn" data-emoji="✅" aria-label="确认">✅</button>
+      </div>
+      <div class="elevated-card" id="elevatedCard"></div>
+      <nav class="floating-menu" id="floatingMenu" aria-label="消息操作菜单">
+        <button type="button" class="menu-item" data-act="reply"><span>引用回复</span><span>↩</span></button>
+        <button type="button" class="menu-item" data-act="forward"><span>转发给同事</span><span>↗</span></button>
+        <button type="button" class="menu-item" data-act="bookmark"><span id="bookmarkMenuText">收藏消息</span><span>★</span></button>
+        <button type="button" class="menu-item danger" data-act="delete"><span>删除动态</span><span>⌫</span></button>
+      </nav>
+    </div>
+
+    <div class="toast-bar" id="toastBar" role="status">
+      <span id="toastText"></span>
+      <button type="button" class="undo-link" id="btnUndo" style="display:none">撤销</button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var messages = [
+    {
+      id: 'm1',
+      sender: '林若曦',
+      initials: '林',
+      time: '14:26',
+      text: '华东星海制造 120 席位续约合同已盖章回传，麻烦法务同学今天 17:00 前归档。',
+      tag: '附件 · 盖章合同.pdf',
+      saved: true,
+      reactions: ['👍 2']
+    },
+    {
+      id: 'm2',
+      sender: '周明远',
+      initials: '周',
+      time: '13:52',
+      text: 'H5 审批卡叠与吸底结算组件已完成 320px 窄屏走查，今晚随 v3.4 灰度包一起发布。',
+      tag: '发布窗 · 20:00',
+      saved: false,
+      reactions: ['🔥 3']
+    },
+    {
+      id: 'm3',
+      sender: '安宁',
+      initials: '安',
+      time: '11:15',
+      text: '提醒大家下周二的年度产品规划评审需提前提交 3 页精简版指标卡片。',
+      tag: '会议提醒',
+      saved: false,
+      reactions: []
+    }
+  ];
+
+  var activeId = null;
+  var deletedBackup = null;
+  var toastTimer = null;
+
+  var shell = document.getElementById('shell');
+  var msgList = document.getElementById('msgList');
+  var contextLayer = document.getElementById('contextLayer');
+  var elevatedCard = document.getElementById('elevatedCard');
+  var bookmarkMenuText = document.getElementById('bookmarkMenuText');
+  var toastBar = document.getElementById('toastBar');
+  var toastText = document.getElementById('toastText');
+  var btnUndo = document.getElementById('btnUndo');
+
+  function showToast(msg, canUndo) {
+    toastText.textContent = msg;
+    btnUndo.style.display = canUndo ? 'inline-block' : 'none';
+    toastBar.classList.add('show');
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toastBar.classList.remove('show');
+    }, canUndo ? 3600 : 1800);
+  }
+
+  function cardInnerHtml(m, showTrigger) {
+    var reacts = m.reactions.map(function (r) {
+      return '<span class="tag-chip react">' + r + '</span>';
+    }).join('');
+    var savedTag = m.saved ? '<span class="tag-chip saved">★ 已收藏</span>' : '';
+    var triggerBtn = showTrigger ? '<button type="button" class="preview-trigger" data-preview="' + m.id + '">预览</button>' : '';
+
+    return '<div class="card-head">' +
+      '<div class="sender-wrap">' +
+        '<div class="sender-avatar">' + m.initials + '</div>' +
+        '<span class="sender-name">' + m.sender + '</span>' +
+      '</div>' +
+      '<div class="head-right">' +
+        '<span class="msg-time">' + m.time + '</span>' +
+        triggerBtn +
+      '</div>' +
+    '</div>' +
+    '<div class="msg-text">' + m.text + '</div>' +
+    '<div class="card-foot">' +
+      '<span class="tag-chip">' + m.tag + '</span>' +
+      savedTag +
+      reacts +
+    '</div>';
+  }
+
+  function openPreview(id) {
+    var item = messages.filter(function (m) { return m.id === id; })[0];
+    if (!item) return;
+    activeId = id;
+    elevatedCard.innerHTML = cardInnerHtml(item, false);
+    bookmarkMenuText.textContent = item.saved ? '取消收藏' : '收藏消息';
+    shell.classList.add('preview-open');
+  }
+
+  function closePreview() {
+    shell.classList.remove('preview-open');
+    activeId = null;
+  }
+
+  function renderList() {
+    msgList.innerHTML = '';
+    messages.forEach(function (m) {
+      var card = document.createElement('article');
+      card.className = 'msg-card';
+      card.innerHTML = cardInnerHtml(m, true);
+
+      var holdTimer = null;
+      function cancelHold() {
+        if (holdTimer) { window.clearTimeout(holdTimer); holdTimer = null; }
+        card.classList.remove('pressing');
+      }
+
+      card.addEventListener('pointerdown', function (e) {
+        if (e.target.closest('.preview-trigger')) return;
+        card.classList.add('pressing');
+        holdTimer = window.setTimeout(function () {
+          card.classList.remove('pressing');
+          openPreview(m.id);
+        }, 360);
+      });
+      card.addEventListener('pointerup', cancelHold);
+      card.addEventListener('pointerleave', cancelHold);
+      card.addEventListener('pointercancel', cancelHold);
+
+      card.querySelector('.preview-trigger').addEventListener('click', function (e) {
+        e.stopPropagation();
+        openPreview(m.id);
+      });
+
+      msgList.appendChild(card);
+    });
+  }
+
+  contextLayer.addEventListener('click', function (e) {
+    if (e.target === contextLayer) closePreview();
+  });
+
+  document.querySelectorAll('.emoji-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var emoji = btn.getAttribute('data-emoji');
+      var item = messages.filter(function (m) { return m.id === activeId; })[0];
+      if (!item) return;
+      var found = false;
+      item.reactions = item.reactions.map(function (r) {
+        if (r.indexOf(emoji) === 0) {
+          found = true;
+          var n = parseInt(r.split(' ')[1] || '1', 10) + 1;
+          return emoji + ' ' + n;
+        }
+        return r;
+      });
+      if (!found) item.reactions.push(emoji + ' 1');
+      closePreview();
+      renderList();
+      showToast('已回应 ' + emoji, false);
+    });
+  });
+
+  document.querySelectorAll('.menu-item').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var act = btn.getAttribute('data-act');
+      var idx = -1;
+      for (var i = 0; i < messages.length; i++) {
+        if (messages[i].id === activeId) { idx = i; break; }
+      }
+      if (idx === -1) return;
+      var item = messages[idx];
+
+      if (act === 'reply') {
+        closePreview();
+        showToast('已引用 ' + item.sender + ' 的消息准备回复', false);
+      } else if (act === 'forward') {
+        closePreview();
+        showToast('已打开企微转发联系人选择器', false);
+      } else if (act === 'bookmark') {
+        item.saved = !item.saved;
+        closePreview();
+        renderList();
+        showToast(item.saved ? '已加入企微收藏夹' : '已从收藏夹移除', false);
+      } else if (act === 'delete') {
+        deletedBackup = { item: item, idx: idx };
+        messages.splice(idx, 1);
+        closePreview();
+        renderList();
+        showToast('已删除该条动态', true);
+      }
+    });
+  });
+
+  btnUndo.addEventListener('click', function () {
+    if (!deletedBackup) return;
+    messages.splice(deletedBackup.idx, 0, deletedBackup.item);
+    deletedBackup = null;
+    toastBar.classList.remove('show');
+    renderList();
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && shell.classList.contains('preview-open')) closePreview();
+  });
+
+  renderList();
+})();
+</script>
+</body>
+</html>

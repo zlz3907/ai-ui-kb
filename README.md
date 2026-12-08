@@ -1,8 +1,8 @@
 # ai-ui-kb · AI 视觉与 UI 知识库
 
 <p align="center">
-  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v3.0 · 132 套零凑数精选 · 全量明暗双态 CI 质检）</strong><br/>
-  <em>AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector — W3C DTCG Design Tokens + Curated Ecosystem Standards + 132 Handcrafted Zero-Dependency Dual-Theme Demos (9 Component Categories · 10 Flagship Business Blueprints)</em>
+  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v3.1 · 208 套零凑数精选 · 全量明暗双态 CI 质检）</strong><br/>
+  <em>AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector — W3C DTCG Design Tokens + Curated Ecosystem Standards + 208 Handcrafted Zero-Dependency Dual-Theme Demos (13 Component Categories · 14 Flagship Business Blueprints)</em>
 </p>
 
 <p align="center">
@@ -17,7 +17,7 @@
 
 ## 核心亮点
 
-- **132 套零依赖单文件精选范本（全量明暗双态 + 无头 Chrome 多断点质检）**：拒绝廉价换色凑数，每一套均为独立高频 UI/交互原型——覆盖 **W3C DTCG Design Tokens** + **生态标准推荐** + **表单与日期输入 16（FM-1~16）** + **表格与数据可视化 16（DV-1~16）** + **流行风格卡片 14（01~14）** + **潮流微交互与动效 14（FX-1~14）** + **动效按钮与微控件 14（CT-1~14）** + **AI 专属组件 12（AI-1~12）** + **手势弹层与反馈 12（OV-1~12）** + **导航与布局容器 12（NV-1~12）** + **系统态与管理原语 12（ST-1~12）** + **10 套旗舰整页模板（Fey / 德系工业 / 瑞士年报 / Apple Bento / Linear / Stripe / Vercel / Attio / War Room / Mercury）**。
+- **208 套零依赖单文件精选范本（全量明暗双态 + 无头 Chrome 多断点质检）**：拒绝廉价换色凑数，每一套均为独立高频 UI/交互原型——覆盖 **W3C DTCG Design Tokens** + **生态标准推荐** + **表格与数据可视化 24（DV-1~24）** + **表单与日期输入 22（FM-1~22）** + **潮流微交互与动效 20（FX-1~20）** + **AI 专属组件 18（AI-1~18）** + **流行风格卡片 14（01~14）** + **动效按钮与微控件 14（CT-1~14）** + **手势弹层与反馈 12（OV-1~12）** + **导航与布局容器 12（NV-1~12）** + **系统态与管理原语 12（ST-1~12）** + **编辑器与代码画布 12（ED-1~12）** + **计费交易与财资 12（CM-1~12）** + **协同办公与看板 12（CL-1~12）** + **移动 H5 原生手势 10（MB-1~10）** + **14 套旗舰整页模板（Fey / 德系工业 / 瑞士年报 / Apple Bento / Linear / Stripe / Vercel / Attio / War Room / Mercury / Notion / Grafana / PostHog / Raycast）**。
 - **一句话生成项目专属组件库**：`registry.json` 内置每套组件的 `aesthetic / bestFor / avoidWhen / pairsWith / reusableParts` 结构化选型描述，配合全局 Agent Skill 与 `cli recommend` 命令，一句话即可为任意新/老项目自动挑出配套组件清单并一键初始化底座。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
@@ -39,17 +39,21 @@ ai-ui-kb/
 │   └── anti-patterns.md                 # 8 大 Do / Don't 正反对照规范
 ├── interactions/                        # 02 Interactions：移动端 H5 工程规范
 │   └── mobile-h5-patterns.md            # 防滚动误触按压、rAF 3D 扫光、Safari 毛玻璃兜底
-├── components/                          # 03 Components：122 套零依赖精选基准件（9 大深度类目）
+├── components/                          # 03 Components：194 套零依赖精选基准件（13 大深度类目）
 │   ├── h5-cards/                        # 14 套流行风格与商业卡片
-│   ├── motion-fx/                       # 14 套潮流微交互与空间动效
-│   ├── h5-forms/                        # 16 套全谱系表单与日期输入（Input/Textarea/OTP/Radio/Checkbox/Select/Upload/DateRange/Cron/Signature/Cascader...）
-│   ├── data-viz/                        # 16 套多维表格与可视化（拓扑/行内编辑表/树形表/财务账单/漏斗/同期群/雷达/桑基/甘特/日志/子弹/矩形树图）
+│   ├── motion-fx/                       # 20 套潮流微交互与空间动效
+│   ├── h5-forms/                        # 22 套全谱系表单与日期输入（Input/OTP/Radio/Select/Upload/DateRange/Cron/Signature/Transfer/Query/KYC...）
+│   ├── data-viz/                        # 24 套多维表格与可视化（拓扑/行内编辑表/树形表/漏斗/同期群/雷达/桑基/甘特/K线/箱线/地图/相关阵/SLA直方图）
 │   ├── h5-controls/                     # 14 套高质感按钮与精密物理控件（长按确认/双滑块直方图/旋转旋钮/SpeedDial/键帽/NPS/异步中止/磁吸 CTA）
-│   ├── h5-ai/                           # 12 套 AI-Native 组件（思考流/Diff审阅/工具追踪/模型参数/划词润色/盲测竞技场/Artifact/护栏）
+│   ├── h5-ai/                           # 18 套 AI-Native 组件（思考流/Diff审阅/工具追踪/盲测/Artifact/Token预算/多Agent拓扑/RAG溯源/语音球/评测卡）
 │   ├── h5-overlays/                     # 12 套手势弹层与反馈（阻尼抽屉/玻璃菜单/灵动岛/Sonner 栈/聚光灯指引/抽屉/快捷键/通知中心/批量浮条）
 │   ├── h5-navigation/                   # 12 套导航与布局容器（悬浮 Dock/可折叠侧栏/面包屑/审批时间轴/拖拽分栏/分页/租户切换/文件树/状态条）
-│   └── h5-states/                       # 12 套系统态与管理原语（空态/403-404-500/骨架屏/Passkey SSO/审计流/RBAC矩阵/密钥/Webhook/配额/离线同步）
-├── templates/                           # 04 Templates：10 套高辨识度旗舰业务整页
+│   ├── h5-states/                       # 12 套系统态与管理原语（空态/403-404-500/骨架屏/Passkey SSO/审计流/RBAC矩阵/密钥/Webhook/配额/离线同步）
+│   ├── h5-editors/                      # 12 套编辑器与代码画布（Markdown分栏/代码Diff/JSON树/SQL/公式/节点流/批注/CSV映射/正则/块级/Schema）
+│   ├── h5-commerce/                     # 12 套计费交易与财资（席位报价/折算对比/收银台/物流追踪/多币种换汇/发票/支付库/阶梯费率/购物车/退款/License/券）
+│   ├── h5-collab/                       # 12 套协同办公与看板（敏捷看板/周排班/讨论串/会议待办/OKR树/投票/审批箱/资产库/工单分诊/站会/负荷矩阵/路线图）
+│   └── h5-mobile/                       # 10 套移动 H5 原生手势（滑动卡叠/底部操作表/字母索引/悬浮底栏/语音气泡/进度故事/安全PIN/筛选抽屉/吸底合算/长按菜单）
+├── templates/                           # 04 Templates：14 套高辨识度旗舰业务整页
 │   ├── fey-financial-cockpit.html       # TPL-1 Fey 精密暗夜金融终端驾驶舱
 │   ├── industrial-telemetry-cockpit.html# TPL-2 德系工业精密仪器驾驶舱（Dieter Rams × Teenage Engineering）
 │   ├── swiss-editorial-bi-sandbox.html  # TPL-3 瑞士金融年报 · What-If 经营沙盘
@@ -59,7 +63,11 @@ ai-ui-kb/
 │   ├── vercel-deploy-observability.html # TPL-7 Vercel 风格发布流水线与边缘可观测台
 │   ├── attio-crm-deal-pipeline.html     # TPL-8 Attio 风格高定大客商机与成交管道看板
 │   ├── warroom-sla-incident-cockpit.html# TPL-9 故障应急与 SLA 战情指挥室
-│   └── mercury-treasury-accounts.html   # TPL-10 Mercury 风格多账户企业司库与大额拨付台
+│   ├── mercury-treasury-accounts.html   # TPL-10 Mercury 风格多账户企业司库与大额拨付台
+│   ├── notion-knowledge-wiki.html       # TPL-11 Notion × Craft 极简知识库文档工作台
+│   ├── grafana-metrics-explorer.html    # TPL-12 Grafana × Datadog 极客级实时指标观测台
+│   ├── posthog-product-analytics.html   # TPL-13 PostHog 风格产品增长漏斗与留存工作台
+│   └── raycast-ai-command-hub.html      # TPL-14 Raycast × Arc AI 桌面指令启动中枢
 ├── scripts/audit.mjs                    # 自动化语法、链接与无头 Chrome 多断点溢出/对齐质检脚本
 ├── .github/workflows/ci.yml             # GitHub Actions 自动质检 CI
 ├── adapters/                            # 05 Engineering：主流前端框架适配层
@@ -88,8 +96,11 @@ ai-ui-kb/
 
 ### 3. 使用零依赖 CLI 拉取组件（Node 18+）
 ```bash
-# 查看全部 13 套组件 ID
+# 查看全部 208 套组件与模板编号
 node bin/ai-ui-kb.mjs list
+
+# 一句话智能选型（自动输出配套组件清单与落地命令）
+node bin/ai-ui-kb.mjs recommend "高管资金 BI 看板 + 审批工作流 + AI RAG 溯源"
 
 # 复制纯卡片片段（自动剥离 html/body 壳）+ Design Tokens
 node bin/ai-ui-kb.mjs add ai-01-thinking-stream --snippet --with-tokens --dir ./src/widgets
@@ -105,11 +116,12 @@ node bin/ai-ui-kb.mjs add 06-obsidian-gold-vip --with-tokens --vue --dir ./src/c
 
 ## English Overview
 
-**`ai-ui-kb` (v1.2)** is an open-source **AI-Native Visual & Mobile H5 UI Knowledge Base** built for **Cursor, Claude, Gemini**, and frontend engineers who want tactile, high-craft mobile UI instead of generic AI slop.
+**`ai-ui-kb` (v3.1)** is an open-source **AI-Native Visual & UI Knowledge Base and Project UI-Kit Architect** built for **Cursor, Claude, Gemini**, and frontend engineers who want tactile, high-craft UI instead of generic AI slop.
 
 ### What's Inside
-- **13 Zero-Dependency Single-File H5 Components**: 7 visual-style cards (`components/h5-cards/`), 3 AI-native chat/voice/skeleton components (`components/h5-ai/`), and 3 gesture/overlay primitives (`components/h5-overlays/`).
-- **Foundations & Anti-Patterns**: Unified `--kb-*` CSS/JSON Design Tokens (`tokens/`) plus 8 concrete **Do / Don't** anti-slop guardrails (`guidelines/anti-patterns.md`).
+- **208 Zero-Dependency Single-File Curated Demos**: 194 interactive dual-theme components across **13 deep categories** (Data-Viz 24, Forms 22, Motion-FX 20, AI-Native 18, Cards 14, Controls 14, Overlays 12, Navigation 12, System States 12, Editors 12, Commerce 12, Collab 12, Mobile H5 10) + **14 flagship full-page business blueprints**.
+- **Foundations & Anti-Patterns**: W3C DTCG `--kb-*` CSS/JSON Design Tokens (`tokens/`), curated external ecosystem standards (`guidelines/ecosystem-standards.md`), plus 10 concrete **Do / Don't** anti-slop guardrails (`guidelines/anti-patterns.md`).
+- **Automated Headless Chrome Multi-Viewport Light/Dark CI Audit**: Every single demo is verified at `320px` Light and `373px` Dark (zero horizontal overflow, zero vertical pill wrap, verified dark-mode body luminance).
 - **Mobile H5 Engineering Spec**: Scroll-safe tactile touch feedback, `rAF` 3D shimmer tilt, and Safari `-webkit-backdrop-filter` fallback standards (`interactions/mobile-h5-patterns.md`).
 - **Core-First + Thin Framework Adapters**: Ready for **Vanilla H5**, **Tailwind CSS (v3 & v4)**, **Headless ESM/TS**, and **Vue 3 Composables + SFC** (`adapters/`).
 - **Agent-Ready Distribution**: `llms.txt`, structured `registry.json`, installable Agent Skill (`skills/ai-ui-kb/SKILL.md`), zero-dependency Node CLI (`bin/ai-ui-kb.mjs`), and a live de-boxed GitHub Pages workbench (`index.html`).

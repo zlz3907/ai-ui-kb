@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-19 · AND/OR 条件规则查询构造器 — Visual Rule &amp; Query Builder | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-19-visual-rule-query-builder",
+    "num": "FM-19",
+    "category": "h5-forms",
+    "name": "AND/OR 条件规则查询构造器",
+    "en": "Visual Rule & Query Builder",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "vercel-clean",
+    "bestFor": "风控策略引擎、CRM 客户分群圈选、BI 高级筛选与告警触发规则配置",
+    "avoidWhen": "仅含 1~2 个固定下拉筛选项的常规列表搜索栏（请使用顶部内联筛选条）",
+    "scenarios": ["金融反欺诈与交易风控规则编排", "CDP/CRM 营销人群多条件圈选", "自动化工单路由与告警触发策略", "数据分析平台可视化 SQL WHERE 生成"],
+    "interactions": ["一键切换 AND（满足全部）/ OR（满足任一）逻辑组合关系", "动态增删与复制规则行，操作符和值控件随字段类型自动切换", "内置 24 条模拟业务记录实时计算当前规则命中数与命中率", "双标签页实时输出可读查询表达式与结构化 JSON AST 并支持复制"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono", "--kb-surface"],
+    "pairsWith": ["FM-16", "FM-17", "TB-1"],
+    "reusableParts": ["CombinatorSegmentedToggle", "DynamicRuleRow", "LiveAstExpressionPreview"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-hover: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.10);
+      --line-strong: rgba(15, 23, 42, 0.20);
+      --and-color: #4f46e5;
+      --and-soft: rgba(79, 70, 229, 0.10);
+      --or-color: #d97706;
+      --or-soft: rgba(217, 119, 6, 0.12);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.11);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.10);
+      --code-bg: #0f172a;
+      --code-ink: #e2e8f0;
+      --code-key: #93c5fd;
+      --code-op: #fbbf24;
+      --code-val: #6ee7b7;
+      --shadow: 0 20px 44px -26px rgba(15, 23, 42, 0.20);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-hover: #202737;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.19);
+      --and-color: #818cf8;
+      --and-soft: rgba(129, 140, 248, 0.16);
+      --or-color: #fbbf24;
+      --or-soft: rgba(251, 191, 36, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --code-bg: #07090e;
+      --code-ink: #e5e7eb;
+      --shadow: 0 24px 48px -24px rgba(0, 0, 0, 0.72);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      max-width: 780px;
+      min-width: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .hd {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hd-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+      flex: 1 1 200px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--and-color);
+      letter-spacing: 0.04em;
+    }
+
+    .title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .sub {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .hit-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--emerald-soft);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .combinator {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      gap: 3px;
+    }
+
+    .comb-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .comb-btn.is-active[data-logic="AND"] {
+      background: var(--and-soft);
+      color: var(--and-color);
+    }
+
+    .comb-btn.is-active[data-logic="OR"] {
+      background: var(--or-soft);
+      color: var(--or-color);
+    }
+
+    .presets {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .preset-btn {
+      appearance: none;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: border-color 0.14s ease, color 0.14s ease, background 0.14s ease;
+    }
+
+    .preset-btn:hover {
+      border-color: var(--line-strong);
+      background: var(--surface-hover);
+      color: var(--ink);
+    }
+
+    .rules-group {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 12px 12px 12px 24px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .rules-group::before {
+      content: "";
+      position: absolute;
+      left: 11px;
+      top: 16px;
+      bottom: 16px;
+      width: 2px;
+      border-radius: 2px;
+      background: var(--and-color);
+      opacity: 0.45;
+      transition: background 0.16s ease;
+    }
+
+    .rules-group.is-or::before {
+      background: var(--or-color);
+    }
+
+    .rule-row {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1.15fr) minmax(0, 0.85fr) minmax(0, 1.15fr) auto;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      min-width: 0;
+    }
+
+    .logic-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      min-width: 44px;
+      text-align: center;
+      padding: 4px 6px;
+      border-radius: 6px;
+      background: var(--and-soft);
+      color: var(--and-color);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .rules-group.is-or .logic-badge.is-join {
+      background: var(--or-soft);
+      color: var(--or-color);
+    }
+
+    .logic-badge.is-where {
+      background: var(--surface-2);
+      color: var(--muted);
+      border: 1px solid var(--line);
+    }
+
+    .ctrl {
+      width: 100%;
+      min-width: 0;
+      height: 34px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      outline: none;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .ctrl.is-mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ctrl:focus {
+      border-color: var(--and-color);
+      box-shadow: 0 0 0 3px var(--and-soft);
+    }
+
+    .row-ops {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+    }
+
+    .icon-btn:hover { background: var(--surface-hover); color: var(--ink); border-color: var(--line-strong); }
+    .icon-btn.is-danger:hover { background: var(--rose-soft); color: var(--rose); border-color: rgba(225, 29, 72, 0.3); }
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .add-row-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding-top: 2px;
+    }
+
+    .btn-add {
+      appearance: none;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px dashed var(--line-strong);
+      background: var(--surface);
+      color: var(--and-color);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, border-color 0.14s ease;
+    }
+
+    .btn-add:hover {
+      background: var(--and-soft);
+      border-color: var(--and-color);
+    }
+
+    .rule-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .preview-box {
+      border-radius: 13px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background: var(--code-bg);
+      min-width: 0;
+    }
+
+    .preview-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      flex-wrap: wrap;
+    }
+
+    .tab-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: #94a3b8;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .tab-btn.is-active {
+      background: rgba(255, 255, 255, 0.12);
+      color: #f8fafc;
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e2e8f0;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.14s ease;
+    }
+
+    .copy-btn:hover { background: rgba(255, 255, 255, 0.14); }
+
+    .code-scroll {
+      max-width: 100%;
+      overflow-x: auto;
+      padding: 12px 14px;
+    }
+
+    .code-pre {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--code-ink);
+      font-variant-numeric: tabular-nums;
+      white-space: pre;
+    }
+
+    .tok-key { color: var(--code-key); }
+    .tok-op { color: var(--code-op); font-weight: 600; }
+    .tok-val { color: var(--code-val); }
+    .tok-comb { color: #c4b5fd; font-weight: 700; }
+
+    @media (max-width: 620px) {
+      .card { padding: 14px; border-radius: 16px; }
+      .rules-group { padding: 10px 10px 10px 18px; }
+      .rules-group::before { left: 8px; }
+      .rule-row {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 6px;
+      }
+      .rule-row .logic-badge { justify-self: start; }
+      .rule-row .row-ops { justify-self: end; }
+      .rule-row .ctrl-field { grid-column: 1 / -1; }
+      .rule-row .ctrl-op { grid-column: 1 / 2; }
+      .rule-row .ctrl-val { grid-column: 2 / 3; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="AND/OR 条件规则查询构造器">
+      <header class="hd">
+        <div class="hd-left">
+          <span class="eyebrow">FM-19 · VISUAL RULE QUERY BUILDER</span>
+          <h1 class="title">AND / OR 条件规则查询构造器</h1>
+          <p class="sub">可视化编排多字段过滤条件，操作符与值输入随字段类型自动适配，实时演算命中数与表达式。</p>
+        </div>
+        <div class="hit-pill" id="hitPill">命中 0 / 24 条记录 (0%)</div>
+      </header>
+
+      <div class="toolbar">
+        <div class="combinator" role="group" aria-label="逻辑组合符">
+          <button type="button" class="comb-btn is-active" data-logic="AND">AND · 满足全部</button>
+          <button type="button" class="comb-btn" data-logic="OR">OR · 满足任一</button>
+        </div>
+        <div class="presets">
+          <button type="button" class="preset-btn" data-preset="risk">高风险大额单</button>
+          <button type="button" class="preset-btn" data-preset="vip">亚太 VIP 客户</button>
+          <button type="button" class="preset-btn" data-preset="review">异常待复核</button>
+        </div>
+      </div>
+
+      <div class="rules-group" id="rulesGroup">
+        <div id="rulesContainer" style="display:flex;flex-direction:column;gap:8px;min-width:0;"></div>
+        <div class="add-row-bar">
+          <button type="button" class="btn-add" id="btnAddRule">+ 添加条件行</button>
+          <span class="rule-count" id="ruleCount">3 条生效规则</span>
+        </div>
+      </div>
+
+      <div class="preview-box">
+        <div class="preview-hd">
+          <div class="tab-group" role="tablist">
+            <button type="button" class="tab-btn is-active" data-tab="expr" role="tab">查询表达式 (SQL)</button>
+            <button type="button" class="tab-btn" data-tab="json" role="tab">JSON AST</button>
+          </div>
+          <button type="button" class="copy-btn" id="btnCopyCode">复制当前输出</button>
+        </div>
+        <div class="code-scroll">
+          <pre class="code-pre" id="codeOutput"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var FIELDS = {
+        amount: {
+          label: '订单金额 (CNY)',
+          type: 'number',
+          ops: [
+            { id: '>=', label: '>= 大于等于' },
+            { id: '>', label: '> 大于' },
+            { id: '<=', label: '<= 小于等于' },
+            { id: '<', label: '< 小于' },
+            { id: '=', label: '= 等于' }
+          ],
+          defaultValue: '5000'
+        },
+        risk_score: {
+          label: '风控评分 (0-100)',
+          type: 'number',
+          ops: [
+            { id: '>=', label: '>= 大于等于' },
+            { id: '>', label: '> 大于' },
+            { id: '<=', label: '<= 小于等于' },
+            { id: '<', label: '< 小于' }
+          ],
+          defaultValue: '70'
+        },
+        tier: {
+          label: '客户等级',
+          type: 'enum',
+          options: ['Enterprise', 'VIP', 'Growth', 'Standard'],
+          ops: [
+            { id: '=', label: '= 等于' },
+            { id: '!=', label: '!= 不等于' }
+          ],
+          defaultValue: 'VIP'
+        },
+        region: {
+          label: '业务大区',
+          type: 'enum',
+          options: ['APAC', 'EMEA', 'NA', 'CN-East'],
+          ops: [
+            { id: '=', label: '= 等于' },
+            { id: '!=', label: '!= 不等于' }
+          ],
+          defaultValue: 'APAC'
+        },
+        status: {
+          label: '支付状态',
+          type: 'enum',
+          options: ['paid', 'pending', 'flagged', 'refunded'],
+          ops: [
+            { id: '=', label: '= 等于' },
+            { id: '!=', label: '!= 不等于' }
+          ],
+          defaultValue: 'flagged'
+        },
+        channel: {
+          label: '来源渠道',
+          type: 'text',
+          ops: [
+            { id: 'contains', label: '包含 (LIKE)' },
+            { id: '=', label: '= 精确匹配' },
+            { id: '!=', label: '!= 不等于' }
+          ],
+          defaultValue: 'api'
+        }
+      };
+
+      // Deterministic 24-record enterprise dataset for live matching preview
+      var DATASET = [
+        { amount: 18500, risk_score: 82, tier: 'Enterprise', region: 'APAC', status: 'flagged', channel: 'open-api' },
+        { amount: 6400, risk_score: 76, tier: 'VIP', region: 'APAC', status: 'paid', channel: 'web-portal' },
+        { amount: 980, risk_score: 18, tier: 'Standard', region: 'CN-East', status: 'paid', channel: 'ios-app' },
+        { amount: 24000, risk_score: 91, tier: 'Enterprise', region: 'NA', status: 'flagged', channel: 'open-api' },
+        { amount: 5200, risk_score: 45, tier: 'VIP', region: 'APAC', status: 'paid', channel: 'partner-api' },
+        { amount: 3100, risk_score: 64, tier: 'Growth', region: 'EMEA', status: 'pending', channel: 'web-portal' },
+        { amount: 12800, risk_score: 74, tier: 'VIP', region: 'CN-East', status: 'flagged', channel: 'open-api' },
+        { amount: 450, risk_score: 12, tier: 'Standard', region: 'NA', status: 'paid', channel: 'ios-app' },
+        { amount: 8900, risk_score: 88, tier: 'Growth', region: 'APAC', status: 'flagged', channel: 'sdk-api' },
+        { amount: 15600, risk_score: 29, tier: 'Enterprise', region: 'EMEA', status: 'paid', channel: 'direct-sales' },
+        { amount: 7200, risk_score: 71, tier: 'VIP', region: 'APAC', status: 'pending', channel: 'open-api' },
+        { amount: 2150, risk_score: 35, tier: 'Growth', region: 'CN-East', status: 'paid', channel: 'wechat-mini' },
+        { amount: 31200, risk_score: 62, tier: 'Enterprise', region: 'APAC', status: 'paid', channel: 'direct-sales' },
+        { amount: 4800, risk_score: 79, tier: 'Standard', region: 'NA', status: 'refunded', channel: 'web-portal' },
+        { amount: 6700, risk_score: 52, tier: 'VIP', region: 'EMEA', status: 'paid', channel: 'partner-api' },
+        { amount: 11200, risk_score: 84, tier: 'Enterprise', region: 'APAC', status: 'flagged', channel: 'open-api' },
+        { amount: 1600, risk_score: 22, tier: 'Standard', region: 'CN-East', status: 'paid', channel: 'ios-app' },
+        { amount: 5900, risk_score: 68, tier: 'Growth', region: 'NA', status: 'pending', channel: 'sdk-api' },
+        { amount: 9400, risk_score: 73, tier: 'VIP', region: 'APAC', status: 'paid', channel: 'open-api' },
+        { amount: 2700, risk_score: 90, tier: 'Standard', region: 'EMEA', status: 'flagged', channel: 'web-portal' },
+        { amount: 42000, risk_score: 38, tier: 'Enterprise', region: 'NA', status: 'paid', channel: 'direct-sales' },
+        { amount: 5100, risk_score: 75, tier: 'Growth', region: 'CN-East', status: 'flagged', channel: 'sdk-api' },
+        { amount: 8200, risk_score: 41, tier: 'VIP', region: 'APAC', status: 'refunded', channel: 'web-portal' },
+        { amount: 1350, risk_score: 15, tier: 'Standard', region: 'APAC', status: 'paid', channel: 'wechat-mini' }
+      ];
+
+      var uid = 1;
+      function makeRule(field, op, value) {
+        return { id: 'r' + (uid++), field: field, op: op, value: String(value) };
+      }
+
+      var state = {
+        combinator: 'AND',
+        activeTab: 'expr',
+        rules: [
+          makeRule('amount', '>=', '5000'),
+          makeRule('risk_score', '>=', '70'),
+          makeRule('region', '=', 'APAC')
+        ]
+      };
+
+      var elGroup = document.getElementById('rulesGroup');
+      var elContainer = document.getElementById('rulesContainer');
+      var elHitPill = document.getElementById('hitPill');
+      var elRuleCount = document.getElementById('ruleCount');
+      var elCodeOut = document.getElementById('codeOutput');
+      var elBtnAdd = document.getElementById('btnAddRule');
+      var elBtnCopy = document.getElementById('btnCopyCode');
+      var combBtns = document.querySelectorAll('[data-logic]');
+      var tabBtns = document.querySelectorAll('[data-tab]');
+
+      function evalRule(rec, rule) {
+        var def = FIELDS[rule.field];
+        var actual = rec[rule.field];
+        if (def.type === 'number') {
+          var target = Number(rule.value);
+          if (isNaN(target)) return false;
+          if (rule.op === '>=') return actual >= target;
+          if (rule.op === '>') return actual > target;
+          if (rule.op === '<=') return actual <= target;
+          if (rule.op === '<') return actual < target;
+          if (rule.op === '=') return actual === target;
+          return false;
+        }
+        var aStr = String(actual).toLowerCase();
+        var tStr = String(rule.value).trim().toLowerCase();
+        if (rule.op === '=') return aStr === tStr;
+        if (rule.op === '!=') return aStr !== tStr;
+        if (rule.op === 'contains') return aStr.indexOf(tStr) !== -1;
+        return false;
+      }
+
+      function computeHits() {
+        if (state.rules.length === 0) return DATASET.length;
+        return DATASET.filter(function (rec) {
+          if (state.combinator === 'AND') {
+            return state.rules.every(function (r) { return evalRule(rec, r); });
+          }
+          return state.rules.some(function (r) { return evalRule(rec, r); });
+        }).length;
+      }
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function buildPlainOutput() {
+        if (state.activeTab === 'json') {
+          return JSON.stringify({
+            combinator: state.combinator,
+            rules: state.rules.map(function (r) {
+              var def = FIELDS[r.field];
+              return {
+                field: r.field,
+                operator: r.op,
+                value: def.type === 'number' ? Number(r.value) : r.value
+              };
+            })
+          }, null, 2);
+        }
+        if (state.rules.length === 0) return 'WHERE 1 = 1';
+        var lines = state.rules.map(function (r, idx) {
+          var def = FIELDS[r.field];
+          var valStr = def.type === 'number' ? r.value : "'" + r.value + "'";
+          var clause = r.op === 'contains'
+            ? r.field + " LIKE '%" + r.value + "%'"
+            : r.field + ' ' + r.op + ' ' + valStr;
+          return (idx === 0 ? 'WHERE ' : '  ' + state.combinator + ' ') + clause;
+        });
+        return lines.join('\n');
+      }
+
+      function renderCode() {
+        if (state.activeTab === 'json') {
+          elCodeOut.textContent = buildPlainOutput();
+          return;
+        }
+        if (state.rules.length === 0) {
+          elCodeOut.innerHTML = '<span class="tok-comb">WHERE</span> 1 = 1';
+          return;
+        }
+        var htmlLines = state.rules.map(function (r, idx) {
+          var def = FIELDS[r.field];
+          var prefix = idx === 0
+            ? '<span class="tok-comb">WHERE</span> '
+            : '  <span class="tok-comb">' + state.combinator + '</span> ';
+          var keyHtml = '<span class="tok-key">' + escapeHtml(r.field) + '</span>';
+          if (r.op === 'contains') {
+            return prefix + keyHtml + ' <span class="tok-op">LIKE</span> <span class="tok-val">\'%' + escapeHtml(r.value) + '%\'</span>';
+          }
+          var valHtml = def.type === 'number'
+            ? '<span class="tok-val">' + escapeHtml(r.value) + '</span>'
+            : '<span class="tok-val">\'' + escapeHtml(r.value) + '\'</span>';
+          return prefix + keyHtml + ' <span class="tok-op">' + escapeHtml(r.op) + '</span> ' + valHtml;
+        });
+        elCodeOut.innerHTML = htmlLines.join('\n');
+      }
+
+      function renderRows() {
+        elContainer.innerHTML = '';
+        state.rules.forEach(function (rule, idx) {
+          var def = FIELDS[rule.field];
+          var row = document.createElement('div');
+          row.className = 'rule-row';
+
+          // Badge
+          var badge = document.createElement('span');
+          badge.className = 'logic-badge ' + (idx === 0 ? 'is-where' : 'is-join');
+          badge.textContent = idx === 0 ? 'WHERE' : state.combinator;
+
+          // Field select
+          var fieldSel = document.createElement('select');
+          fieldSel.className = 'ctrl ctrl-field';
+          fieldSel.setAttribute('aria-label', '选择字段');
+          Object.keys(FIELDS).forEach(function (fk) {
+            var opt = document.createElement('option');
+            opt.value = fk;
+            opt.textContent = FIELDS[fk].label;
+            if (fk === rule.field) opt.selected = true;
+            fieldSel.appendChild(opt);
+          });
+          fieldSel.addEventListener('change', function () {
+            var nextField = fieldSel.value;
+            var nextDef = FIELDS[nextField];
+            rule.field = nextField;
+            rule.op = nextDef.ops[0].id;
+            rule.value = nextDef.defaultValue;
+            render();
+          });
+
+          // Operator select
+          var opSel = document.createElement('select');
+          opSel.className = 'ctrl ctrl-op is-mono';
+          opSel.setAttribute('aria-label', '选择操作符');
+          def.ops.forEach(function (o) {
+            var opt = document.createElement('option');
+            opt.value = o.id;
+            opt.textContent = o.label;
+            if (o.id === rule.op) opt.selected = true;
+            opSel.appendChild(opt);
+          });
+          opSel.addEventListener('change', function () {
+            rule.op = opSel.value;
+            updateStatsAndCode();
+          });
+
+          // Value control
+          var valCtrl;
+          if (def.type === 'enum') {
+            valCtrl = document.createElement('select');
+            valCtrl.className = 'ctrl ctrl-val';
+            def.options.forEach(function (ov) {
+              var opt = document.createElement('option');
+              opt.value = ov;
+              opt.textContent = ov;
+              if (ov === rule.value) opt.selected = true;
+              valCtrl.appendChild(opt);
+            });
+            valCtrl.addEventListener('change', function () {
+              rule.value = valCtrl.value;
+              updateStatsAndCode();
+            });
+          } else {
+            valCtrl = document.createElement('input');
+            valCtrl.type = def.type === 'number' ? 'number' : 'text';
+            valCtrl.className = 'ctrl ctrl-val' + (def.type === 'number' ? ' is-mono' : '');
+            valCtrl.value = rule.value;
+            valCtrl.placeholder = def.type === 'number' ? '输入数值' : '输入关键词';
+            valCtrl.addEventListener('input', function () {
+              rule.value = valCtrl.value;
+              updateStatsAndCode();
+            });
+          }
+          valCtrl.setAttribute('aria-label', '规则值');
+
+          // Actions
+          var opsWrap = document.createElement('div');
+          opsWrap.className = 'row-ops';
+
+          var dupBtn = document.createElement('button');
+          dupBtn.type = 'button';
+          dupBtn.className = 'icon-btn';
+          dupBtn.title = '复制该行';
+          dupBtn.textContent = '+';
+          dupBtn.addEventListener('click', function () {
+            state.rules.splice(idx + 1, 0, makeRule(rule.field, rule.op, rule.value));
+            render();
+          });
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'icon-btn is-danger';
+          delBtn.title = '删除该行';
+          delBtn.textContent = '×';
+          delBtn.disabled = state.rules.length <= 1;
+          delBtn.addEventListener('click', function () {
+            if (state.rules.length <= 1) return;
+            state.rules.splice(idx, 1);
+            render();
+          });
+
+          opsWrap.appendChild(dupBtn);
+          opsWrap.appendChild(delBtn);
+
+          row.appendChild(badge);
+          row.appendChild(fieldSel);
+          row.appendChild(opSel);
+          row.appendChild(valCtrl);
+          row.appendChild(opsWrap);
+          elContainer.appendChild(row);
+        });
+      }
+
+      function updateStatsAndCode() {
+        var hits = computeHits();
+        var pct = Math.round((hits / DATASET.length) * 100);
+        elHitPill.textContent = '命中 ' + hits + ' / ' + DATASET.length + ' 条记录 (' + pct + '%)';
+        elRuleCount.textContent = state.rules.length + ' 条生效规则 · ' + state.combinator;
+        renderCode();
+      }
+
+      function render() {
+        elGroup.classList.toggle('is-or', state.combinator === 'OR');
+        combBtns.forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-logic') === state.combinator);
+        });
+        tabBtns.forEach(function (b) {
+          b.classList.toggle('is-active', b.getAttribute('data-tab') === state.activeTab);
+        });
+        renderRows();
+        updateStatsAndCode();
+      }
+
+      combBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.combinator = btn.getAttribute('data-logic');
+          render();
+        });
+      });
+
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.activeTab = btn.getAttribute('data-tab');
+          tabBtns.forEach(function (b) {
+            b.classList.toggle('is-active', b.getAttribute('data-tab') === state.activeTab);
+          });
+          renderCode();
+        });
+      });
+
+      elBtnAdd.addEventListener('click', function () {
+        var keys = Object.keys(FIELDS);
+        var nextKey = keys[state.rules.length % keys.length];
+        var def = FIELDS[nextKey];
+        state.rules.push(makeRule(nextKey, def.ops[0].id, def.defaultValue));
+        render();
+      });
+
+      document.querySelectorAll('[data-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var p = btn.getAttribute('data-preset');
+          if (p === 'risk') {
+            state.combinator = 'AND';
+            state.rules = [
+              makeRule('amount', '>=', '5000'),
+              makeRule('risk_score', '>=', '70'),
+              makeRule('status', '=', 'flagged')
+            ];
+          } else if (p === 'vip') {
+            state.combinator = 'AND';
+            state.rules = [
+              makeRule('tier', '=', 'VIP'),
+              makeRule('region', '=', 'APAC')
+            ];
+          } else if (p === 'review') {
+            state.combinator = 'OR';
+            state.rules = [
+              makeRule('status', '=', 'flagged'),
+              makeRule('status', '=', 'pending'),
+              makeRule('channel', 'contains', 'api')
+            ];
+          }
+          render();
+        });
+      });
+
+      elBtnCopy.addEventListener('click', function () {
+        var out = buildPlainOutput();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(out).catch(function () {});
+        }
+        var orig = elBtnCopy.textContent;
+        elBtnCopy.textContent = '已复制';
+        setTimeout(function () { elBtnCopy.textContent = orig; }, 1500);
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-1 · 紧凑型敏捷看板泳道 — Compact Kanban Board | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-01-compact-kanban-board",
+    "num": "CL-1",
+    "name": "紧凑型敏捷看板泳道",
+    "en": "Compact Kanban Board",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "研发迭代冲刺、轻量项目排期、企微/飞书移动端迷你看板任务流转",
+    "avoidWhen": "超过 6 列泳道或包含复杂甘特依赖与多维自定义字段的重型桌面项目管理",
+    "scenarios": ["敏捷迭代看板", "研发任务流转", "企微/移动端项目跟踪"],
+    "interactions": ["优先级胶囊筛选", "点击卡片左右箭头跨泳道流转", "内联新建任务快速入列"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["CL-9", "CL-11"],
+    "reusableParts": ["三态泳道容器", "优先级微标签", "卡片跨列流转操作组", "内联快速新建表单"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --lane-bg: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --p0: #dc2626;
+      --p0-bg: rgba(220, 38, 38, 0.1);
+      --p1: #d97706;
+      --p1-bg: rgba(217, 119, 6, 0.11);
+      --p2: #2563eb;
+      --p2-bg: rgba(37, 99, 235, 0.1);
+      --done: #059669;
+      --done-bg: rgba(5, 150, 105, 0.1);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --lane-bg: #0e121a;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --p0: #f87171;
+      --p0-bg: rgba(248, 113, 113, 0.14);
+      --p1: #fbbf24;
+      --p1-bg: rgba(251, 191, 36, 0.14);
+      --p2: #60a5fa;
+      --p2-bg: rgba(96, 165, 250, 0.14);
+      --done: #34d399;
+      --done-bg: rgba(52, 211, 153, 0.14);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .shell {
+      width: 100%;
+      max-width: 920px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .topbar {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-group {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    h1 {
+      font-size: 15px;
+      font-weight: 650;
+      letter-spacing: -0.02em;
+    }
+
+    .sprint-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .meta-sub {
+      font-size: 12px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .chip {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    .chip:hover { color: var(--ink); border-color: var(--muted); }
+    .chip.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .btn-primary {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--accent);
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      transition: opacity 0.15s;
+    }
+
+    .btn-primary:hover { opacity: 0.9; }
+
+    /* Inline Composer */
+    .composer {
+      display: none;
+      padding: 12px 16px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .composer.open { display: flex; }
+
+    .composer input[type="text"] {
+      flex: 1 1 200px;
+      min-width: 0;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+      outline: none;
+    }
+
+    .composer input[type="text"]:focus { border-color: var(--accent); }
+
+    .composer select {
+      height: 32px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      outline: none;
+      flex-shrink: 0;
+    }
+
+    .composer-actions {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .btn-ghost {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-ghost:hover { color: var(--ink); }
+
+    /* Lanes */
+    .board {
+      padding: 14px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .board {
+        grid-template-columns: minmax(0, 1fr);
+        padding: 10px;
+        gap: 10px;
+      }
+      .topbar { padding: 12px; }
+    }
+
+    .lane {
+      min-width: 0;
+      background: var(--lane-bg);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .lane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 2px 4px;
+    }
+
+    .lane-title {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 650;
+      color: var(--ink);
+      min-width: 0;
+    }
+
+    .lane-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .lane-dot.todo { background: var(--muted); }
+    .lane-dot.doing { background: var(--accent); }
+    .lane-dot.done { background: var(--done); }
+
+    .lane-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--line);
+      padding: 1px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 44px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+      transition: border-color 0.15s, transform 0.15s;
+    }
+
+    .card:hover { border-color: var(--muted); }
+    .card.flash { animation: cardFlash 0.45s ease; }
+
+    @keyframes cardFlash {
+      0% { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+      100% { border-color: var(--line); box-shadow: var(--shadow-card); }
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .card-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prio {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 650;
+      padding: 1px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .prio.P0 { color: var(--p0); background: var(--p0-bg); }
+    .prio.P1 { color: var(--p1); background: var(--p1-bg); }
+    .prio.P2 { color: var(--p2); background: var(--p2-bg); }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 550;
+      line-height: 1.42;
+      color: var(--ink);
+      word-break: break-word;
+    }
+
+    .lane[data-lane="done"] .card-title {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 2px;
+    }
+
+    .owner {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pts {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .move-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .move-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 0.12s, color 0.12s, border-color 0.12s;
+    }
+
+    .move-btn:hover:not(:disabled) {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+
+    .move-btn:disabled {
+      opacity: 0.3;
+      cursor: not-allowed;
+    }
+
+    .empty-lane {
+      padding: 16px 8px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 9px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <div class="title-group">
+        <div class="title-row">
+          <h1>敏捷冲刺看板</h1>
+          <span class="sprint-tag">Sprint 24</span>
+        </div>
+        <div class="meta-sub" id="summaryText">总计 7 项任务 · 已完成 2 项 (29%)</div>
+      </div>
+      <div class="controls" id="filterBar">
+        <button type="button" class="chip active" data-prio="ALL">全部</button>
+        <button type="button" class="chip" data-prio="P0">P0</button>
+        <button type="button" class="chip" data-prio="P1">P1</button>
+        <button type="button" class="chip" data-prio="P2">P2</button>
+        <button type="button" class="btn-primary" id="toggleComposer">+ 新建任务</button>
+      </div>
+    </header>
+
+    <form class="composer" id="composerForm">
+      <input type="text" id="taskInput" placeholder="输入任务标题，回车快速加入泳道..." maxlength="60" autocomplete="off" />
+      <select id="prioSelect" aria-label="优先级">
+        <option value="P0">P0 紧急</option>
+        <option value="P1" selected>P1 高优</option>
+        <option value="P2">P2 常规</option>
+      </select>
+      <select id="laneSelect" aria-label="初始泳道">
+        <option value="todo" selected>待办 Todo</option>
+        <option value="doing">进行中</option>
+        <option value="done">已完成</option>
+      </select>
+      <div class="composer-actions">
+        <button type="submit" class="btn-primary" style="height:32px;">确认添加</button>
+        <button type="button" class="btn-ghost" id="cancelComposer">取消</button>
+      </div>
+    </form>
+
+    <section class="board" id="board"></section>
+  </main>
+
+  <script>
+    (function () {
+      var LANES = [
+        { key: 'todo', label: '待办 Todo' },
+        { key: 'doing', label: '进行中 In Progress' },
+        { key: 'done', label: '已完成 Done' }
+      ];
+
+      var state = {
+        filter: 'ALL',
+        nextId: 108,
+        lastMovedId: null,
+        tasks: [
+          { id: 'ENG-101', title: '收银台微信支付回调幂等校验补齐', prio: 'P0', lane: 'todo', owner: '林', pts: 3 },
+          { id: 'ENG-102', title: '订单导出 CSV 大文件流式分片下载', prio: 'P1', lane: 'todo', owner: '苏', pts: 5 },
+          { id: 'ENG-103', title: '移动端暗黑模式高对比度边框走查', prio: 'P2', lane: 'todo', owner: '周', pts: 2 },
+          { id: 'ENG-104', title: '企微审批卡片消息签名超时重试', prio: 'P0', lane: 'doing', owner: '陈', pts: 3 },
+          { id: 'ENG-105', title: '权限矩阵接口缓存失效策略优化', prio: 'P1', lane: 'doing', owner: '林', pts: 5 },
+          { id: 'ENG-106', title: '登录态 Refresh Token 静默续期', prio: 'P1', lane: 'done', owner: '苏', pts: 3 },
+          { id: 'ENG-107', title: '埋点 SDK 首屏采集体积瘦身 18%', prio: 'P2', lane: 'done', owner: '周', pts: 2 }
+        ]
+      };
+
+      var boardEl = document.getElementById('board');
+      var summaryEl = document.getElementById('summaryText');
+      var filterBar = document.getElementById('filterBar');
+      var composerForm = document.getElementById('composerForm');
+      var toggleComposerBtn = document.getElementById('toggleComposer');
+      var cancelComposerBtn = document.getElementById('cancelComposer');
+      var taskInput = document.getElementById('taskInput');
+      var prioSelect = document.getElementById('prioSelect');
+      var laneSelect = document.getElementById('laneSelect');
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function render() {
+        var total = state.tasks.length;
+        var doneCount = state.tasks.filter(function (t) { return t.lane === 'done'; }).length;
+        var pct = total ? Math.round((doneCount / total) * 100) : 0;
+        summaryEl.textContent = '总计 ' + total + ' 项任务 · 已完成 ' + doneCount + ' 项 (' + pct + '%)';
+
+        var visible = state.filter === 'ALL'
+          ? state.tasks
+          : state.tasks.filter(function (t) { return t.prio === state.filter; });
+
+        boardEl.innerHTML = LANES.map(function (lane, laneIdx) {
+          var laneTasks = visible.filter(function (t) { return t.lane === lane.key; });
+          var cardsHtml = laneTasks.length
+            ? laneTasks.map(function (t) {
+                var canLeft = laneIdx > 0;
+                var canRight = laneIdx < LANES.length - 1;
+                var flashClass = state.lastMovedId === t.id ? ' flash' : '';
+                return (
+                  '<article class="card' + flashClass + '">' +
+                    '<div class="card-top">' +
+                      '<span class="card-id">' + esc(t.id) + '</span>' +
+                      '<span class="prio ' + t.prio + '">' + t.prio + '</span>' +
+                    '</div>' +
+                    '<div class="card-title">' + esc(t.title) + '</div>' +
+                    '<div class="card-foot">' +
+                      '<div class="owner">' +
+                        '<span class="avatar">' + esc(t.owner) + '</span>' +
+                        '<span class="pts">' + t.pts + 'pt</span>' +
+                      '</div>' +
+                      '<div class="move-group">' +
+                        '<button type="button" class="move-btn" data-move="-1" data-id="' + esc(t.id) + '" title="移至上一泳道"' + (canLeft ? '' : ' disabled') + '>←</button>' +
+                        '<button type="button" class="move-btn" data-move="1" data-id="' + esc(t.id) + '" title="移至下一泳道"' + (canRight ? '' : ' disabled') + '>→</button>' +
+                      '</div>' +
+                    '</div>' +
+                  '</article>'
+                );
+              }).join('')
+            : '<div class="empty-lane">当前筛选下无任务</div>';
+
+          return (
+            '<div class="lane" data-lane="' + lane.key + '">' +
+              '<div class="lane-head">' +
+                '<div class="lane-title"><span class="lane-dot ' + lane.key + '"></span><span>' + lane.label + '</span></div>' +
+                '<span class="lane-count">' + laneTasks.length + '</span>' +
+              '</div>' +
+              '<div class="cards">' + cardsHtml + '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      filterBar.addEventListener('click', function (e) {
+        var chip = e.target.closest('.chip');
+        if (!chip) return;
+        state.filter = chip.getAttribute('data-prio');
+        Array.prototype.forEach.call(filterBar.querySelectorAll('.chip'), function (el) {
+          el.classList.toggle('active', el === chip);
+        });
+        state.lastMovedId = null;
+        render();
+      });
+
+      boardEl.addEventListener('click', function (e) {
+        var btn = e.target.closest('.move-btn');
+        if (!btn || btn.disabled) return;
+        var id = btn.getAttribute('data-id');
+        var dir = Number(btn.getAttribute('data-move'));
+        var task = state.tasks.find(function (t) { return t.id === id; });
+        if (!task) return;
+        var idx = LANES.findIndex(function (l) { return l.key === task.lane; });
+        var nextIdx = idx + dir;
+        if (nextIdx >= 0 && nextIdx < LANES.length) {
+          task.lane = LANES[nextIdx].key;
+          state.lastMovedId = task.id;
+          render();
+        }
+      });
+
+      toggleComposerBtn.addEventListener('click', function () {
+        composerForm.classList.toggle('open');
+        if (composerForm.classList.contains('open')) taskInput.focus();
+      });
+
+      cancelComposerBtn.addEventListener('click', function () {
+        composerForm.classList.remove('open');
+        taskInput.value = '';
+      });
+
+      composerForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var title = taskInput.value.trim();
+        if (!title) {
+          taskInput.focus();
+          return;
+        }
+        var owners = ['林', '苏', '陈', '周'];
+        var newId = 'ENG-' + state.nextId++;
+        state.tasks.unshift({
+          id: newId,
+          title: title,
+          prio: prioSelect.value,
+          lane: laneSelect.value,
+          owner: owners[state.nextId % owners.length],
+          pts: prioSelect.value === 'P0' ? 3 : 2
+        });
+        state.lastMovedId = newId;
+        if (state.filter !== 'ALL' && state.filter !== prioSelect.value) {
+          state.filter = 'ALL';
+          Array.prototype.forEach.call(filterBar.querySelectorAll('.chip'), function (el) {
+            el.classList.toggle('active', el.getAttribute('data-prio') === 'ALL');
+          });
+        }
+        taskInput.value = '';
+        composerForm.classList.remove('open');
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

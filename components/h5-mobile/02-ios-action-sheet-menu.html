@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MB-2 · iOS/企微原生感底部操作菜单</title>
+<!-- AI_UI_KB_META
+{
+  "id": "mb-02-ios-action-sheet-menu",
+  "num": "MB-2",
+  "name": "iOS/企微原生感底部操作菜单",
+  "en": "iOS Native Action Sheet",
+  "stageBg": "#f4f5f7",
+  "stageBgDark": "#090b10",
+  "stageTone": "light",
+  "themeSupport": "dual",
+  "aesthetic": "apple-bento",
+  "bestFor": "移动端文档、消息或订单的二次动作分流，尤其是包含高危删除的原生感菜单",
+  "avoidWhen": "选项超过 7 项或需要二级嵌套勾选的复杂配置",
+  "scenarios": ["企微文件操作菜单", "内容管理与分享", "高危删除二次确认"],
+  "interactions": ["底部弹簧上滑", "危险操作警示态", "独立取消键与遮罩关闭", "动作反馈轻提示"],
+  "tokens": ["--kb-accent-rose", "--kb-surface-glass", "--kb-border-subtle"],
+  "pairsWith": ["MB-4", "MB-10"],
+  "reusableParts": ["分组操作面板", "独立底栏取消钮", "遮罩点击关闭容器"]
+}
+-->
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'ai-ui-kb-theme') {
+        document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+      }
+    });
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --sheet-bg: rgba(255, 255, 255, 0.94);
+    --sheet-press: rgba(15, 23, 42, 0.06);
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: rgba(15, 23, 42, 0.09);
+    --accent: #2563eb;
+    --rose: #e11d48;
+    --emerald: #059669;
+    --backdrop: rgba(15, 23, 42, 0.42);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #090b10;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --sheet-bg: rgba(24, 29, 41, 0.94);
+    --sheet-press: rgba(255, 255, 255, 0.08);
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.1);
+    --accent: #60a5fa;
+    --rose: #fb7185;
+    --emerald: #34d399;
+    --backdrop: rgba(0, 0, 0, 0.62);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.is-embed body { padding: 10px; min-height: auto; }
+  html.is-phone body { padding: 8px; }
+
+  .mobile-shell {
+    width: 100%;
+    max-width: 360px;
+    height: 510px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 28px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .nav-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 12px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    gap: 8px;
+  }
+
+  .nav-title {
+    font-size: 14px;
+    font-weight: 600;
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nav-more-btn {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  .page-content {
+    flex: 1;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  .file-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 18px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .file-head {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .file-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 12px;
+    background: rgba(37, 99, 235, 0.12);
+    color: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .file-meta { min-width: 0; flex: 1; }
+  .file-name {
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .file-sub {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .status-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .pill {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .pill.active {
+    color: var(--accent);
+    background: rgba(37, 99, 235, 0.12);
+    border-color: transparent;
+  }
+
+  .trigger-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .primary-trigger {
+    flex: 1;
+    min-width: 140px;
+    height: 42px;
+    border: none;
+    border-radius: 12px;
+    background: var(--ink);
+    color: var(--surface);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  .log-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .log-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .log-time {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Sheet Backdrop & Overlay */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--backdrop);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.24s ease;
+    z-index: 20;
+  }
+
+  .mobile-shell.is-open .sheet-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .sheet-container {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transform: translateY(108%);
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 30;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .mobile-shell.is-open .sheet-container {
+    transform: translateY(0);
+  }
+
+  .sheet-group {
+    background: var(--sheet-bg);
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .sheet-header {
+    padding: 11px 16px 10px;
+    text-align: center;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .sheet-header-title {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .sheet-header-desc {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .sheet-item {
+    width: 100%;
+    height: 48px;
+    border: none;
+    background: transparent;
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.14s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .sheet-item + .sheet-item {
+    border-top: 1px solid var(--line);
+  }
+
+  .sheet-item:active {
+    background: var(--sheet-press);
+  }
+
+  .sheet-item.is-primary { color: var(--accent); }
+  .sheet-item.is-destructive { color: var(--rose); font-weight: 600; }
+
+  .sheet-cancel {
+    width: 100%;
+    height: 48px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.14s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .sheet-cancel:active { background: var(--sheet-press); }
+
+  .toast {
+    position: absolute;
+    top: 58px;
+    left: 50%;
+    transform: translate(-50%, -10px);
+    background: var(--ink);
+    color: var(--surface);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    z-index: 40;
+    white-space: nowrap;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="mobile-shell is-open" id="shell" role="region" aria-label="iOS 底部操作菜单演示">
+    <header class="nav-bar">
+      <div class="nav-title">企微云盘 · 项目文档</div>
+      <button type="button" class="nav-more-btn" id="btnTopTrigger" aria-haspopup="dialog" aria-expanded="true">
+        <span>•••</span>
+        <span>操作</span>
+      </button>
+    </header>
+
+    <div class="page-content">
+      <article class="file-card">
+        <div class="file-head">
+          <div class="file-icon">PDF</div>
+          <div class="file-meta">
+            <div class="file-name">Q4_华东渠道复盘与预算方案.pdf</div>
+            <div class="file-sub">4.8 MB · 更新于 14:22 · 18 人可见</div>
+          </div>
+        </div>
+        <div class="status-pills" id="statusPills">
+          <span class="pill" id="pillPin">未置顶</span>
+          <span class="pill" id="pillSync">云端已同步</span>
+          <span class="pill" id="pillState">正常归档</span>
+        </div>
+        <div class="trigger-row">
+          <button type="button" class="primary-trigger" id="btnMainTrigger">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+            <span>呼出底部操作菜单</span>
+          </button>
+        </div>
+      </article>
+
+      <div class="log-card" aria-live="polite">
+        <span class="log-text" id="logText">等待选择文档操作…</span>
+        <span class="log-time" id="logTime">14:22:08</span>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+    <div class="sheet-backdrop" id="backdrop" aria-hidden="true"></div>
+
+    <div class="sheet-container" id="actionSheet" role="dialog" aria-modal="true" aria-label="文档操作菜单">
+      <div class="sheet-group" id="sheetMainGroup">
+        <div class="sheet-header">
+          <div class="sheet-header-title">Q4_华东渠道复盘与预算方案.pdf</div>
+          <div class="sheet-header-desc" id="sheetDesc">选择要执行的快捷操作</div>
+        </div>
+        <button type="button" class="sheet-item is-primary" data-action="share">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+          <span>转发给企微同事</span>
+        </button>
+        <button type="button" class="sheet-item" data-action="pin" id="btnPinAction">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+          <span id="pinLabel">置顶到项目群</span>
+        </button>
+        <button type="button" class="sheet-item" data-action="export">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>导出离线水印副本</span>
+        </button>
+        <button type="button" class="sheet-item is-destructive" data-action="delete" id="btnDeleteAction">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>
+          <span id="deleteLabel">移入回收站</span>
+        </button>
+      </div>
+      <button type="button" class="sheet-cancel" id="btnCancel">取消</button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var shell = document.getElementById('shell');
+  var backdrop = document.getElementById('backdrop');
+  var btnTopTrigger = document.getElementById('btnTopTrigger');
+  var btnMainTrigger = document.getElementById('btnMainTrigger');
+  var btnCancel = document.getElementById('btnCancel');
+  var sheetDesc = document.getElementById('sheetDesc');
+  var pinLabel = document.getElementById('pinLabel');
+  var deleteLabel = document.getElementById('deleteLabel');
+  var pillPin = document.getElementById('pillPin');
+  var pillState = document.getElementById('pillState');
+  var logText = document.getElementById('logText');
+  var logTime = document.getElementById('logTime');
+  var toast = document.getElementById('toast');
+
+  var isPinned = false;
+  var confirmDelete = false;
+  var toastTimer = null;
+
+  function nowStr() {
+    var d = new Date();
+    return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) {
+      return n < 10 ? '0' + n : String(n);
+    }).join(':');
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    logText.textContent = msg;
+    logTime.textContent = nowStr();
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(function () {
+      toast.classList.remove('show');
+    }, 2000);
+  }
+
+  function resetDeleteConfirm() {
+    confirmDelete = false;
+    deleteLabel.textContent = '移入回收站';
+    sheetDesc.textContent = '选择要执行的快捷操作';
+  }
+
+  function openSheet() {
+    resetDeleteConfirm();
+    shell.classList.add('is-open');
+    btnTopTrigger.setAttribute('aria-expanded', 'true');
+  }
+
+  function closeSheet() {
+    shell.classList.remove('is-open');
+    btnTopTrigger.setAttribute('aria-expanded', 'false');
+    resetDeleteConfirm();
+  }
+
+  btnTopTrigger.addEventListener('click', openSheet);
+  btnMainTrigger.addEventListener('click', openSheet);
+  btnCancel.addEventListener('click', function () {
+    closeSheet();
+    showToast('已取消操作');
+  });
+  backdrop.addEventListener('click', closeSheet);
+
+  document.querySelectorAll('.sheet-item').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var act = btn.getAttribute('data-action');
+      if (act === 'share') {
+        closeSheet();
+        showToast('已生成企微转发卡片');
+      } else if (act === 'pin') {
+        isPinned = !isPinned;
+        pinLabel.textContent = isPinned ? '取消群置顶' : '置顶到项目群';
+        pillPin.textContent = isPinned ? '已置顶' : '未置顶';
+        pillPin.classList.toggle('active', isPinned);
+        closeSheet();
+        showToast(isPinned ? '已置顶至项目群顶部' : '已取消置顶');
+      } else if (act === 'export') {
+        closeSheet();
+        showToast('水印副本已开始后台导出');
+      } else if (act === 'delete') {
+        if (!confirmDelete) {
+          confirmDelete = true;
+          deleteLabel.textContent = '确认彻底移入回收站';
+          sheetDesc.textContent = '再次点击确认删除，30 天内可找回';
+          return;
+        }
+        pillState.textContent = '已移入回收站';
+        pillState.style.color = 'var(--rose)';
+        closeSheet();
+        showToast('文件已移入回收站（30天可恢复）');
+      }
+    });
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && shell.classList.contains('is-open')) closeSheet();
+  });
+})();
+</script>
+</body>
+</html>

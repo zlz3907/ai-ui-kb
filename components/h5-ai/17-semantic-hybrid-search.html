@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-17 · 语义+关键词混合检索权重台 — Semantic Hybrid Search | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-17-semantic-hybrid-search",
+    "num": "AI-17",
+    "category": "h5-ai",
+    "name": "语义+关键词混合检索权重台",
+    "en": "Semantic Hybrid Search",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "企业知识库、RAG 召回调优与代码搜索中平衡字面精确匹配（BM25）与语义向量检索（Dense）",
+    "avoidWhen": "仅依赖单一数据库 LIKE 模糊查询的简单列表筛选",
+    "scenarios": ["RAG 检索策略台 Alpha 权重在线调参", "文档搜索结果双通道相关性归因展示", "精准术语检索与语义泛化检索即时对比"],
+    "interactions": ["拖动 BM25 / Vector 权重滑块（0%–100%）实时重算融合分并动态重排 5 篇文档", "在搜索框输入关键词触发字面命中加权高亮", "点击预设芯片一键切换纯关键词、均衡融合与语义优先模式"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono", "--kb-success"],
+    "pairsWith": ["AI-15", "FM-5", "DT-2"],
+    "reusableParts": ["Alpha 混合权重滑块条", "双通道得分进度条（BM25 / Vector）", "动态重排文档结果卡"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --bm25: #0284c7;
+      --vec: #4f46e5;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --ok: #059669;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.18);
+      --bm25: #38bdf8;
+      --vec: #818cf8;
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.15);
+      --ok: #34d399;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 580px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.18);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.72);
+    }
+
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      display: block;
+    }
+
+    .title { font-size: 15px; font-weight: 700; }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line-strong);
+    }
+
+    .search-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    .search-input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 13px;
+    }
+
+    .alpha-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 11px 12px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+    }
+
+    .alpha-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tag-bm25 { color: var(--bm25); font-weight: 700; }
+    .tag-vec { color: var(--vec); font-weight: 700; }
+
+    .slider {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--muted);
+      font: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: border-color 150ms ease, color 150ms ease, background 150ms ease;
+    }
+
+    .pill.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .results {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .doc-row {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      transition: border-color 180ms ease;
+      min-width: 0;
+    }
+
+    .doc-row:first-child {
+      background: var(--surface);
+      border-color: var(--accent);
+    }
+
+    .doc-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .doc-left {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .rank {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--muted);
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .doc-row:first-child .rank {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .doc-title {
+      font-size: 12.5px;
+      font-weight: 650;
+      line-height: 1.35;
+      min-width: 0;
+    }
+
+    .fusion-score {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .doc-snippet {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .bars-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    @media (max-width: 360px) {
+      .bars-grid { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+    }
+
+    .mini-bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .mini-bar-meta {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--line);
+      overflow: hidden;
+    }
+
+    .fill {
+      height: 100%;
+      border-radius: 99px;
+      transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .fill-bm25 { background: var(--bm25); }
+    .fill-vec { background: var(--vec); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="语义+关键词混合检索权重台">
+      <header class="head">
+        <div>
+          <span class="eyebrow">HYBRID RETRIEVAL · BM25 + DENSE VECTOR</span>
+          <h1 class="title">语义 + 关键词混合检索权重台</h1>
+        </div>
+      </header>
+
+      <label class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted);flex-shrink:0" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="M20 20l-3.5-3.5"></path>
+        </svg>
+        <input class="search-input" id="queryInput" type="text" value="错误码 429 限流重试策略" aria-label="检索关键词" />
+      </label>
+
+      <div class="alpha-panel">
+        <div class="alpha-top">
+          <span class="tag-bm25" id="bm25Weight">BM25 关键词 40%</span>
+          <span id="alphaReadout">α = 0.60</span>
+          <span class="tag-vec" id="vecWeight">Vector 语义 60%</span>
+        </div>
+        <input class="slider" id="alphaSlider" type="range" min="0" max="100" value="60" aria-label="向量语义检索权重百分比" />
+        <div class="presets">
+          <button type="button" class="pill" data-alpha="0">纯关键词 0%</button>
+          <button type="button" class="pill" data-alpha="50">均衡融合 50%</button>
+          <button type="button" class="pill is-active" data-alpha="60">推荐 60%</button>
+          <button type="button" class="pill" data-alpha="100">纯语义 100%</button>
+        </div>
+      </div>
+
+      <div class="results" id="results" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var DOCS = [
+        {
+          id: 'd1',
+          title: 'HTTP 429 Too Many Requests 错误码速查表',
+          snippet: '精确收录网关 429 响应头 Retry-After 字段定义与配额超限码对照。',
+          keywords: ['429', '错误码', '限流', 'retry'],
+          bm25: 0.96,
+          vec: 0.58
+        },
+        {
+          id: 'd2',
+          title: '高并发 API 退避弹性与流量整形架构指南',
+          snippet: '深入阐述指数退避、抖动（Jitter）与客户端自适应并发控制实践。',
+          keywords: ['并发', '退避', '弹性', '流量', '策略', '重试'],
+          bm25: 0.34,
+          vec: 0.95
+        },
+        {
+          id: 'd3',
+          title: 'SDK 客户端限流重试策略与熔断配置手册',
+          snippet: '展示最大重试次数、429 状态码拦截器及幂等键配置示例。',
+          keywords: ['sdk', '429', '限流', '重试', '策略', '熔断'],
+          bm25: 0.84,
+          vec: 0.87
+        },
+        {
+          id: 'd4',
+          title: '分布式令牌桶算法在多租户网关中的演进',
+          snippet: '通过语义相近的平滑限速思想降低突发峰值对下游推理集群的冲击。',
+          keywords: ['令牌桶', '网关', '限速', '限流'],
+          bm25: 0.42,
+          vec: 0.89
+        },
+        {
+          id: 'd5',
+          title: '网关 429 告警排查 Runbook（SRE 值班版）',
+          snippet: '按步骤定位异常调用方 IP、错误码 429 峰值与临时白名单放行流程。',
+          keywords: ['429', '错误码', '告警', '网关'],
+          bm25: 0.91,
+          vec: 0.52
+        }
+      ];
+
+      var slider = document.getElementById('alphaSlider');
+      var queryInput = document.getElementById('queryInput');
+      var bm25Weight = document.getElementById('bm25Weight');
+      var vecWeight = document.getElementById('vecWeight');
+      var alphaReadout = document.getElementById('alphaReadout');
+      var resultsEl = document.getElementById('results');
+      var presetBtns = document.querySelectorAll('.pill');
+
+      function computeDocs() {
+        var alpha = Number(slider.value) / 100;
+        var q = queryInput.value.trim().toLowerCase();
+        var terms = q ? q.split(/\s+/).filter(Boolean) : [];
+
+        return DOCS.map(function (doc) {
+          var boost = 0;
+          if (terms.length) {
+            var hay = (doc.title + ' ' + doc.snippet + ' ' + doc.keywords.join(' ')).toLowerCase();
+            var hits = 0;
+            terms.forEach(function (t) {
+              if (hay.indexOf(t) !== -1) hits++;
+            });
+            boost = (hits / terms.length - 0.5) * 0.14;
+          }
+          var bm = Math.max(0.05, Math.min(0.99, doc.bm25 + boost));
+          var vc = Math.max(0.05, Math.min(0.99, doc.vec + boost * 0.35));
+          var fusion = (1 - alpha) * bm + alpha * vc;
+          return {
+            id: doc.id,
+            title: doc.title,
+            snippet: doc.snippet,
+            bm25: bm,
+            vec: vc,
+            fusion: fusion
+          };
+        }).sort(function (a, b) {
+          return b.fusion - a.fusion;
+        });
+      }
+
+      function render() {
+        var pct = Number(slider.value);
+        var alpha = pct / 100;
+        bm25Weight.textContent = 'BM25 关键词 ' + (100 - pct) + '%';
+        vecWeight.textContent = 'Vector 语义 ' + pct + '%';
+        alphaReadout.textContent = 'α = ' + alpha.toFixed(2);
+
+        presetBtns.forEach(function (btn) {
+          btn.classList.toggle('is-active', Number(btn.getAttribute('data-alpha')) === pct);
+        });
+
+        var ranked = computeDocs();
+        resultsEl.innerHTML = '';
+        ranked.forEach(function (doc, idx) {
+          var row = document.createElement('div');
+          row.className = 'doc-row';
+          row.innerHTML =
+            '<div class="doc-top">' +
+              '<div class="doc-left">' +
+                '<span class="rank">' + (idx + 1) + '</span>' +
+                '<span class="doc-title">' + doc.title + '</span>' +
+              '</div>' +
+              '<span class="fusion-score">' + doc.fusion.toFixed(3) + '</span>' +
+            '</div>' +
+            '<p class="doc-snippet">' + doc.snippet + '</p>' +
+            '<div class="bars-grid">' +
+              '<div class="mini-bar-group">' +
+                '<div class="mini-bar-meta"><span>BM25</span><span>' + doc.bm25.toFixed(2) + '</span></div>' +
+                '<div class="track"><div class="fill fill-bm25" style="width:' + Math.round(doc.bm25 * 100) + '%"></div></div>' +
+              '</div>' +
+              '<div class="mini-bar-group">' +
+                '<div class="mini-bar-meta"><span>Vector</span><span>' + doc.vec.toFixed(2) + '</span></div>' +
+                '<div class="track"><div class="fill fill-vec" style="width:' + Math.round(doc.vec * 100) + '%"></div></div>' +
+              '</div>' +
+            '</div>';
+          resultsEl.appendChild(row);
+        });
+      }
+
+      slider.addEventListener('input', render);
+      queryInput.addEventListener('input', render);
+      presetBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          slider.value = btn.getAttribute('data-alpha');
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

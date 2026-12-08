@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-8 · CSV 粘贴解析与列映射导入器 — CSV Paste & Column Mapper | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-08-csv-paste-column-mapper",
+    "num": "ED-8",
+    "name": "CSV 粘贴解析与列映射导入器",
+    "en": "CSV Paste & Column Mapper",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-data",
+    "bestFor": "CRM 客户名单批量导入、SaaS 成员邀请、财务账单粘贴解析与字段映射校验",
+    "avoidWhen": "需后台分片上传百兆级二进制 Excel 宏工作簿的场景",
+    "scenarios": ["CRM 客户 CSV 粘贴导入", "企业席位批量导入校验", "运营活动白名单录入"],
+    "interactions": ["实时解析粘贴的 CSV 文本", "每列目标字段下拉映射与重复告警", "单元格级邮箱/数值格式实时校验高亮", "一键修复示例与导入合法行反馈"],
+    "tokens": ["--kb-accent-indigo", "--kb-font-mono", "--kb-border-subtle"],
+    "pairsWith": ["ED-4", "ED-12", "DV-4"],
+    "reusableParts": ["CSV 解析引擎", "列头字段映射选择器", "行级异常校验表"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.11);
+      --amber: #b45309;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #202736;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.16);
+      --emerald: #34d399;
+      --emerald-soft: rgba(16, 185, 129, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.16);
+      --amber: #fcd34d;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .card {
+      width: 100%;
+      max-width: 820px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 12px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .title {
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+
+    .actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-ghost {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: 0;
+      background: var(--accent);
+      color: #ffffff;
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn-primary.is-done {
+      background: var(--emerald);
+    }
+
+    .paste-zone {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .zone-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 6px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .csv-input {
+      width: 100%;
+      min-height: 98px;
+      padding: 10px 11px;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.6;
+      resize: vertical;
+      outline: none;
+    }
+
+    .csv-input:focus { border-color: var(--accent); }
+
+    .summary-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 9px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-weight: 650;
+      font-size: 11px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pill-ok { color: var(--emerald); background: var(--emerald-soft); }
+    .pill-err { color: var(--rose); background: var(--rose-soft); }
+    .pill-warn { color: var(--amber); background: var(--amber-soft); }
+
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 540px;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    th {
+      text-align: left;
+      padding: 9px 10px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    .col-src {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .map-select {
+      width: 100%;
+      min-width: 106px;
+      height: 28px;
+      padding: 0 7px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--surface);
+      color: var(--ink);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .map-select.is-dup {
+      border-color: var(--amber);
+      background: var(--amber-soft);
+    }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+    }
+
+    tr:last-child td { border-bottom: 0; }
+
+    .cell-err {
+      background: var(--rose-soft);
+      color: var(--rose);
+      font-weight: 600;
+    }
+
+    .err-tag {
+      display: inline-block;
+      margin-left: 5px;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--rose);
+      color: var(--rose);
+    }
+
+    .row-st {
+      font-size: 11px;
+      font-weight: 650;
+      padding: 2px 7px;
+      border-radius: 99px;
+      display: inline-block;
+      white-space: nowrap;
+    }
+
+    .row-st.ok { color: var(--emerald); background: var(--emerald-soft); }
+    .row-st.bad { color: var(--rose); background: var(--rose-soft); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card">
+    <header class="topbar">
+      <span class="title">CSV 粘贴列映射导入器</span>
+      <div class="actions">
+        <button type="button" class="btn-ghost" id="fixBtn">一键修复错误行</button>
+        <button type="button" class="btn-primary" id="importBtn">导入合法记录</button>
+      </div>
+    </header>
+
+    <section class="paste-zone">
+      <div class="zone-label">
+        <span>直接粘贴或编辑逗号分隔 CSV（首行为列头）</span>
+        <span id="colCount">4 列</span>
+      </div>
+      <textarea id="csvInput" class="csv-input" spellcheck="false" aria-label="CSV 文本输入框"></textarea>
+    </section>
+
+    <div class="summary-bar">
+      <div class="pill-row" id="summaryPills"></div>
+      <span id="dupWarn"></span>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead id="thead"></thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var SAMPLE_DIRTY = [
+        'full_name,work_email,seat_qty,mrr_amount',
+        '陈知微,zhiwei@nebula.io,18,14400',
+        '林清远,lin-invalid-mail,12,9600',
+        '周明远,mingyuan@aurora.cn,abc,6400',
+        '许嘉宁,jianing@vertex.co,25,20000'
+      ].join('\n');
+
+      var SAMPLE_CLEAN = [
+        'full_name,work_email,seat_qty,mrr_amount',
+        '陈知微,zhiwei@nebula.io,18,14400',
+        '林清远,qingyuan@nebula.io,12,9600',
+        '周明远,mingyuan@aurora.cn,8,6400',
+        '许嘉宁,jianing@vertex.co,25,20000'
+      ].join('\n');
+
+      var TARGETS = [
+        { k: 'name', label: '姓名 Name' },
+        { k: 'email', label: '邮箱 Email' },
+        { k: 'seats', label: '席位数 Number' },
+        { k: 'mrr', label: '月费 MRR' },
+        { k: 'skip', label: '忽略此列 Skip' }
+      ];
+
+      var mappings = ['name', 'email', 'seats', 'mrr'];
+      var lastValidCount = 0;
+
+      var csvInput = document.getElementById('csvInput');
+      var colCount = document.getElementById('colCount');
+      var summaryPills = document.getElementById('summaryPills');
+      var dupWarn = document.getElementById('dupWarn');
+      var thead = document.getElementById('thead');
+      var tbody = document.getElementById('tbody');
+      var fixBtn = document.getElementById('fixBtn');
+      var importBtn = document.getElementById('importBtn');
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function parseCsv(text) {
+        var lines = text.trim().split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+        if (!lines.length) return { headers: [], rows: [] };
+        var headers = lines[0].split(',').map(function (c) { return c.trim(); });
+        var rows = lines.slice(1).map(function (line) {
+          var cells = line.split(',').map(function (c) { return c.trim(); });
+          while (cells.length < headers.length) cells.push('');
+          return cells.slice(0, headers.length);
+        });
+        return { headers: headers, rows: rows };
+      }
+
+      function validateCell(val, target) {
+        if (target === 'skip') return null;
+        if (target === 'name') {
+          return val.length > 0 ? null : '不能为空';
+        }
+        if (target === 'email') {
+          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val) ? null : '邮箱格式错误';
+        }
+        if (target === 'seats' || target === 'mrr') {
+          var n = Number(val);
+          return (val !== '' && !isNaN(n) && n > 0) ? null : '需为正数';
+        }
+        return null;
+      }
+
+      function render() {
+        var parsed = parseCsv(csvInput.value);
+        var headers = parsed.headers;
+        var rows = parsed.rows;
+        colCount.textContent = headers.length + ' 列 · ' + rows.length + ' 条记录';
+
+        while (mappings.length < headers.length) mappings.push('skip');
+        mappings = mappings.slice(0, headers.length);
+
+        // Check duplicate mappings
+        var freq = {};
+        mappings.forEach(function (m) {
+          if (m !== 'skip') freq[m] = (freq[m] || 0) + 1;
+        });
+        var hasDup = Object.keys(freq).some(function (k) { return freq[k] > 1; });
+
+        var thHtml = '<tr><th style="width:76px"><span class="col-src">状态</span>校验</th>';
+        headers.forEach(function (h, cIdx) {
+          var isDup = mappings[cIdx] !== 'skip' && freq[mappings[cIdx]] > 1;
+          var opts = TARGETS.map(function (t) {
+            return '<option value="' + t.k + '"' + (mappings[cIdx] === t.k ? ' selected' : '') + '>' + t.label + '</option>';
+          }).join('');
+          thHtml += '<th><span class="col-src">' + escapeHtml(h || 'Col ' + (cIdx + 1)) + '</span>' +
+            '<select class="map-select' + (isDup ? ' is-dup' : '') + '" data-col="' + cIdx + '" aria-label="列映射 ' + escapeHtml(h) + '">' + opts + '</select></th>';
+        });
+        thHtml += '</tr>';
+        thead.innerHTML = thHtml;
+
+        var validRows = 0;
+        var invalidRows = 0;
+        var bodyHtml = '';
+
+        rows.forEach(function (row) {
+          var rowHasErr = false;
+          var cellsHtml = row.map(function (cell, cIdx) {
+            var err = validateCell(cell, mappings[cIdx]);
+            if (err) {
+              rowHasErr = true;
+              return '<td class="cell-err">' + escapeHtml(cell || '—') + '<span class="err-tag">' + err + '</span></td>';
+            }
+            return '<td>' + escapeHtml(cell) + '</td>';
+          }).join('');
+
+          if (rowHasErr) invalidRows++;
+          else validRows++;
+
+          bodyHtml += '<tr><td><span class="row-st ' + (rowHasErr ? 'bad' : 'ok') + '">' + (rowHasErr ? '异常' : '通过') + '</span></td>' + cellsHtml + '</tr>';
+        });
+
+        tbody.innerHTML = bodyHtml || '<tr><td colspan="' + (headers.length + 1) + '">暂无数据行</td></tr>';
+        lastValidCount = validRows;
+
+        summaryPills.innerHTML =
+          '<span class="pill pill-ok">合法 ' + validRows + ' 行</span>' +
+          '<span class="pill pill-err">异常 ' + invalidRows + ' 行</span>';
+
+        dupWarn.innerHTML = hasDup ? '<span class="pill pill-warn">存在重复目标字段映射</span>' : '';
+        importBtn.textContent = '导入合法记录 (' + validRows + ')';
+        importBtn.classList.remove('is-done');
+      }
+
+      thead.addEventListener('change', function (e) {
+        var sel = e.target.closest('.map-select');
+        if (!sel) return;
+        mappings[Number(sel.getAttribute('data-col'))] = sel.value;
+        render();
+      });
+
+      csvInput.addEventListener('input', render);
+
+      fixBtn.addEventListener('click', function () {
+        csvInput.value = SAMPLE_CLEAN;
+        render();
+      });
+
+      importBtn.addEventListener('click', function () {
+        importBtn.textContent = '已导入 ' + lastValidCount + ' 条 ✓';
+        importBtn.classList.add('is-done');
+        setTimeout(function () {
+          importBtn.textContent = '导入合法记录 (' + lastValidCount + ')';
+          importBtn.classList.remove('is-done');
+        }, 1600);
+      });
+
+      csvInput.value = SAMPLE_DIRTY;
+      render();
+    })();
+  </script>
+</body>
+</html>

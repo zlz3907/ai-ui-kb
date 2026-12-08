@@ -1,0 +1,741 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-13 · 上下文 Token 预算分段监控条 — Context Token Budget Bar | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-13-context-token-budget-bar",
+    "num": "AI-13",
+    "category": "h5-ai",
+    "name": "上下文 Token 预算分段监控条",
+    "en": "Context Token Budget Bar",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "bestFor": "长上下文 Agent 对话、IDE 编程助手与多工具调用场景的 Token 预算可视化与防溢出治理",
+    "avoidWhen": "单轮短问答或用户无需感知上下文窗口容量的消费级聊天界面",
+    "scenarios": ["AI IDE 上下文窗口实时配额监控", "MCP 工具集注入开销诊断与裁剪", "长对话自动摘要压缩与 Token 回收"],
+    "interactions": ["切换冗长工具定义开关实时增减 Tools Token 占比", "点击自动摘要压缩释放历史上下文并计算节省费用", "追加对话轮次触发 80% 预警态并支持分段高亮检视"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono", "--kb-warning"],
+    "pairsWith": ["AI-6", "AI-7", "DV-4"],
+    "reusableParts": ["分段堆叠 Token 进度条", "上下文构成图例明细表", "一键摘要压缩操作栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --seg-system: #4f46e5;
+      --seg-tools: #0ea5e9;
+      --seg-history: #f59e0b;
+      --seg-output: #10b981;
+      --seg-free: #e2e8f0;
+      --warn: #d97706;
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --danger: #e11d48;
+      --danger-soft: rgba(225, 29, 72, 0.12);
+      --ok: #059669;
+      --ok-soft: rgba(16, 185, 129, 0.12);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.10);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --ink: #f1f5f9;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --seg-system: #818cf8;
+      --seg-tools: #38bdf8;
+      --seg-history: #fbbf24;
+      --seg-output: #34d399;
+      --seg-free: rgba(255, 255, 255, 0.07);
+      --warn: #fbbf24;
+      --warn-soft: rgba(251, 191, 36, 0.14);
+      --danger: #fb7185;
+      --danger-soft: rgba(251, 113, 133, 0.14);
+      --ok: #34d399;
+      --ok-soft: rgba(52, 211, 153, 0.14);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.14);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; place-items: start center; }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 560px;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 12px 32px -20px rgba(15, 23, 42, 0.18);
+    }
+
+    html[data-theme="dark"] .card {
+      box-shadow: 0 18px 40px -22px rgba(0, 0, 0, 0.72);
+    }
+
+    .head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .title-group {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--ok-soft);
+      color: var(--ok);
+      border: 1px solid transparent;
+    }
+
+    .status-pill.is-warn {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .status-pill.is-danger {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .big-metric {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+
+    .big-num {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+
+    .big-cap {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .cost-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cost-meta strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .bar-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .bar-track {
+      position: relative;
+      height: 14px;
+      width: 100%;
+      border-radius: 8px;
+      background: var(--seg-free);
+      overflow: hidden;
+      display: flex;
+      gap: 2px;
+      padding: 2px;
+      border: 1px solid var(--line);
+    }
+
+    .bar-seg {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 320ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease, transform 180ms ease;
+      cursor: pointer;
+      min-width: 2px;
+    }
+
+    .bar-seg[data-key="system"] { background: var(--seg-system); }
+    .bar-seg[data-key="tools"] { background: var(--seg-tools); }
+    .bar-seg[data-key="history"] { background: var(--seg-history); }
+    .bar-seg[data-key="output"] { background: var(--seg-output); }
+
+    .bar-track.has-focus .bar-seg:not(.is-focused) {
+      opacity: 0.28;
+    }
+
+    .bar-scale {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .breakdown {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    @media (max-width: 360px) {
+      .breakdown { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .seg-item {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      font: inherit;
+      gap: 4px;
+      padding: 10px 11px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      cursor: pointer;
+      transition: border-color 160ms ease, background 160ms ease;
+      min-width: 0;
+    }
+
+    .seg-item:hover,
+    .seg-item.is-focused {
+      border-color: var(--line-strong);
+      background: var(--surface);
+    }
+
+    .seg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .seg-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      min-width: 0;
+    }
+
+    .swatch {
+      width: 8px;
+      height: 8px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    .seg-pct {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .seg-val {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .seg-sub {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+    }
+
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toggle-copy {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+      min-width: 0;
+      flex: 1 1 180px;
+    }
+
+    .toggle-title {
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .toggle-desc {
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .switch {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      cursor: pointer;
+      flex-shrink: 0;
+      white-space: nowrap;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease;
+    }
+
+    .switch[aria-checked="true"] {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .switch[aria-checked="true"]::after {
+      transform: translateX(16px);
+      background: #ffffff;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+    }
+
+    .btn:hover {
+      background: var(--surface);
+      border-color: var(--accent);
+    }
+
+    .btn:active { transform: translateY(1px); }
+
+    .btn-primary {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .toast {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ok);
+      font-variant-numeric: tabular-nums;
+      min-height: 16px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="上下文 Token 预算分段监控条">
+      <header class="head">
+        <div class="title-group">
+          <span class="eyebrow">WINDOW · 128K CONTEXT BUDGET</span>
+          <h1 class="title">上下文 Token 预算分段监控</h1>
+        </div>
+        <div class="status-pill" id="statusPill">
+          <span class="dot"></span>
+          <span id="statusText">健康 · 64.2%</span>
+        </div>
+      </header>
+
+      <div class="summary-row">
+        <div class="big-metric">
+          <span class="big-num" id="usedTokens">82,180</span>
+          <span class="big-cap">/ 128,000 tok</span>
+        </div>
+        <div class="cost-meta">
+          剩余 <strong id="freeTokens">45,820</strong> · 预估 <strong id="estCost">$0.21</strong>/req
+        </div>
+      </div>
+
+      <div class="bar-wrap">
+        <div class="bar-track" id="barTrack" role="img" aria-label="Token 占用分段条">
+          <div class="bar-seg" data-key="system" title="System Prompt"></div>
+          <div class="bar-seg" data-key="tools" title="Tool Schemas"></div>
+          <div class="bar-seg" data-key="history" title="Conversation History"></div>
+          <div class="bar-seg" data-key="output" title="Reserved Output"></div>
+        </div>
+        <div class="bar-scale">
+          <span>0</span>
+          <span>32k</span>
+          <span>64k</span>
+          <span>96k</span>
+          <span>128k</span>
+        </div>
+      </div>
+
+      <div class="breakdown" id="breakdown">
+        <button type="button" class="seg-item" data-key="system">
+          <span class="seg-top">
+            <span class="seg-label"><span class="swatch" style="background:var(--seg-system)"></span>System</span>
+            <span class="seg-pct" id="pct-system">5.0%</span>
+          </span>
+          <span class="seg-val" id="val-system">6,400</span>
+          <span class="seg-sub">角色规范与安全约束</span>
+        </button>
+
+        <button type="button" class="seg-item" data-key="tools">
+          <span class="seg-top">
+            <span class="seg-label"><span class="swatch" style="background:var(--seg-tools)"></span>Tools</span>
+            <span class="seg-pct" id="pct-tools">21.9%</span>
+          </span>
+          <span class="seg-val" id="val-tools">28,080</span>
+          <span class="seg-sub" id="sub-tools">14 个完整 MCP Schema</span>
+        </button>
+
+        <button type="button" class="seg-item" data-key="history">
+          <span class="seg-top">
+            <span class="seg-label"><span class="swatch" style="background:var(--seg-history)"></span>History</span>
+            <span class="seg-pct" id="pct-history">31.0%</span>
+          </span>
+          <span class="seg-val" id="val-history">39,700</span>
+          <span class="seg-sub" id="sub-history">18 轮对话与工具返回</span>
+        </button>
+
+        <button type="button" class="seg-item" data-key="output">
+          <span class="seg-top">
+            <span class="seg-label"><span class="swatch" style="background:var(--seg-output)"></span>Output</span>
+            <span class="seg-pct" id="pct-output">6.3%</span>
+          </span>
+          <span class="seg-val" id="val-output">8,000</span>
+          <span class="seg-sub">预留最大生成配额</span>
+        </button>
+      </div>
+
+      <div class="controls">
+        <div class="toggle-row">
+          <div class="toggle-copy">
+            <span class="toggle-title">加载冗长 MCP 工具定义 (Verbose Tools)</span>
+            <span class="toggle-desc">开启注入完整 JSON Schema (+22,400 tok)，关闭仅保留轻量索引</span>
+          </div>
+          <button type="button" class="switch" id="toolsSwitch" role="switch" aria-checked="true" aria-label="切换冗长工具定义"></button>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary" id="compressBtn">自动摘要压缩</button>
+          <button type="button" class="btn" id="appendBtn">+ 追加对话轮次</button>
+          <button type="button" class="btn" id="resetBtn">重置状态</button>
+        </div>
+
+        <div class="toast" id="toast" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var CAP = 128000;
+      var state = {
+        system: 6400,
+        toolsVerbose: true,
+        toolsBase: 5680,
+        toolsExtra: 22400,
+        history: 39700,
+        turns: 18,
+        output: 8000,
+        compressed: false,
+        focusedKey: null
+      };
+
+      var barTrack = document.getElementById('barTrack');
+      var statusPill = document.getElementById('statusPill');
+      var statusText = document.getElementById('statusText');
+      var usedTokensEl = document.getElementById('usedTokens');
+      var freeTokensEl = document.getElementById('freeTokens');
+      var estCostEl = document.getElementById('estCost');
+      var toolsSwitch = document.getElementById('toolsSwitch');
+      var compressBtn = document.getElementById('compressBtn');
+      var appendBtn = document.getElementById('appendBtn');
+      var resetBtn = document.getElementById('resetBtn');
+      var toast = document.getElementById('toast');
+
+      function fmt(n) {
+        return Math.round(n).toLocaleString('en-US');
+      }
+
+      function getTools() {
+        return state.toolsVerbose ? state.toolsBase + state.toolsExtra : state.toolsBase;
+      }
+
+      function render() {
+        var tools = getTools();
+        var data = {
+          system: state.system,
+          tools: tools,
+          history: state.history,
+          output: state.output
+        };
+        var total = data.system + data.tools + data.history + data.output;
+        var free = Math.max(0, CAP - total);
+        var pct = (total / CAP) * 100;
+        var cost = ((total - data.output) * 0.0000025 + data.output * 0.00001).toFixed(2);
+
+        usedTokensEl.textContent = fmt(total);
+        freeTokensEl.textContent = fmt(free);
+        estCostEl.textContent = '$' + cost;
+
+        statusPill.classList.remove('is-warn', 'is-danger');
+        if (pct >= 90) {
+          statusPill.classList.add('is-danger');
+          statusText.textContent = '临界溢出 · ' + pct.toFixed(1) + '%';
+        } else if (pct >= 75) {
+          statusPill.classList.add('is-warn');
+          statusText.textContent = '高占用 · ' + pct.toFixed(1) + '%';
+        } else {
+          statusText.textContent = '健康 · ' + pct.toFixed(1) + '%';
+        }
+
+        ['system', 'tools', 'history', 'output'].forEach(function (k) {
+          var segPct = Math.min(100, (data[k] / CAP) * 100);
+          var barEl = barTrack.querySelector('[data-key="' + k + '"]');
+          barEl.style.width = segPct.toFixed(2) + '%';
+          document.getElementById('val-' + k).textContent = fmt(data[k]);
+          document.getElementById('pct-' + k).textContent = segPct.toFixed(1) + '%';
+        });
+
+        document.getElementById('sub-tools').textContent = state.toolsVerbose
+          ? '14 个完整 MCP Schema'
+          : '已裁剪为轻量函数签名';
+        document.getElementById('sub-history').textContent = state.compressed
+          ? '已摘要压缩 · 保留近 4 轮原文'
+          : state.turns + ' 轮对话与工具返回';
+
+        toolsSwitch.setAttribute('aria-checked', state.toolsVerbose ? 'true' : 'false');
+        compressBtn.disabled = state.history <= 12000;
+        appendBtn.disabled = total >= CAP - 4000;
+
+        barTrack.classList.toggle('has-focus', Boolean(state.focusedKey));
+        document.querySelectorAll('.bar-seg, .seg-item').forEach(function (el) {
+          el.classList.toggle('is-focused', el.getAttribute('data-key') === state.focusedKey);
+        });
+      }
+
+      toolsSwitch.addEventListener('click', function () {
+        state.toolsVerbose = !state.toolsVerbose;
+        toast.textContent = state.toolsVerbose
+          ? '已恢复完整工具定义 (+22,400 tok)'
+          : '已裁剪冗长 Schema，释放 22,400 tok';
+        render();
+      });
+
+      compressBtn.addEventListener('click', function () {
+        if (state.history <= 12000) return;
+        var before = state.history;
+        var target = Math.max(9400, Math.round(state.history * 0.28));
+        var saved = before - target;
+        state.history = target;
+        state.compressed = true;
+        toast.textContent = '摘要压缩完成：回收 ' + fmt(saved) + ' tok，单次推理节省 $' + (saved * 0.0000025).toFixed(3);
+        render();
+      });
+
+      appendBtn.addEventListener('click', function () {
+        var add = 14800;
+        state.history = Math.min(CAP - state.system - getTools() - state.output, state.history + add);
+        state.turns += 4;
+        state.compressed = false;
+        toast.textContent = '已追加 4 轮多工具对话 (+' + fmt(add) + ' tok)';
+        render();
+      });
+
+      resetBtn.addEventListener('click', function () {
+        state.toolsVerbose = true;
+        state.history = 39700;
+        state.turns = 18;
+        state.compressed = false;
+        state.focusedKey = null;
+        toast.textContent = '已重置为默认会话基线';
+        render();
+      });
+
+      document.querySelectorAll('.bar-seg, .seg-item').forEach(function (el) {
+        el.addEventListener('click', function () {
+          var key = el.getAttribute('data-key');
+          state.focusedKey = state.focusedKey === key ? null : key;
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

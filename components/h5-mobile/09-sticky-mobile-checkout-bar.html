@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MB-9 · 移动端吸底合算与费用明细展开条</title>
+<!-- AI_UI_KB_META
+{
+  "id": "mb-09-sticky-mobile-checkout-bar",
+  "num": "MB-9",
+  "name": "移动端吸底合算与费用明细展开条",
+  "en": "Sticky Mobile Checkout Bar",
+  "stageBg": "#f4f5f7",
+  "stageBgDark": "#090b10",
+  "stageTone": "light",
+  "themeSupport": "dual",
+  "aesthetic": "clean-linear",
+  "bestFor": "移动端商城结算、企微福利采购、差旅预订与 SaaS 席位加购的价格透明核对",
+  "avoidWhen": "无价格计算或无需多费用项拆解的纯表单提交",
+  "scenarios": ["移动端订单合算条", "费用明细透明上滑", "提交防重加载状态"],
+  "interactions": ["实时加减数量重算", "点击明细展开费用拆解单", "优惠券与运费联动", "提交加载与成单回执"],
+  "tokens": ["--kb-accent-emerald", "--kb-accent-rose", "--kb-font-mono"],
+  "pairsWith": ["MB-7", "MB-8"],
+  "reusableParts": ["吸底结算汇总栏", "费用拆解上滑面板", "提交态防重按钮"]
+}
+-->
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'ai-ui-kb-theme') {
+        document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+      }
+    });
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: rgba(15, 23, 42, 0.09);
+    --accent: #2563eb;
+    --emerald: #059669;
+    --emerald-soft: rgba(5, 150, 105, 0.12);
+    --rose: #e11d48;
+    --backdrop: rgba(15, 23, 42, 0.36);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #090b10;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.09);
+    --accent: #60a5fa;
+    --emerald: #34d399;
+    --emerald-soft: rgba(52, 211, 153, 0.16);
+    --rose: #fb7185;
+    --backdrop: rgba(0, 0, 0, 0.56);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.is-embed body { padding: 10px; min-height: auto; }
+  html.is-phone body { padding: 8px; }
+
+  .checkout-shell {
+    width: 100%;
+    max-width: 360px;
+    height: 520px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .top-nav {
+    padding: 14px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .top-nav h1 { font-size: 15px; font-weight: 600; }
+
+  .dept-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .cart-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 12px 12px 92px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .cart-item {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .item-info { min-width: 0; flex: 1; }
+  .item-name {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-spec {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .item-price {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    margin-top: 5px;
+  }
+
+  .stepper {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 3px;
+    flex-shrink: 0;
+  }
+
+  .step-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .step-qty {
+    min-width: 18px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .option-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 4px 12px;
+  }
+
+  .toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    gap: 10px;
+    font-size: 12px;
+  }
+
+  .toggle-row + .toggle-row { border-top: 1px solid var(--line); }
+
+  .toggle-left { min-width: 0; }
+  .toggle-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+  .switch-btn {
+    width: 40px;
+    height: 24px;
+    border-radius: 999px;
+    border: none;
+    background: var(--line);
+    position: relative;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.18s ease;
+  }
+
+  .switch-btn::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #ffffff;
+    transition: transform 0.18s ease;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  }
+
+  .switch-btn.on { background: var(--emerald); }
+  .switch-btn.on::after { transform: translateX(16px); }
+
+  /* Breakdown Sheet */
+  .sheet-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--backdrop);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+    z-index: 20;
+  }
+
+  .checkout-shell.detail-open .sheet-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .breakdown-sheet {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 70px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    border-radius: 20px 20px 0 0;
+    padding: 14px 16px 14px;
+    transform: translateY(115%);
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .checkout-shell.detail-open .breakdown-sheet {
+    transform: translateY(0);
+  }
+
+  .sheet-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 700;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .fee-line {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    gap: 8px;
+  }
+
+  .fee-line .label { color: var(--muted); }
+  .fee-line .val {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .fee-line .val.disc { color: var(--rose); }
+  .fee-line .val.free { color: var(--emerald); }
+
+  /* Sticky Bottom Checkout Bar */
+  .sticky-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 70px;
+    background: var(--surface);
+    border-top: 1px solid var(--line);
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 30;
+  }
+
+  .total-col {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .total-top {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+  }
+
+  .total-price {
+    font-family: var(--font-mono);
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .detail-toggle {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 0;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .saved-sub {
+    font-size: 11px;
+    color: var(--emerald);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .submit-btn {
+    height: 44px;
+    padding: 0 20px;
+    border-radius: 999px;
+    border: none;
+    background: var(--ink);
+    color: var(--surface);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: opacity 0.15s ease, transform 0.12s ease;
+  }
+
+  .submit-btn:active { transform: scale(0.96); }
+  .submit-btn:disabled { opacity: 0.65; cursor: not-allowed; }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .spinner {
+    width: 14px;
+    height: 14px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    display: none;
+  }
+
+  .submit-btn.loading .spinner { display: inline-block; }
+
+  .receipt-overlay {
+    position: absolute;
+    inset: 0;
+    background: var(--surface);
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px;
+    gap: 10px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  .receipt-overlay.show { opacity: 1; pointer-events: auto; }
+
+  .ok-circle {
+    width: 52px;
+    height: 52px;
+    border-radius: 16px;
+    background: var(--emerald-soft);
+    color: var(--emerald);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .again-btn {
+    margin-top: 6px;
+    padding: 9px 18px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="checkout-shell" id="shell" role="region" aria-label="移动端吸底合算与费用明细">
+    <header class="top-nav">
+      <h1>企微采购结算单</h1>
+      <span class="dept-tag">成本中心 · 研发</span>
+    </header>
+
+    <main class="cart-body">
+      <div id="itemsContainer" style="display:flex;flex-direction:column;gap:10px"></div>
+
+      <section class="option-card">
+        <div class="toggle-row">
+          <div class="toggle-left">
+            <div style="font-weight:600">企业满减券（满 ¥1,000 减 ¥120）</div>
+            <div class="toggle-sub">已自动匹配最优年度协议优惠</div>
+          </div>
+          <button type="button" class="switch-btn on" id="swCoupon" role="switch" aria-checked="true" aria-label="切换企业满减券"></button>
+        </div>
+        <div class="toggle-row">
+          <div class="toggle-left">
+            <div style="font-weight:600">次日达加急专线配送</div>
+            <div class="toggle-sub">加收 ¥25 运费（标准件满额免邮）</div>
+          </div>
+          <button type="button" class="switch-btn" id="swExpress" role="switch" aria-checked="false" aria-label="切换加急配送"></button>
+        </div>
+      </section>
+    </main>
+
+    <div class="sheet-backdrop" id="backdrop"></div>
+
+    <section class="breakdown-sheet" id="breakdownSheet" aria-label="费用明细拆解">
+      <div class="sheet-title">
+        <span>费用明细</span>
+        <span style="font-size:11px;color:var(--muted);font-weight:500" id="itemCountLabel">共 3 件</span>
+      </div>
+      <div class="fee-line"><span class="label">商品原价小计</span><span class="val" id="feeSubtotal">¥ 0</span></div>
+      <div class="fee-line"><span class="label">企业集采折扣 (95 折)</span><span class="val disc" id="feeCorpDisc">-¥ 0</span></div>
+      <div class="fee-line"><span class="label">满减优惠券</span><span class="val disc" id="feeCoupon">-¥ 0</span></div>
+      <div class="fee-line"><span class="label">配送运费</span><span class="val free" id="feeShip">免运费</span></div>
+      <div class="fee-line" style="padding-top:6px;border-top:1px solid var(--line);font-weight:700">
+        <span>应付合计</span>
+        <span class="val" id="feeFinal">¥ 0</span>
+      </div>
+    </section>
+
+    <footer class="sticky-bar">
+      <div class="total-col">
+        <div class="total-top">
+          <span class="total-price" id="totalPrice">¥ 0</span>
+          <button type="button" class="detail-toggle" id="btnDetail" aria-expanded="false">
+            <span id="detailLabel">明细 ▴</span>
+          </button>
+        </div>
+        <div class="saved-sub" id="savedSub">已省 ¥ 0</div>
+      </div>
+      <button type="button" class="submit-btn" id="btnSubmit">
+        <span class="spinner" aria-hidden="true"></span>
+        <span id="submitText">提交结算</span>
+      </button>
+    </footer>
+
+    <div class="receipt-overlay" id="receiptOverlay" aria-live="polite">
+      <div class="ok-circle">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+      </div>
+      <h2 style="font-size:16px">采购单已提交结算</h2>
+      <p style="font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums" id="receiptSummary"></p>
+      <button type="button" class="again-btn" id="btnReset">返回继续修改</button>
+    </div>
+  </div>
+
+<script>
+(function () {
+  var ITEMS = [
+    { id: 'i1', name: '人体工学蓝牙机械键盘', spec: '静音茶轴 · 太空灰', unit: 599, qty: 2 },
+    { id: 'i2', name: 'Type-C 100W 氮化镓桌面充', spec: '4 口快充 · 含 2m 线', unit: 249, qty: 1 },
+    { id: 'i3', name: '铝合金折叠笔记本支架', spec: '阳极氧化银', unit: 168, qty: 1 }
+  ];
+
+  var useCoupon = true;
+  var useExpress = false;
+  var submitting = false;
+
+  var shell = document.getElementById('shell');
+  var itemsContainer = document.getElementById('itemsContainer');
+  var swCoupon = document.getElementById('swCoupon');
+  var swExpress = document.getElementById('swExpress');
+  var btnDetail = document.getElementById('btnDetail');
+  var detailLabel = document.getElementById('detailLabel');
+  var btnSubmit = document.getElementById('btnSubmit');
+  var submitText = document.getElementById('submitText');
+  var receiptOverlay = document.getElementById('receiptOverlay');
+  var receiptSummary = document.getElementById('receiptSummary');
+
+  function fmt(n) {
+    return '¥ ' + Math.round(n).toLocaleString('en-US');
+  }
+
+  function calcTotals() {
+    var subtotal = 0;
+    var count = 0;
+    ITEMS.forEach(function (it) {
+      subtotal += it.unit * it.qty;
+      count += it.qty;
+    });
+    var corpDisc = Math.round(subtotal * 0.05);
+    var couponDisc = (useCoupon && subtotal >= 1000) ? 120 : 0;
+    var shipping = useExpress ? 25 : 0;
+    var finalPay = Math.max(0, subtotal - corpDisc - couponDisc + shipping);
+    var saved = corpDisc + couponDisc;
+    return { subtotal: subtotal, count: count, corpDisc: corpDisc, couponDisc: couponDisc, shipping: shipping, finalPay: finalPay, saved: saved };
+  }
+
+  function syncUI() {
+    var t = calcTotals();
+    document.getElementById('itemCountLabel').textContent = '共 ' + t.count + ' 件';
+    document.getElementById('feeSubtotal').textContent = fmt(t.subtotal);
+    document.getElementById('feeCorpDisc').textContent = '-' + fmt(t.corpDisc);
+    document.getElementById('feeCoupon').textContent = t.couponDisc > 0 ? '-' + fmt(t.couponDisc) : '¥ 0';
+    var shipEl = document.getElementById('feeShip');
+    shipEl.textContent = t.shipping > 0 ? fmt(t.shipping) : '免运费';
+    shipEl.className = 'val' + (t.shipping > 0 ? '' : ' free');
+    document.getElementById('feeFinal').textContent = fmt(t.finalPay);
+    document.getElementById('totalPrice').textContent = fmt(t.finalPay);
+    document.getElementById('savedSub').textContent = t.saved > 0 ? '共优惠 ' + fmt(t.saved) : '未触发满减优惠';
+    btnSubmit.disabled = t.count === 0 || submitting;
+  }
+
+  function renderItems() {
+    itemsContainer.innerHTML = '';
+    ITEMS.forEach(function (it) {
+      var card = document.createElement('article');
+      card.className = 'cart-item';
+      card.innerHTML =
+        '<div class="item-info">' +
+          '<div class="item-name">' + it.name + '</div>' +
+          '<div class="item-spec">' + it.spec + '</div>' +
+          '<div class="item-price">' + fmt(it.unit) + '</div>' +
+        '</div>' +
+        '<div class="stepper">' +
+          '<button type="button" class="step-btn" data-act="dec" ' + (it.qty <= 0 ? 'disabled' : '') + ' aria-label="减少数量">−</button>' +
+          '<span class="step-qty">' + it.qty + '</span>' +
+          '<button type="button" class="step-btn" data-act="inc" aria-label="增加数量">+</button>' +
+        '</div>';
+
+      card.querySelector('[data-act="dec"]').addEventListener('click', function () {
+        if (it.qty > 0) { it.qty -= 1; renderItems(); syncUI(); }
+      });
+      card.querySelector('[data-act="inc"]').addEventListener('click', function () {
+        if (it.qty < 20) { it.qty += 1; renderItems(); syncUI(); }
+      });
+      itemsContainer.appendChild(card);
+    });
+  }
+
+  function setDetailOpen(open) {
+    shell.classList.toggle('detail-open', open);
+    btnDetail.setAttribute('aria-expanded', open ? 'true' : 'false');
+    detailLabel.textContent = open ? '收起 ▾' : '明细 ▴';
+  }
+
+  btnDetail.addEventListener('click', function () {
+    setDetailOpen(!shell.classList.contains('detail-open'));
+  });
+
+  document.getElementById('backdrop').addEventListener('click', function () {
+    setDetailOpen(false);
+  });
+
+  swCoupon.addEventListener('click', function () {
+    useCoupon = !useCoupon;
+    swCoupon.classList.toggle('on', useCoupon);
+    swCoupon.setAttribute('aria-checked', useCoupon ? 'true' : 'false');
+    syncUI();
+  });
+
+  swExpress.addEventListener('click', function () {
+    useExpress = !useExpress;
+    swExpress.classList.toggle('on', useExpress);
+    swExpress.setAttribute('aria-checked', useExpress ? 'true' : 'false');
+    syncUI();
+  });
+
+  btnSubmit.addEventListener('click', function () {
+    if (submitting) return;
+    submitting = true;
+    setDetailOpen(false);
+    btnSubmit.classList.add('loading');
+    btnSubmit.disabled = true;
+    submitText.textContent = '提交中…';
+
+    var t = calcTotals();
+    window.setTimeout(function () {
+      submitting = false;
+      btnSubmit.classList.remove('loading');
+      submitText.textContent = '提交结算';
+      receiptSummary.textContent = '实付 ' + fmt(t.finalPay) + '（共 ' + t.count + ' 件）· 单号 PR-20261208';
+      receiptOverlay.classList.add('show');
+    }, 950);
+  });
+
+  document.getElementById('btnReset').addEventListener('click', function () {
+    receiptOverlay.classList.remove('show');
+    syncUI();
+  });
+
+  renderItems();
+  syncUI();
+})();
+</script>
+</body>
+</html>

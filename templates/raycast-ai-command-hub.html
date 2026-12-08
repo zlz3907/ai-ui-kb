@@ -1,0 +1,1216 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-14 · Raycast × Arc AI 桌面指令启动中枢 — Raycast AI Command Hub | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-14-raycast-ai-command-hub",
+    "num": "TPL-14",
+    "category": "templates",
+    "name": "Raycast × Arc AI 桌面指令启动中枢",
+    "en": "Raycast AI Command Hub",
+    "layout": "wide",
+    "stageBg": "#090b10",
+    "stageBgDark": "#090b10",
+    "stageTone": "dark",
+    "themeSupport": "dark-only",
+    "aesthetic": "raycast-obsidian",
+    "bestFor": "桌面级 AI 命令面板（⌘K）、开发者效率启动器、全键盘快捷指令中枢与流式 AI 助手浮窗",
+    "avoidWhen": "需要长篇图文排版阅读或复杂多表格财务录入的传统后台表单页",
+    "scenarios": ["全局 ⌘K AI 指令与快捷工具启动台", "研发团队代码片段与内部 Quicklinks 检索", "键盘优先的 AI 流式推理与系统动作调度"],
+    "interactions": ["实时模糊检索（Fuzzy Search）过滤 AI Commands / Quicklinks / Snippets / System 四类分组动作", "全键盘上下方向键（↑/↓）切换条目、回车（↵）执行、Esc 清空搜索", "右侧分屏详情支持切换推理模型、编辑上下文参数并触发流式 AI 响应模拟器", "底部快捷键动作栏支持一键运行与复制输出内容"],
+    "tokens": ["--kb-accent-coral", "--kb-accent-cyan", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["OV-1", "AI-2", "NV-1"],
+    "reusableParts": ["模糊搜索指令输入栏与分类胶囊", "分组动作列表与键盘高亮行", "分屏 AI 流式输出检视面板", "macOS 风格底部快捷键状态栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #11131b;
+      --surface-2: #161924;
+      --surface-3: #1e2230;
+      --ink: #f3f5f8;
+      --ink-2: #bac2d4;
+      --muted: #788299;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.17);
+      --coral: #ff6363;
+      --coral-soft: rgba(255, 99, 99, 0.15);
+      --cyan: #38bdf8;
+      --cyan-soft: rgba(56, 189, 248, 0.15);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.15);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.15);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 13.5px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding: 20px 14px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-image:
+        radial-gradient(640px 300px at 50% 0%, rgba(255, 99, 99, 0.08), transparent 72%),
+        radial-gradient(520px 260px at 85% 100%, rgba(56, 189, 248, 0.06), transparent 70%);
+    }
+
+    html.is-embed body { padding: 10px; min-height: auto; align-items: flex-start; }
+    html.is-phone body { padding: 8px; align-items: flex-start; }
+
+    .launcher {
+      width: 100%;
+      max-width: 1040px;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: 0 32px 80px -24px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Search Top Bar */
+    .search-bar {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.015);
+    }
+
+    .search-icon {
+      color: var(--coral);
+      flex-shrink: 0;
+      display: grid;
+      place-items: center;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font: inherit;
+      font-size: 15px;
+      outline: none;
+    }
+
+    .search-input::placeholder { color: var(--muted); }
+
+    .clear-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: none;
+    }
+
+    .clear-btn.visible { display: inline-flex; align-items: center; }
+    .clear-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+
+    .scope-row {
+      padding: 8px 16px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      background: var(--surface-2);
+    }
+
+    .scope-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .scope-pill {
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.13s;
+    }
+
+    .scope-pill:hover { color: var(--ink); background: var(--surface-3); }
+
+    .scope-pill.active {
+      background: var(--surface-3);
+      color: var(--ink);
+      border-color: var(--line-strong);
+    }
+
+    .match-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Split Workspace */
+    .split-body {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+      min-height: 468px;
+    }
+
+    /* Left Command List */
+    .cmd-list-pane {
+      border-right: 1px solid var(--line);
+      padding: 10px 8px;
+      overflow-y: auto;
+      max-height: 500px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .group-label {
+      padding: 2px 10px 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .cmd-group {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .cmd-row {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+      transition: background 0.12s, border-color 0.12s;
+    }
+
+    .cmd-row:hover {
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--ink);
+    }
+
+    .cmd-row.active {
+      background: var(--surface-3);
+      border-color: rgba(255, 255, 255, 0.12);
+      color: var(--ink);
+    }
+
+    .cmd-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .cmd-icon {
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .cmd-icon.ai { background: var(--coral-soft); color: var(--coral); }
+    .cmd-icon.link { background: var(--cyan-soft); color: var(--cyan); }
+    .cmd-icon.snippet { background: var(--amber-soft); color: var(--amber); }
+    .cmd-icon.system { background: var(--emerald-soft); color: var(--emerald); }
+
+    .cmd-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .cmd-name {
+      font-size: 13px;
+      font-weight: 550;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .cmd-name mark {
+      background: rgba(255, 99, 99, 0.28);
+      color: #ffd6d6;
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+
+    .cmd-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kbd-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      background: var(--bg);
+      border: 1px solid var(--line);
+      padding: 2px 6px;
+      border-radius: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    /* Right Detail & Live AI Response Pane */
+    .detail-pane {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      min-width: 0;
+      background: rgba(9, 11, 16, 0.35);
+    }
+
+    .detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .detail-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .detail-title {
+      font-size: 15px;
+      font-weight: 650;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+
+    .detail-cat {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .run-primary {
+      height: 30px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 99, 99, 0.45);
+      background: var(--coral-soft);
+      color: #ff8585;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.14s;
+    }
+
+    .run-primary:hover { background: rgba(255, 99, 99, 0.24); }
+
+    .detail-desc {
+      font-size: 12.5px;
+      color: var(--ink-2);
+    }
+
+    .model-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .model-pills {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .model-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .model-btn.active {
+      border-color: rgba(56, 189, 248, 0.45);
+      background: var(--cyan-soft);
+      color: var(--cyan);
+    }
+
+    .arg-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .arg-label {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .arg-input {
+      width: 100%;
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line-strong);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .arg-input:focus { border-color: var(--coral); }
+
+    /* Live Output Console */
+    .output-card {
+      flex: 1;
+      min-height: 164px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .output-head {
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .output-status {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--emerald);
+      flex-shrink: 0;
+    }
+
+    .status-dot.streaming {
+      background: var(--coral);
+    }
+
+    .copy-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid var(--line);
+      background: var(--surface-3);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .copy-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+
+    .output-body {
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.65;
+      color: var(--ink-2);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-y: auto;
+      max-height: 220px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      border-top: 1px solid var(--line);
+      padding-top: 10px;
+    }
+
+    .meta-cell {
+      min-width: 0;
+    }
+
+    .meta-k {
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .meta-v {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Bottom Shortcut Action Bar */
+    .footer-bar {
+      padding: 9px 16px;
+      border-top: 1px solid var(--line);
+      background: var(--surface-2);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+      min-width: 0;
+    }
+
+    .ray-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--coral);
+      flex-shrink: 0;
+    }
+
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .shortcut-btn {
+      height: 25px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 11px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .shortcut-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+
+    .shortcut-btn kbd {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      background: var(--surface-3);
+      padding: 1px 4px;
+      border-radius: 4px;
+    }
+
+    @media (max-width: 768px) {
+      .split-body {
+        grid-template-columns: minmax(0, 1fr);
+      }
+      .cmd-list-pane {
+        border-right: none;
+        border-bottom: 1px solid var(--line);
+        max-height: 260px;
+      }
+      .detail-pane { padding: 14px 12px; }
+      .search-bar, .scope-row, .footer-bar { padding-left: 12px; padding-right: 12px; }
+      .meta-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    html.is-phone .split-body { grid-template-columns: minmax(0, 1fr); }
+    html.is-phone .cmd-list-pane { border-right: none; border-bottom: 1px solid var(--line); max-height: 240px; }
+    html.is-phone .detail-pane { padding: 12px; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div class="launcher" id="launcher">
+    <!-- Live Fuzzy Search Bar -->
+    <div class="search-bar">
+      <div class="search-icon" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17"/></svg>
+      </div>
+      <input class="search-input" id="searchInput" type="text" placeholder="搜索 AI 指令、快捷链接、代码片段或系统操作（支持 ↑↓ 与 Enter）..." autocomplete="off" aria-label="模糊搜索命令" />
+      <button class="clear-btn" id="clearSearchBtn" type="button">Esc 清空</button>
+    </div>
+
+    <!-- Category Scope Row -->
+    <div class="scope-row">
+      <div class="scope-pills" id="scopeBar" role="tablist" aria-label="指令分组筛选">
+        <button class="scope-pill active" type="button" data-scope="all">All</button>
+        <button class="scope-pill" type="button" data-scope="ai">AI Commands</button>
+        <button class="scope-pill" type="button" data-scope="link">Quicklinks</button>
+        <button class="scope-pill" type="button" data-scope="snippet">Snippets</button>
+        <button class="scope-pill" type="button" data-scope="system">System</button>
+      </div>
+      <span class="match-meta" id="matchMeta">10 条可用指令</span>
+    </div>
+
+    <!-- Split Workspace -->
+    <div class="split-body">
+      <!-- Left Grouped Command List -->
+      <div class="cmd-list-pane" id="cmdListPane" role="listbox" aria-label="命令列表"></div>
+
+      <!-- Right Detail & Live AI Simulator -->
+      <div class="detail-pane">
+        <div class="detail-header">
+          <div class="detail-title-row">
+            <div class="cmd-icon ai" id="detailIcon">AI</div>
+            <div style="min-width:0">
+              <div class="detail-title" id="detailTitle">SQL 慢查询智能诊断</div>
+              <div class="detail-cat" id="detailCat">AI Commands · Shortcut ⌥ S</div>
+            </div>
+          </div>
+          <button class="run-primary" id="runActionBtn" type="button">Run Command ↵</button>
+        </div>
+
+        <p class="detail-desc" id="detailDesc">
+          分析 EXPLAIN 执行计划并自动给出联合索引、覆盖查询与分页改写建议。
+        </p>
+
+        <div class="model-row" id="modelRow">
+          <span class="arg-label">Inference Model</span>
+          <div class="model-pills" id="modelPills">
+            <button class="model-btn active" type="button" data-model="Claude 3.7 Sonnet">Claude 3.7</button>
+            <button class="model-btn" type="button" data-model="GPT-4.1">GPT-4.1</button>
+            <button class="model-btn" type="button" data-model="DeepSeek-R1">DeepSeek-R1</button>
+          </div>
+        </div>
+
+        <div class="arg-box">
+          <label class="arg-label" for="argInput" id="argLabel">Context / Input Argument</label>
+          <input class="arg-input" id="argInput" type="text" value="SELECT * FROM orders WHERE tenant_id=42 ORDER BY created_at DESC LIMIT 50" />
+        </div>
+
+        <div class="output-card">
+          <div class="output-head">
+            <span class="output-status">
+              <span class="status-dot" id="outDot"></span>
+              <span id="outStatusText">READY · 按 Enter 触发实时执行</span>
+            </span>
+            <button class="copy-btn" id="copyOutputBtn" type="button">Copy Output</button>
+          </div>
+          <div class="output-body" id="outputBody">按下 Enter 或点击上方 "Run Command ↵"，即可基于当前参数实时模拟流式 AI 响应或执行桌面指令。</div>
+        </div>
+
+        <div class="meta-grid">
+          <div class="meta-cell">
+            <div class="meta-k">Shortcut</div>
+            <div class="meta-v" id="metaShortcut">⌥ S</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-k">Avg Latency</div>
+            <div class="meta-v" id="metaLatency">340 ms</div>
+          </div>
+          <div class="meta-cell">
+            <div class="meta-k">30D Runs</div>
+            <div class="meta-v" id="metaRuns">184 times</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Shortcut Action Bar -->
+    <footer class="footer-bar">
+      <div class="footer-left">
+        <span class="ray-dot"></span>
+        <span id="footerContext">Raycast AI Hub · Active: SQL 慢查询智能诊断</span>
+      </div>
+      <div class="footer-actions">
+        <button class="shortcut-btn" id="footRunBtn" type="button"><kbd>↵</kbd><span>Run</span></button>
+        <button class="shortcut-btn" id="footPrevBtn" type="button"><kbd>↑</kbd><span>Prev</span></button>
+        <button class="shortcut-btn" id="footNextBtn" type="button"><kbd>↓</kbd><span>Next</span></button>
+        <button class="shortcut-btn" id="footCopyBtn" type="button"><kbd>⌘C</kbd><span>Copy</span></button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var GROUP_TITLES = {
+        ai: 'AI Commands',
+        link: 'Quicklinks',
+        snippet: 'Snippets',
+        system: 'System'
+      };
+
+      var COMMANDS = [
+        {
+          id: 'ai-sql',
+          group: 'ai',
+          badge: 'AI',
+          name: 'SQL 慢查询智能诊断',
+          sub: 'EXPLAIN 索引优化与扫描行数评估',
+          shortcut: '⌥ S',
+          latency: '340 ms',
+          runs: '184 times',
+          argLabel: 'SQL Statement',
+          defaultArg: 'SELECT * FROM orders WHERE tenant_id=42 ORDER BY created_at DESC LIMIT 50',
+          desc: '分析 SQL 执行路径并输出最优联合索引、回表消除策略与估算延迟降幅。',
+          response: function (arg, model) {
+            return '[' + model + ' · 诊断完成]\n' +
+              '目标语句: ' + arg + '\n\n' +
+              '1. 瓶颈定位: 缺少 (tenant_id, created_at DESC) 联合索引，触发全分区 filesort。\n' +
+              '2. 推荐变更:\n' +
+              '   CREATE INDEX CONCURRENTLY idx_orders_tenant_created\n' +
+              '   ON orders (tenant_id, created_at DESC) INCLUDE (status, total_cents);\n' +
+              '3. 预期收益: P99 耗时预计由 412ms 降至 6.8ms (-98.3%)。';
+          }
+        },
+        {
+          id: 'ai-pr',
+          group: 'ai',
+          badge: 'AI',
+          name: 'PR 变更风险摘要生成',
+          sub: '自动提炼破坏性变更与回滚清单',
+          shortcut: '⌥ P',
+          latency: '420 ms',
+          runs: '132 times',
+          argLabel: 'Pull Request Ref',
+          defaultArg: 'feat/edge-rate-limiter #1842 (+412 -89)',
+          desc: '根据 Diff 变更集自动生成高信噪比评审摘要、风险面评级和上线验证步骤。',
+          response: function (arg, model) {
+            return '[' + model + ' · PR 审查简报]\n' +
+              '目标分支: ' + arg + '\n\n' +
+              '• 风险等级: MEDIUM (涉及核心中间件限流配额键名变更)\n' +
+              '• 破坏性检查: Redis Key 前缀由 rl:v1: 升级为 rl:v2:，需开启 15 分钟双读兼容。\n' +
+              '• 建议回归项: 验证 429 Retry-After 头部与企业白名单穿透策略。';
+          }
+        },
+        {
+          id: 'ai-translate',
+          group: 'ai',
+          badge: 'AI',
+          name: '技术文档地道英译中 / 润色',
+          sub: '保持工程术语精准与 Markdown 结构',
+          shortcut: '⌥ T',
+          latency: '290 ms',
+          runs: '267 times',
+          argLabel: 'Source Paragraph',
+          defaultArg: 'Zero-downtime blue/green cutover with automatic canary rollback.',
+          desc: '将英文架构 RFC 或 Release Notes 翻译为克制专业的中文研发文档表达。',
+          response: function (arg, model) {
+            return '[' + model + ' · 润色译文]\n' +
+              '原文: ' + arg + '\n\n' +
+              '译文: 「支持自动金丝雀回滚的零停机蓝绿流量切换方案。」\n' +
+              '术语校对: blue/green cutover → 蓝绿流量切换；canary rollback → 金丝雀自动回滚。';
+          }
+        },
+        {
+          id: 'link-grafana',
+          group: 'link',
+          badge: 'LK',
+          name: 'Grafana 生产网关遥测台',
+          sub: 'https://obs.internal/d/edge-gateway',
+          shortcut: '⌘ 1',
+          latency: '18 ms',
+          runs: '310 times',
+          argLabel: 'Region Query Param',
+          defaultArg: 'region=cn-shanghai&from=now-1h',
+          desc: '一键直达生产边缘网关 Prometheus 实时监控面板并自动注入区域过滤参数。',
+          response: function (arg) {
+            return '[QUICKLINK LAUNCHED]\n' +
+              'Target URL: https://obs.internal/d/edge-gateway?' + arg + '\n' +
+              'Profile: Arc Work Space · Auth SSO Active\n' +
+              'Status: 已在后台工作区标签页预热打开 (HTTP 200 OK)。';
+          }
+        },
+        {
+          id: 'link-linear',
+          group: 'link',
+          badge: 'LK',
+          name: 'Linear 当前迭代 Sprint 看板',
+          sub: 'https://linear.app/atlas/cycle/current',
+          shortcut: '⌘ 2',
+          latency: '22 ms',
+          runs: '245 times',
+          argLabel: 'Assignee Filter',
+          defaultArg: 'assignee=me&priority=high',
+          desc: '快速跳转至当前研发周期的高优先级任务视图。',
+          response: function (arg) {
+            return '[QUICKLINK LAUNCHED]\n' +
+              'Target URL: https://linear.app/atlas/cycle/current?' + arg + '\n' +
+              'Open Issues Matched: 4 高优任务待处理 (2 In Progress, 2 In Review)。';
+          }
+        },
+        {
+          id: 'snip-curl',
+          group: 'snippet',
+          badge: 'SN',
+          name: 'cURL 带耗时追踪模板',
+          sub: '打印 DNS / TLS / TTFB 各阶段毫秒耗时',
+          shortcut: '⌘ ⇧ C',
+          latency: '4 ms',
+          runs: '98 times',
+          argLabel: 'Target Endpoint',
+          defaultArg: 'https://api.atlas.internal/v1/health',
+          desc: '快速插入生产排障常用 cURL 性能剖析命令并自动复制至剪贴板。',
+          response: function (arg) {
+            return '[SNIPPET EXPANDED & COPIED]\n' +
+              'curl -s -o /dev/null -w "dns:%{time_namelookup}s tls:%{time_appconnect}s ttfb:%{time_starttransfer}s total:%{time_total}s\\n" "' + arg + '"';
+          }
+        },
+        {
+          id: 'snip-postmortem',
+          group: 'snippet',
+          badge: 'SN',
+          name: '故障复盘 Postmortem 模板',
+          sub: '包含时间线、根因 5-Whys 与 Action Items',
+          shortcut: '⌘ ⇧ M',
+          latency: '3 ms',
+          runs: '64 times',
+          argLabel: 'Incident ID',
+          defaultArg: 'INC-2026-1208-P1',
+          desc: '标准无指责故障复盘 Markdown 骨架，粘贴至 Notion Wiki 即可协作填写。',
+          response: function (arg) {
+            return '[SNIPPET EXPANDED & COPIED]\n' +
+              '# Postmortem: ' + arg + '\n' +
+              '- Impact Duration: 14m 20s (SLA impact 0.03%)\n' +
+              '- Root Cause: Upstream connection pool exhaustion\n' +
+              '- Follow-up Actions: [ ] Add circuit breaker [ ] Tune max_conns';
+          }
+        },
+        {
+          id: 'sys-focus',
+          group: 'system',
+          badge: 'SY',
+          name: 'Toggle Deep Focus Mode',
+          sub: '静音 Slack / 企微通知并开启 45m 专注计时',
+          shortcut: '⌘ ⇧ F',
+          latency: '12 ms',
+          runs: '152 times',
+          argLabel: 'Focus Duration',
+          defaultArg: '45m · Allow PagerDuty P1 Only',
+          desc: '切换桌面沉浸式深度工作状态，仅放行核心线上告警通道。',
+          response: function (arg) {
+            return '[SYSTEM ACTION EXECUTED]\n' +
+              'Focus Mode: ENABLED (' + arg + ')\n' +
+              'Muted Apps: Slack, WeCom, Mail\n' +
+              'Bypass List: PagerDuty Critical, Calendar 5m Reminder';
+          }
+        },
+        {
+          id: 'sys-ports',
+          group: 'system',
+          badge: 'SY',
+          name: 'Inspect Local Dev Ports',
+          sub: '列出 3000 / 5173 / 8080 监听进程与 PID',
+          shortcut: '⌘ ⇧ P',
+          latency: '28 ms',
+          runs: '119 times',
+          argLabel: 'Port Filter',
+          defaultArg: '3000,5173,8080,5432',
+          desc: '扫描本机开发服务占用端口，快速定位冲突进程。',
+          response: function (arg) {
+            return '[LOCAL PORTS SNAPSHOT · ' + arg + ']\n' +
+              'PORT   PID    PROCESS       MEM\n' +
+              '3000   41920  node (next)   184 MB\n' +
+              '5173   42018  vite          92 MB\n' +
+              '5432   1104   postgres      64 MB\n' +
+              '8080   --     (available)';
+          }
+        },
+        {
+          id: 'sys-clip',
+          group: 'system',
+          badge: 'SY',
+          name: 'Clear Sensitive Clipboard',
+          sub: '立即清空剪贴板中的 Token 与密钥历史',
+          shortcut: '⌘ ⇧ X',
+          latency: '6 ms',
+          runs: '76 times',
+          argLabel: 'Retention Scope',
+          defaultArg: 'purge_all_secrets=true',
+          desc: '安全擦除最近复制的 API Key、JWT 及内网凭证记录。',
+          response: function (arg) {
+            return '[SYSTEM SECURITY ACTION]\n' +
+              'Clipboard History Purged (' + arg + ')\n' +
+              'Removed: 3 API tokens, 1 SSH key fragment · Memory zeroed.';
+          }
+        }
+      ];
+
+      var state = {
+        query: '',
+        scope: 'all',
+        selectedId: 'ai-sql',
+        model: 'Claude 3.7 Sonnet',
+        streamTimer: null,
+        lastOutput: ''
+      };
+
+      var searchInput = document.getElementById('searchInput');
+      var clearSearchBtn = document.getElementById('clearSearchBtn');
+      var cmdListPane = document.getElementById('cmdListPane');
+      var argInput = document.getElementById('argInput');
+      var outputBody = document.getElementById('outputBody');
+      var outDot = document.getElementById('outDot');
+      var outStatusText = document.getElementById('outStatusText');
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;');
+      }
+
+      function fuzzyMatch(text, query) {
+        if (!query) return { ok: true, html: esc(text) };
+        var t = text.toLowerCase();
+        var q = query.toLowerCase();
+        var qi = 0;
+        var out = '';
+        for (var i = 0; i < text.length; i++) {
+          if (qi < q.length && t[i] === q[qi]) {
+            out += '<mark>' + esc(text[i]) + '</mark>';
+            qi++;
+          } else {
+            out += esc(text[i]);
+          }
+        }
+        return { ok: qi === q.length, html: out };
+      }
+
+      function getFiltered() {
+        var q = state.query.trim();
+        return COMMANDS.filter(function (c) {
+          if (state.scope !== 'all' && c.group !== state.scope) return false;
+          if (!q) return true;
+          return fuzzyMatch(c.name, q).ok ||
+                 c.sub.toLowerCase().indexOf(q.toLowerCase()) !== -1 ||
+                 c.group.indexOf(q.toLowerCase()) !== -1;
+        });
+      }
+
+      function renderList() {
+        var list = getFiltered();
+        clearSearchBtn.classList.toggle('visible', state.query.length > 0);
+        document.getElementById('matchMeta').textContent = list.length + ' 条可用指令';
+
+        if (!list.length) {
+          cmdListPane.innerHTML = '<div class="empty-state">未找到匹配「' + esc(state.query) + '」的指令，按 Esc 清空筛选。</div>';
+          return;
+        }
+
+        if (!list.some(function (c) { return c.id === state.selectedId; })) {
+          state.selectedId = list[0].id;
+        }
+
+        var groups = ['ai', 'link', 'snippet', 'system'];
+        var html = '';
+        groups.forEach(function (g) {
+          var items = list.filter(function (c) { return c.group === g; });
+          if (!items.length) return;
+          html += '<div class="cmd-group"><div class="group-label">' + GROUP_TITLES[g] + '</div>';
+          items.forEach(function (c) {
+            var active = c.id === state.selectedId;
+            var fm = fuzzyMatch(c.name, state.query.trim());
+            html +=
+              '<button type="button" class="cmd-row' + (active ? ' active' : '') + '" role="option" aria-selected="' + active + '" data-cmd-id="' + c.id + '">' +
+                '<div class="cmd-left">' +
+                  '<span class="cmd-icon ' + c.group + '">' + c.badge + '</span>' +
+                  '<div class="cmd-text">' +
+                    '<div class="cmd-name">' + (fm.ok ? fm.html : esc(c.name)) + '</div>' +
+                    '<div class="cmd-sub">' + esc(c.sub) + '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<span class="kbd-chip">' + esc(c.shortcut) + '</span>' +
+              '</button>';
+          });
+          html += '</div>';
+        });
+
+        cmdListPane.innerHTML = html;
+        renderDetail();
+      }
+
+      function renderDetail() {
+        var cmd = COMMANDS.find(function (c) { return c.id === state.selectedId; }) || COMMANDS[0];
+        var icon = document.getElementById('detailIcon');
+        icon.className = 'cmd-icon ' + cmd.group;
+        icon.textContent = cmd.badge;
+
+        document.getElementById('detailTitle').textContent = cmd.name;
+        document.getElementById('detailCat').textContent = GROUP_TITLES[cmd.group] + ' · Shortcut ' + cmd.shortcut;
+        document.getElementById('detailDesc').textContent = cmd.desc;
+        document.getElementById('argLabel').textContent = cmd.argLabel;
+        argInput.value = cmd.defaultArg;
+
+        document.getElementById('modelRow').style.display = cmd.group === 'ai' ? 'flex' : 'none';
+        document.getElementById('metaShortcut').textContent = cmd.shortcut;
+        document.getElementById('metaLatency').textContent = cmd.latency;
+        document.getElementById('metaRuns').textContent = cmd.runs;
+        document.getElementById('footerContext').textContent = 'Raycast AI Hub · Active: ' + cmd.name;
+
+        stopStream();
+        outDot.classList.remove('streaming');
+        outStatusText.textContent = 'READY · 按 Enter 触发实时执行';
+        state.lastOutput = cmd.response(cmd.defaultArg, state.model);
+        outputBody.textContent = state.lastOutput;
+      }
+
+      function stopStream() {
+        if (state.streamTimer) {
+          clearInterval(state.streamTimer);
+          state.streamTimer = null;
+        }
+      }
+
+      function runSelectedCommand() {
+        var cmd = COMMANDS.find(function (c) { return c.id === state.selectedId; });
+        if (!cmd) return;
+        stopStream();
+
+        var arg = argInput.value.trim() || cmd.defaultArg;
+        var fullText = cmd.response(arg, state.model);
+        state.lastOutput = fullText;
+
+        var startTs = Date.now();
+        var cursor = 0;
+        outputBody.textContent = '';
+        outDot.classList.add('streaming');
+        outStatusText.textContent = cmd.group === 'ai' ? ('STREAMING · ' + state.model) : 'EXECUTING...';
+
+        var step = cmd.group === 'ai' ? 6 : 14;
+        state.streamTimer = setInterval(function () {
+          cursor += step;
+          if (cursor >= fullText.length) {
+            outputBody.textContent = fullText;
+            stopStream();
+            outDot.classList.remove('streaming');
+            var elapsed = Date.now() - startTs;
+            var tokens = Math.max(12, Math.round(fullText.length / 3.4));
+            outStatusText.textContent = 'DONE · ' + elapsed + 'ms · ' + tokens + ' tokens';
+          } else {
+            outputBody.textContent = fullText.slice(0, cursor) + '▍';
+          }
+        }, 24);
+      }
+
+      function moveSelection(delta) {
+        var list = getFiltered();
+        if (!list.length) return;
+        var idx = list.findIndex(function (c) { return c.id === state.selectedId; });
+        var next = (idx + delta + list.length) % list.length;
+        state.selectedId = list[next].id;
+        renderList();
+        var activeEl = cmdListPane.querySelector('.cmd-row.active');
+        if (activeEl && activeEl.scrollIntoView) {
+          activeEl.scrollIntoView({ block: 'nearest' });
+        }
+      }
+
+      function copyCurrentOutput() {
+        var text = state.lastOutput || outputBody.textContent;
+        var btn = document.getElementById('copyOutputBtn');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        btn.textContent = 'Copied ✓';
+        setTimeout(function () { btn.textContent = 'Copy Output'; }, 1400);
+      }
+
+      searchInput.addEventListener('input', function (e) {
+        state.query = e.target.value;
+        renderList();
+      });
+
+      clearSearchBtn.addEventListener('click', function () {
+        state.query = '';
+        searchInput.value = '';
+        renderList();
+        searchInput.focus();
+      });
+
+      document.getElementById('scopeBar').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-scope]');
+        if (!btn) return;
+        state.scope = btn.getAttribute('data-scope');
+        document.querySelectorAll('#scopeBar .scope-pill').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        renderList();
+      });
+
+      cmdListPane.addEventListener('click', function (e) {
+        var row = e.target.closest('[data-cmd-id]');
+        if (!row) return;
+        state.selectedId = row.getAttribute('data-cmd-id');
+        renderList();
+      });
+
+      document.getElementById('modelPills').addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-model]');
+        if (!btn) return;
+        state.model = btn.getAttribute('data-model');
+        document.querySelectorAll('#modelPills .model-btn').forEach(function (b) {
+          b.classList.toggle('active', b === btn);
+        });
+        runSelectedCommand();
+      });
+
+      document.getElementById('runActionBtn').addEventListener('click', runSelectedCommand);
+      document.getElementById('footRunBtn').addEventListener('click', runSelectedCommand);
+      document.getElementById('footPrevBtn').addEventListener('click', function () { moveSelection(-1); });
+      document.getElementById('footNextBtn').addEventListener('click', function () { moveSelection(1); });
+      document.getElementById('copyOutputBtn').addEventListener('click', copyCurrentOutput);
+      document.getElementById('footCopyBtn').addEventListener('click', copyCurrentOutput);
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          moveSelection(1);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          moveSelection(-1);
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          runSelectedCommand();
+        } else if (e.key === 'Escape') {
+          if (state.query) {
+            state.query = '';
+            searchInput.value = '';
+            renderList();
+          }
+        }
+      });
+
+      renderList();
+    })();
+  </script>
+</body>
+</html>

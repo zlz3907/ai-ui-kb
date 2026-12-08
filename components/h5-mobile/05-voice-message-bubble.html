@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MB-5 · 移动端语音消息波形气泡与转文字</title>
+<!-- AI_UI_KB_META
+{
+  "id": "mb-05-voice-message-bubble",
+  "num": "MB-5",
+  "name": "移动端语音消息波形气泡与转文字",
+  "en": "Voice Message Bubble",
+  "stageBg": "#f4f5f7",
+  "stageBgDark": "#090b10",
+  "stageTone": "light",
+  "themeSupport": "dual",
+  "aesthetic": "clean-linear",
+  "bestFor": "企微/IM 语音消息、AI 会议语音片段、客服录音回放与实时文字转写展开",
+  "avoidWhen": "超过 10 分钟的多轨播客或专业音频剪辑场景",
+  "scenarios": ["企微语音消息转写", "AI 语音速记回放", "销售拜访录音质检"],
+  "interactions": ["波形逐条进度播放", "点击波形定位进度", "1.0x/1.5x/2.0x 倍速切换", "AI 转文字高亮展开"],
+  "tokens": ["--kb-accent-indigo", "--kb-surface-card", "--kb-font-mono"],
+  "pairsWith": ["MB-4", "MB-10"],
+  "reusableParts": ["可点选音频波形条", "倍速切换胶囊", "语音转文字展开抽屉"]
+}
+-->
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'ai-ui-kb-theme') {
+        document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+      }
+    });
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: rgba(15, 23, 42, 0.09);
+    --accent: #2563eb;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --bar-idle: rgba(15, 23, 42, 0.16);
+    --bubble-out: #1d4ed8;
+    --bubble-out-ink: #ffffff;
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #090b10;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.09);
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.18);
+    --bar-idle: rgba(255, 255, 255, 0.2);
+    --bubble-out: #2563eb;
+    --bubble-out-ink: #ffffff;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  html.is-embed body { padding: 10px; min-height: auto; }
+  html.is-phone body { padding: 8px; }
+
+  .chat-stage {
+    width: 100%;
+    max-width: 360px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .chat-head {
+    padding: 13px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .chat-head-left { min-width: 0; }
+  .chat-title { font-size: 14px; font-weight: 600; }
+  .chat-sub { font-size: 11px; color: var(--muted); margin-top: 1px; }
+
+  .tag-ai {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .chat-body {
+    padding: 16px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .msg-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .msg-row.is-me {
+    flex-direction: row-reverse;
+  }
+
+  .avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .msg-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .msg-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .msg-row.is-me .msg-meta { justify-content: flex-end; }
+
+  .voice-bubble {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    border-top-left-radius: 4px;
+    padding: 10px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .msg-row.is-me .voice-bubble {
+    background: var(--bubble-out);
+    color: var(--bubble-out-ink);
+    border-color: transparent;
+    border-top-left-radius: 16px;
+    border-top-right-radius: 4px;
+  }
+
+  .voice-main {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+  }
+
+  .play-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: none;
+    background: var(--accent);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: transform 0.14s ease;
+  }
+
+  .play-btn:active { transform: scale(0.92); }
+
+  .msg-row.is-me .play-btn {
+    background: rgba(255, 255, 255, 0.22);
+    color: #ffffff;
+  }
+
+  .wave-track {
+    flex: 1;
+    min-width: 0;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    gap: 2.5px;
+    cursor: pointer;
+  }
+
+  .wave-bar {
+    flex: 1;
+    border-radius: 999px;
+    background: var(--bar-idle);
+    transition: background 0.12s ease, transform 0.15s ease;
+  }
+
+  .wave-bar.played { background: var(--accent); }
+
+  .msg-row.is-me .wave-bar { background: rgba(255, 255, 255, 0.34); }
+  .msg-row.is-me .wave-bar.played { background: #ffffff; }
+
+  .voice-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .time-readout {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .msg-row.is-me .time-readout { color: rgba(255, 255, 255, 0.84); }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .mini-pill {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--ink);
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  .msg-row.is-me .mini-pill {
+    border-color: rgba(255, 255, 255, 0.24);
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+  }
+
+  .transcript-box {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 11px;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--ink);
+    display: none;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .transcript-box.open { display: flex; }
+
+  .transcript-words span {
+    transition: color 0.12s ease, background 0.12s ease;
+    border-radius: 3px;
+  }
+
+  .transcript-words span.active-seg {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .transcript-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--muted);
+    border-top: 1px solid var(--line);
+    padding-top: 6px;
+  }
+
+  .copy-btn {
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <div class="chat-stage" role="region" aria-label="语音消息波形与转文字演示">
+    <header class="chat-head">
+      <div class="chat-head-left">
+        <div class="chat-title">Q4 产品交付沟通</div>
+        <div class="chat-sub">点击波形可拖动进度 · 支持倍速与转写</div>
+      </div>
+      <span class="tag-ai">ASR 转写</span>
+    </header>
+
+    <div class="chat-body" id="chatBody"></div>
+  </div>
+
+<script>
+(function () {
+  var SPEEDS = [1.0, 1.5, 2.0];
+  var MESSAGES = [
+    {
+      id: 'v1',
+      sender: '周明远',
+      initials: '周',
+      time: '14:18',
+      isMe: false,
+      duration: 16,
+      openTranscript: true,
+      heights: [28, 42, 65, 50, 82, 95, 62, 40, 74, 88, 66, 38, 55, 92, 78, 48, 34, 70, 86, 60, 44, 76, 52, 32],
+      segments: [
+        '刚和华东客户确认完，',
+        '移动端审批流要在周五前完成灰度。',
+        '重点把离线缓存和弱网重试补齐，',
+        '下午三点我们拉个 15 分钟对齐会。'
+      ]
+    },
+    {
+      id: 'v2',
+      sender: '我',
+      initials: '我',
+      time: '14:19',
+      isMe: true,
+      duration: 9,
+      openTranscript: false,
+      heights: [32, 54, 78, 60, 44, 88, 94, 58, 40, 72, 66, 48, 84, 70, 42, 30, 62, 50, 36, 28],
+      segments: [
+        '收到，',
+        '离线重试队列刚刚已经合入主干，',
+        '三点会议准时演示真机包。'
+      ]
+    }
+  ];
+
+  var state = {};
+  MESSAGES.forEach(function (m) {
+    state[m.id] = {
+      playing: false,
+      elapsed: m.id === 'v1' ? 5.2 : 0,
+      speedIdx: 0,
+      transcriptOpen: m.openTranscript
+    };
+  });
+
+  var chatBody = document.getElementById('chatBody');
+  var rafId = null;
+  var lastTs = 0;
+
+  function fmtSec(sec) {
+    var s = Math.max(0, Math.round(sec));
+    var m = Math.floor(s / 60);
+    var r = s % 60;
+    return m + ':' + (r < 10 ? '0' + r : r);
+  }
+
+  function playIcon(playing) {
+    return playing
+      ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>'
+      : '<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>';
+  }
+
+  function renderAll() {
+    chatBody.innerHTML = '';
+    MESSAGES.forEach(function (m) {
+      var st = state[m.id];
+      var row = document.createElement('div');
+      row.className = 'msg-row' + (m.isMe ? ' is-me' : '');
+      row.setAttribute('data-vid', m.id);
+
+      var ratio = st.elapsed / m.duration;
+      var activeBars = Math.round(ratio * m.heights.length);
+
+      var barsHtml = m.heights.map(function (h, idx) {
+        return '<span class="wave-bar' + (idx < activeBars ? ' played' : '') + '" data-bar="' + idx + '" style="height:' + h + '%"></span>';
+      }).join('');
+
+      var segIdx = Math.min(m.segments.length - 1, Math.floor(ratio * m.segments.length));
+      var wordsHtml = m.segments.map(function (seg, idx) {
+        var active = (st.elapsed > 0 && idx === segIdx) ? ' class="active-seg"' : '';
+        return '<span' + active + '>' + seg + '</span>';
+      }).join('');
+
+      row.innerHTML =
+        '<div class="avatar">' + m.initials + '</div>' +
+        '<div class="msg-col">' +
+          '<div class="msg-meta"><span>' + m.sender + '</span><span>' + m.time + '</span></div>' +
+          '<div class="voice-bubble">' +
+            '<div class="voice-main">' +
+              '<button type="button" class="play-btn" data-role="play" aria-label="播放或暂停">' + playIcon(st.playing) + '</button>' +
+              '<div class="wave-track" data-role="wave" aria-label="语音波形进度条">' + barsHtml + '</div>' +
+            '</div>' +
+            '<div class="voice-foot">' +
+              '<span class="time-readout" data-role="time">' + fmtSec(st.elapsed) + ' / ' + fmtSec(m.duration) + '</span>' +
+              '<div class="ctrl-group">' +
+                '<button type="button" class="mini-pill" data-role="speed">' + SPEEDS[st.speedIdx].toFixed(1) + 'x</button>' +
+                '<button type="button" class="mini-pill" data-role="stt">' + (st.transcriptOpen ? '收起文字' : '转文字') + '</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="transcript-box' + (st.transcriptOpen ? ' open' : '') + '" data-role="transcript">' +
+            '<div class="transcript-words" data-role="words">' + wordsHtml + '</div>' +
+            '<div class="transcript-bar">' +
+              '<span>中文识别 · 置信度 98.6%</span>' +
+              '<button type="button" class="copy-btn" data-role="copy">复制文本</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      row.querySelector('[data-role="play"]').addEventListener('click', function () {
+        var wasPlaying = st.playing;
+        MESSAGES.forEach(function (other) { state[other.id].playing = false; });
+        if (!wasPlaying) {
+          if (st.elapsed >= m.duration - 0.1) st.elapsed = 0;
+          st.playing = true;
+          startLoop();
+        }
+        syncDom();
+      });
+
+      row.querySelector('[data-role="wave"]').addEventListener('click', function (e) {
+        var rect = e.currentTarget.getBoundingClientRect();
+        var r = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        st.elapsed = r * m.duration;
+        syncDom();
+      });
+
+      row.querySelector('[data-role="speed"]').addEventListener('click', function () {
+        st.speedIdx = (st.speedIdx + 1) % SPEEDS.length;
+        syncDom();
+      });
+
+      row.querySelector('[data-role="stt"]').addEventListener('click', function () {
+        st.transcriptOpen = !st.transcriptOpen;
+        syncDom();
+      });
+
+      row.querySelector('[data-role="copy"]').addEventListener('click', function (e) {
+        var text = m.segments.join('');
+        var btn = e.currentTarget;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () {});
+        }
+        btn.textContent = '已复制';
+        window.setTimeout(function () { btn.textContent = '复制文本'; }, 1400);
+      });
+
+      chatBody.appendChild(row);
+    });
+  }
+
+  function syncDom() {
+    MESSAGES.forEach(function (m) {
+      var st = state[m.id];
+      var row = chatBody.querySelector('[data-vid="' + m.id + '"]');
+      if (!row) return;
+      row.querySelector('[data-role="play"]').innerHTML = playIcon(st.playing);
+      row.querySelector('[data-role="time"]').textContent = fmtSec(st.elapsed) + ' / ' + fmtSec(m.duration);
+      row.querySelector('[data-role="speed"]').textContent = SPEEDS[st.speedIdx].toFixed(1) + 'x';
+      row.querySelector('[data-role="stt"]').textContent = st.transcriptOpen ? '收起文字' : '转文字';
+      row.querySelector('[data-role="transcript"]').classList.toggle('open', st.transcriptOpen);
+
+      var ratio = st.elapsed / m.duration;
+      var activeBars = Math.round(ratio * m.heights.length);
+      var bars = row.querySelectorAll('.wave-bar');
+      for (var i = 0; i < bars.length; i++) {
+        bars[i].classList.toggle('played', i < activeBars);
+      }
+
+      var segIdx = Math.min(m.segments.length - 1, Math.floor(ratio * m.segments.length));
+      var segEls = row.querySelectorAll('[data-role="words"] span');
+      for (var j = 0; j < segEls.length; j++) {
+        segEls[j].classList.toggle('active-seg', st.elapsed > 0 && j === segIdx);
+      }
+    });
+  }
+
+  function tick(ts) {
+    if (!lastTs) lastTs = ts;
+    var dt = (ts - lastTs) / 1000;
+    lastTs = ts;
+
+    var anyPlaying = false;
+    MESSAGES.forEach(function (m) {
+      var st = state[m.id];
+      if (!st.playing) return;
+      st.elapsed += dt * SPEEDS[st.speedIdx];
+      if (st.elapsed >= m.duration) {
+        st.elapsed = m.duration;
+        st.playing = false;
+      } else {
+        anyPlaying = true;
+      }
+    });
+
+    syncDom();
+    if (anyPlaying) {
+      rafId = window.requestAnimationFrame(tick);
+    } else {
+      rafId = null;
+      lastTs = 0;
+    }
+  }
+
+  function startLoop() {
+    if (!rafId) {
+      lastTs = 0;
+      rafId = window.requestAnimationFrame(tick);
+    }
+  }
+
+  renderAll();
+})();
+</script>
+</body>
+</html>

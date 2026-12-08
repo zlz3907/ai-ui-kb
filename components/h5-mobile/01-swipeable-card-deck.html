@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>MB-1 · 移动端惯性滑动决策卡叠</title>
+<!-- AI_UI_KB_META
+{
+  "id": "mb-01-swipeable-card-deck",
+  "num": "MB-1",
+  "name": "移动端惯性滑动决策卡叠",
+  "en": "Swipeable Card Deck",
+  "stageBg": "#f4f5f7",
+  "stageBgDark": "#090b10",
+  "stageTone": "light",
+  "themeSupport": "dual",
+  "aesthetic": "clean-linear",
+  "bestFor": "移动端高频二元决策场景，如审批单初筛、线索分配、简历快筛与待办分类",
+  "avoidWhen": "需要多字段精细对比或复杂表单填写的审批任务",
+  "scenarios": ["企微移动审批", "销售线索快筛", "内容审核队列"],
+  "interactions": ["跟手拖拽旋转", "方向印章渐显", "惯性飞出与回弹", "撤销与快捷操作栏"],
+  "tokens": ["--kb-accent-emerald", "--kb-accent-rose", "--kb-surface-card", "--kb-font-mono"],
+  "pairsWith": ["MB-2", "MB-10"],
+  "reusableParts": ["手势惯性物理引擎", "决策印章覆盖层", "底部操作撤销条"]
+}
+-->
+<script>
+  (function () {
+    var p = new URLSearchParams(location.search);
+    if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+    if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+    if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    window.addEventListener('message', function (e) {
+      if (e.data && e.data.type === 'ai-ui-kb-theme') {
+        document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+      }
+    });
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f4f5f7;
+    --surface: #ffffff;
+    --surface-2: #f8fafc;
+    --ink: #0f172a;
+    --muted: #64748b;
+    --line: rgba(15, 23, 42, 0.09);
+    --accent: #2563eb;
+    --emerald: #059669;
+    --emerald-bg: rgba(5, 150, 105, 0.1);
+    --rose: #e11d48;
+    --rose-bg: rgba(225, 29, 72, 0.1);
+    --amber: #d97706;
+    --amber-bg: rgba(217, 119, 6, 0.1);
+    --shadow-card: 0 12px 30px -10px rgba(15, 23, 42, 0.12), 0 2px 6px -1px rgba(15, 23, 42, 0.05);
+    --shadow-btn: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+    --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+    --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #090b10;
+    --surface: #12161f;
+    --surface-2: #181d29;
+    --ink: #f1f5f9;
+    --muted: #94a3b8;
+    --line: rgba(255, 255, 255, 0.09);
+    --accent: #60a5fa;
+    --emerald: #34d399;
+    --emerald-bg: rgba(52, 211, 153, 0.14);
+    --rose: #fb7185;
+    --rose-bg: rgba(251, 113, 133, 0.14);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, 0.14);
+    --shadow-card: 0 16px 36px -10px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.07);
+    --shadow-btn: 0 6px 16px -4px rgba(0, 0, 0, 0.45);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { max-width: 100%; overflow-x: hidden; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px 12px;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+  }
+
+  html.is-embed body { padding: 10px; min-height: auto; }
+  html.is-phone body { padding: 8px; }
+
+  .phone-stage {
+    width: 100%;
+    max-width: 360px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 26px;
+    padding: 16px 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stage-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .header-title {
+    min-width: 0;
+  }
+
+  .header-title h1 {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+  }
+
+  .header-title p {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .stat-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+
+  .stat-pill.ok { color: var(--emerald); background: var(--emerald-bg); border-color: transparent; }
+  .stat-pill.no { color: var(--rose); background: var(--rose-bg); border-color: transparent; }
+
+  .deck-viewport {
+    position: relative;
+    height: 332px;
+    width: 100%;
+    touch-action: pan-y;
+  }
+
+  .swipe-card {
+    position: absolute;
+    inset: 0;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 16px;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    will-change: transform, opacity;
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+    cursor: grab;
+    overflow: hidden;
+  }
+
+  .swipe-card.is-dragging {
+    cursor: grabbing;
+    transition: none;
+  }
+
+  .swipe-card.fly-right {
+    transform: translate3d(420px, -24px, 0) rotate(18deg) !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .swipe-card.fly-left {
+    transform: translate3d(-420px, -24px, 0) rotate(-18deg) !important;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .stamp {
+    position: absolute;
+    top: 16px;
+    padding: 4px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    border: 2px solid currentColor;
+    opacity: 0;
+    pointer-events: none;
+    white-space: nowrap;
+    z-index: 4;
+  }
+
+  .stamp-approve {
+    left: 16px;
+    color: var(--emerald);
+    background: var(--surface);
+    transform: rotate(-10deg);
+  }
+
+  .stamp-pass {
+    right: 16px;
+    color: var(--rose);
+    background: var(--surface);
+    transform: rotate(10deg);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .badge-type {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--ink);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .badge-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+
+  .card-id {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .card-amount-wrap {
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+
+  .card-amount-label {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .card-amount {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    font-variant-numeric: tabular-nums;
+    margin-top: 2px;
+    line-height: 1.15;
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .card-summary {
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  .meta-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid var(--line);
+  }
+
+  .meta-item {
+    min-width: 0;
+  }
+
+  .meta-label {
+    font-size: 10px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .meta-value {
+    font-size: 12px;
+    font-weight: 600;
+    margin-top: 2px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .card-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .applicant {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .avatar {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--ink);
+    flex-shrink: 0;
+  }
+
+  .applicant-info {
+    min-width: 0;
+  }
+
+  .applicant-name {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .applicant-dept {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .sla-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 999px;
+    background: var(--amber-bg);
+    color: var(--amber);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .empty-state {
+    position: absolute;
+    inset: 0;
+    background: var(--surface);
+    border: 1px dashed var(--line);
+    border-radius: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 24px 18px;
+    gap: 10px;
+  }
+
+  .empty-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    background: var(--emerald-bg);
+    color: var(--emerald);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .empty-state h2 { font-size: 15px; font-weight: 600; }
+  .empty-state p { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+  .reset-btn {
+    margin-top: 4px;
+    padding: 8px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--ink);
+    color: var(--surface);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+  }
+
+  .action-dock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding-top: 2px;
+  }
+
+  .dock-btn {
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink);
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    box-shadow: var(--shadow-btn);
+    transition: transform 0.15s ease, background 0.15s ease, opacity 0.15s ease;
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .dock-btn:active { transform: scale(0.94); }
+  .dock-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  .btn-sm { width: 40px; height: 40px; }
+  .btn-lg { height: 46px; padding: 0 18px; }
+  .btn-pass { color: var(--rose); border-color: rgba(225, 29, 72, 0.22); }
+  .btn-approve { color: var(--emerald); border-color: rgba(5, 150, 105, 0.24); }
+
+  .hint-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: var(--muted);
+    padding: 0 2px;
+    gap: 8px;
+  }
+
+  .hint-status {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hint-count {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="phone-stage" aria-label="移动端滑动决策卡叠">
+    <header class="stage-header">
+      <div class="header-title">
+        <h1>审批快筛队列</h1>
+        <p>左滑跳过 · 右滑通过</p>
+      </div>
+      <div class="stat-strip">
+        <span class="stat-pill ok" id="statApproved">通过 0</span>
+        <span class="stat-pill no" id="statPassed">跳过 0</span>
+      </div>
+    </header>
+
+    <section class="deck-viewport" id="deckViewport" aria-live="polite"></section>
+
+    <div class="action-dock" role="toolbar" aria-label="决策操作栏">
+      <button type="button" class="dock-btn btn-sm" id="btnUndo" title="撤销上一步 (Z)" aria-label="撤销上一步" disabled>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      </button>
+      <button type="button" class="dock-btn btn-lg btn-pass" id="btnPass" aria-label="跳过此项">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+        <span>跳过</span>
+      </button>
+      <button type="button" class="dock-btn btn-lg btn-approve" id="btnApprove" aria-label="通过此项">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+        <span>通过</span>
+      </button>
+    </div>
+
+    <footer class="hint-bar">
+      <span class="hint-status" id="hintStatus">拖拽卡片或点击按钮完成决策</span>
+      <span class="hint-count" id="hintCount">5 / 5</span>
+    </footer>
+  </main>
+
+<script>
+(function () {
+  var CARDS = [
+    {
+      id: 'AP-9041',
+      type: '云资源扩容',
+      dot: '#2563eb',
+      amount: '¥ 18,400',
+      amountLabel: '月度预估增费',
+      title: '华东推理集群新增 4 台 GPU 节点',
+      summary: 'Q4 大促流量峰值预警，当前 P99 延迟逼近 420ms，申请弹性扩容 14 天。',
+      budget: '预算余量 64%',
+      risk: '低风险 · 自动回收',
+      person: '周明远',
+      dept: '基础架构部',
+      initials: '周',
+      sla: '剩 2h 15m'
+    },
+    {
+      id: 'AP-9038',
+      type: '商机特价',
+      dot: '#059669',
+      amount: '¥ 126,000',
+      amountLabel: '年框签约额（8.8 折）',
+      title: '星海制造企业版 120 席位续约特批',
+      summary: '客户承诺 12 月 20 日前一次性回款，附带 2 个月免费迁移护航。',
+      budget: '毛利率 78.4%',
+      risk: '需总监终审',
+      person: '林若曦',
+      dept: '华东大客户组',
+      initials: '林',
+      sla: '剩 48m'
+    },
+    {
+      id: 'AP-9032',
+      type: '差旅报销',
+      dot: '#d97706',
+      amount: '¥ 4,680',
+      amountLabel: '5 日出差核销总计',
+      title: '深圳客户现场交付及架构驻场差旅',
+      summary: '含往返经济舱机票、协议酒店 4 晚及市内交通，电子发票已全部验真。',
+      budget: '未超差标',
+      risk: '票据 100% 合规',
+      person: '陈思成',
+      dept: '解决方案部',
+      initials: '陈',
+      sla: '剩 6h 10m'
+    },
+    {
+      id: 'AP-9027',
+      type: '外采协议',
+      dot: '#7c3aed',
+      amount: '¥ 32,000',
+      amountLabel: '一次性采购金额',
+      title: '设计团队年度商业字体与图标授权',
+      summary: '覆盖 Web / iOS / 企微小程序全渠道商用，替代旧版即将到期的单端授权。',
+      budget: 'Q4 预算内',
+      risk: '法务已核稿',
+      person: '苏晚晴',
+      dept: '体验设计中心',
+      initials: '苏',
+      sla: '剩 1d 4h'
+    },
+    {
+      id: 'AP-9019',
+      type: '线索分配',
+      dot: '#0891b2',
+      amount: '¥ 85,000',
+      amountLabel: '预估首年 ARR',
+      title: '新注册高意向线索转入专属跟进池',
+      summary: '来自官网预约演示，企业规模 500+ 人，已明确 Q1 替换现有工单系统。',
+      budget: '线索评分 92',
+      risk: '15 分钟内响应',
+      person: '许嘉豪',
+      dept: '增长运营部',
+      initials: '许',
+      sla: '加急'
+    }
+  ];
+
+  var queue = CARDS.slice();
+  var history = [];
+  var approved = 0;
+  var passed = 0;
+
+  var viewport = document.getElementById('deckViewport');
+  var statApproved = document.getElementById('statApproved');
+  var statPassed = document.getElementById('statPassed');
+  var hintStatus = document.getElementById('hintStatus');
+  var hintCount = document.getElementById('hintCount');
+  var btnUndo = document.getElementById('btnUndo');
+  var btnPass = document.getElementById('btnPass');
+  var btnApprove = document.getElementById('btnApprove');
+
+  function updateHUD(msg) {
+    statApproved.textContent = '通过 ' + approved;
+    statPassed.textContent = '跳过 ' + passed;
+    hintCount.textContent = queue.length + ' / ' + CARDS.length;
+    if (msg) hintStatus.textContent = msg;
+    btnUndo.disabled = history.length === 0;
+    btnPass.disabled = queue.length === 0;
+    btnApprove.disabled = queue.length === 0;
+  }
+
+  function createCardEl(item, stackIndex) {
+    var card = document.createElement('article');
+    card.className = 'swipe-card';
+    card.setAttribute('data-id', item.id);
+    var scale = 1 - stackIndex * 0.045;
+    var translateY = stackIndex * 10;
+    var opacity = stackIndex > 2 ? 0 : 1 - stackIndex * 0.14;
+    card.style.zIndex = String(20 - stackIndex);
+    card.style.transform = 'translate3d(0, ' + translateY + 'px, 0) scale(' + scale + ')';
+    card.style.opacity = String(opacity);
+    if (stackIndex > 0) card.style.pointerEvents = 'none';
+
+    card.innerHTML =
+      '<div class="stamp stamp-approve">通过 APPROVE</div>' +
+      '<div class="stamp stamp-pass">跳过 PASS</div>' +
+      '<div>' +
+        '<div class="card-top">' +
+          '<span class="badge-type"><span class="badge-dot" style="background:' + item.dot + '"></span>' + item.type + '</span>' +
+          '<span class="card-id">' + item.id + '</span>' +
+        '</div>' +
+        '<div class="card-amount-wrap" style="margin-top:10px">' +
+          '<div class="card-amount-label">' + item.amountLabel + '</div>' +
+          '<div class="card-amount">' + item.amount + '</div>' +
+        '</div>' +
+        '<div style="margin-top:12px">' +
+          '<div class="card-title">' + item.title + '</div>' +
+          '<div class="card-summary">' + item.summary + '</div>' +
+        '</div>' +
+      '</div>' +
+      '<div>' +
+        '<div class="meta-grid">' +
+          '<div class="meta-item"><div class="meta-label">财务校核</div><div class="meta-value">' + item.budget + '</div></div>' +
+          '<div class="meta-item"><div class="meta-label">风控标记</div><div class="meta-value">' + item.risk + '</div></div>' +
+        '</div>' +
+        '<div class="card-footer" style="margin-top:10px">' +
+          '<div class="applicant">' +
+            '<div class="avatar">' + item.initials + '</div>' +
+            '<div class="applicant-info">' +
+              '<div class="applicant-name">' + item.person + '</div>' +
+              '<div class="applicant-dept">' + item.dept + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<span class="sla-tag">' + item.sla + '</span>' +
+        '</div>' +
+      '</div>';
+
+    if (stackIndex === 0) attachDrag(card, item);
+    return card;
+  }
+
+  function renderDeck() {
+    viewport.innerHTML = '';
+    if (queue.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'empty-state';
+      empty.innerHTML =
+        '<div class="empty-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></div>' +
+        '<h2>全部 5 条审批已处理</h2>' +
+        '<p>通过 ' + approved + ' 条，跳过 ' + passed + ' 条。可撤销上一条或重置队列继续演示。</p>' +
+        '<button type="button" class="reset-btn" id="btnReset">重新载入队列</button>';
+      viewport.appendChild(empty);
+      var resetBtn = document.getElementById('btnReset');
+      if (resetBtn) {
+        resetBtn.addEventListener('click', function () {
+          queue = CARDS.slice();
+          history = [];
+          approved = 0;
+          passed = 0;
+          renderDeck();
+          updateHUD('队列已重置，请拖拽或点击操作');
+        });
+      }
+      updateHUD('队列已清空');
+      return;
+    }
+
+    var visible = Math.min(queue.length, 3);
+    for (var i = visible - 1; i >= 0; i--) {
+      viewport.appendChild(createCardEl(queue[i], i));
+    }
+    updateHUD();
+  }
+
+  function commitDecision(direction, cardEl) {
+    if (queue.length === 0) return;
+    var item = queue[0];
+    var topCard = cardEl || viewport.querySelector('.swipe-card[data-id="' + item.id + '"]');
+    if (topCard) {
+      var approveStamp = topCard.querySelector('.stamp-approve');
+      var passStamp = topCard.querySelector('.stamp-pass');
+      if (direction === 'approve' && approveStamp) approveStamp.style.opacity = '1';
+      if (direction === 'pass' && passStamp) passStamp.style.opacity = '1';
+      topCard.classList.remove('is-dragging');
+      topCard.classList.add(direction === 'approve' ? 'fly-right' : 'fly-left');
+    }
+
+    queue.shift();
+    history.push({ item: item, direction: direction });
+    if (direction === 'approve') approved++;
+    else passed++;
+
+    updateHUD((direction === 'approve' ? '已通过 ' : '已跳过 ') + item.id + ' · ' + item.person);
+    window.setTimeout(renderDeck, 210);
+  }
+
+  function attachDrag(card, item) {
+    var startX = 0;
+    var startY = 0;
+    var dx = 0;
+    var dy = 0;
+    var dragging = false;
+    var approveStamp = card.querySelector('.stamp-approve');
+    var passStamp = card.querySelector('.stamp-pass');
+
+    function onMove(e) {
+      if (!dragging) return;
+      dx = e.clientX - startX;
+      dy = (e.clientY - startY) * 0.25;
+      var rotate = dx * 0.048;
+      card.style.transform = 'translate3d(' + dx + 'px, ' + dy + 'px, 0) rotate(' + rotate + 'deg)';
+
+      var ratio = Math.min(Math.abs(dx) / 86, 1);
+      if (dx > 12) {
+        approveStamp.style.opacity = String(ratio);
+        passStamp.style.opacity = '0';
+      } else if (dx < -12) {
+        passStamp.style.opacity = String(ratio);
+        approveStamp.style.opacity = '0';
+      } else {
+        approveStamp.style.opacity = '0';
+        passStamp.style.opacity = '0';
+      }
+
+      var siblings = viewport.querySelectorAll('.swipe-card');
+      if (siblings.length > 1) {
+        var nextCard = siblings[siblings.length - 2];
+        var nextScale = 0.955 + ratio * 0.045;
+        var nextY = 10 - ratio * 10;
+        nextCard.style.transform = 'translate3d(0, ' + nextY + 'px, 0) scale(' + nextScale + ')';
+        nextCard.style.opacity = String(0.86 + ratio * 0.14);
+      }
+    }
+
+    function onEnd() {
+      if (!dragging) return;
+      dragging = false;
+      card.classList.remove('is-dragging');
+      if (dx > 78) {
+        commitDecision('approve', card);
+      } else if (dx < -78) {
+        commitDecision('pass', card);
+      } else {
+        card.style.transform = 'translate3d(0, 0, 0) scale(1)';
+        approveStamp.style.opacity = '0';
+        passStamp.style.opacity = '0';
+        var siblings = viewport.querySelectorAll('.swipe-card');
+        if (siblings.length > 1) {
+          var nextCard = siblings[siblings.length - 2];
+          nextCard.style.transform = 'translate3d(0, 10px, 0) scale(0.955)';
+          nextCard.style.opacity = '0.86';
+        }
+      }
+    }
+
+    card.addEventListener('pointerdown', function (e) {
+      dragging = true;
+      startX = e.clientX;
+      startY = e.clientY;
+      dx = 0;
+      dy = 0;
+      card.classList.add('is-dragging');
+      if (card.setPointerCapture) card.setPointerCapture(e.pointerId);
+    });
+
+    card.addEventListener('pointermove', onMove);
+    card.addEventListener('pointerup', onEnd);
+    card.addEventListener('pointercancel', onEnd);
+  }
+
+  btnApprove.addEventListener('click', function () { commitDecision('approve'); });
+  btnPass.addEventListener('click', function () { commitDecision('pass'); });
+  btnUndo.addEventListener('click', function () {
+    if (history.length === 0) return;
+    var last = history.pop();
+    if (last.direction === 'approve') approved--;
+    else passed--;
+    queue.unshift(last.item);
+    renderDeck();
+    updateHUD('已撤销 ' + last.item.id + ' 的决策');
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') commitDecision('approve');
+    else if (e.key === 'ArrowLeft') commitDecision('pass');
+    else if (e.key.toLowerCase() === 'z' && history.length > 0) btnUndo.click();
+  });
+
+  renderDeck();
+})();
+</script>
+</body>
+</html>
