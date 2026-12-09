@@ -276,6 +276,7 @@
       var count = 48295;
       var wordIndex = 0;
       var liveTimer = null;
+      var wordTimers = [];
 
       var numRow = document.getElementById('numRow');
       var wordRow = document.getElementById('wordRow');
@@ -327,12 +328,15 @@
       }
 
       function renderWord(word) {
+        wordTimers.forEach(function (t) { clearTimeout(t); });
+        wordTimers = [];
         var w = word.padEnd(6, ' ').slice(0, 6);
         for (var i = 0; i < 6; i++) {
           (function (idx, ch) {
-            setTimeout(function () {
+            var tid = setTimeout(function () {
               setFlapChar(wordFlaps[idx], ch);
             }, idx * 45);
+            wordTimers.push(tid);
           })(i, w[i]);
         }
       }

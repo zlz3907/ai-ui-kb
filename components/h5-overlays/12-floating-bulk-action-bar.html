@@ -125,6 +125,43 @@
 
     .title { font-size: 14.5px; font-weight: 750; }
 
+    .head-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .restore-arch-btn {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      padding: 5px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .restore-arch-btn:hover { color: var(--ink); border-color: var(--indigo); }
+
+    .empty-arch {
+      padding: 24px 12px;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
     .feedback {
       display: flex;
       flex-wrap: wrap;
@@ -361,9 +398,12 @@
             <span>全选</span>
           </label>
         </div>
-        <div id="feedback" class="feedback" hidden>
-          <span id="fbText"></span>
-          <button type="button" id="undoArchBtn" class="undo-link" hidden>撤销归档</button>
+        <div class="head-right">
+          <div id="feedback" class="feedback" hidden>
+            <span id="fbText"></span>
+            <button type="button" id="undoArchBtn" class="undo-link" hidden>撤销归档</button>
+          </div>
+          <button type="button" id="restoreAllArchBtn" class="restore-arch-btn" hidden>恢复全部已归档</button>
         </div>
       </header>
 
@@ -392,7 +432,7 @@
         { id: 'INV-404', title: '华北大区渠道返利核销凭证', meta: 'Q4 季度阶梯返利', amt: '¥51,200', owner: '周明轩', checked: false, archived: false }
       ];
 
-      var lastArchivedIds = [];
+      var archiveHistory = [];
       var listRoot = document.getElementById('listRoot');
       var checkAll = document.getElementById('checkAll');
       var bulkPill = document.getElementById('bulkPill');
@@ -400,6 +440,7 @@
       var feedback = document.getElementById('feedback');
       var fbText = document.getElementById('fbText');
       var undoArchBtn = document.getElementById('undoArchBtn');
+      var restoreAllArchBtn = document.getElementById('restoreAllArchBtn');
 
       function showFeedback(text, canUndo) {
         fbText.textContent = text;
@@ -407,8 +448,24 @@
         feedback.hidden = false;
       }
 
+      function restoreAllArchived() {
+        var count = 0;
+        ROWS.forEach(function (r) {
+          if (r.archived) {
+            r.archived = false;
+            count += 1;
+          }
+        });
+        archiveHistory = [];
+        if (count > 0) {
+          showFeedback('已恢复全部 ' + count + ' 份归档对账单', false);
+        }
+        render();
+      }
+
       function render() {
         var activeRows = ROWS.filter(function (r) { return !r.archived; });
+        var archivedCount = ROWS.length - activeRows.length;
         var selectedRows = activeRows.filter(function (r) { return r.checked; });
 
         checkAll.checked = activeRows.length > 0 && selectedRows.length === activeRows.length;
@@ -417,8 +474,18 @@
         selNum.textContent = String(selectedRows.length);
         bulkPill.classList.toggle('hidden', selectedRows.length === 0);
 
+        restoreAllArchBtn.hidden = archivedCount === 0;
+        if (archivedCount > 0) {
+          restoreAllArchBtn.textContent = '恢复全部已归档 (' + archivedCount + ')';
+        }
+        undoArchBtn.hidden = archiveHistory.length === 0;
+
         if (!activeRows.length) {
-          listRoot.innerHTML = '<div style="padding:24px;text-align:center;font-size:12.5px;color:var(--muted);">全部单据已归档，可点击上方「撤销归档」恢复</div>';
+          listRoot.innerHTML =
+            '<div class="empty-arch">' +
+              '<span>全部单据已归档</span>' +
+              '<button type="button" class="restore-arch-btn" data-restore-all="1">恢复全部已归档</button>' +
+            '</div>';
           return;
         }
 
@@ -432,6 +499,10 @@
       }
 
       listRoot.addEventListener('click', function (e) {
+        if (e.target.closest('[data-restore-all]')) {
+          restoreAllArchived();
+          return;
+        }
         var rowEl = e.target.closest('[data-rid]');
         if (!rowEl) return;
         var rid = rowEl.getAttribute('data-rid');
@@ -458,13 +529,13 @@
           sel.forEach(function (r) { r.checked = false; });
           render();
         } else if (act === 'export') {
-          showFeedback('已导出 ' + sel.length + ' 份对账单 CSV 文件', false);
+          showFeedback('已导出 ' + sel.length + ' 份对账单 CSV 文件', archiveHistory.length > 0);
         } else if (act === 'assign') {
           sel.forEach(function (r) { r.owner = '林知夏'; r.checked = false; });
-          showFeedback('已将 ' + sel.length + ' 项指派给林知夏', false);
+          showFeedback('已将 ' + sel.length + ' 项指派给林知夏', archiveHistory.length > 0);
           render();
         } else if (act === 'archive') {
-          lastArchivedIds = sel.map(function (r) { return r.id; });
+          archiveHistory.push(sel.map(function (r) { return r.id; }));
           sel.forEach(function (r) { r.archived = true; r.checked = false; });
           showFeedback('已归档 ' + sel.length + ' 份对账单', true);
           render();
@@ -472,16 +543,23 @@
       });
 
       undoArchBtn.addEventListener('click', function () {
+        var batch = archiveHistory.pop();
+        if (!batch) return;
         ROWS.forEach(function (r) {
-          if (lastArchivedIds.indexOf(r.id) !== -1) {
+          if (batch.indexOf(r.id) !== -1) {
             r.archived = false;
             r.checked = true;
           }
         });
-        lastArchivedIds = [];
-        feedback.hidden = true;
+        if (archiveHistory.length > 0) {
+          showFeedback('已撤销最近一次归档（仍有历史归档可撤销）', true);
+        } else {
+          feedback.hidden = true;
+        }
         render();
       });
+
+      restoreAllArchBtn.addEventListener('click', restoreAllArchived);
 
       render();
     })();

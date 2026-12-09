@@ -2193,7 +2193,12 @@
 
       /* ── Application State ── */
       var state = {
-        rows: INITIAL_ROWS.map(function (r) { return Object.assign({}, r); }),
+        rows: INITIAL_ROWS.map(function (r) {
+          var clone = Object.assign({}, r);
+          clone.unitPrice = r.totalQty !== 0 ? (r.actualAmount / r.totalQty) : 300;
+          clone.billedUnitPrice = r.totalQty !== 0 ? (r.billedAmount / r.totalQty) : clone.unitPrice;
+          return clone;
+        }),
         columns: DEFAULT_COLUMNS.map(function (c) { return Object.assign({}, c); }),
         query: {
           customer: '',
@@ -2423,17 +2428,17 @@
         }
 
         if (isNum) {
-          var nRaw = Number(raw);
-          var nVal = Number(sVal);
-          var nVal2 = Number(sVal2);
-          if (op === 'eq') return !isNaN(nVal) && nRaw === nVal;
-          if (op === 'neq') return isNaN(nVal) ? true : nRaw !== nVal;
-          if (op === 'gt') return !isNaN(nVal) && nRaw > nVal;
-          if (op === 'gte') return !isNaN(nVal) && nRaw >= nVal;
-          if (op === 'lt') return !isNaN(nVal) && nRaw < nVal;
-          if (op === 'lte') return !isNaN(nVal) && nRaw <= nVal;
-          if (op === 'between') return !isNaN(nVal) && !isNaN(nVal2) && nRaw >= Math.min(nVal, nVal2) && nRaw <= Math.max(nVal, nVal2);
-          if (op === 'not_between') return !isNaN(nVal) && !isNaN(nVal2) && (nRaw < Math.min(nVal, nVal2) || nRaw > Math.max(nVal, nVal2));
+          var nRaw = sRaw === '' ? NaN : Number(raw);
+          var nVal = sVal === '' ? NaN : Number(sVal);
+          var nVal2 = sVal2 === '' ? NaN : Number(sVal2);
+          if (op === 'eq') return !isNaN(nRaw) && !isNaN(nVal) && nRaw === nVal;
+          if (op === 'neq') return isNaN(nVal) ? true : (isNaN(nRaw) || nRaw !== nVal);
+          if (op === 'gt') return !isNaN(nRaw) && !isNaN(nVal) && nRaw > nVal;
+          if (op === 'gte') return !isNaN(nRaw) && !isNaN(nVal) && nRaw >= nVal;
+          if (op === 'lt') return !isNaN(nRaw) && !isNaN(nVal) && nRaw < nVal;
+          if (op === 'lte') return !isNaN(nRaw) && !isNaN(nVal) && nRaw <= nVal;
+          if (op === 'between') return !isNaN(nRaw) && !isNaN(nVal) && !isNaN(nVal2) && nRaw >= Math.min(nVal, nVal2) && nRaw <= Math.max(nVal, nVal2);
+          if (op === 'not_between') return !isNaN(nRaw) && !isNaN(nVal) && !isNaN(nVal2) && (nRaw < Math.min(nVal, nVal2) || nRaw > Math.max(nVal, nVal2));
         } else {
           var a = sRaw.toLowerCase(), b = sVal.toLowerCase(), c = sVal2.toLowerCase();
           if (op === 'eq') return a === b;
@@ -2706,12 +2711,10 @@
         }
       }
 
-      /* ── Render Data Table (Head + Grouped/Merged Body + Sticky Summary Footer) ── */
-      function renderTable() {
+      /* ── Render Data Table (Head Separated from Body/Foot for IME-Safe AutoFilter) ── */
+      function renderTableHead() {
         var visCols = getVisibleColumns();
         var stickyInfo = computeStickyOffsets(visCols);
-        var filtered = getFilteredRows();
-        var totalFindHits = 0;
 
         /* 1. Render THEAD */
         var headHtml = '<tr>';
@@ -2760,6 +2763,13 @@
           headHtml += '</tr>';
         }
         dom.tableHead.innerHTML = headHtml;
+      }
+
+      function renderTableBodyAndFoot() {
+        var visCols = getVisibleColumns();
+        var stickyInfo = computeStickyOffsets(visCols);
+        var filtered = getFilteredRows();
+        var totalFindHits = 0;
 
         /* 2. Render TBODY */
         var bodyHtml = '';
@@ -3006,6 +3016,11 @@
         }
       }
 
+      function renderTable() {
+        renderTableHead();
+        renderTableBodyAndFoot();
+      }
+
       /* ── Render Column Chooser Popover ── */
       function renderColChooser() {
         var html = '';
@@ -3125,15 +3140,15 @@
         if (!state.editingCell) return;
         var rowId = state.editingCell.rowId;
         var key = state.editingCell.key;
-        var num = Number(rawVal);
-        if (!isNaN(num)) {
+        var strVal = rawVal == null ? '' : String(rawVal).trim();
+        var num = strVal === '' ? NaN : Number(strVal);
+        if (strVal !== '' && !isNaN(num) && isFinite(num)) {
           var row = state.rows.find(function (r) { return r.id === rowId; });
           if (row) {
             if (key === 'totalQty') {
-              var oldQty = row.totalQty || 1;
-              var unitPrice = oldQty !== 0 ? (row.actualAmount / oldQty) : 300;
               row.totalQty = Math.round(num);
-              row.actualAmount = Math.round(row.totalQty * unitPrice * 100) / 100;
+              row.actualAmount = Math.round(row.totalQty * row.unitPrice * 100) / 100;
+              row.billedAmount = Math.round(row.totalQty * row.billedUnitPrice * 100) / 100;
               row.discountedAmount = row.actualAmount;
               row.taxExclAmount = Math.round((row.actualAmount / 1.13) * 100) / 100;
             } else if (key === 'actualAmount') {
@@ -3515,19 +3530,10 @@
         if (!inp) return;
         var key = inp.getAttribute('data-af-col');
         state.autoFilters[key] = inp.value;
-        /* Preserve cursor position by only re-rendering tree/counts/body/foot */
+        /* Only re-render status counts, tree, tbody & tfoot so thead & CJK IME composition are never disrupted */
         renderStatusCounts();
         renderTree();
-        var activeEl = inp;
-        var selStart = activeEl.selectionStart;
-        /* Re-render tbody & tfoot without destroying thead inputs */
-        var savedHeadFocusKey = key;
-        renderTable();
-        var nextInp = dom.tableHead.querySelector('[data-af-col="' + savedHeadFocusKey + '"]');
-        if (nextInp) {
-          nextInp.focus();
-          try { nextInp.setSelectionRange(selStart, selStart); } catch (err) {}
-        }
+        renderTableBodyAndFoot();
       });
 
       /* Table Body Interactions: Group Expand/Collapse, Inline Edit, Subtotal Agg Cycle */

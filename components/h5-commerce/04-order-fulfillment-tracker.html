@@ -538,17 +538,38 @@
         render();
       });
 
+      function copyText(text, onDone) {
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          onDone();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onDone, fallback);
+        } else {
+          fallback();
+        }
+      }
+
       var copyTimer = null;
       copyBtn.addEventListener('click', function () {
         var code = SHIPMENTS[state.key].code;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(code).catch(function () {});
-        }
-        trackCode.textContent = '已复制 ' + code;
-        if (copyTimer) clearTimeout(copyTimer);
-        copyTimer = setTimeout(function () {
-          trackCode.textContent = SHIPMENTS[state.key].code;
-        }, 1600);
+        copyText(code, function () {
+          trackCode.textContent = '已复制 ' + code;
+          if (copyTimer) clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () {
+            trackCode.textContent = SHIPMENTS[state.key].code;
+          }, 1600);
+        });
       });
 
       render();

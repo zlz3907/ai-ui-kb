@@ -502,7 +502,8 @@
         return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds()) + '.' + pad(d.getMilliseconds(), 3);
       }
 
-      function appendLog() {
+      function appendLog(fromTimer) {
+        var wasAtBottom = (logViewport.scrollHeight - logViewport.scrollTop - logViewport.clientHeight) < 28;
         var tpl = EXTRA_EVENTS[extraIdx % EXTRA_EVENTS.length];
         extraIdx++;
         logs.push({
@@ -514,7 +515,9 @@
         });
         if (logs.length > 60) logs.shift();
         render();
-        logViewport.scrollTop = logViewport.scrollHeight;
+        if (!fromTimer || wasAtBottom) {
+          logViewport.scrollTop = logViewport.scrollHeight;
+        }
       }
 
       function render() {
@@ -580,7 +583,7 @@
       });
 
       btnInject.addEventListener('click', function () {
-        appendLog();
+        appendLog(false);
       });
 
       btnPause.addEventListener('click', function () {
@@ -615,6 +618,13 @@
       });
 
       render();
+
+      var streamTimer = setInterval(function () {
+        if (!isPaused) appendLog(true);
+      }, 2200);
+      window.addEventListener('beforeunload', function () {
+        clearInterval(streamTimer);
+      });
     })();
   </script>
 </body>

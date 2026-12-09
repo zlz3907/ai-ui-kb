@@ -428,15 +428,46 @@
         bars.push(b);
       }
 
+      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var tick = 0;
+
+      function paintEQFrame() {
+        var isListeningMuted = state.muted && state.mode === 'listening';
+        for (var i = 0; i < BAR_COUNT; i++) {
+          var centerWeight = 1 - Math.abs(i - (BAR_COUNT - 1) / 2) / (BAR_COUNT / 1.7);
+          var h = 5;
+          if (!isListeningMuted) {
+            if (state.mode === 'speaking') {
+              h = 7 + Math.abs(Math.sin(tick * 1.45 + i * 0.55)) * 22 * centerWeight;
+            } else if (state.mode === 'listening') {
+              h = 5 + Math.abs(Math.sin(tick * 0.9 + i * 0.7)) * 13 * centerWeight;
+            } else {
+              h = 6 + (Math.sin(tick * 0.7 - i * 0.45) * 0.5 + 0.5) * 8;
+            }
+          }
+          bars[i].style.height = Math.max(4, Math.round(h)) + 'px';
+          bars[i].style.background = isListeningMuted
+            ? 'rgba(255,255,255,0.18)'
+            : (state.mode === 'thinking' ? '#94a3b8' : '#34d399');
+        }
+      }
+
       function syncUI() {
         var cfg = MODES[state.mode];
+        var isListeningMuted = state.muted && state.mode === 'listening';
         orbStage.setAttribute('data-mode', state.mode);
-        orbStage.classList.toggle('is-muted', state.muted);
+        orbStage.classList.toggle('is-muted', isListeningMuted);
         liveDot.classList.toggle('is-muted', state.muted);
-        rttBadge.textContent = state.muted ? 'MIC MUTED' : cfg.rtt;
-        modeLabel.textContent = state.muted ? 'MUTED · INPUT PAUSED' : cfg.label;
-        modeLabel.style.color = state.muted ? '#fb7185' : cfg.color;
-        captionText.textContent = state.muted ? '麦克风已静音，点击取消静音恢复实时采样' : cfg.caption;
+        rttBadge.textContent = isListeningMuted
+          ? 'MIC MUTED'
+          : (state.muted ? 'MIC MUTED · ' + cfg.rtt : cfg.rtt);
+        modeLabel.textContent = isListeningMuted
+          ? 'MUTED · INPUT PAUSED'
+          : (state.muted ? cfg.label + ' · MIC OFF' : cfg.label);
+        modeLabel.style.color = isListeningMuted ? '#fb7185' : cfg.color;
+        captionText.textContent = isListeningMuted
+          ? '麦克风已静音，点击取消静音恢复实时采样'
+          : cfg.caption;
 
         muteBtn.classList.toggle('is-muted', state.muted);
         muteBtn.setAttribute('aria-pressed', state.muted ? 'true' : 'false');
@@ -448,6 +479,8 @@
           t.classList.toggle('is-active', active);
           t.setAttribute('aria-selected', active ? 'true' : 'false');
         });
+
+        paintEQFrame();
       }
 
       tabs.forEach(function (t) {
@@ -469,35 +502,18 @@
         captionText.textContent = '已打断当前播报，请直接说出您的新指令…';
       });
 
-      var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      var tick = 0;
-
       function animateEQ() {
         tick += 0.14;
-        for (var i = 0; i < BAR_COUNT; i++) {
-          var centerWeight = 1 - Math.abs(i - (BAR_COUNT - 1) / 2) / (BAR_COUNT / 1.7);
-          var h = 5;
-          if (!state.muted) {
-            if (state.mode === 'speaking') {
-              h = 7 + Math.abs(Math.sin(tick * 1.45 + i * 0.55)) * 22 * centerWeight;
-            } else if (state.mode === 'listening') {
-              h = 5 + Math.abs(Math.sin(tick * 0.9 + i * 0.7)) * 13 * centerWeight;
-            } else {
-              h = 6 + (Math.sin(tick * 0.7 - i * 0.45) * 0.5 + 0.5) * 8;
-            }
-          }
-          bars[i].style.height = Math.max(4, Math.round(h)) + 'px';
-          bars[i].style.background = state.muted
-            ? 'rgba(255,255,255,0.18)'
-            : (state.mode === 'thinking' ? '#94a3b8' : '#34d399');
-        }
+        paintEQFrame();
         if (!reduced) {
           requestAnimationFrame(animateEQ);
         }
       }
 
       syncUI();
-      animateEQ();
+      if (!reduced) {
+        animateEQ();
+      }
     })();
   </script>
 </body>

@@ -459,7 +459,12 @@
       var copyHtmlBtn = document.getElementById('copyHtmlBtn');
 
       function escapeHtml(s) {
-        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       function interpolate(tpl) {
@@ -497,10 +502,14 @@
           if (b.type === 'METRIC') {
             return '<div class="m-metric"><span class="m-metric-label">本月配额已用占比</span><span class="m-metric-val">' + txt + '</span></div>';
           }
-          return '<a href="#preview" class="m-cta" onclick="return false;">' + txt + '</a>';
+          return '<a href="#preview" class="m-cta">' + txt + '</a>';
         }).join('');
         mailBody.innerHTML = html || '<p class="m-text">已隐藏所有内容块</p>';
       }
+
+      mailBody.addEventListener('click', function (e) {
+        if (e.target.closest('.m-cta')) e.preventDefault();
+      });
 
       blockList.addEventListener('click', function (e) {
         var btn = e.target.closest('.mini-btn');
@@ -541,16 +550,35 @@
         });
       });
 
+      function copyText(text, onDone) {
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          onDone();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onDone, fallback);
+        } else {
+          fallback();
+        }
+      }
+
       copyHtmlBtn.addEventListener('click', function () {
+        var cleanHtml = mailBody.innerHTML.replace(/\s+onclick="[^"]*"/gi, '');
         var ok = function () {
           copyHtmlBtn.textContent = '已复制 ✓';
           setTimeout(function () { copyHtmlBtn.textContent = '复制 HTML'; }, 1400);
         };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(mailBody.innerHTML).then(ok, ok);
-        } else {
-          ok();
-        }
+        copyText(cleanHtml, ok);
       });
 
       renderBlocks();

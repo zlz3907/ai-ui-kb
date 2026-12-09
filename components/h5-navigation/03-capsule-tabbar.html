@@ -217,13 +217,23 @@
       const indicator = document.getElementById('indicator');
       const mount = document.getElementById('panelMount');
       const btns = Array.from(strip.querySelectorAll('.tab-btn'));
+      let activeIdx = 0;
 
-      function select(i) {
-        const btn = btns[i];
-        btns.forEach((b, idx) => b.classList.toggle('active', idx === i));
+      function syncIndicator() {
+        const btn = btns[activeIdx];
+        if (!btn) return;
         indicator.style.setProperty('--tx', btn.offsetLeft + 'px');
         indicator.style.setProperty('--tw', btn.offsetWidth + 'px');
-        btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      }
+
+      function select(i, opts) {
+        activeIdx = i;
+        const btn = btns[i];
+        btns.forEach((b, idx) => b.classList.toggle('active', idx === i));
+        syncIndicator();
+        if (!opts || opts.scroll !== false) {
+          btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
 
         const item = DATA[i];
         mount.innerHTML =
@@ -235,7 +245,8 @@
       }
 
       btns.forEach((b) => b.addEventListener('click', () => select(Number(b.dataset.idx))));
-      requestAnimationFrame(() => select(0));
+      window.addEventListener('resize', syncIndicator);
+      requestAnimationFrame(() => select(0, { scroll: false }));
     })();
   </script>
 </body>

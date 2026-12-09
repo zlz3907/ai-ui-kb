@@ -531,7 +531,7 @@
 
         <div class="field">
           <div class="field-top">
-            <label class="label" for="cardNum">卡号（4-4-4-4 自动分段）</label>
+            <label class="label" for="cardNum" id="cardNumLabel">卡号（4-4-4-4 自动分段）</label>
             <span class="status-tag" id="luhnTag">等待输入</span>
           </div>
           <div class="input-shell">
@@ -562,6 +562,7 @@
           <button type="button" class="preset-btn" data-card="4242424242424242" data-exp="09/28" data-cvc="424">Visa</button>
           <button type="button" class="preset-btn" data-card="6222026000001235" data-exp="11/29" data-cvc="816">银联</button>
           <button type="button" class="preset-btn" data-card="5555555555554444" data-exp="06/27" data-cvc="319">Mastercard</button>
+          <button type="button" class="preset-btn" data-card="378282246310005" data-exp="10/28" data-cvc="1234">AMEX</button>
         </div>
 
         <div class="summary-bar" id="cardSummary">
@@ -625,6 +626,7 @@
       var taxPanel = document.getElementById('taxPanel');
 
       var cardNum = document.getElementById('cardNum');
+      var cardNumLabel = document.getElementById('cardNumLabel');
       var cardExp = document.getElementById('cardExp');
       var cardCvc = document.getElementById('cardCvc');
       var luhnTag = document.getElementById('luhnTag');
@@ -663,11 +665,11 @@
       });
 
       function detectNetwork(digits) {
-        if (/^4/.test(digits)) return { name: 'VISA', color: '#38bdf8' };
-        if (/^62/.test(digits)) return { name: '银联', color: '#34d399' };
-        if (/^(5[1-5]|222[1-9]|2[3-6]|27[01]|2720)/.test(digits)) return { name: 'MASTER', color: '#fb923c' };
-        if (/^3[47]/.test(digits)) return { name: 'AMEX', color: '#a78bfa' };
-        return { name: 'CARD', color: '#94a3b8' };
+        if (/^4/.test(digits)) return { name: 'VISA', color: '#38bdf8', maxLen: 16, groups: [4, 4, 4, 4], cvcLen: 3 };
+        if (/^62/.test(digits)) return { name: '银联', color: '#34d399', maxLen: 16, groups: [4, 4, 4, 4], cvcLen: 3 };
+        if (/^(5[1-5]|222[1-9]|2[3-6]|27[01]|2720)/.test(digits)) return { name: 'MASTER', color: '#fb923c', maxLen: 16, groups: [4, 4, 4, 4], cvcLen: 3 };
+        if (/^3[47]/.test(digits)) return { name: 'AMEX', color: '#a78bfa', maxLen: 15, groups: [4, 6, 5], cvcLen: 4 };
+        return { name: 'CARD', color: '#94a3b8', maxLen: 16, groups: [4, 4, 4, 4], cvcLen: 3 };
       }
 
       function luhnCheck(num) {
@@ -686,8 +688,15 @@
         return sum % 10 === 0;
       }
 
-      function formatCardDigits(raw) {
-        return raw.replace(/\D/g, '').slice(0, 16).replace(/(\d{4})(?=\d)/g, '$1 ');
+      function formatByGroups(str, groups) {
+        var parts = [];
+        var pos = 0;
+        for (var i = 0; i < groups.length; i++) {
+          if (pos >= str.length) break;
+          parts.push(str.slice(pos, pos + groups[i]));
+          pos += groups[i];
+        }
+        return parts.join(' ');
       }
 
       function validateExpiry(val) {
@@ -703,25 +712,27 @@
       }
 
       function updateCardUI() {
-        var digits = cardNum.value.replace(/\D/g, '').slice(0, 16);
-        var formatted = formatCardDigits(digits);
+        var rawDigits = cardNum.value.replace(/\D/g, '');
+        var net = detectNetwork(rawDigits);
+        var digits = rawDigits.slice(0, net.maxLen);
+        var formatted = formatByGroups(digits, net.groups);
         if (cardNum.value !== formatted) cardNum.value = formatted;
 
-        var net = detectNetwork(digits);
+        cardNumLabel.textContent = '卡号（' + net.groups.join('-') + ' 自动分段）';
         inpNetBadge.textContent = net.name;
         cardNetLabel.textContent = digits ? net.name : 'AUTO';
         cardNetDot.style.background = net.color;
 
-        var masked = (digits + '••••••••••••••••').slice(0, 16).replace(/(.{4})(?=.)/g, '$1 ');
-        previewNum.textContent = masked;
+        var padded = (digits + '•'.repeat(net.maxLen)).slice(0, net.maxLen);
+        previewNum.textContent = formatByGroups(padded, net.groups);
 
         var cardOk = false;
         cardNum.classList.remove('valid', 'invalid');
         luhnTag.className = 'status-tag';
         if (!digits.length) {
           luhnTag.textContent = '等待输入';
-        } else if (digits.length < 16) {
-          luhnTag.textContent = digits.length + ' / 16';
+        } else if (digits.length < net.maxLen) {
+          luhnTag.textContent = digits.length + ' / ' + net.maxLen;
         } else if (luhnCheck(digits)) {
           cardOk = true;
           cardNum.classList.add('valid');
@@ -750,20 +761,22 @@
           expTag.textContent = 'MM/YY';
         }
 
-        // CVC
-        var cvcDigits = cardCvc.value.replace(/\D/g, '').slice(0, 4);
+        // CVC (4 digits for AMEX, 3 digits for Visa/MC/UnionPay)
+        cardCvc.maxLength = net.cvcLen;
+        cardCvc.placeholder = net.cvcLen === 4 ? '1234' : '842';
+        var cvcDigits = cardCvc.value.replace(/\D/g, '').slice(0, net.cvcLen);
         if (cardCvc.value !== cvcDigits) cardCvc.value = cvcDigits;
-        previewCvc.textContent = cvcDigits ? '•'.repeat(cvcDigits.length) : '•••';
+        previewCvc.textContent = cvcDigits ? '•'.repeat(cvcDigits.length) : '•'.repeat(net.cvcLen);
 
-        var cvcOk = cvcDigits.length >= 3;
+        var cvcOk = cvcDigits.length === net.cvcLen;
         cardCvc.classList.remove('valid', 'invalid');
         cvcTag.className = 'status-tag';
         if (cvcDigits.length > 0) {
           cardCvc.classList.add(cvcOk ? 'valid' : 'invalid');
           cvcTag.classList.add(cvcOk ? 'ok' : 'err');
-          cvcTag.textContent = cvcOk ? '通过' : '至少3位';
+          cvcTag.textContent = cvcOk ? '通过' : '需' + net.cvcLen + '位';
         } else {
-          cvcTag.textContent = '3位';
+          cvcTag.textContent = net.cvcLen + '位';
         }
 
         var allOk = cardOk && expRes.ok && cvcOk;

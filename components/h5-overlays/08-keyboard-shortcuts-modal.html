@@ -360,6 +360,10 @@
       var modalCard = document.getElementById('modalCard');
       var reopenCard = document.getElementById('reopenCard');
 
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
       function render() {
         var q = query.trim().toLowerCase();
         var filtered = SHORTCUTS.filter(function (s) {
@@ -372,7 +376,7 @@
         matchPill.textContent = filtered.length + ' 项';
 
         if (!filtered.length) {
-          groupsRoot.innerHTML = '<div class="empty-msg">未找到匹配「' + query + '」的快捷键</div>';
+          groupsRoot.innerHTML = '<div class="empty-msg">未找到匹配「' + escapeHtml(query) + '」的快捷键</div>';
           return;
         }
 
@@ -421,11 +425,14 @@
       });
 
       window.addEventListener('keydown', function (e) {
-        if (document.activeElement === searchInput) return;
         if (e.key === 'Escape' && !modalCard.hidden) {
           modalCard.hidden = true;
           reopenCard.hidden = false;
-        } else if (e.key === '?' && modalCard.hidden) {
+          if (document.activeElement === searchInput) searchInput.blur();
+          return;
+        }
+        if (document.activeElement === searchInput) return;
+        if (e.key === '?' && modalCard.hidden) {
           modalCard.hidden = false;
           reopenCard.hidden = true;
         }

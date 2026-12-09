@@ -902,6 +902,19 @@
         document.getElementById('prodCache').textContent = prod.cache;
         document.getElementById('depCount').textContent = state.deployments.length + ' 次构建';
 
+        var rollbackBtn = document.getElementById('rollbackBtn');
+        var hasPrev = state.deployments.some(function (d) { return d.env === 'prev'; });
+        rollbackBtn.disabled = !hasPrev;
+        rollbackBtn.style.opacity = hasPrev ? '' : '0.45';
+        rollbackBtn.style.cursor = hasPrev ? '' : 'not-allowed';
+        rollbackBtn.title = hasPrev ? '回滚至上一稳定生产版本' : '暂无可回滚的历史生产版本';
+
+        var promoteLatestBtn = document.getElementById('promoteLatestBtn');
+        var hasPromoteTarget = state.deployments.some(function (d) { return d.env !== 'prod'; });
+        promoteLatestBtn.disabled = !hasPromoteTarget;
+        promoteLatestBtn.style.opacity = hasPromoteTarget ? '' : '0.45';
+        promoteLatestBtn.style.cursor = hasPromoteTarget ? '' : 'not-allowed';
+
         var html = state.deployments.map(function (d) {
           var isProd = d.env === 'prod';
           var right = isProd
@@ -1031,7 +1044,26 @@
           env: 'preview',
           time: '刚刚构建'
         });
-        if (state.deployments.length > 5) state.deployments.pop();
+        while (state.deployments.length > 5) {
+          var evictIdx = -1;
+          for (var i = state.deployments.length - 1; i >= 0; i--) {
+            if (state.deployments[i].env === 'preview') {
+              evictIdx = i;
+              break;
+            }
+          }
+          if (evictIdx === -1) {
+            var prevIndices = [];
+            for (var j = 0; j < state.deployments.length; j++) {
+              if (state.deployments[j].env === 'prev') prevIndices.push(j);
+            }
+            if (prevIndices.length > 1) {
+              evictIdx = prevIndices[prevIndices.length - 1];
+            }
+          }
+          if (evictIdx === -1) break;
+          state.deployments.splice(evictIdx, 1);
+        }
         state.logs.build.push({ ts: nowTs(), lvl: 'OK', cls: 'lvl-ok', msg: 'Preview build ' + hash + ' ready in 26.1s · 可点击「提升生产」切换' });
         state.logTab = 'build';
         syncLogTabs();

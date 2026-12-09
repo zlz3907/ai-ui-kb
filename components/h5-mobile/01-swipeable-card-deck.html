@@ -624,6 +624,8 @@
   var history = [];
   var approved = 0;
   var passed = 0;
+  var commitTimer = null;
+  var isCommitting = false;
 
   var viewport = document.getElementById('deckViewport');
   var statApproved = document.getElementById('statApproved');
@@ -708,6 +710,8 @@
       var resetBtn = document.getElementById('btnReset');
       if (resetBtn) {
         resetBtn.addEventListener('click', function () {
+          if (commitTimer) { window.clearTimeout(commitTimer); commitTimer = null; }
+          isCommitting = false;
           queue = CARDS.slice();
           history = [];
           approved = 0;
@@ -728,7 +732,8 @@
   }
 
   function commitDecision(direction, cardEl) {
-    if (queue.length === 0) return;
+    if (isCommitting || queue.length === 0) return;
+    isCommitting = true;
     var item = queue[0];
     var topCard = cardEl || viewport.querySelector('.swipe-card[data-id="' + item.id + '"]');
     if (topCard) {
@@ -746,7 +751,12 @@
     else passed++;
 
     updateHUD((direction === 'approve' ? '已通过 ' : '已跳过 ') + item.id + ' · ' + item.person);
-    window.setTimeout(renderDeck, 210);
+    if (commitTimer) window.clearTimeout(commitTimer);
+    commitTimer = window.setTimeout(function () {
+      commitTimer = null;
+      isCommitting = false;
+      renderDeck();
+    }, 210);
   }
 
   function attachDrag(card, item) {
@@ -809,6 +819,7 @@
     }
 
     card.addEventListener('pointerdown', function (e) {
+      if (isCommitting) return;
       dragging = true;
       startX = e.clientX;
       startY = e.clientY;
@@ -827,6 +838,8 @@
   btnPass.addEventListener('click', function () { commitDecision('pass'); });
   btnUndo.addEventListener('click', function () {
     if (history.length === 0) return;
+    if (commitTimer) { window.clearTimeout(commitTimer); commitTimer = null; }
+    isCommitting = false;
     var last = history.pop();
     if (last.direction === 'approve') approved--;
     else passed--;

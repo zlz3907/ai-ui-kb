@@ -383,8 +383,7 @@
         });
       }
 
-      function triggerRefresh() {
-        if (refreshing) return;
+      function runRefresh() {
         refreshing = true;
         simBtn.disabled = true;
         listSheet.classList.add('is-springing');
@@ -414,6 +413,11 @@
             setPullVisual(0);
           }, 260);
         }, 780);
+      }
+
+      function triggerRefresh() {
+        if (refreshing) return;
+        runRefresh();
       }
 
       pullArea.addEventListener('pointerdown', function (e) {
@@ -448,9 +452,12 @@
 
       simBtn.addEventListener('click', function () {
         if (refreshing) return;
+        refreshing = true;
+        simBtn.disabled = true;
         listSheet.classList.add('is-springing');
         setPullVisual(THRESHOLD + 12);
-        setTimeout(triggerRefresh, 180);
+        pullLabel.textContent = '松手立即刷新';
+        setTimeout(runRefresh, 180);
       });
 
       renderList();

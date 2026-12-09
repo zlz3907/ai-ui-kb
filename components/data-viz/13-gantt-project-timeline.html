@@ -463,13 +463,13 @@
       var WEEKS = ['W1 · 6/01', 'W2 · 6/08', 'W3 · 6/15', 'W4 · 6/22', 'W5 · 6/29', 'W6 · 7/06', 'W7 · 7/13', 'W8 · 7/20'];
 
       var tasks = [
-        { id: 't1', name: '技术架构评审与接口冻结', owner: '周明远', start: 0, span: 1.6, progress: 100, status: 'done', note: 'OpenAPI v4 契约已签字确认' },
-        { id: 't2', name: '多租户隔离存储引擎改造', owner: '林致远', start: 1.2, span: 2.8, progress: 84, status: 'active', note: '主库双写校验中，性能损耗 <2%' },
-        { id: 't3', name: '实时风控规则编译器迁移', owner: '韩磊', start: 2.2, span: 2.6, progress: 42, status: 'risk', note: '旧版正则回溯兼容存在 3 天延期风险' },
-        { id: 'm1', name: 'M1 · 内测封版里程碑', owner: '陈浩', start: 4.5, span: 0, progress: 100, status: 'active', isMilestone: true, note: 'QA 准入测试冻结节点' },
-        { id: 't4', name: '全链路压测与容灾演练', owner: '许嘉宁', start: 4.6, span: 2.0, progress: 35, status: 'active', note: '目标峰值 12,000 QPS 零错误' },
-        { id: 't5', name: '金融大客户灰度切换上线', owner: '沈若曦', start: 6.2, span: 1.5, progress: 15, status: 'risk', note: '待客户运维窗口最终排期确认' },
-        { id: 'm2', name: 'M2 · 正式全量 GA 发布', owner: '周明远', start: 7.6, span: 0, progress: 0, status: 'active', isMilestone: true, note: '对外发布 v4.2 正式版与迁移指南' }
+        { id: 't1', name: '技术架构评审与接口冻结', owner: '周明远', start: 0, span: 1.6, progress: 100, status: 'done', baseStatus: 'active', note: 'OpenAPI v4 契约已签字确认' },
+        { id: 't2', name: '多租户隔离存储引擎改造', owner: '林致远', start: 1.2, span: 2.8, progress: 84, status: 'active', baseStatus: 'active', note: '主库双写校验中，性能损耗 <2%' },
+        { id: 't3', name: '实时风控规则编译器迁移', owner: '韩磊', start: 2.2, span: 2.6, progress: 42, status: 'risk', baseStatus: 'risk', note: '旧版正则回溯兼容存在 3 天延期风险' },
+        { id: 'm1', name: 'M1 · 内测封版里程碑', owner: '陈浩', start: 4.5, span: 0, progress: 100, status: 'active', baseStatus: 'active', isMilestone: true, note: 'QA 准入测试冻结节点' },
+        { id: 't4', name: '全链路压测与容灾演练', owner: '许嘉宁', start: 4.6, span: 2.0, progress: 35, status: 'active', baseStatus: 'active', note: '目标峰值 12,000 QPS 零错误' },
+        { id: 't5', name: '金融大客户灰度切换上线', owner: '沈若曦', start: 6.2, span: 1.5, progress: 15, status: 'risk', baseStatus: 'risk', note: '待客户运维窗口最终排期确认' },
+        { id: 'm2', name: 'M2 · 正式全量 GA 发布', owner: '周明远', start: 7.6, span: 0, progress: 0, status: 'active', baseStatus: 'active', isMilestone: true, note: '对外发布 v4.2 正式版与迁移指南' }
       ];
 
       var currentFilter = 'all';
@@ -534,7 +534,7 @@
 
         detailBar.innerHTML =
           '<div class="det-info">' +
-            '<span class="det-badge ' + cur.status + '">' + (cur.isMilestone ? '里程碑节点' : STATUS_TXT[cur.status]) + '</span>' +
+            '<span class="det-badge ' + cur.status + '" id="detBadge">' + (cur.isMilestone ? '里程碑节点' : STATUS_TXT[cur.status]) + '</span>' +
             '<div class="det-kv"><span class="det-k">当前选中工作项</span><span class="det-v">' + cur.name + '</span></div>' +
             '<div class="det-kv"><span class="det-k">排期窗口 · 负责人</span><span class="det-v">' + wStart + (wEnd !== wStart ? ' – ' + wEnd : '') + ' · ' + cur.owner + '</span></div>' +
             '<div class="det-kv"><span class="det-k">交付备注</span><span class="det-v" style="font-weight:500;color:var(--ink-2);">' + cur.note + '</span></div>' +
@@ -550,9 +550,29 @@
         if (slider) {
           slider.addEventListener('input', function () {
             cur.progress = Number(slider.value);
-            if (cur.progress === 100) cur.status = 'done';
-            else if (cur.status === 'done') cur.status = 'active';
-            render();
+            cur.status = cur.progress === 100 ? 'done' : cur.baseStatus;
+
+            var progNum = document.getElementById('progNum');
+            if (progNum) progNum.textContent = cur.progress + '%';
+            var detBadge = document.getElementById('detBadge');
+            if (detBadge) {
+              detBadge.className = 'det-badge ' + cur.status;
+              detBadge.textContent = STATUS_TXT[cur.status];
+            }
+            var rowEl = ganttInner.querySelector('[data-task="' + cur.id + '"]');
+            if (rowEl) {
+              var barEl = rowEl.querySelector('.g-bar');
+              if (barEl) barEl.className = 'g-bar ' + cur.status;
+              var fillEl = rowEl.querySelector('.g-bar-fill');
+              if (fillEl) fillEl.style.width = cur.progress + '%';
+              var lblEl = rowEl.querySelector('.g-bar-lbl');
+              if (lblEl) lblEl.textContent = cur.progress + '%';
+            }
+          });
+          slider.addEventListener('change', function () {
+            if (currentFilter !== 'all' && cur.status !== currentFilter) {
+              render();
+            }
           });
         }
       }

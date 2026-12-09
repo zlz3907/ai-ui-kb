@@ -416,15 +416,15 @@
         <button type="button" class="close-btn" id="btnCloseDrawer" aria-label="关闭筛选">×</button>
       </div>
       <div class="drawer-body">
-        <div>
+        <div data-sec="cat">
           <div class="group-label"><span>采购品类（可多选）</span><span id="catHint">已选 1 项</span></div>
           <div class="pill-grid" id="catPills"></div>
         </div>
-        <div>
+        <div data-sec="status">
           <div class="group-label"><span>单据状态（可多选）</span><span id="statusHint">全部</span></div>
           <div class="pill-grid" id="statusPills"></div>
         </div>
-        <div>
+        <div data-sec="price">
           <div class="group-label"><span>金额价格带（单选）</span><span id="priceHint">不限</span></div>
           <div class="pill-grid" id="pricePills"></div>
         </div>
@@ -481,7 +481,7 @@
     return ITEMS.filter(function (item) {
       var okCat = cfg.cats.length === 0 || cfg.cats.indexOf(item.cat) !== -1;
       var okStatus = cfg.statuses.length === 0 || cfg.statuses.indexOf(item.status) !== -1;
-      var okPrice = item.price >= band.min && item.price <= band.max;
+      var okPrice = item.price >= band.min && item.price < band.max;
       return okCat && okStatus && okPrice;
     });
   }
@@ -573,22 +573,41 @@
     btnApply.textContent = '查看 ' + count + ' 条结果';
   }
 
-  function openDrawer() {
+  var drawer = document.getElementById('drawer');
+
+  function openDrawer(sectionKey) {
     draft = { cats: applied.cats.slice(), statuses: applied.statuses.slice(), price: applied.price };
     renderDrawer();
     shell.classList.add('drawer-open');
+    if (sectionKey && typeof sectionKey === 'string') {
+      var targetSec = drawer.querySelector('[data-sec="' + sectionKey + '"]');
+      if (targetSec) {
+        if (targetSec.scrollIntoView) targetSec.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        var firstPill = targetSec.querySelector('.opt-pill');
+        if (firstPill) {
+          window.setTimeout(function () {
+            if (shell.classList.contains('drawer-open')) firstPill.focus({ preventScroll: true });
+          }, 160);
+        }
+      }
+    }
   }
 
   function closeDrawer() {
     shell.classList.remove('drawer-open');
   }
 
-  document.getElementById('btnOpenDrawer').addEventListener('click', openDrawer);
+  document.getElementById('btnOpenDrawer').addEventListener('click', function () { openDrawer(); });
   document.querySelectorAll('[data-open]').forEach(function (btn) {
-    btn.addEventListener('click', openDrawer);
+    btn.addEventListener('click', function () {
+      openDrawer(btn.getAttribute('data-open'));
+    });
   });
   document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
   document.getElementById('backdrop').addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && shell.classList.contains('drawer-open')) closeDrawer();
+  });
 
   document.getElementById('btnReset').addEventListener('click', function () {
     draft = { cats: [], statuses: [], price: 'all' };

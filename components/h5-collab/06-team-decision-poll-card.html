@@ -321,7 +321,8 @@
       flex-shrink: 0;
     }
 
-    .btn:hover { border-color: var(--muted); color: var(--ink); }
+    .btn:hover:not(:disabled) { border-color: var(--muted); color: var(--ink); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
     .btn.lock-active { border-color: var(--warn); color: var(--warn); background: var(--warn-bg); }
 
     @media (max-width: 420px) {
@@ -418,6 +419,7 @@
           : (state.multi ? '多选模式 · 可同时支持多项方案' : '单选模式 · 点击选项即时投票并更新实时占比');
 
         voterInfo.textContent = '共 ' + voters + ' 人参与 · ' + totalVotes + ' 票';
+        resetBtn.disabled = state.locked;
         lockBtn.textContent = state.locked ? '解锁投票' : '锁定投票';
         lockBtn.classList.toggle('lock-active', state.locked);
 
@@ -475,7 +477,7 @@
       });
 
       resetBtn.addEventListener('click', function () {
-        if (state.locked) state.locked = false;
+        if (state.locked) return;
         state.options.forEach(function (o) { o.mine = false; });
         render();
       });

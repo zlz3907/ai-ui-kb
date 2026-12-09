@@ -603,11 +603,42 @@
       const SENS_PRICES = [-10, 0, 10, 20];
       const SENS_NDRS = [100, 114, 125];
       const BUS = [
-        { name: '政企 ERP 定制交付', share: 0.44, baseGm: 66.5, gpuWeight: 0.15 },
-        { name: '企微 AI 协同套件', share: 0.28, baseGm: 78.2, gpuWeight: 0.45 },
-        { name: '标准云端订阅 SaaS', share: 0.19, baseGm: 82.4, gpuWeight: 0.25 },
-        { name: '算力托管与运维',   share: 0.09, baseGm: 54.0, gpuWeight: 0.15 }
+        { name: '政企 ERP 定制交付', share: 0.44, deliveryWeight: 0.56, gpuWeight: 0.15, sgaWeight: 0.44 },
+        { name: '企微 AI 协同套件', share: 0.28, deliveryWeight: 0.19, gpuWeight: 0.45, sgaWeight: 0.28 },
+        { name: '标准云端订阅 SaaS', share: 0.19, deliveryWeight: 0.11, gpuWeight: 0.25, sgaWeight: 0.19 },
+        { name: '算力托管与运维',   share: 0.09, deliveryWeight: 0.14, gpuWeight: 0.15, sgaWeight: 0.09 }
       ];
+
+      function allocateExact(total, weights) {
+        const raw = weights.map((w) => total * w);
+        const parts = raw.map((x) => Math.trunc(x));
+        const rem = total - parts.reduce((s, v) => s + v, 0);
+        const order = raw
+          .map((x, idx) => ({ idx, frac: Math.abs(x - parts[idx]) }))
+          .sort((a, b) => b.frac - a.frac);
+        const step = rem >= 0 ? 1 : -1;
+        for (let k = 0; k < Math.abs(rem); k++) {
+          parts[order[k % order.length].idx] += step;
+        }
+        return parts;
+      }
+
+      function computeBuPnL(calcObj) {
+        const revs = allocateExact(calcObj.rev, BUS.map((b) => b.share));
+        const dels = allocateExact(calcObj.delivery, BUS.map((b) => b.deliveryWeight));
+        const clouds = allocateExact(calcObj.cloud, BUS.map((b) => b.gpuWeight));
+        const sgas = allocateExact(calcObj.sga, BUS.map((b) => b.sgaWeight));
+        return BUS.map((b, i) => {
+          const rev = revs[i];
+          const delivery = dels[i];
+          const cloud = clouds[i];
+          const sga = sgas[i];
+          const grossProfit = rev - delivery - cloud;
+          const profit = grossProfit - sga;
+          const gm = rev > 0 ? (grossProfit / rev) * 100 : 0;
+          return { name: b.name, rev, delivery, cloud, sga, profit, gm };
+        });
+      }
 
       const inPrice = document.getElementById('inPrice');
       const inNdr = document.getElementById('inNdr');
@@ -623,6 +654,7 @@
       }
 
       const BASE_CALC = calc(0, 114, 0);
+      const BASE_BU_PNL = computeBuPnL(BASE_CALC);
 
       function render() {
         const price = Number(inPrice.value);
@@ -734,21 +766,28 @@
             ).join('') +
           '</tbody>';
 
-        // 3. Business Unit P&L Table
-        document.getElementById('buBody').innerHTML = BUS.map((b) => {
-          const buRev = Math.round(c.rev * b.share);
-          const buBaseRev = Math.round(BASE_REV * b.share);
-          const buGm = Math.min(92, b.baseGm + price * 0.25 + gpuCut * b.gpuWeight * 0.45);
-          const buDelta = Math.round((buRev * buGm - buBaseRev * b.baseGm) / 100);
+        // 3. Business Unit P&L Table (explicitly allocating delivery, cloud, and sga so sum(buDelta) === diffProfit)
+        const curBuPnL = computeBuPnL(c);
+        const totalBuDelta = curBuPnL.reduce((s, b, i) => s + (b.profit - BASE_BU_PNL[i].profit), 0);
+        const totalGm = c.rev > 0 ? ((c.rev - c.delivery - c.cloud) / c.rev) * 100 : 0;
+
+        document.getElementById('buBody').innerHTML = curBuPnL.map((b, idx) => {
+          const buDelta = b.profit - BASE_BU_PNL[idx].profit;
           return (
             '<tr>' +
               '<td data-label="事业部"><strong>' + b.name + '</strong></td>' +
-              '<td data-label="推演营收" class="bu-num">¥ ' + buRev.toLocaleString('en-US') + '</td>' +
-              '<td data-label="毛利率" class="bu-num">' + buGm.toFixed(1) + '%</td>' +
-              '<td data-label="净利增量" class="bu-num" style="font-weight:750;color:' + (buDelta >= 0 ? 'var(--forest)' : 'var(--vermilion)') + ';">' + (buDelta >= 0 ? '+' : '') + buDelta + ' 万</td>' +
+              '<td data-label="推演营收" class="bu-num">¥ ' + b.rev.toLocaleString('en-US') + '</td>' +
+              '<td data-label="毛利率" class="bu-num">' + b.gm.toFixed(1) + '%</td>' +
+              '<td data-label="净利增量" class="bu-num" style="font-weight:750;color:' + (buDelta >= 0 ? 'var(--forest)' : 'var(--vermilion)') + ';">' + (buDelta >= 0 ? '+' : '') + buDelta.toLocaleString('en-US') + ' 万</td>' +
             '</tr>'
           );
-        }).join('');
+        }).join('') +
+        '<tr style="background:var(--surface-2);">' +
+          '<td data-label="事业部"><strong>集团合计（精确勾稽）</strong></td>' +
+          '<td data-label="推演营收" class="bu-num"><strong>¥ ' + c.rev.toLocaleString('en-US') + '</strong></td>' +
+          '<td data-label="毛利率" class="bu-num"><strong>' + totalGm.toFixed(1) + '%</strong></td>' +
+          '<td data-label="净利增量" class="bu-num" style="font-weight:800;color:' + (totalBuDelta >= 0 ? 'var(--forest)' : 'var(--vermilion)') + ';">' + (totalBuDelta >= 0 ? '+' : '') + totalBuDelta.toLocaleString('en-US') + ' 万</td>' +
+        '</tr>';
       }
 
       [inPrice, inNdr, inGpu].forEach((inp) => {

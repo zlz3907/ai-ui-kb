@@ -288,6 +288,25 @@
       line-height: 1.45;
     }
 
+    .doc-title mark,
+    .doc-snippet mark {
+      background: var(--accent-soft);
+      color: var(--accent);
+      padding: 0 3px;
+      border-radius: 4px;
+      font-weight: 700;
+    }
+
+    .empty-hit-hint {
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px dashed var(--line-strong);
+      background: var(--surface-2);
+      color: var(--muted);
+      font-size: 11.5px;
+      line-height: 1.5;
+    }
+
     .bars-grid {
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -441,23 +460,89 @@
       var resultsEl = document.getElementById('results');
       var presetBtns = document.querySelectorAll('.pill');
 
+      function escHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (ch) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+      }
+
+      function escRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function extractQueryTokens(q) {
+        if (!q) return [];
+        var raw = q.toLowerCase().split(/[\s,，。、;；:：/\\|()（）\-_]+/).filter(Boolean);
+        var set = {};
+        var out = [];
+        function addTok(t) {
+          if (t && !set[t]) {
+            set[t] = true;
+            out.push(t);
+          }
+        }
+        raw.forEach(function (part) {
+          var segs = part.match(/[a-z0-9]+|[\u4e00-\u9fff]+/g) || [part];
+          segs.forEach(function (seg) {
+            if (/^[\u4e00-\u9fff]+$/.test(seg)) {
+              if (seg.length === 1) {
+                addTok(seg);
+              } else {
+                addTok(seg);
+                for (var i = 0; i < seg.length - 1; i++) {
+                  addTok(seg.slice(i, i + 2));
+                }
+              }
+            } else {
+              addTok(seg);
+            }
+          });
+        });
+        return out;
+      }
+
+      function highlightText(text, tokens) {
+        if (!tokens || !tokens.length) return escHtml(text);
+        var sorted = tokens.slice().sort(function (a, b) { return b.length - a.length; });
+        var re = new RegExp('(' + sorted.map(escRegExp).join('|') + ')', 'gi');
+        var out = '';
+        var lastIdx = 0;
+        var m;
+        while ((m = re.exec(text)) !== null) {
+          if (m.index > lastIdx) out += escHtml(text.slice(lastIdx, m.index));
+          out += '<mark>' + escHtml(m[0]) + '</mark>';
+          lastIdx = re.lastIndex;
+          if (m[0].length === 0) re.lastIndex++;
+        }
+        if (lastIdx < text.length) out += escHtml(text.slice(lastIdx));
+        return out;
+      }
+
       function computeDocs() {
         var alpha = Number(slider.value) / 100;
-        var q = queryInput.value.trim().toLowerCase();
-        var terms = q ? q.split(/\s+/).filter(Boolean) : [];
+        var q = queryInput.value.trim();
+        var terms = extractQueryTokens(q);
+        var anyHit = false;
 
-        return DOCS.map(function (doc) {
-          var boost = 0;
+        var mapped = DOCS.map(function (doc) {
+          var matched = [];
+          var bm = doc.bm25;
+          var vc = doc.vec;
           if (terms.length) {
             var hay = (doc.title + ' ' + doc.snippet + ' ' + doc.keywords.join(' ')).toLowerCase();
-            var hits = 0;
             terms.forEach(function (t) {
-              if (hay.indexOf(t) !== -1) hits++;
+              if (hay.indexOf(t) !== -1) matched.push(t);
             });
-            boost = (hits / terms.length - 0.5) * 0.14;
+            var overlap = matched.length / terms.length;
+            if (overlap === 0) {
+              bm = 0;
+              vc = Math.max(0.04, Number((doc.vec * 0.14).toFixed(2)));
+            } else {
+              anyHit = true;
+              bm = Math.min(0.99, doc.bm25 * (0.35 + 0.65 * Math.min(1, overlap * 1.45)));
+              vc = Math.max(0.08, Math.min(0.99, doc.vec * (0.78 + 0.22 * Math.min(1, overlap * 1.45))));
+            }
           }
-          var bm = Math.max(0.05, Math.min(0.99, doc.bm25 + boost));
-          var vc = Math.max(0.05, Math.min(0.99, doc.vec + boost * 0.35));
           var fusion = (1 - alpha) * bm + alpha * vc;
           return {
             id: doc.id,
@@ -465,11 +550,14 @@
             snippet: doc.snippet,
             bm25: bm,
             vec: vc,
-            fusion: fusion
+            fusion: fusion,
+            matched: matched
           };
         }).sort(function (a, b) {
           return b.fusion - a.fusion;
         });
+
+        return { query: q, hasQuery: terms.length > 0, anyHit: anyHit, docs: mapped };
       }
 
       function render() {
@@ -483,20 +571,28 @@
           btn.classList.toggle('is-active', Number(btn.getAttribute('data-alpha')) === pct);
         });
 
-        var ranked = computeDocs();
+        var res = computeDocs();
         resultsEl.innerHTML = '';
-        ranked.forEach(function (doc, idx) {
+
+        if (res.hasQuery && !res.anyHit) {
+          var hintEl = document.createElement('div');
+          hintEl.className = 'empty-hit-hint';
+          hintEl.textContent = '未命中字面关键词「' + res.query + '」（全部文档 BM25 = 0.00），请调整检索词或参考下方弱语义回退结果。';
+          resultsEl.appendChild(hintEl);
+        }
+
+        res.docs.forEach(function (doc, idx) {
           var row = document.createElement('div');
           row.className = 'doc-row';
           row.innerHTML =
             '<div class="doc-top">' +
               '<div class="doc-left">' +
                 '<span class="rank">' + (idx + 1) + '</span>' +
-                '<span class="doc-title">' + doc.title + '</span>' +
+                '<span class="doc-title">' + highlightText(doc.title, doc.matched) + '</span>' +
               '</div>' +
               '<span class="fusion-score">' + doc.fusion.toFixed(3) + '</span>' +
             '</div>' +
-            '<p class="doc-snippet">' + doc.snippet + '</p>' +
+            '<p class="doc-snippet">' + highlightText(doc.snippet, doc.matched) + '</p>' +
             '<div class="bars-grid">' +
               '<div class="mini-bar-group">' +
                 '<div class="mini-bar-meta"><span>BM25</span><span>' + doc.bm25.toFixed(2) + '</span></div>' +

@@ -343,7 +343,7 @@
         <div class="eyebrow">LICENSE MANAGER · CM-11</div>
         <h1 class="title">Studio Pro 团队永久授权密钥</h1>
       </div>
-      <span class="active-pill"><span class="active-dot"></span>有效至 2027-04-19</span>
+      <span class="active-pill"><span class="active-dot"></span>永久授权 · 免费更新至 2027-04-19</span>
     </header>
 
     <div class="key-section">
@@ -450,16 +450,37 @@
         render();
       });
 
+      function copyText(text, onDone) {
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          onDone();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onDone, fallback);
+        } else {
+          fallback();
+        }
+      }
+
       var copyTimer = null;
       copyKeyBtn.addEventListener('click', function () {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(RAW_KEY).catch(function () {});
-        }
-        copyKeyBtn.textContent = '✓ 已复制';
-        if (copyTimer) clearTimeout(copyTimer);
-        copyTimer = setTimeout(function () {
-          copyKeyBtn.textContent = '复制密钥';
-        }, 1600);
+        copyText(RAW_KEY, function () {
+          copyKeyBtn.textContent = '✓ 已复制';
+          if (copyTimer) clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () {
+            copyKeyBtn.textContent = '复制密钥';
+          }, 1600);
+        });
       });
 
       simBindBtn.addEventListener('click', function () {

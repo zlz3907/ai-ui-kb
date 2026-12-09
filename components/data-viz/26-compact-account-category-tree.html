@@ -977,9 +977,51 @@
         return null;
       }
 
+      function findAncestorIds(nodes, targetId, trail) {
+        var path = trail || [];
+        for (var i = 0; i < nodes.length; i++) {
+          var n = nodes[i];
+          if (n.id === targetId) return path;
+          if (n.children && n.children.length) {
+            var res = findAncestorIds(n.children, targetId, path.concat(n.id));
+            if (res) return res;
+          }
+        }
+        return null;
+      }
+
       function collectLeaves(node, out) {
         if (isLeaf(node)) { out.push(node); return; }
         node.children.forEach(function (ch) { collectLeaves(ch, out); });
+      }
+
+      function collectVisibleLeaves(node, matchedMap, out) {
+        if (matchedMap && !matchedMap[node.id]) return;
+        if (isLeaf(node)) { out.push(node); return; }
+        node.children.forEach(function (ch) { collectVisibleLeaves(ch, matchedMap, out); });
+      }
+
+      function getTargetLeaves(node, matchedMap) {
+        var leaves = [];
+        if (matchedMap) {
+          collectVisibleLeaves(node, matchedMap, leaves);
+          if (!leaves.length) collectLeaves(node, leaves);
+        } else {
+          collectLeaves(node, leaves);
+        }
+        return leaves;
+      }
+
+      function getScopedCheckState(node, chkMap, matchedMap) {
+        var leaves = getTargetLeaves(node, matchedMap);
+        if (!leaves.length) return 'unchecked';
+        var checkedCnt = 0;
+        for (var i = 0; i < leaves.length; i++) {
+          if (chkMap[leaves[i].id]) checkedCnt++;
+        }
+        if (checkedCnt === 0) return 'unchecked';
+        if (checkedCnt === leaves.length) return 'checked';
+        return 'indeterminate';
       }
 
       // Fuzzy match (substring OR ordered subsequence across code + name)
@@ -1090,13 +1132,14 @@
             var branch = !isLeaf(node);
             var isExp = q ? (!!searchRes.autoExpand[node.id] || !!expMap[node.id]) : !!expMap[node.id];
             var stats = computeNodeStats(node, chkMap);
+            var scopedCheckState = searchRes.matchedMap ? getScopedCheckState(node, chkMap, searchRes.matchedMap) : stats.checkState;
             var isSelected = state.selectedId === node.id;
 
             var guides = '<span class="guides">';
             for (var g = 0; g < depth; g++) guides += '<span class="guide-slot"></span>';
             guides += '</span>';
 
-            var chkCls = 'chk-btn' + (stats.checkState === 'checked' ? ' is-checked' : stats.checkState === 'indeterminate' ? ' is-indeterminate' : '');
+            var chkCls = 'chk-btn' + (scopedCheckState === 'checked' ? ' is-checked' : scopedCheckState === 'indeterminate' ? ' is-indeterminate' : '');
             var expControl = branch
               ? '<button type="button" class="exp-btn' + (isExp ? '' : ' is-collapsed') + '" data-toggle="' + escHtml(node.id) + '" aria-label="展开或折叠">'
                 + '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.5 6l3.5 4 3.5-4"/></svg>'
@@ -1109,7 +1152,7 @@
             html += '<div class="' + rowCls + '" role="treeitem" aria-expanded="' + (branch ? String(isExp) : 'false') + '" data-node-id="' + escHtml(node.id) + '">'
               + '<div class="row-left">'
               + guides
-              + '<button type="button" class="' + chkCls + '" data-check="' + escHtml(node.id) + '" aria-label="勾选节点">' + renderCheckboxSvg(stats.checkState) + '</button>'
+              + '<button type="button" class="' + chkCls + '" data-check="' + escHtml(node.id) + '" aria-label="勾选节点">' + renderCheckboxSvg(scopedCheckState) + '</button>'
               + expControl
               + '<span class="node-code">' + highlightMatch(node.code, q) + '</span>'
               + '<span class="node-name">' + highlightMatch(node.name, q) + '</span>'
@@ -1239,10 +1282,24 @@
       // Add child under selected node
       elBtnAddChild.addEventListener('click', function () {
         var ds = state.data[state.dsKey];
-        if (!state.selectedId) state.selectedId = ds.nodes[0].id;
+        if (!state.selectedId || !findNodeById(ds.nodes, state.selectedId)) {
+          state.selectedId = ds.nodes[0].id;
+        }
+        var q = state.search.trim();
+        if (q) {
+          var sr = annotateSearch(ds.nodes, q);
+          if (!sr.matchedMap || !sr.matchedMap[state.selectedId]) {
+            state.search = '';
+            elSearchInput.value = '';
+          }
+        }
+        var ancestors = findAncestorIds(ds.nodes, state.selectedId) || [];
+        ancestors.forEach(function (aid) { state.expanded[state.dsKey][aid] = true; });
         state.expanded[state.dsKey][state.selectedId] = true;
         state.addingUnderId = state.selectedId;
         render();
+        var formEl = document.getElementById('inlineCreatorForm');
+        if (formEl && formEl.scrollIntoView) formEl.scrollIntoView({ block: 'nearest' });
       });
 
       // Tree body interactions
@@ -1261,10 +1318,11 @@
           var node = findNodeById(ds.nodes, cid);
           if (!node) return;
           var chkMap = state.checkedLeaves[state.dsKey];
-          var stats = computeNodeStats(node, chkMap);
-          var shouldCheck = stats.checkState !== 'checked';
-          var leaves = [];
-          collectLeaves(node, leaves);
+          var q = state.search.trim();
+          var matchedMap = q ? annotateSearch(ds.nodes, q).matchedMap : null;
+          var leaves = getTargetLeaves(node, matchedMap);
+          var allChecked = leaves.length > 0 && leaves.every(function (lf) { return !!chkMap[lf.id]; });
+          var shouldCheck = !allChecked;
           leaves.forEach(function (lf) {
             if (shouldCheck) chkMap[lf.id] = true;
             else delete chkMap[lf.id];
@@ -1310,13 +1368,29 @@
         if (!parent) return;
 
         var chkMap = state.checkedLeaves[state.dsKey];
-        var parentWasCheckedLeaf = isLeaf(parent) && !!chkMap[parent.id];
+        var wasLeaf = isLeaf(parent);
+        var parentWasCheckedLeaf = wasLeaf && !!chkMap[parent.id];
+        var prevLeafVal = wasLeaf ? (Number(parent.value) || 0) : 0;
+        var nowTs = Date.now();
         if (!parent.children) {
           parent.children = [];
           delete parent.value;
           delete chkMap[parent.id];
         }
-        var newId = state.dsKey + '-custom-' + Date.now();
+        if (wasLeaf && prevLeafVal > 0) {
+          var origCode = (code === parent.code + '.00') ? (parent.code + '.orig') : (parent.code + '.00');
+          var origId = parent.id + '-orig-' + nowTs;
+          parent.children.push({
+            id: origId,
+            code: origCode,
+            name: parent.name + (ds.unit === 'currency' ? '（原余额结转）' : '（原库存归集）'),
+            tag: parent.tag || (ds.unit === 'currency' ? '借方' : '归集'),
+            tagType: parent.tagType || 'debit',
+            value: prevLeafVal
+          });
+          if (parentWasCheckedLeaf) chkMap[origId] = true;
+        }
+        var newId = state.dsKey + '-custom-' + (nowTs + 1);
         parent.children.push({
           id: newId,
           code: code,
@@ -1325,8 +1399,14 @@
           tagType: parent.tagType || 'debit',
           value: Math.max(0, val)
         });
+        var ancestors = findAncestorIds(ds.nodes, parent.id) || [];
+        ancestors.forEach(function (aid) { state.expanded[state.dsKey][aid] = true; });
         state.expanded[state.dsKey][parent.id] = true;
         if (parentWasCheckedLeaf) chkMap[newId] = true;
+        if (state.search.trim() && !fuzzyMatch(code + ' ' + name, state.search.trim())) {
+          state.search = '';
+          elSearchInput.value = '';
+        }
         state.selectedId = newId;
         state.addingUnderId = null;
         render();

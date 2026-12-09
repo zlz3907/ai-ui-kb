@@ -745,6 +745,26 @@
         document.getElementById('pane3')
       ];
 
+      function escHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function invalidateFromStep(s) {
+        if (state.maxStep > s) {
+          state.maxStep = s;
+          state.receiptNo = '';
+          stepBtns.forEach(function (b, i) {
+            var num = i + 1;
+            b.disabled = num > state.maxStep;
+          });
+        }
+      }
+
       function setFeedback(msg, isOk) {
         elFeedback.textContent = msg || '';
         elFeedback.classList.toggle('is-ok', !!isOk);
@@ -838,9 +858,13 @@
         res.checks.forEach(function (c) {
           var li = document.createElement('li');
           li.className = 'check-item ' + (c.pass ? 'is-pass' : (hasVal ? 'is-fail' : ''));
-          li.innerHTML =
-            '<span class="ci-dot">' + (c.pass ? '✓' : (hasVal ? '!' : '·')) + '</span>' +
-            '<span>' + c.label + '</span>';
+          var dot = document.createElement('span');
+          dot.className = 'ci-dot';
+          dot.textContent = c.pass ? '✓' : (hasVal ? '!' : '·');
+          var lbl = document.createElement('span');
+          lbl.textContent = c.label;
+          li.appendChild(dot);
+          li.appendChild(lbl);
           elCheckList.appendChild(li);
         });
 
@@ -854,7 +878,7 @@
           res.segments.forEach(function (s) {
             var span = document.createElement('span');
             span.className = 'seg-chip';
-            span.innerHTML = s.k + ': <strong>' + s.v + '</strong>';
+            span.innerHTML = escHtml(s.k) + ': <strong>' + escHtml(s.v) + '</strong>';
             elSegments.appendChild(span);
           });
         }
@@ -889,7 +913,7 @@
         rows.forEach(function (r) {
           var div = document.createElement('div');
           div.className = 'r-item';
-          div.innerHTML = '<span class="r-k">' + r.k + '</span><span class="r-v">' + r.v + '</span>';
+          div.innerHTML = '<span class="r-k">' + escHtml(r.k) + '</span><span class="r-v">' + escHtml(r.v) + '</span>';
           elReceiptRows.appendChild(div);
         });
       }
@@ -941,10 +965,28 @@
 
       typeCards.forEach(function (c) {
         c.addEventListener('click', function () {
-          state.entityType = c.getAttribute('data-entity');
-          elCred.value = '';
-          updateEntityLabels();
+          var nextType = c.getAttribute('data-entity');
+          if (nextType !== state.entityType) {
+            state.entityType = nextType;
+            elCred.value = '';
+            invalidateFromStep(1);
+            updateEntityLabels();
+          }
         });
+      });
+
+      elName.addEventListener('input', function () {
+        invalidateFromStep(1);
+        setFeedback('');
+      });
+
+      elPhone.addEventListener('input', function () {
+        invalidateFromStep(1);
+        setFeedback('');
+      });
+
+      elBiz.addEventListener('change', function () {
+        invalidateFromStep(1);
       });
 
       stepBtns.forEach(function (b) {
@@ -964,19 +1006,26 @@
           elName.value = '沈清禾';
         }
         elPhone.value = '13817629045';
+        invalidateFromStep(1);
         setFeedback('已填入示例主体信息', true);
       });
 
       document.getElementById('btnFillCred').addEventListener('click', function () {
         elCred.value = state.entityType === 'enterprise' ? SAMPLE_USCC : SAMPLE_ID;
+        invalidateFromStep(2);
         renderCredStatus();
         setFeedback('已填入通过国标校验位测试的示例证件号', true);
       });
 
       elCred.addEventListener('input', function () {
         elCred.value = elCred.value.toUpperCase().replace(/[^0-9A-Z]/g, '');
+        invalidateFromStep(2);
         renderCredStatus();
         setFeedback('');
+      });
+
+      elConsent.addEventListener('change', function () {
+        invalidateFromStep(2);
       });
 
       elBtnPrev.addEventListener('click', function () {

@@ -457,7 +457,33 @@
       var resetVarsBtn = document.getElementById('resetVarsBtn');
 
       function esc(s) {
-        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(ta);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+        } else {
+          fallbackCopy(text);
+        }
       }
 
       function getActiveTemplate() {
@@ -542,13 +568,14 @@
         renderSlots();
       });
 
+      var copyTimer = null;
+
       copyPromptBtn.addEventListener('click', function () {
         var plain = buildPlainText(getActiveTemplate());
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(plain).catch(function () {});
-        }
+        copyText(plain);
         copyPromptBtn.textContent = '已复制 ✓';
-        setTimeout(function () { copyPromptBtn.textContent = '复制 Prompt'; }, 1200);
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () { copyPromptBtn.textContent = '复制 Prompt'; }, 1200);
       });
 
       renderList();

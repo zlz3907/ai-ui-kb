@@ -40,6 +40,8 @@
       --accent-soft: rgba(99, 91, 255, 0.10);
       --green: #059669;
       --green-soft: rgba(5, 150, 105, 0.12);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.13);
       --red: #dc2626;
       --red-soft: rgba(220, 38, 38, 0.10);
       --shadow: 0 2px 4px rgba(15, 23, 42, 0.04), 0 18px 40px -16px rgba(15, 23, 42, 0.12);
@@ -61,6 +63,8 @@
       --accent-soft: rgba(129, 140, 248, 0.15);
       --green: #34d399;
       --green-soft: rgba(52, 211, 153, 0.15);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
       --red: #f87171;
       --red-soft: rgba(248, 113, 113, 0.14);
       --shadow: 0 2px 4px rgba(0, 0, 0, 0.45), 0 20px 44px -16px rgba(0, 0, 0, 0.7);
@@ -347,6 +351,8 @@
       outline: none;
     }
     .input:focus { border-color: var(--accent); background: var(--surface); }
+    .input.is-err { border-color: var(--red); }
+    .card-err { font-size: 11.5px; font-weight: 600; color: var(--red); min-height: 16px; }
     .field-row {
       display: grid;
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -419,6 +425,10 @@
       color: var(--green);
       display: grid;
       place-items: center;
+    }
+    .ok-circle.is-pending {
+      background: var(--amber-soft);
+      color: var(--amber);
     }
     .receipt-card {
       width: 100%;
@@ -576,6 +586,7 @@
               <label for="cardHolder">持卡人 / 企业抬头</label>
               <input id="cardHolder" class="input" type="text" value="SHANGHAI ZHIYUN TECH CO." style="font-family:var(--font-sans)" />
             </div>
+            <div class="card-err" id="cardErr" aria-live="polite"></div>
           </div>
 
           <div class="panel" id="panel-alipay">
@@ -609,12 +620,12 @@
     </div>
 
     <div class="receipt-view" id="receiptView" aria-live="polite">
-      <div class="ok-circle" aria-hidden="true">
+      <div class="ok-circle" id="receiptIcon" aria-hidden="true">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
       </div>
       <div>
-        <h2 style="font-size:18px;font-weight:700;">付款成功 · 电子收据已生成</h2>
-        <p style="font-size:12.5px;color:var(--muted);margin-top:4px;">订阅权益已实时开通，电子发票将在 5 分钟内发送至财务邮箱。</p>
+        <h2 id="receiptTitle" style="font-size:18px;font-weight:700;">付款成功 · 电子收据已生成</h2>
+        <p id="receiptDesc" style="font-size:12.5px;color:var(--muted);margin-top:4px;">订阅权益已实时开通，电子发票将在 5 分钟内发送至财务邮箱。</p>
       </div>
       <div class="receipt-card">
         <div class="r-line"><span>收据编号</span><span id="rOrderId">RCP-20260419-8841</span></div>
@@ -622,7 +633,7 @@
         <div class="r-line"><span>优惠抵扣</span><span id="rPromo">未使用</span></div>
         <div class="r-line"><span>增值税</span><span id="rVat">¥288.00 (6%)</span></div>
         <div class="t-sep"></div>
-        <div class="r-line" style="font-weight:700;color:var(--ink);"><span>实付金额</span><span id="rPaid">¥5,088.00</span></div>
+        <div class="r-line" style="font-weight:700;color:var(--ink);"><span id="rPaidLabel">实付金额</span><span id="rPaid">¥5,088.00</span></div>
       </div>
       <button type="button" class="btn-back" id="newCheckoutBtn">返回收银台继续体验</button>
     </div>
@@ -655,11 +666,21 @@
 
       var checkoutMain = document.getElementById('checkoutMain');
       var receiptView = document.getElementById('receiptView');
+      var receiptIcon = document.getElementById('receiptIcon');
+      var receiptTitle = document.getElementById('receiptTitle');
+      var receiptDesc = document.getElementById('receiptDesc');
+      var rPaidLabel = document.getElementById('rPaidLabel');
       var rMethod = document.getElementById('rMethod');
       var rPromo = document.getElementById('rPromo');
       var rVat = document.getElementById('rVat');
       var rPaid = document.getElementById('rPaid');
       var newCheckoutBtn = document.getElementById('newCheckoutBtn');
+
+      var cardNum = document.getElementById('cardNum');
+      var cardExp = document.getElementById('cardExp');
+      var cardCvc = document.getElementById('cardCvc');
+      var cardHolder = document.getElementById('cardHolder');
+      var cardErr = document.getElementById('cardErr');
 
       var mTabs = document.querySelectorAll('.m-tab');
 
@@ -734,23 +755,104 @@
         render();
       });
 
+      function clearCardError() {
+        cardErr.textContent = '';
+        cardNum.classList.remove('is-err');
+        cardExp.classList.remove('is-err');
+        cardCvc.classList.remove('is-err');
+        cardHolder.classList.remove('is-err');
+      }
+
+      function validateCard() {
+        clearCardError();
+        var rawNum = cardNum.value.trim();
+        var digits = rawNum.replace(/\D/g, '');
+        var hasMask = rawNum.indexOf('•') !== -1 || rawNum.indexOf('*') !== -1;
+        var numOk = hasMask
+          ? (digits.length >= 8 && /\d{4}$/.test(rawNum))
+          : (digits.length >= 12 && digits.length <= 19);
+        if (!numOk) {
+          cardNum.classList.add('is-err');
+          cardErr.textContent = '请输入有效的银行卡号（12–19 位数字）';
+          cardNum.focus();
+          return null;
+        }
+
+        var expMatch = cardExp.value.trim().match(/^(\d{2})\s*\/\s*(\d{2})$/);
+        if (!expMatch) {
+          cardExp.classList.add('is-err');
+          cardErr.textContent = '有效期格式须为 MM / YY（如 09 / 29）';
+          cardExp.focus();
+          return null;
+        }
+        var expM = Number(expMatch[1]);
+        var expY = 2000 + Number(expMatch[2]);
+        var now = new Date();
+        if (expM < 1 || expM > 12 || expY < now.getFullYear() || (expY === now.getFullYear() && expM < now.getMonth() + 1)) {
+          cardExp.classList.add('is-err');
+          cardErr.textContent = '卡片有效期无效或已过期';
+          cardExp.focus();
+          return null;
+        }
+
+        if (!/^\d{3,4}$/.test(cardCvc.value.trim())) {
+          cardCvc.classList.add('is-err');
+          cardErr.textContent = '请输入 3–4 位 CVC 安全码';
+          cardCvc.focus();
+          return null;
+        }
+
+        if (!cardHolder.value.trim()) {
+          cardHolder.classList.add('is-err');
+          cardErr.textContent = '请填写持卡人或企业抬头名称';
+          cardHolder.focus();
+          return null;
+        }
+
+        return digits.slice(-4);
+      }
+
+      [cardNum, cardExp, cardCvc, cardHolder].forEach(function (inp) {
+        inp.addEventListener('input', clearCardError);
+      });
+
       for (var t = 0; t < mTabs.length; t++) {
         mTabs[t].addEventListener('click', function () {
           state.method = this.getAttribute('data-method');
+          clearCardError();
           render();
         });
       }
 
       payBtn.addEventListener('click', function () {
+        var last4 = '4242';
+        if (state.method === 'card') {
+          var validated = validateCard();
+          if (!validated) return;
+          last4 = validated;
+        }
         payBtn.disabled = true;
-        payBtnText.textContent = '正在安全加密处理...';
+        payBtnText.textContent = state.method === 'wire' ? '正在生成对公汇款单...' : '正在安全加密处理...';
         var c = calc();
         setTimeout(function () {
+          var isWire = state.method === 'wire';
           var methodNames = {
-            card: '银行卡 •••• 4242',
+            card: '银行卡 •••• ' + last4,
             alipay: '企业支付宝实时扣款',
             wire: '招商银行对公虚拟户'
           };
+          receiptIcon.classList.toggle('is-pending', isWire);
+          if (isWire) {
+            receiptIcon.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>';
+            receiptTitle.textContent = '对公汇款单已生成 · 待入账核销';
+            receiptDesc.textContent = '请在 48 小时内向招商银行专属虚拟户完成打款，银行到账后自动核销并开具电子发票。';
+            rPaidLabel.textContent = '待汇金额';
+          } else {
+            receiptIcon.innerHTML = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>';
+            receiptTitle.textContent = '付款成功 · 电子收据已生成';
+            receiptDesc.textContent = '订阅权益已实时开通，电子发票将在 5 分钟内发送至财务邮箱。';
+            rPaidLabel.textContent = '实付金额';
+          }
           rMethod.textContent = methodNames[state.method];
           rPromo.textContent = state.promoApplied ? 'SAVE20 (-' + fmt(c.discount) + ')' : '未使用';
           rVat.textContent = state.vatOn ? fmt(c.vat) + ' (6%)' : '¥0.00 (免税)';

@@ -969,13 +969,14 @@
       };
 
       var EVENTS_SEED = [
-        { ev: 'plan_upgraded', cls: 'paid', user: 'org_acme_fin@ent', channel: 'wecom', lat: '118ms', time: '18:10:44', props: '{"plan":"Enterprise Annual","seats":45,"mrr_usd":2400}' },
-        { ev: 'sdk_connected', cls: 'sdk', user: 'lin.zhiyuan@atlas.io', channel: 'web', lat: '42ms', time: '18:10:39', props: '{"sdk":"@posthog/js@1.198","framework":"vite","events_first_min":312}' },
-        { ev: 'workspace_created', cls: 'signup', user: 'ops@xingyun-ai.cn', channel: 'wecom', lat: '84ms', time: '18:10:28', props: '{"auth":"wecom_sso","region":"cn-east","team_size":"50-200"}' },
-        { ev: '$pageview', cls: 'pageview', user: 'anon_9f2c81a', channel: 'web', lat: '19ms', time: '18:10:15', props: '{"path":"/pricing","referrer":"github.com","viewport":"1440x900"}' },
-        { ev: 'sdk_connected', cls: 'sdk', user: 'dev@nova-pay.com', channel: 'paid', lat: '37ms', time: '18:09:56', props: '{"sdk":"python-3.7","ingest_region":"sg","batch_size":50}' },
-        { ev: 'plan_upgraded', cls: 'paid', user: 'billing@kestrel.dev', channel: 'web', lat: '142ms', time: '18:09:41', props: '{"plan":"Scale Pro","seats":18,"mrr_usd":890}' }
+        { id: 'ev-1', ev: 'plan_upgraded', cls: 'paid', user: 'org_acme_fin@ent', channel: 'wecom', lat: '118ms', time: '18:10:44', props: '{"plan":"Enterprise Annual","seats":45,"mrr_usd":2400}' },
+        { id: 'ev-2', ev: 'sdk_connected', cls: 'sdk', user: 'lin.zhiyuan@atlas.io', channel: 'web', lat: '42ms', time: '18:10:39', props: '{"sdk":"@posthog/js@1.198","framework":"vite","events_first_min":312}' },
+        { id: 'ev-3', ev: 'workspace_created', cls: 'signup', user: 'ops@xingyun-ai.cn', channel: 'wecom', lat: '84ms', time: '18:10:28', props: '{"auth":"wecom_sso","region":"cn-east","team_size":"50-200"}' },
+        { id: 'ev-4', ev: '$pageview', cls: 'pageview', user: 'anon_9f2c81a', channel: 'web', lat: '19ms', time: '18:10:15', props: '{"path":"/pricing","referrer":"github.com","viewport":"1440x900"}' },
+        { id: 'ev-5', ev: 'sdk_connected', cls: 'sdk', user: 'dev@nova-pay.com', channel: 'paid', lat: '37ms', time: '18:09:56', props: '{"sdk":"python-3.7","ingest_region":"sg","batch_size":50}' },
+        { id: 'ev-6', ev: 'plan_upgraded', cls: 'paid', user: 'billing@kestrel.dev', channel: 'web', lat: '142ms', time: '18:09:41', props: '{"plan":"Scale Pro","seats":18,"mrr_usd":890}' }
       ];
+      var nextEventId = 7;
 
       var state = {
         seg: 'all',
@@ -986,7 +987,7 @@
         evSearch: '',
         liveStream: true,
         events: EVENTS_SEED.slice(),
-        selectedEventIdx: null
+        selectedEventId: null
       };
 
       function winMult() {
@@ -1104,8 +1105,14 @@
           val = rowObj.vals[1];
         }
         var retained = Math.round(rowObj.size * (val / 100));
+        var colVals = cohorts.map(function (row) { return row.vals[selC]; }).filter(function (v) { return v !== null && v !== undefined; });
+        var colBaseline = colVals.length ? (colVals.reduce(function (a, b) { return a + b; }, 0) / colVals.length) : val;
+        var colDelta = +(val - colBaseline).toFixed(1);
+        var deltaText = selC === 0
+          ? '首周激活基线 <strong>100%</strong>'
+          : ('较 W' + selC + ' 同列基准（' + colBaseline.toFixed(1) + '%）<strong>' + (colDelta > 0 ? '+' : '') + colDelta.toFixed(1) + 'pt</strong>');
         document.getElementById('cohortReadout').innerHTML =
-          '<strong>' + rowObj.week + ' 队列 · W' + selC + '：</strong>留存率 <strong>' + val + '%</strong>（' + retained.toLocaleString() + ' / ' + rowObj.size.toLocaleString() + ' 活跃组织），较上月同周期基准 <strong>+2.4pt</strong>。';
+          '<strong>' + rowObj.week + ' 队列 · W' + selC + '：</strong>留存率 <strong>' + val + '%</strong>（' + retained.toLocaleString() + ' / ' + rowObj.size.toLocaleString() + ' 活跃组织），' + deltaText + '。';
       }
 
       function renderEvents() {
@@ -1120,22 +1127,30 @@
         document.getElementById('eventCountBadge').textContent = filtered.length + ' 条匹配事件';
 
         var tbody = document.getElementById('eventsTableBody');
-        tbody.innerHTML = filtered.slice(0, 7).map(function (item, idx) {
-          return (
-            '<tr data-ev-idx="' + idx + '">' +
-              '<td><span class="ev-badge ' + item.cls + '">' + item.ev + '</span></td>' +
-              '<td style="font-family:var(--font-mono);color:var(--ink)">' + item.user + '</td>' +
-              '<td style="font-family:var(--font-mono)">' + item.channel + '</td>' +
-              '<td style="font-family:var(--font-mono)">' + item.lat + '</td>' +
-              '<td style="font-family:var(--font-mono)">' + item.time + '</td>' +
-            '</tr>'
-          );
-        }).join('');
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px 14px;cursor:default;">当前分群与筛选条件下暂无匹配埋点事件</td></tr>';
+        } else {
+          tbody.innerHTML = filtered.slice(0, 7).map(function (item) {
+            var isSel = state.selectedEventId === item.id;
+            return (
+              '<tr data-ev-id="' + item.id + '"' + (isSel ? ' style="background:var(--accent-soft);"' : '') + '>' +
+                '<td><span class="ev-badge ' + item.cls + '">' + item.ev + '</span></td>' +
+                '<td style="font-family:var(--font-mono);color:var(--ink)">' + item.user + '</td>' +
+                '<td style="font-family:var(--font-mono)">' + item.channel + '</td>' +
+                '<td style="font-family:var(--font-mono)">' + item.lat + '</td>' +
+                '<td style="font-family:var(--font-mono)">' + item.time + '</td>' +
+              '</tr>'
+            );
+          }).join('');
+        }
 
         var drawer = document.getElementById('payloadDrawer');
-        if (state.selectedEventIdx !== null && filtered[state.selectedEventIdx]) {
-          var ev = filtered[state.selectedEventIdx];
-          drawer.textContent = 'EVENT PAYLOAD [' + ev.ev + ' · ' + ev.user + '] → ' + ev.props;
+        var inspected = state.selectedEventId
+          ? (filtered.find(function (e) { return e.id === state.selectedEventId; }) ||
+             state.events.find(function (e) { return e.id === state.selectedEventId; }))
+          : null;
+        if (inspected) {
+          drawer.textContent = 'EVENT PAYLOAD [' + inspected.ev + ' · ' + inspected.user + ' · ' + inspected.time + '] → ' + inspected.props;
           drawer.classList.add('open');
         } else {
           drawer.classList.remove('open');
@@ -1146,7 +1161,7 @@
         var btn = e.target.closest('[data-seg]');
         if (!btn) return;
         state.seg = btn.getAttribute('data-seg');
-        state.selectedEventIdx = null;
+        state.selectedEventId = null;
         document.querySelectorAll('#segmentBar .seg-pill').forEach(function (b) {
           b.classList.toggle('active', b === btn);
         });
@@ -1184,7 +1199,7 @@
         var btn = e.target.closest('[data-ev]');
         if (!btn) return;
         state.evFilter = btn.getAttribute('data-ev');
-        state.selectedEventIdx = null;
+        state.selectedEventId = null;
         document.querySelectorAll('#eventFilterBar .ev-pill').forEach(function (b) {
           b.classList.toggle('active', b === btn);
         });
@@ -1193,15 +1208,15 @@
 
       document.getElementById('eventSearchInput').addEventListener('input', function (e) {
         state.evSearch = e.target.value;
-        state.selectedEventIdx = null;
+        state.selectedEventId = null;
         renderEvents();
       });
 
       document.getElementById('eventsTableBody').addEventListener('click', function (e) {
-        var tr = e.target.closest('[data-ev-idx]');
+        var tr = e.target.closest('[data-ev-id]');
         if (!tr) return;
-        var idx = parseInt(tr.getAttribute('data-ev-idx'), 10);
-        state.selectedEventIdx = state.selectedEventIdx === idx ? null : idx;
+        var id = tr.getAttribute('data-ev-id');
+        state.selectedEventId = state.selectedEventId === id ? null : id;
         renderEvents();
       });
 
@@ -1227,6 +1242,7 @@
         var pad = function (n) { return n < 10 ? '0' + n : '' + n; };
         var ts = pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
         state.events.unshift({
+          id: 'ev-' + (nextEventId++),
           ev: sample.ev,
           cls: sample.cls,
           user: sample.user,
@@ -1235,7 +1251,13 @@
           time: ts,
           props: sample.props
         });
-        if (state.events.length > 14) state.events.pop();
+        if (state.events.length > 14) {
+          var removedIdx = state.events.length - 1;
+          while (removedIdx >= 0 && state.events[removedIdx].id === state.selectedEventId) {
+            removedIdx--;
+          }
+          if (removedIdx >= 0) state.events.splice(removedIdx, 1);
+        }
         renderEvents();
       }, 3600);
 

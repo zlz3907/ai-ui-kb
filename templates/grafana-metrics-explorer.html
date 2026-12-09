@@ -1051,19 +1051,28 @@
 
         var lastP99 = s.p99[s.p99.length - 1];
         var lastP50 = s.p50[s.p50.length - 1];
+        var overSla = s.p99.filter(function (v) { return v >= 120; }).length;
+        var avgP99 = s.p99.reduce(function (a, b) { return a + b; }, 0) / s.p99.length;
+        var slaBudget = Math.max(96.0, Math.min(99.99, 100 - (overSla / s.p99.length) * 0.48 - Math.max(0, avgP99 - 65) * 0.0018));
         document.getElementById('p99Val').textContent = lastP99.toFixed(1) + ' ms';
         document.getElementById('p99Delta').textContent = 'P50 ' + lastP50.toFixed(1) + ' ms';
+        document.getElementById('p99Sla').textContent = 'SLA BUDGET ' + slaBudget.toFixed(2) + '%';
         document.getElementById('p99RangeStart').textContent = rm.label;
 
         var lastErr = s.err[s.err.length - 1];
         var spikes = s.err.filter(function (v) { return v >= 0.7; }).length;
+        var sortedErr = s.err.slice().sort(function (a, b) { return a - b; });
+        var errP95 = sortedErr[Math.min(sortedErr.length - 1, Math.floor(sortedErr.length * 0.95))];
         document.getElementById('errVal').textContent = lastErr.toFixed(2) + '%';
         document.getElementById('errDelta').textContent = '5xx spikes: ' + spikes;
+        document.getElementById('errAvg').textContent = 'P95 ' + errP95.toFixed(2) + '%';
         document.getElementById('errRangeStart').textContent = rm.label;
 
         var lastCpu = s.cpu[s.cpu.length - 1];
+        var activeCores = Math.max(16, Math.round((lastCpu / 100) * 512));
         document.getElementById('cpuVal').textContent = lastCpu.toFixed(1) + '%';
         document.getElementById('cpuDelta').textContent = 'HEADROOM ' + Math.max(0, 100 - lastCpu).toFixed(1) + '%';
+        document.getElementById('cpuCores').textContent = activeCores + ' / 512 vCPU ACTIVE';
         document.getElementById('cpuRangeStart').textContent = rm.label;
 
         renderLineSvg('chartRps', s.rps, { color: '#38bdf8' });
@@ -1140,6 +1149,10 @@
         if (q.indexOf('grpc') !== -1 || q.indexOf('checkout') !== -1) state.preset = 'checkout_grpc_mesh';
         else if (q.indexOf('vector') !== -1 || q.indexOf('gpu') !== -1) state.preset = 'vector_index_pool';
         else if (q.indexOf('redis') !== -1) state.preset = 'redis_cluster_hot';
+        else if (q.indexOf('http') !== -1 || q.indexOf('edge_gateway') !== -1) state.preset = 'edge_gateway_http';
+        document.querySelectorAll('#presetBar .preset-chip').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-preset') === state.preset);
+        });
         state.tick += 2;
         buildSeries();
         renderAllCharts();

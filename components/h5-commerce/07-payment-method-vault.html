@@ -369,6 +369,15 @@
       var drawerErr = document.getElementById('drawerErr');
       var vaultNotice = document.getElementById('vaultNotice');
 
+      function escapeHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
       function render() {
         toggleAddBtn.textContent = state.drawerOpen ? '收起表单' : '+ 添加新卡';
         addDrawer.classList.toggle('open', state.drawerOpen);
@@ -377,15 +386,15 @@
         for (var i = 0; i < state.methods.length; i++) {
           var m = state.methods[i];
           var confirming = state.confirmRemoveId === m.id;
-          html += '<div class="pm-item' + (m.isDefault ? ' is-default' : '') + '" data-id="' + m.id + '">' +
+          html += '<div class="pm-item' + (m.isDefault ? ' is-default' : '') + '" data-id="' + escapeHtml(m.id) + '">' +
             '<div class="pm-left">' +
-              '<div class="brand-chip">' + m.brand + '</div>' +
+              '<div class="brand-chip">' + escapeHtml(m.brand) + '</div>' +
               '<div class="pm-info">' +
                 '<div class="pm-top">' +
-                  '<span class="pm-num">' + m.label + '</span>' +
+                  '<span class="pm-num">' + escapeHtml(m.label) + '</span>' +
                   (m.isDefault ? '<span class="def-badge">默认扣款</span>' : '') +
                 '</div>' +
-                '<div class="pm-meta">' + m.meta + '</div>' +
+                '<div class="pm-meta">' + escapeHtml(m.meta) + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="pm-actions">';
@@ -473,8 +482,22 @@
           drawerErr.textContent = '请输入至少 12 位有效卡号';
           return;
         }
-        if (!/^\d{2}\/\d{2}$/.test(exp)) {
+        var expMatch = exp.match(/^(\d{2})\/(\d{2})$/);
+        if (!expMatch) {
           drawerErr.textContent = '有效期格式请按 MM/YY 填写（如 08/29）';
+          return;
+        }
+        var expMonth = Number(expMatch[1]);
+        var expYear = 2000 + Number(expMatch[2]);
+        if (expMonth < 1 || expMonth > 12) {
+          drawerErr.textContent = '有效期月份必须在 01–12 之间';
+          return;
+        }
+        var now = new Date();
+        var curYear = now.getFullYear();
+        var curMonth = now.getMonth() + 1;
+        if (expYear < curYear || (expYear === curYear && expMonth < curMonth)) {
+          drawerErr.textContent = '该卡片已过有效期，请更换有效卡片';
           return;
         }
         var brand = digits.charAt(0) === '5' ? 'MC' : (digits.charAt(0) === '6' ? 'UPAY' : 'VISA');

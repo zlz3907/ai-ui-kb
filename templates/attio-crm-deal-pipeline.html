@@ -818,6 +818,15 @@
         ]
       };
 
+      function escHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
       function fmtArr(n) {
         return '¥' + Math.round(n).toLocaleString('zh-CN');
       }
@@ -877,10 +886,10 @@
 
             return '<article class="deal-card' + (isFlash ? ' is-flash' : '') + '">' +
               '<div class="dc-head">' +
-                '<span class="co-logo" style="background:' + d.tint + '1a;color:' + d.tint + ';">' + d.abbr + '</span>' +
+                '<span class="co-logo" style="background:' + d.tint + '1a;color:' + d.tint + ';">' + escHtml(d.abbr) + '</span>' +
                 '<div class="dc-co">' +
-                  '<div class="dc-name">' + d.co + '</div>' +
-                  '<div class="dc-scope">' + d.scope + '</div>' +
+                  '<div class="dc-name">' + escHtml(d.co) + '</div>' +
+                  '<div class="dc-scope">' + escHtml(d.scope) + '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="dc-arr-row">' +
@@ -888,8 +897,8 @@
                 '<span class="dc-weighted">加权 ' + fmtWan(d.arr * st.prob) + '</span>' +
               '</div>' +
               '<div class="dc-meta">' +
-                '<span>' + d.owner + '</span>' +
-                '<span style="font-family:var(--font-mono);">' + (d.stage === 3 ? '已签约' : '预计 ' + d.close) + '</span>' +
+                '<span>' + escHtml(d.owner) + '</span>' +
+                '<span style="font-family:var(--font-mono);">' + (d.stage === 3 ? '已签约' : '预计 ' + escHtml(d.close)) + '</span>' +
               '</div>' +
               '<div class="dc-actions">' + backBtn + nextAction + '</div>' +
             '</article>';
@@ -916,16 +925,20 @@
         wrap.classList.toggle('is-open', state.view === 'list');
         document.getElementById('listBody').innerHTML = list.map(function (d) {
           var st = STAGES[d.stage];
-          var act = d.stage < 3
+          var backBtn = d.stage > 0
+            ? '<button type="button" class="btn-back" data-move="-1" data-id="' + d.id + '">← 回退</button>'
+            : '';
+          var nextAct = d.stage < 3
             ? '<button type="button" class="btn-step" data-move="1" data-id="' + d.id + '">推进下阶段 →</button>'
             : '<span class="won-badge">已赢单签约 ✓</span>';
+          var act = '<div style="display:inline-flex;align-items:center;justify-content:flex-end;gap:6px;flex-wrap:wrap;">' + backBtn + nextAct + '</div>';
           return '<tr>' +
-            '<td data-label="企业"><div style="font-weight:650;">' + d.co + '</div><div style="font-size:11px;color:var(--muted);">' + d.scope + '</div></td>' +
+            '<td data-label="企业"><div style="font-weight:650;">' + escHtml(d.co) + '</div><div style="font-size:11px;color:var(--muted);">' + escHtml(d.scope) + '</div></td>' +
             '<td data-label="阶段"><span class="stage-pill" style="background:' + st.bg + ';color:' + st.color + ';">' + st.name + '</span></td>' +
             '<td data-label="合同 ARR" style="font-family:var(--font-mono);font-weight:650;font-variant-numeric:tabular-nums;">' + fmtArr(d.arr) + '</td>' +
             '<td data-label="加权 ARR" style="font-family:var(--font-mono);color:var(--ink-2);font-variant-numeric:tabular-nums;">' + fmtArr(d.arr * st.prob) + '</td>' +
-            '<td data-label="负责人">' + d.owner + '</td>' +
-            '<td class="td-act">' + act + '</td>' +
+            '<td data-label="负责人">' + escHtml(d.owner) + '</td>' +
+            '<td class="td-act" style="text-align:right;">' + act + '</td>' +
           '</tr>';
         }).join('');
       }

@@ -354,6 +354,12 @@
       .inv-meta { text-align: left; }
     }
 
+    @media print {
+      body { background: #ffffff; padding: 0; }
+      .invoice-sheet { box-shadow: none; max-width: 100%; border: 1px solid #111315; }
+      .toolbar, .actions-bar { display: none !important; }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
@@ -480,9 +486,9 @@
           title: '普通电子发票（个人）',
           sub: 'PERSONAL E-INVOICE RECEIPT · CN-SH-2026',
           buyerName: '林致远（个人抬头）',
-          buyerHtml: '证件类型：居民身份证（已脱敏）<br />交付邮箱：<span class="mono-inline">zhiyuan.lin@studio.io</span><br />备注：个人研发工具报销凭证，不含企业进项抵扣联',
-          taxRate: 0.03,
-          stampDesc: '个人普通电子发票已生成，适用于个人报销及费用凭证归档。'
+          buyerHtml: '证件类型：居民身份证（已脱敏）<br />交付邮箱：<span class="mono-inline">zhiyuan.lin@studio.io</span><br />备注：个人普通电子发票（含 6% 增值税，不可用于企业进项抵扣）',
+          taxRate: 0.06,
+          stampDesc: '个人普通电子发票已生成，与订单价税合计保持一致，适用于个人报销及费用凭证归档（不可抵扣进项税）。'
         }
       };
 
@@ -556,12 +562,49 @@
       }
 
       printBtn.addEventListener('click', function () {
-        actionStatus.textContent = '✓ 已生成 A4 瑞士网格打印版式（模拟打印就绪）';
+        actionStatus.textContent = '✓ 已呼起系统打印预览（A4 瑞士网格版式）';
+        if (typeof window.print === 'function') {
+          window.print();
+        }
       });
 
       downloadBtn.addEventListener('click', function () {
-        var tag = state.mode === 'corp' ? 'VAT-SPECIAL' : 'PERSONAL';
-        actionStatus.textContent = '✓ 已下载 INV-263120-' + tag + '.pdf (148 KB)';
+        var cfg = MODES[state.mode];
+        var tag = state.mode === 'corp' ? 'VAT-SPECIAL' : 'PERSONAL-ORDINARY';
+        var fileName = 'INV-263120-' + tag + '.html';
+        var subtotal = 0;
+        var totalTax = 0;
+        var rows = ITEMS.map(function (it) {
+          var amt = it.qty * it.unit;
+          var t = amt * cfg.taxRate;
+          subtotal += amt;
+          totalTax += t;
+          return '<tr><td>' + it.name + '<br/><small>' + it.sub + '</small></td>' +
+            '<td align="right">' + it.qty + '</td>' +
+            '<td align="right">' + fmt(it.unit) + '</td>' +
+            '<td align="right">' + Math.round(cfg.taxRate * 100) + '%</td>' +
+            '<td align="right">' + fmt(t) + '</td>' +
+            '<td align="right">' + fmt(amt) + '</td></tr>';
+        }).join('');
+        var docHtml = '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>' + cfg.title + ' - 2631200000189402</title>' +
+          '<style>body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;max-width:720px;margin:28px auto;color:#111;line-height:1.6}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border-bottom:1px solid #ddd;padding:8px 6px;font-size:13px}th{text-align:left;border-bottom:2px solid #111}</style></head><body>' +
+          '<h1>' + cfg.title + '</h1><p>发票号码：2631200000189402 · 开票日期：2026-04-19 · 校验码：8F4A-91C2</p>' +
+          '<p><strong>购买方：</strong>' + cfg.buyerName + '<br/>' + cfg.buyerHtml + '</p>' +
+          '<p><strong>销售方：</strong>云匠基础设施（上海）有限公司 · 税号 91310104MA1FR2093A</p>' +
+          '<table><thead><tr><th>项目名称</th><th align="right">数量</th><th align="right">单价</th><th align="right">税率</th><th align="right">税额</th><th align="right">金额</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+          '<p>不含税合计：' + fmt(subtotal) + ' ｜ 增值税额 (' + Math.round(cfg.taxRate * 100) + '%)：' + fmt(totalTax) + ' ｜ <strong>价税合计：' + fmt(subtotal + totalTax) + '</strong></p>' +
+          '<p><small>' + cfg.stampDesc + '</small></p></body></html>';
+
+        var blob = new Blob([docHtml], { type: 'text/html;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        actionStatus.textContent = '✓ 已导出 ' + fileName + ' (' + (blob.size / 1024).toFixed(1) + ' KB)';
       });
 
       render();

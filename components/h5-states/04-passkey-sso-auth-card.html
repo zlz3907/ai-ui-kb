@@ -246,7 +246,8 @@
       transition: background 140ms ease;
     }
 
-    .submit-btn:hover { background: rgba(79, 70, 229, 0.16); }
+    .submit-btn:hover:not(:disabled) { background: rgba(79, 70, 229, 0.16); }
+    .submit-btn:disabled, .email-input:disabled { opacity: 0.55; cursor: not-allowed; }
 
     /* Feedback / Verified State View */
     .state-view {
@@ -384,13 +385,22 @@
     (function () {
       var mount = document.getElementById('authMount');
       var countdownTimer = null;
+      var authTimer = null;
+
+      function escHtml(str) {
+        return String(str).replace(/[&<>"']/g, function (ch) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch];
+        });
+      }
 
       function clearTimer() {
         if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+        if (authTimer) { clearTimeout(authTimer); authTimer = null; }
       }
 
       function renderDefault() {
         clearTimer();
+        var authInFlight = false;
         mount.innerHTML =
           '<div class="btn-stack">' +
             '<button class="auth-btn primary" id="passkeyBtn" type="button">' +
@@ -407,33 +417,49 @@
             '<label class="field-label" for="emailInput">工作邮箱</label>' +
             '<input class="email-input" id="emailInput" type="email" placeholder="name@company.com" value="linzhiyao@lumina.cn" autocomplete="email" />' +
             '<div class="err-msg" id="errMsg"></div>' +
-            '<button class="submit-btn" type="submit">发送一次性登录链接</button>' +
+            '<button class="submit-btn" id="submitBtn" type="submit">发送一次性登录链接</button>' +
           '</form>';
 
         var passkeyBtn = document.getElementById('passkeyBtn');
         var wecomBtn = document.getElementById('wecomBtn');
         var magicForm = document.getElementById('magicForm');
         var emailInput = document.getElementById('emailInput');
+        var submitBtn = document.getElementById('submitBtn');
         var errMsg = document.getElementById('errMsg');
 
-        passkeyBtn.addEventListener('click', function () {
+        function lockAuthControls() {
+          authInFlight = true;
           passkeyBtn.disabled = true;
+          wecomBtn.disabled = true;
+          emailInput.disabled = true;
+          submitBtn.disabled = true;
+        }
+
+        passkeyBtn.addEventListener('click', function () {
+          if (authInFlight) return;
+          clearTimer();
+          lockAuthControls();
           passkeyBtn.lastElementChild.textContent = '等待 Touch ID / Face ID 确认…';
-          setTimeout(function () {
+          authTimer = setTimeout(function () {
+            authTimer = null;
             renderSuccess('Passkey 生物认证已通过', '凭证 ID cred_9f2a…4c1e 校验成功，正在建立加密会话。');
           }, 850);
         });
 
         wecomBtn.addEventListener('click', function () {
-          wecomBtn.disabled = true;
+          if (authInFlight) return;
+          clearTimer();
+          lockAuthControls();
           wecomBtn.lastElementChild.textContent = '正在校验企微组织身份…';
-          setTimeout(function () {
+          authTimer = setTimeout(function () {
+            authTimer = null;
             renderSuccess('企业微信 SSO 授权成功', '已识别成员「钟理智 · Aether Cloud CN」，权限组：Owner。');
           }, 750);
         });
 
         magicForm.addEventListener('submit', function (ev) {
           ev.preventDefault();
+          if (authInFlight) return;
           var email = emailInput.value.trim();
           if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             errMsg.textContent = '请输入有效的企业工作邮箱地址';
@@ -452,7 +478,7 @@
           '<div class="state-view">' +
             '<span class="state-icon"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5.5l7 5 7-5"/><rect x="2.5" y="4.5" width="15" height="11" rx="2.2"/></svg></span>' +
             '<div class="state-title">一次性登录链接已发送</div>' +
-            '<div class="state-desc">请查收 <strong style="color:var(--ink);">' + email + '</strong> 收件箱，链接 10 分钟内有效。</div>' +
+            '<div class="state-desc">请查收 <strong style="color:var(--ink);">' + escHtml(email) + '</strong> 收件箱，链接 10 分钟内有效。</div>' +
             '<div class="state-actions">' +
               '<button class="small-btn" id="resendBtn" type="button" disabled style="font-variant-numeric:tabular-nums;">重新发送 (45s)</button>' +
               '<button class="small-btn" id="backBtn" type="button">返回修改方式</button>' +

@@ -237,6 +237,13 @@
       font-weight: 600;
     }
 
+    .node-name mark.hl {
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
     .node-meta {
       font-family: var(--font-mono);
       font-size: 10px;
@@ -401,9 +408,41 @@
       var expandAllBtn = document.getElementById('expandAllBtn');
       var collapseAllBtn = document.getElementById('collapseAllBtn');
 
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function highlightMatch(name, q) {
+        if (!q) return escapeHtml(name);
+        var lower = name.toLowerCase();
+        var idx = lower.indexOf(q);
+        if (idx === -1) return escapeHtml(name);
+        var out = '';
+        var pos = 0;
+        while (idx !== -1) {
+          out += escapeHtml(name.slice(pos, idx)) + '<mark class="hl">' + escapeHtml(name.slice(idx, idx + q.length)) + '</mark>';
+          pos = idx + q.length;
+          idx = lower.indexOf(q, pos);
+        }
+        return out + escapeHtml(name.slice(pos));
+      }
+
+      function expandMatchingDirs(nodes, q) {
+        var any = false;
+        nodes.forEach(function (n) {
+          var selfHit = n.name.toLowerCase().indexOf(q) !== -1;
+          var childHit = n.children ? expandMatchingDirs(n.children, q) : false;
+          if (n.type === 'dir' && childHit) {
+            expanded[n.id] = true;
+          }
+          if (selfHit || childHit) any = true;
+        });
+        return any;
+      }
+
       function iconSvg(node) {
         if (node.type === 'dir') {
-          var isOpen = !!expanded[node.id] || !!filterQuery.trim();
+          var isOpen = !!expanded[node.id];
           return isOpen
             ? '<svg class="node-ic" style="color:var(--indigo);" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2 5a1.5 1.5 0 0 1 1.5-1.5h3l1.3 1.4H12.5A1.5 1.5 0 0 1 14 6.4V7H3.4L2 12.2V5z"/><path d="M2.2 12.5l1.3-5.2h10.7l-1.3 5.2H2.2z"/></svg>'
             : '<svg class="node-ic" style="color:var(--indigo);" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.2 4.5A1.5 1.5 0 0 1 3.7 3h3l1.3 1.5h4.3a1.5 1.5 0 0 1 1.5 1.5v5.5a1.5 1.5 0 0 1-1.5 1.5H3.7a1.5 1.5 0 0 1-1.5-1.5v-7z"/></svg>';
@@ -452,7 +491,7 @@
             btn.setAttribute('role', 'treeitem');
 
             var isDir = node.type === 'dir';
-            var isOpen = isDir && (!!expanded[node.id] || !!q);
+            var isOpen = isDir && !!expanded[node.id];
 
             var chevHtml = isDir
               ? '<svg class="chev' + (isOpen ? ' open' : '') + '" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4l4 4-4 4"/></svg>'
@@ -463,7 +502,7 @@
             btn.innerHTML =
               chevHtml +
               iconSvg(node) +
-              '<span class="node-name' + (isDir ? ' is-dir' : '') + '">' + node.name + '</span>' +
+              '<span class="node-name' + (isDir ? ' is-dir' : '') + '">' + highlightMatch(node.name, q) + '</span>' +
               '<span class="node-meta">' + metaText + '</span>';
 
             btn.addEventListener('click', function () {
@@ -485,7 +524,7 @@
         walk(TREE_DATA, 0);
 
         if (count === 0) {
-          treeBody.innerHTML = '<div class="tree-empty">未匹配到包含 “' + filterQuery + '” 的文件</div>';
+          treeBody.innerHTML = '<div class="tree-empty">未匹配到包含 “' + escapeHtml(filterQuery) + '” 的文件</div>';
         }
 
         var found = findNodePath(TREE_DATA, selectedId, ['src']);
@@ -508,6 +547,10 @@
 
       filterInput.addEventListener('input', function () {
         filterQuery = filterInput.value;
+        var q = filterQuery.trim().toLowerCase();
+        if (q) {
+          expandMatchingDirs(TREE_DATA, q);
+        }
         render();
       });
 

@@ -157,6 +157,11 @@
       background: var(--emerald);
     }
 
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
     .paste-zone {
       padding: 12px 14px;
       border-bottom: 1px solid var(--line);
@@ -401,19 +406,81 @@
       var importBtn = document.getElementById('importBtn');
 
       function escapeHtml(s) {
-        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function parseCsvLine(line) {
+        var cells = [];
+        var cur = '';
+        var inQuotes = false;
+        for (var i = 0; i < line.length; i++) {
+          var ch = line[i];
+          if (inQuotes) {
+            if (ch === '"') {
+              if (line[i + 1] === '"') {
+                cur += '"';
+                i++;
+              } else {
+                inQuotes = false;
+              }
+            } else {
+              cur += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              cells.push(cur.trim());
+              cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+        }
+        cells.push(cur.trim());
+        return cells;
+      }
+
+      function csvQuote(val) {
+        var s = String(val == null ? '' : val);
+        if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+        return s;
       }
 
       function parseCsv(text) {
         var lines = text.trim().split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
         if (!lines.length) return { headers: [], rows: [] };
-        var headers = lines[0].split(',').map(function (c) { return c.trim(); });
+        var headers = parseCsvLine(lines[0]);
         var rows = lines.slice(1).map(function (line) {
-          var cells = line.split(',').map(function (c) { return c.trim(); });
+          var cells = parseCsvLine(line);
           while (cells.length < headers.length) cells.push('');
           return cells.slice(0, headers.length);
         });
         return { headers: headers, rows: rows };
+      }
+
+      function repairCell(val, target, rowIdx) {
+        if (!validateCell(val, target)) return val;
+        if (target === 'name') return '未命名客户_' + (rowIdx + 1);
+        if (target === 'email') {
+          var cleaned = val.replace(/\s+/g, '');
+          if (cleaned.indexOf('@') !== -1) {
+            var parts = cleaned.split('@');
+            var local = parts[0].replace(/[^a-zA-Z0-9._%+-]/g, '') || ('user' + (rowIdx + 1));
+            var domain = (parts[1] || '').replace(/[^a-zA-Z0-9.-]/g, '');
+            if (!domain || domain.indexOf('.') === -1) domain = 'nebula.io';
+            return local + '@' + domain;
+          }
+          var slug = cleaned.replace(/[^a-zA-Z0-9._%+-]/g, '').toLowerCase() || ('user' + (rowIdx + 1));
+          return slug + '@nebula.io';
+        }
+        if (target === 'seats' || target === 'mrr') {
+          var stripped = val.replace(/[¥$,\s]/g, '');
+          var n = Number(stripped);
+          if (stripped !== '' && !isNaN(n) && n !== 0) return String(Math.abs(n));
+          return target === 'seats' ? '8' : '6400';
+        }
+        return val;
       }
 
       function validateCell(val, target) {
@@ -489,6 +556,7 @@
 
         dupWarn.innerHTML = hasDup ? '<span class="pill pill-warn">存在重复目标字段映射</span>' : '';
         importBtn.textContent = '导入合法记录 (' + validRows + ')';
+        importBtn.disabled = hasDup || validRows === 0;
         importBtn.classList.remove('is-done');
       }
 
@@ -502,11 +570,25 @@
       csvInput.addEventListener('input', render);
 
       fixBtn.addEventListener('click', function () {
-        csvInput.value = SAMPLE_CLEAN;
+        var parsed = parseCsv(csvInput.value);
+        if (!parsed.headers.length) {
+          csvInput.value = SAMPLE_CLEAN;
+          render();
+          return;
+        }
+        var fixedLines = [parsed.headers.map(csvQuote).join(',')];
+        parsed.rows.forEach(function (row, rIdx) {
+          var fixedRow = row.map(function (cell, cIdx) {
+            return csvQuote(repairCell(cell, mappings[cIdx] || 'skip', rIdx));
+          });
+          fixedLines.push(fixedRow.join(','));
+        });
+        csvInput.value = fixedLines.join('\n');
         render();
       });
 
       importBtn.addEventListener('click', function () {
+        if (importBtn.disabled) return;
         importBtn.textContent = '已导入 ' + lastValidCount + ' 条 ✓';
         importBtn.classList.add('is-done');
         setTimeout(function () {

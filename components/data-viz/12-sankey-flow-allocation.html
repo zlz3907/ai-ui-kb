@@ -471,36 +471,45 @@
       }
 
       function getConnectedSet(nodeId, links) {
-        var nodes = {};
+        var upNodes = {};
+        var downNodes = {};
         var linkIdxs = {};
-        nodes[nodeId] = true;
+        upNodes[nodeId] = true;
+        downNodes[nodeId] = true;
 
-        // Upstream
-        links.forEach(function (lk) {
-          if (lk.t === nodeId) {
-            nodes[lk.s] = true;
-            linkIdxs[lk.idx] = true;
-          }
-        });
-        links.forEach(function (lk) {
-          if (nodes[lk.t] && lk.t !== nodeId) {
-            nodes[lk.s] = true;
-            linkIdxs[lk.idx] = true;
-          }
-        });
-        // Downstream
-        links.forEach(function (lk) {
-          if (lk.s === nodeId) {
-            nodes[lk.t] = true;
-            linkIdxs[lk.idx] = true;
-          }
-        });
-        links.forEach(function (lk) {
-          if (nodes[lk.s] && lk.s !== nodeId) {
-            nodes[lk.t] = true;
-            linkIdxs[lk.idx] = true;
-          }
-        });
+        // Upstream paths only
+        var changed = true;
+        while (changed) {
+          changed = false;
+          links.forEach(function (lk) {
+            if (upNodes[lk.t]) {
+              linkIdxs[lk.idx] = true;
+              if (!upNodes[lk.s]) {
+                upNodes[lk.s] = true;
+                changed = true;
+              }
+            }
+          });
+        }
+
+        // Downstream paths only
+        changed = true;
+        while (changed) {
+          changed = false;
+          links.forEach(function (lk) {
+            if (downNodes[lk.s]) {
+              linkIdxs[lk.idx] = true;
+              if (!downNodes[lk.t]) {
+                downNodes[lk.t] = true;
+                changed = true;
+              }
+            }
+          });
+        }
+
+        var nodes = {};
+        Object.keys(upNodes).forEach(function (k) { nodes[k] = true; });
+        Object.keys(downNodes).forEach(function (k) { nodes[k] = true; });
 
         return { nodes: nodes, linkIdxs: linkIdxs };
       }

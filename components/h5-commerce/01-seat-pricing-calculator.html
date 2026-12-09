@@ -648,6 +648,10 @@
               <span class="b-label">年付周期立减 (-20%)</span>
               <span class="b-val" id="annualVal">-$267.52</span>
             </div>
+            <div class="b-row" id="monthlySubtotalRow">
+              <span class="b-label">月度折后小计 × 12 个月</span>
+              <span class="b-val" id="monthlySubtotalVal">$1,070.08 × 12</span>
+            </div>
             <div class="b-divider"></div>
             <div class="b-row total">
               <span class="b-label" id="dueLabel">首年应付总额</span>
@@ -702,6 +706,8 @@
       var addonLineVal = document.getElementById('addonLineVal');
       var annualRow = document.getElementById('annualRow');
       var annualVal = document.getElementById('annualVal');
+      var monthlySubtotalRow = document.getElementById('monthlySubtotalRow');
+      var monthlySubtotalVal = document.getElementById('monthlySubtotalVal');
       var dueLabel = document.getElementById('dueLabel');
       var dueVal = document.getElementById('dueVal');
 
@@ -815,6 +821,9 @@
         annualRow.style.display = isAnnual ? 'flex' : 'none';
         annualVal.textContent = '-' + fmtMoney(q.annualDiscountMonthly);
 
+        monthlySubtotalRow.style.display = isAnnual ? 'flex' : 'none';
+        monthlySubtotalVal.textContent = fmtMoney(q.effectiveMonthly) + ' × 12';
+
         dueLabel.textContent = isAnnual ? '首年应付总额 (12 个月)' : '首月应付总额';
         dueVal.textContent = fmtMoney(q.dueAmount);
       }
@@ -842,6 +851,28 @@
         render();
       });
 
+      function copyText(text, onDone) {
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          onDone();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onDone, fallback);
+        } else {
+          fallback();
+        }
+      }
+
       var copyTimer = null;
       copyQuoteBtn.addEventListener('click', function () {
         var q = computeQuote();
@@ -854,14 +885,13 @@
           (state.cycle === 'annual' ? '首年应付: ' : '首月应付: ') + fmtMoney(q.dueAmount)
         ].join('\n');
 
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(summary).catch(function () {});
-        }
-        copyBtnText.textContent = '已复制报价单到剪贴板';
-        if (copyTimer) clearTimeout(copyTimer);
-        copyTimer = setTimeout(function () {
-          copyBtnText.textContent = '复制报价单摘要';
-        }, 1800);
+        copyText(summary, function () {
+          copyBtnText.textContent = '已复制报价单到剪贴板';
+          if (copyTimer) clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () {
+            copyBtnText.textContent = '复制报价单摘要';
+          }, 1800);
+        });
       });
 
       resetBtn.addEventListener('click', function () {

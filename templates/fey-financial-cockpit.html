@@ -886,8 +886,39 @@
         { time: '12/07 14:22', party: '南方电网配套项目尾款核销', pool: 'ENT-ERP', type: 'in', status: '已入账', amt: '+¥ 1,680,000' }
       ];
 
-      const DATES = ['09/12','09/19','09/26','10/03','10/10','10/17','10/24','10/31','11/07','11/14','11/21','11/28','12/03','12/08'];
-      const HZ_SCALE = { '1M': 0.985, '3M': 1, 'YTD': 1.06, '1Y': 1.12 };
+      const HZ_DATES = {
+        '1M':  ['11/10','11/12','11/14','11/16','11/18','11/20','11/22','11/24','11/26','11/28','12/01','12/03','12/06','12/08'],
+        '3M':  ['09/12','09/19','09/26','10/03','10/10','10/17','10/24','10/31','11/07','11/14','11/21','11/28','12/03','12/08'],
+        'YTD': ['01/08','02/05','03/05','04/02','04/30','05/28','06/25','07/23','08/20','09/17','10/15','11/12','11/28','12/08'],
+        '1Y':  ['25/12','26/01','26/02','26/03','26/04','26/05','26/06','26/07','26/08','26/09','26/10','26/11','26/11','26/12']
+      };
+      const HZ_FULL_DATES = {
+        '1M':  ['2026-11-10','2026-11-12','2026-11-14','2026-11-16','2026-11-18','2026-11-20','2026-11-22','2026-11-24','2026-11-26','2026-11-28','2026-12-01','2026-12-03','2026-12-06','2026-12-08'],
+        '3M':  ['2026-09-12','2026-09-19','2026-09-26','2026-10-03','2026-10-10','2026-10-17','2026-10-24','2026-10-31','2026-11-07','2026-11-14','2026-11-21','2026-11-28','2026-12-03','2026-12-08'],
+        'YTD': ['2026-01-08','2026-02-05','2026-03-05','2026-04-02','2026-04-30','2026-05-28','2026-06-25','2026-07-23','2026-08-20','2026-09-17','2026-10-15','2026-11-12','2026-11-28','2026-12-08'],
+        '1Y':  ['2025-12-10','2026-01-08','2026-02-06','2026-03-06','2026-04-05','2026-05-05','2026-06-04','2026-07-04','2026-08-03','2026-09-02','2026-10-02','2026-11-01','2026-11-20','2026-12-08']
+      };
+      const HZ_PROFILE = {
+        '1M':  { spanMult: 0.34, waveAmp: 0.007, waveFreq: 1.45 },
+        '3M':  { spanMult: 1.00, waveAmp: 0.000, waveFreq: 1.00 },
+        'YTD': { spanMult: 1.72, waveAmp: 0.016, waveFreq: 0.88 },
+        '1Y':  { spanMult: 2.15, waveAmp: 0.022, waveFreq: 0.74 }
+      };
+
+      function buildHorizonSeries(baseArr, hzKey, isBench) {
+        const n = baseArr.length;
+        const todayVal = baseArr[n - 1];
+        if (hzKey === '3M') return baseArr.slice();
+        const prof = HZ_PROFILE[hzKey] || HZ_PROFILE['3M'];
+        return baseArr.map((v, idx) => {
+          if (idx === n - 1) return todayVal;
+          const rem = 1 - idx / (n - 1);
+          const deltaFromToday = v - todayVal;
+          const wave = isBench ? 0 : Math.sin(idx * prof.waveFreq + 0.7) * todayVal * prof.waveAmp * rem;
+          const val = todayVal + deltaFromToday * prof.spanMult + wave;
+          return +Math.max(todayVal * 0.25, val).toFixed(2);
+        });
+      }
 
       let activePoolId = 'all';
       let hz = '3M';
@@ -909,12 +940,14 @@
 
       function render() {
         const pool = POOLS.find((p) => p.id === activePoolId) || POOLS[0];
-        const mul = HZ_SCALE[hz];
-        const fullSeries = pool.series.map((v, idx) => +(v * (1 + (mul - 1) * (idx / (pool.series.length - 1)))).toFixed(2));
-        const fullBench = pool.bench.map((v, idx) => +(v * (1 + (mul - 1) * (idx / (pool.bench.length - 1)))).toFixed(2));
+        const fullSeries = buildHorizonSeries(pool.series, hz, false);
+        const fullBench = buildHorizonSeries(pool.bench, hz, true);
+        const hzDates = HZ_DATES[hz] || HZ_DATES['3M'];
+        const hzFullDates = HZ_FULL_DATES[hz] || HZ_FULL_DATES['3M'];
         const sliced = fullSeries.slice(0, scrubEnd);
         const benchSliced = fullBench.slice(0, scrubEnd);
-        const dates = DATES.slice(0, scrubEnd);
+        const dates = hzDates.slice(0, scrubEnd);
+        const fullDates = hzFullDates.slice(0, scrubEnd);
 
         const first = sliced[0];
         const last = sliced[sliced.length - 1];
@@ -965,7 +998,7 @@
         const ai = hoverIdx >= 0 && hoverIdx < sliced.length ? hoverIdx : sliced.length - 1;
         const ax = pts[ai][0], ay = pts[ai][1];
         document.getElementById('curPrice').textContent = '¥ ' + sliced[ai].toFixed(2) + 'M' + (showBench ? ' / 预算 ¥' + benchSliced[ai].toFixed(2) + 'M' : '');
-        document.getElementById('curDate').textContent = '2026-' + dates[ai].replace('/', '-') + ' · 节点实值';
+        document.getElementById('curDate').textContent = fullDates[ai] + ' · 节点实值';
 
         const grid = [0, 0.5, 1].map((t) => {
           const y = padT + pH * t;
@@ -994,16 +1027,17 @@
           '<circle cx="' + ax.toFixed(1) + '" cy="' + ay.toFixed(1) + '" r="3.8" fill="' + stroke + '" stroke="#050608" stroke-width="1.8"/>' +
           xAxis + hits;
 
-        // Watchlist
+        // Watchlist (keep today's NAV constant; update period change & sparkline for active horizon)
         document.getElementById('watchList').innerHTML = POOLS.map((p) => {
-          const pLast = p.series[p.series.length - 1];
-          const pFirst = p.series[0];
+          const pSeries = buildHorizonSeries(p.series, hz, false);
+          const pLast = pSeries[pSeries.length - 1];
+          const pFirst = pSeries[0];
           const pPct = (((pLast - pFirst) / pFirst) * 100).toFixed(1);
           const up = Number(pPct) >= 0;
           return (
             '<button type="button" class="watch-item' + (p.id === activePoolId ? ' active' : '') + '" data-pool="' + p.id + '">' +
               '<div style="min-width:0;"><div class="w-name">' + p.name + '</div><div class="w-sym">' + p.sym + '</div></div>' +
-              miniSpark(p.series, up) +
+              miniSpark(pSeries, up) +
               '<div class="w-right"><div class="w-val">¥' + pLast.toFixed(1) + 'M</div><div class="w-chg ' + (up ? 'up' : 'down') + '">' + (up ? '+' : '') + pPct + '%</div></div>' +
             '</button>'
           );

@@ -507,20 +507,29 @@
               '</div>' +
             '</div>',
           code:
-'<section class="kpi-artifact">\n' +
-'  <header class="kpi-top">\n' +
+'<div class="kpi-artifact">\n' +
+'  <div class="kpi-top">\n' +
 '    <div>\n' +
-'      <span class="kpi-label">Q4 年度经常性收入 (ARR)</span>\n' +
-'      <strong class="kpi-big">¥4,820 万</strong>\n' +
+'      <div class="kpi-label">Q4 年度经常性收入 (ARR)</div>\n' +
+'      <div class="kpi-big">¥4,820 万</div>\n' +
 '    </div>\n' +
 '    <span class="delta-pill">+18.4% YoY</span>\n' +
-'  </header>\n' +
-'  <div class="kpi-grid">\n' +
-'    <div class="sub-metric">新签 ARR · ¥1,140 万</div>\n' +
-'    <div class="sub-metric">净留存 NRR · 114.2%</div>\n' +
-'    <div class="sub-metric">客单价 ACV · ¥28.6 万</div>\n' +
 '  </div>\n' +
-'</section>'
+'  <div class="kpi-grid">\n' +
+'    <div class="sub-metric">\n' +
+'      <div class="sm-k">新签 ARR</div>\n' +
+'      <div class="sm-v">¥1,140 万</div>\n' +
+'    </div>\n' +
+'    <div class="sub-metric">\n' +
+'      <div class="sm-k">净留存 NRR</div>\n' +
+'      <div class="sm-v">114.2%</div>\n' +
+'    </div>\n' +
+'    <div class="sub-metric">\n' +
+'      <div class="sm-k">客单价 ACV</div>\n' +
+'      <div class="sm-v">¥28.6 万</div>\n' +
+'    </div>\n' +
+'  </div>\n' +
+'</div>'
         },
         v2: {
           title: 'Artifact · Q4 Revenue Card (v2)',
@@ -542,18 +551,46 @@
               '</div>' +
             '</div>',
           code:
-'<section class="kpi-artifact" data-version="v2">\n' +
-'  <header class="kpi-top">\n' +
-'    <strong>¥4,820 万</strong>\n' +
+'<div class="kpi-artifact">\n' +
+'  <div class="kpi-top">\n' +
+'    <div>\n' +
+'      <div class="kpi-label">Q4 年度经常性收入 (ARR)</div>\n' +
+'      <div class="kpi-big">¥4,820 万</div>\n' +
+'    </div>\n' +
 '    <span class="delta-pill">+18.4% YoY</span>\n' +
-'  </header>\n' +
-'  <div class="kpi-grid">/* 新签 / NRR / ACV */</div>\n' +
-'  <div class="bars-wrap">\n' +
-'    <progress-row region="华东" value="94%" tone="indigo" />\n' +
-'    <progress-row region="华南" value="86%" tone="indigo" />\n' +
-'    <progress-row region="华北" value="72%" tone="amber-warn" />\n' +
 '  </div>\n' +
-'</section>'
+'  <div class="kpi-grid">\n' +
+'    <div class="sub-metric">\n' +
+'      <div class="sm-k">新签 ARR</div>\n' +
+'      <div class="sm-v">¥1,140 万</div>\n' +
+'    </div>\n' +
+'    <div class="sub-metric">\n' +
+'      <div class="sm-k">净留存 NRR</div>\n' +
+'      <div class="sm-v">114.2%</div>\n' +
+'    </div>\n' +
+'    <div class="sub-metric">\n' +
+'      <div class="sm-k">客单价 ACV</div>\n' +
+'      <div class="sm-v">¥28.6 万</div>\n' +
+'    </div>\n' +
+'  </div>\n' +
+'  <div class="bars-wrap">\n' +
+'    <div class="bar-row">\n' +
+'      <span>华东大区</span>\n' +
+'      <div class="bar-track"><div class="bar-fill" style="width:94%"></div></div>\n' +
+'      <span style="text-align:right;font-weight:700;">94%</span>\n' +
+'    </div>\n' +
+'    <div class="bar-row">\n' +
+'      <span>华南大区</span>\n' +
+'      <div class="bar-track"><div class="bar-fill" style="width:86%"></div></div>\n' +
+'      <span style="text-align:right;font-weight:700;">86%</span>\n' +
+'    </div>\n' +
+'    <div class="bar-row">\n' +
+'      <span>华北大区</span>\n' +
+'      <div class="bar-track"><div class="bar-fill warn" style="width:72%"></div></div>\n' +
+'      <span style="text-align:right;font-weight:700;color:var(--amber);">72% ⚠</span>\n' +
+'    </div>\n' +
+'  </div>\n' +
+'</div>'
         }
       };
 
@@ -597,13 +634,35 @@
         }
       });
 
+      var copyTimer = null;
+
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(ta);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
       copyCodeBtn.addEventListener('click', function () {
         var text = ARTIFACTS[curVer].code;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).catch(function () {});
-        }
+        copyText(text);
         copyCodeBtn.textContent = '已复制 ✓';
-        setTimeout(function () { copyCodeBtn.textContent = '复制'; }, 1200);
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(function () { copyCodeBtn.textContent = '复制'; }, 1200);
       });
 
       render();

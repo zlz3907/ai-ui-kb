@@ -217,6 +217,22 @@
       cursor: crosshair;
     }
 
+    .pad-wrap.is-locked {
+      border-style: solid;
+      border-color: var(--emerald);
+    }
+
+    .pad-wrap.is-locked .pad-canvas {
+      cursor: default;
+    }
+
+    .switch:disabled,
+    .ink-dot:disabled,
+    .w-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
     .pad-placeholder {
       position: absolute;
       inset: 0;
@@ -326,7 +342,8 @@
       flex-wrap: wrap;
     }
 
-    .act-left {
+    .act-left,
+    .act-right {
       display: flex;
       gap: 6px;
       flex-wrap: wrap;
@@ -451,7 +468,10 @@
           <button type="button" class="btn" id="undoBtn" disabled>撤销一笔</button>
           <button type="button" class="btn" id="clearBtn" disabled>清空</button>
         </div>
-        <button type="button" class="btn primary" id="confirmBtn" disabled>确认签批</button>
+        <div class="act-right">
+          <button type="button" class="btn" id="exportBtn" disabled>导出 PNG</button>
+          <button type="button" class="btn primary" id="confirmBtn" disabled>确认签批</button>
+        </div>
       </div>
 
       <div class="hash-bar" id="hashBar">
@@ -475,6 +495,7 @@
       var sealSvg = document.getElementById('sealSvg');
       var undoBtn = document.getElementById('undoBtn');
       var clearBtn = document.getElementById('clearBtn');
+      var exportBtn = document.getElementById('exportBtn');
       var confirmBtn = document.getElementById('confirmBtn');
       var hashBar = document.getElementById('hashBar');
       var hashVal = document.getElementById('hashVal');
@@ -483,59 +504,165 @@
       var strokes = [];
       var currentStroke = null;
       var drawing = false;
+      var locked = false;
       var activeColor = 'auto';
       var activeWidth = 3.4;
       var stamped = false;
+      var canvasCssW = 460;
+      var canvasCssH = 188;
 
-      function resolveColor(c) {
+      function resolveColor(c, forceDarkInk) {
         if (c !== 'auto') return c;
+        if (forceDarkInk) return '#0f172a';
         return document.documentElement.getAttribute('data-theme') === 'dark' ? '#f3f4f6' : '#0f172a';
       }
 
       function resizeCanvas() {
         var rect = padWrap.getBoundingClientRect();
         var dpr = Math.min(window.devicePixelRatio || 1, 2);
-        canvas.width = Math.max(1, Math.floor(rect.width * dpr));
-        canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+        canvasCssW = Math.max(1, rect.width);
+        canvasCssH = Math.max(1, rect.height);
+        canvas.width = Math.max(1, Math.floor(canvasCssW * dpr));
+        canvas.height = Math.max(1, Math.floor(canvasCssH * dpr));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         redraw();
       }
 
-      function drawStroke(st) {
+      function drawStrokeOn(targetCtx, st, w, h, lineScale, forceDarkInk) {
         if (!st.pts.length) return;
-        ctx.save();
-        ctx.lineCap = 'round';
-        ctx.lineJoin = 'round';
-        ctx.strokeStyle = resolveColor(st.color);
-        ctx.lineWidth = st.width;
-        ctx.beginPath();
-        ctx.moveTo(st.pts[0].x, st.pts[0].y);
+        targetCtx.save();
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        targetCtx.strokeStyle = resolveColor(st.color, forceDarkInk);
+        targetCtx.lineWidth = st.width * (lineScale || 1);
+        targetCtx.beginPath();
+        targetCtx.moveTo(st.pts[0].x * w, st.pts[0].y * h);
         if (st.pts.length === 1) {
-          ctx.lineTo(st.pts[0].x + 0.1, st.pts[0].y + 0.1);
+          targetCtx.lineTo(st.pts[0].x * w + 0.2, st.pts[0].y * h + 0.2);
         } else {
           for (var i = 1; i < st.pts.length - 1; i++) {
-            var midX = (st.pts[i].x + st.pts[i + 1].x) / 2;
-            var midY = (st.pts[i].y + st.pts[i + 1].y) / 2;
-            ctx.quadraticCurveTo(st.pts[i].x, st.pts[i].y, midX, midY);
+            var x1 = st.pts[i].x * w;
+            var y1 = st.pts[i].y * h;
+            var midX = (x1 + st.pts[i + 1].x * w) / 2;
+            var midY = (y1 + st.pts[i + 1].y * h) / 2;
+            targetCtx.quadraticCurveTo(x1, y1, midX, midY);
           }
           var last = st.pts[st.pts.length - 1];
-          ctx.lineTo(last.x, last.y);
+          targetCtx.lineTo(last.x * w, last.y * h);
         }
-        ctx.stroke();
-        ctx.restore();
+        targetCtx.stroke();
+        targetCtx.restore();
       }
 
       function redraw() {
-        ctx.clearRect(0, 0, canvas.width, canvas.height);
-        strokes.forEach(drawStroke);
-        if (currentStroke) drawStroke(currentStroke);
+        ctx.clearRect(0, 0, canvasCssW, canvasCssH);
+        strokes.forEach(function (st) { drawStrokeOn(ctx, st, canvasCssW, canvasCssH, 1, false); });
+        if (currentStroke) drawStrokeOn(ctx, currentStroke, canvasCssW, canvasCssH, 1, false);
+      }
+
+      function drawSealOn(targetCtx, w, h, scale) {
+        var sealSize = 82 * scale;
+        var rightPad = 14 * scale;
+        var bottomPad = 12 * scale;
+        var cx = w - rightPad - sealSize / 2;
+        var cy = h - bottomPad - sealSize / 2;
+        var rOuter = sealSize * 0.45;
+        var rInner = sealSize * 0.39;
+
+        targetCtx.save();
+        targetCtx.translate(cx, cy);
+        targetCtx.rotate(-10 * Math.PI / 180);
+        targetCtx.globalAlpha = 0.88;
+        targetCtx.strokeStyle = '#dc2626';
+        targetCtx.fillStyle = '#dc2626';
+
+        // Outer solid ring
+        targetCtx.lineWidth = 3.2 * (sealSize / 100);
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, rOuter, 0, Math.PI * 2);
+        targetCtx.stroke();
+
+        // Inner dashed ring
+        targetCtx.save();
+        targetCtx.lineWidth = 1.1 * (sealSize / 100);
+        targetCtx.setLineDash([2 * (sealSize / 100), 2 * (sealSize / 100)]);
+        targetCtx.beginPath();
+        targetCtx.arc(0, 0, rInner, 0, Math.PI * 2);
+        targetCtx.stroke();
+        targetCtx.restore();
+
+        // 5-point star centered slightly above middle
+        var starR = sealSize * 0.14;
+        var starY = -sealSize * 0.10;
+        targetCtx.beginPath();
+        for (var i = 0; i < 10; i++) {
+          var rad = (i % 2 === 0) ? starR : starR * 0.42;
+          var ang = -Math.PI / 2 + i * (Math.PI / 5);
+          var sx = Math.cos(ang) * rad;
+          var sy = starY + Math.sin(ang) * rad;
+          if (i === 0) targetCtx.moveTo(sx, sy);
+          else targetCtx.lineTo(sx, sy);
+        }
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        // Seal labels
+        targetCtx.textAlign = 'center';
+        targetCtx.textBaseline = 'middle';
+        targetCtx.font = '800 ' + Math.round(11.5 * (sealSize / 100)) + 'px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+        targetCtx.fillText('电子审核章', 0, sealSize * 0.16);
+        targetCtx.font = '700 ' + Math.round(7.5 * (sealSize / 100)) + 'px "SF Mono", ui-monospace, Menlo, monospace';
+        targetCtx.fillText('VERIFIED', 0, sealSize * 0.29);
+
+        targetCtx.restore();
+      }
+
+      function exportSignaturePng() {
+        if (!strokes.length) return;
+        var scale = 2;
+        var outW = Math.max(400, Math.round(canvasCssW * scale));
+        var outH = Math.max(180, Math.round(canvasCssH * scale));
+        var off = document.createElement('canvas');
+        off.width = outW;
+        off.height = outH;
+        var octx = off.getContext('2d');
+
+        // Crisp paper background + baseline
+        octx.fillStyle = '#ffffff';
+        octx.fillRect(0, 0, outW, outH);
+        octx.strokeStyle = 'rgba(15, 23, 42, 0.12)';
+        octx.lineWidth = scale;
+        octx.beginPath();
+        octx.moveTo(16 * scale, outH - 34 * scale);
+        octx.lineTo(outW - 16 * scale, outH - 34 * scale);
+        octx.stroke();
+
+        strokes.forEach(function (st) {
+          drawStrokeOn(octx, st, outW, outH, scale, true);
+        });
+
+        if (stamped) {
+          drawSealOn(octx, outW, outH, scale);
+        }
+
+        var url = off.toDataURL('image/png');
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'signature-' + computeHash().toLowerCase() + '.png';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+
+        var orig = exportBtn.textContent;
+        exportBtn.textContent = '已导出 PNG';
+        setTimeout(function () { exportBtn.textContent = orig; }, 1400);
       }
 
       function computeHash() {
         var acc = 2166136261;
         strokes.forEach(function (st) {
           st.pts.forEach(function (pt) {
-            acc ^= Math.round(pt.x * 10) + Math.round(pt.y * 10);
+            acc ^= Math.round(pt.x * 1000) + Math.round(pt.y * 1000);
             acc = Math.imul(acc, 16777619);
           });
         });
@@ -543,13 +670,23 @@
         return 'SHA-' + (acc >>> 0).toString(16).toUpperCase().padStart(8, '0');
       }
 
+      function syncLockUI() {
+        padWrap.classList.toggle('is-locked', locked);
+        stampSwitch.disabled = locked;
+        inkGroup.querySelectorAll('.ink-dot').forEach(function (b) { b.disabled = locked; });
+        weightGroup.querySelectorAll('.w-btn').forEach(function (b) { b.disabled = locked; });
+        confirmBtn.textContent = locked ? '重新签批' : '确认签批';
+      }
+
       function updateStatus(signedNow) {
         var hasInk = strokes.length > 0;
         padHint.classList.toggle('hidden', hasInk);
-        strokeBadge.textContent = strokes.length + ' 笔画';
-        undoBtn.disabled = !hasInk;
+        strokeBadge.textContent = strokes.length + ' 笔画' + (locked ? ' · 已锁定' : '');
+        undoBtn.disabled = !hasInk || locked;
         clearBtn.disabled = !hasInk && !stamped;
+        exportBtn.disabled = !hasInk;
         confirmBtn.disabled = !hasInk;
+        syncLockUI();
 
         if (!signedNow) {
           hashBar.classList.remove('signed');
@@ -559,10 +696,16 @@
 
       function getPoint(ev) {
         var rect = canvas.getBoundingClientRect();
-        return { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+        var w = Math.max(1, rect.width);
+        var h = Math.max(1, rect.height);
+        return {
+          x: Math.max(0, Math.min(1, (ev.clientX - rect.left) / w)),
+          y: Math.max(0, Math.min(1, (ev.clientY - rect.top) / h))
+        };
       }
 
       canvas.addEventListener('pointerdown', function (ev) {
+        if (locked) return;
         ev.preventDefault();
         canvas.setPointerCapture(ev.pointerId);
         drawing = true;
@@ -572,7 +715,7 @@
       });
 
       canvas.addEventListener('pointermove', function (ev) {
-        if (!drawing || !currentStroke) return;
+        if (locked || !drawing || !currentStroke) return;
         currentStroke.pts.push(getPoint(ev));
         redraw();
       });
@@ -590,6 +733,7 @@
       canvas.addEventListener('pointercancel', endDraw);
 
       inkGroup.addEventListener('click', function (e) {
+        if (locked) return;
         var btn = e.target.closest('.ink-dot');
         if (!btn) return;
         activeColor = btn.dataset.color;
@@ -599,6 +743,7 @@
       });
 
       weightGroup.addEventListener('click', function (e) {
+        if (locked) return;
         var btn = e.target.closest('.w-btn');
         if (!btn) return;
         activeWidth = parseFloat(btn.dataset.w);
@@ -608,6 +753,7 @@
       });
 
       stampSwitch.addEventListener('click', function () {
+        if (locked) return;
         stamped = !stamped;
         stampSwitch.setAttribute('aria-checked', stamped ? 'true' : 'false');
         sealSvg.classList.toggle('visible', stamped);
@@ -615,6 +761,7 @@
       });
 
       undoBtn.addEventListener('click', function () {
+        if (locked) return;
         strokes.pop();
         redraw();
         updateStatus(false);
@@ -623,6 +770,7 @@
       clearBtn.addEventListener('click', function () {
         strokes = [];
         stamped = false;
+        locked = false;
         stampSwitch.setAttribute('aria-checked', 'false');
         sealSvg.classList.remove('visible');
         timeVal.textContent = '--:--:--';
@@ -630,7 +778,16 @@
         updateStatus(false);
       });
 
+      exportBtn.addEventListener('click', exportSignaturePng);
+
       confirmBtn.addEventListener('click', function () {
+        if (locked) {
+          locked = false;
+          timeVal.textContent = '--:--:--';
+          updateStatus(false);
+          return;
+        }
+        locked = true;
         var now = new Date();
         var ts = String(now.getHours()).padStart(2, '0') + ':' +
           String(now.getMinutes()).padStart(2, '0') + ':' +
@@ -638,6 +795,7 @@
         hashBar.classList.add('signed');
         hashVal.textContent = (stamped ? '已签批+用印 · ' : '已签批存证 · ') + computeHash();
         timeVal.textContent = ts;
+        updateStatus(true);
       });
 
       // Theme change listener to re-render auto ink cleanly

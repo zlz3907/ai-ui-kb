@@ -666,19 +666,28 @@
 
       // Inputs
       function syncFromInput(which) {
-        var raw = Number(which === 'min' ? inputMin.value : inputMax.value);
-        if (isNaN(raw)) return;
+        var el = which === 'min' ? inputMin : inputMax;
+        var text = String(el.value || '').trim();
+        var raw = Number(text);
+        if (text === '' || isNaN(raw)) {
+          el.value = String(which === 'min' ? state.min : state.max);
+          return;
+        }
         var v = snap(raw);
         if (which === 'min') {
           state.min = clamp(v, MIN_LIMIT, state.max - MIN_GAP);
+          inputMin.value = String(state.min);
         } else {
           state.max = clamp(v, state.min + MIN_GAP, MAX_LIMIT);
+          inputMax.value = String(state.max);
         }
         render();
       }
 
       inputMin.addEventListener('change', function () { syncFromInput('min'); });
       inputMax.addEventListener('change', function () { syncFromInput('max'); });
+      inputMin.addEventListener('blur', function () { syncFromInput('min'); });
+      inputMax.addEventListener('blur', function () { syncFromInput('max'); });
 
       presetChips.forEach(function (chip) {
         chip.addEventListener('click', function () {

@@ -499,6 +499,10 @@
         return META[from].usdRate / META[to].usdRate;
       }
 
+      function roundCents(v) {
+        return Math.round(v * 100) / 100;
+      }
+
       function fmtNum(n) {
         return n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
@@ -531,8 +535,8 @@
 
         var mid = getMidRate(state.from, state.to);
         var effective = mid * (1 - SPREAD);
-        var received = amt * effective;
-        var feeInFrom = amt * SPREAD;
+        var received = roundCents(amt * effective);
+        var feeInFrom = roundCents(amt * SPREAD);
 
         liveRatePill.textContent = '1 ' + state.from + ' = ' + mid.toFixed(4) + ' ' + state.to;
         receiveOut.textContent = META[state.to].sym + fmtNum(received);
@@ -579,21 +583,22 @@
       });
 
       execFxBtn.addEventListener('click', function () {
-        var amt = Number(amountInput.value) || 0;
+        var amt = roundCents(Number(amountInput.value) || 0);
+        var avail = roundCents(state.balances[state.from]);
         if (amt <= 0) {
           fxFeedback.className = 'fx-feedback err';
           fxFeedback.textContent = '请输入大于 0 的换汇金额';
           return;
         }
-        if (amt > state.balances[state.from]) {
+        if (amt > avail) {
           fxFeedback.className = 'fx-feedback err';
-          fxFeedback.textContent = state.from + ' 余额不足（当前可用 ' + META[state.from].sym + fmtNum(state.balances[state.from]) + '）';
+          fxFeedback.textContent = state.from + ' 余额不足（当前可用 ' + META[state.from].sym + fmtNum(avail) + '）';
           return;
         }
         var mid = getMidRate(state.from, state.to);
-        var received = amt * mid * (1 - SPREAD);
-        state.balances[state.from] -= amt;
-        state.balances[state.to] += received;
+        var received = roundCents(amt * mid * (1 - SPREAD));
+        state.balances[state.from] = roundCents(avail - amt);
+        state.balances[state.to] = roundCents(state.balances[state.to] + received);
         fxFeedback.className = 'fx-feedback ok';
         fxFeedback.textContent = '✓ 已成交：卖出 ' + META[state.from].sym + fmtNum(amt) + ' → 买入 ' + META[state.to].sym + fmtNum(received);
         renderAll();

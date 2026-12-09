@@ -920,12 +920,12 @@
         statusFilter: 'all',
         query: '',
         invoices: [
-          { id: 'INV-9048', customer: '星澜智造科技', plan: 'Enterprise 年付 · 180 席位', amount: 128000, due: '2026-12-01', status: 'overdue', reminded: false },
-          { id: 'INV-9045', customer: '云川跨境物流', plan: 'Scale API 阶梯计费', amount: 54400, due: '2026-12-04', status: 'overdue', reminded: false },
-          { id: 'INV-9051', customer: '北辰生物医药', plan: 'Enterprise 季付 · 90 席位', amount: 36000, due: '2026-12-15', status: 'open', reminded: false },
-          { id: 'INV-9053', customer: '合众新能源数据', plan: 'Pro 席位扩购账单', amount: 20000, due: '2026-12-18', status: 'open', reminded: false },
-          { id: 'INV-9039', customer: '明远零售集团', plan: 'Enterprise 年付 · 320 席位', amount: 216000, due: '2026-11-28', status: 'paid', reminded: false },
-          { id: 'INV-9036', customer: '极光数科金融', plan: 'Scale 私有部署许可', amount: 94000, due: '2026-11-25', status: 'paid', reminded: false }
+          { id: 'INV-9048', customer: '星澜智造科技', plan: 'Enterprise 年付 · 180 席位', amount: 128000, due: '2026-12-01', status: 'overdue', reminded: false, initialPaid: false },
+          { id: 'INV-9045', customer: '云川跨境物流', plan: 'Scale API 阶梯计费', amount: 54400, due: '2026-12-04', status: 'overdue', reminded: false, initialPaid: false },
+          { id: 'INV-9051', customer: '北辰生物医药', plan: 'Enterprise 季付 · 90 席位', amount: 36000, due: '2026-12-15', status: 'open', reminded: false, initialPaid: false },
+          { id: 'INV-9053', customer: '合众新能源数据', plan: 'Pro 席位扩购账单', amount: 20000, due: '2026-12-18', status: 'open', reminded: false, initialPaid: false },
+          { id: 'INV-9039', customer: '明远零售集团', plan: 'Enterprise 年付 · 320 席位', amount: 216000, due: '2026-11-28', status: 'paid', reminded: false, initialPaid: true },
+          { id: 'INV-9036', customer: '极光数科金融', plan: 'Scale 私有部署许可', amount: 94000, due: '2026-11-25', status: 'paid', reminded: false, initialPaid: true }
         ]
       };
 
@@ -940,6 +940,52 @@
 
       function fmtCny(n) {
         return '¥' + Number(n).toLocaleString('zh-CN');
+      }
+
+      function getFilteredInvoices() {
+        var q = state.query.trim().toLowerCase();
+        return state.invoices.filter(function (inv) {
+          if (state.statusFilter !== 'all' && inv.status !== state.statusFilter) return false;
+          if (q && inv.customer.toLowerCase().indexOf(q) === -1 && inv.id.toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+      }
+
+      function csvCell(val) {
+        var s = String(val == null ? '' : val);
+        return '"' + s.replace(/"/g, '""') + '"';
+      }
+
+      function updateMrrHeader() {
+        var rows = MRR_DATA[state.range];
+        var paidAmt = state.invoices.filter(function (i) { return i.status === 'paid'; }).reduce(function (s, i) { return s + i.amount; }, 0);
+        var extraConfirmed = state.invoices.filter(function (i) { return i.status === 'paid' && !i.initialPaid; }).reduce(function (s, i) { return s + i.amount; }, 0);
+        var rangeNetTotal = rows.reduce(function (s, d) {
+          return s + (d.newMrr + d.exp + d.churn) * 1000;
+        }, 0);
+
+        document.getElementById('mrrTotal').textContent = fmtCny(rangeNetTotal + paidAmt);
+
+        var idx = Math.min(state.selectedMonthIdx, rows.length - 1);
+        var cur = rows[idx];
+        var curNet = (cur.newMrr + cur.exp + cur.churn) * 1000 + (idx === rows.length - 1 ? extraConfirmed : 0);
+        var growthText = '';
+        if (state.range === '12m') {
+          var first = rows[0];
+          var firstNet = (first.newMrr + first.exp + first.churn) * 1000;
+          if (idx === 0) {
+            growthText = '基准首月';
+          } else {
+            var yoyPct = ((curNet - firstNet) / firstNet) * 100;
+            growthText = (yoyPct >= 0 ? '+' : '') + yoyPct.toFixed(1) + '% 较年初';
+          }
+        } else {
+          var prev = idx > 0 ? rows[idx - 1] : MRR_DATA['12m'][5];
+          var prevNet = (prev.newMrr + prev.exp + prev.churn) * 1000;
+          var momPct = ((curNet - prevNet) / prevNet) * 100;
+          growthText = (momPct >= 0 ? '+' : '') + momPct.toFixed(1) + '% 环比';
+        }
+        document.getElementById('mrrGrowth').textContent = growthText;
       }
 
       function renderChart() {
@@ -988,12 +1034,15 @@
         svg.innerHTML = html;
 
         var cur = rows[state.selectedMonthIdx];
-        var netVal = cur.newMrr + cur.exp + cur.churn;
+        var extraConfirmed = state.invoices.filter(function (i) { return i.status === 'paid' && !i.initialPaid; }).reduce(function (s, i) { return s + i.amount; }, 0);
+        var isLatest = state.selectedMonthIdx === rows.length - 1;
+        var netVal = cur.newMrr + cur.exp + cur.churn + (isLatest ? Math.round(extraConfirmed / 1000) : 0);
         document.getElementById('monthStrip').innerHTML =
           '<div class="ms-item"><span class="ms-k">' + cur.m + ' 新增 MRR</span><span class="ms-v pos">+¥' + cur.newMrr + 'k</span></div>' +
           '<div class="ms-item"><span class="ms-k">存量扩购升级</span><span class="ms-v exp">+¥' + cur.exp + 'k</span></div>' +
           '<div class="ms-item"><span class="ms-k">退订与收缩</span><span class="ms-v neg">-¥' + Math.abs(cur.churn) + 'k</span></div>' +
           '<div class="ms-item"><span class="ms-k">当月净增 MRR</span><span class="ms-v">+¥' + netVal + 'k</span></div>';
+        updateMrrHeader();
       }
 
       function renderSummary() {
@@ -1016,12 +1065,7 @@
 
       function renderLedger() {
         renderSummary();
-        var q = state.query.trim().toLowerCase();
-        var list = state.invoices.filter(function (inv) {
-          if (state.statusFilter !== 'all' && inv.status !== state.statusFilter) return false;
-          if (q && inv.customer.toLowerCase().indexOf(q) === -1 && inv.id.toLowerCase().indexOf(q) === -1) return false;
-          return true;
-        });
+        var list = getFilteredInvoices();
 
         var tbody = document.getElementById('invoiceBody');
         if (!list.length) {
@@ -1066,7 +1110,6 @@
         Array.prototype.forEach.call(this.querySelectorAll('.seg-btn'), function (b) {
           b.classList.toggle('is-on', b === btn);
         });
-        document.getElementById('mrrGrowth').textContent = state.range === '12m' ? '+48.2% 同比' : '+14.6% 环比';
         renderChart();
       });
 
@@ -1111,13 +1154,45 @@
           if (pinv) {
             pinv.status = 'paid';
             renderLedger();
-            showToast(pinv.id + '（' + fmtCny(pinv.amount) + '）已确认入账并计入下笔结算');
+            renderChart();
+            showToast(pinv.id + '（' + fmtCny(pinv.amount) + '）已确认入账并计入 MRR 与下笔结算');
           }
         }
       });
 
       document.getElementById('exportBtn').addEventListener('click', function () {
-        showToast('已生成当前 ' + state.invoices.length + ' 笔订阅账单对账单（CSV）');
+        var list = getFilteredInvoices();
+        if (!list.length) {
+          showToast('当前筛选结果为空，暂无账单可导出');
+          return;
+        }
+        var statusMap = { paid: '已结算', open: '待收款', overdue: '逾期催缴' };
+        var header = ['账单号', '企业客户', '订阅方案', '金额(CNY)', '到期日', '状态', '已发送催缴'];
+        var lines = [header.map(csvCell).join(',')];
+        list.forEach(function (inv) {
+          lines.push([
+            inv.id,
+            inv.customer,
+            inv.plan,
+            inv.amount,
+            inv.due,
+            statusMap[inv.status] || inv.status,
+            inv.reminded ? '是' : '否'
+          ].map(csvCell).join(','));
+        });
+        var csv = '\uFEFF' + lines.join('\r\n');
+        var blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        var d = new Date();
+        var stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+        a.href = url;
+        a.download = 'billing-reconciliation-' + stamp + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showToast('已下载当前筛选的 ' + list.length + ' 笔对账单（UTF-8 CSV）');
       });
 
       renderChart();

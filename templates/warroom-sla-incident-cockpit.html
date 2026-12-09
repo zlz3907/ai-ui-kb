@@ -712,7 +712,10 @@
   <script>
     (function () {
       var BASE_ERROR = 14.8;
-      var elapsedSeconds = 18 * 60 + 42;
+      var INITIAL_ELAPSED = 18 * 60 + 42;
+      var INITIAL_SLA_BUDGET = 62.4;
+      var elapsedSeconds = INITIAL_ELAPSED;
+      var slaBudget = INITIAL_SLA_BUDGET;
 
       var STEPS = [
         { id: 's1', title: '开启支付网关热点商户限流熔断策略', drop: 4.4, svcIdx: 0, done: false },
@@ -729,6 +732,15 @@
       ];
 
       var timeline = INITIAL_LOGS.slice();
+
+      function escHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
       function nowTs() {
         var d = new Date();
@@ -757,9 +769,8 @@
         pill.classList.toggle('is-ok', mitigated);
         document.getElementById('sevText').textContent = mitigated ? 'MITIGATED · 已止损观测' : 'SEV-1 · ACTIVE';
 
-        var slaRem = Math.min(82, (62.4 + doneCnt * 2.4)).toFixed(1);
         var slaEl = document.getElementById('slaBudget');
-        slaEl.textContent = '剩余 ' + slaRem + '%';
+        slaEl.textContent = '剩余 ' + slaBudget.toFixed(1) + '%';
         slaEl.style.color = mitigated ? 'var(--ok)' : 'var(--warn)';
 
         var services = [
@@ -862,9 +873,9 @@
       function renderTimeline() {
         document.getElementById('tlList').innerHTML = timeline.map(function (item) {
           return '<div class="tl-item">' +
-            '<span class="tl-ts">' + item.ts + '</span>' +
-            '<span class="tl-kind ' + item.cls + '">' + item.kind + '</span>' +
-            '<span class="tl-msg">' + item.msg + '</span>' +
+            '<span class="tl-ts">' + escHtml(item.ts) + '</span>' +
+            '<span class="tl-kind ' + escHtml(item.cls) + '">' + escHtml(item.kind) + '</span>' +
+            '<span class="tl-msg">' + escHtml(item.msg) + '</span>' +
           '</div>';
         }).join('');
       }
@@ -905,16 +916,25 @@
 
       document.getElementById('resetSimBtn').addEventListener('click', function () {
         STEPS.forEach(function (s) { s.done = false; });
+        elapsedSeconds = INITIAL_ELAPSED;
+        slaBudget = INITIAL_SLA_BUDGET;
+        timerEl.textContent = fmtDur(elapsedSeconds);
         timeline = INITIAL_LOGS.slice();
         renderAll();
       });
 
-      // Live ticking incident duration timer
+      // Live ticking incident duration timer & SLA error-budget burn (halts upon mitigation)
       var timerEl = document.getElementById('incTimer');
       timerEl.textContent = fmtDur(elapsedSeconds);
       setInterval(function () {
+        var err = calcErrorRate();
+        var mitigated = err <= 0.5;
+        if (mitigated) return;
         elapsedSeconds += 1;
         timerEl.textContent = fmtDur(elapsedSeconds);
+        slaBudget = Math.max(0, slaBudget - (err / BASE_ERROR) * 0.015);
+        var slaEl = document.getElementById('slaBudget');
+        if (slaEl) slaEl.textContent = '剩余 ' + slaBudget.toFixed(1) + '%';
       }, 1000);
 
       renderAll();

@@ -172,7 +172,43 @@
       color: var(--indigo);
     }
 
-    /* Date Strip (Multi-line buttons following contract) */
+    /* Date Strip Nav + Strip (Multi-line buttons following contract) */
+    .date-nav {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .date-range {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+    }
+
+    .nav-btn {
+      appearance: none;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .nav-btn:hover:not(:disabled) { border-color: var(--border-strong); color: var(--ink); }
+    .nav-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
     .date-strip {
       display: grid;
       grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -247,6 +283,7 @@
     }
 
     .sw.sel { background: var(--indigo); border-color: var(--indigo); }
+    .sw.mine { background: var(--emerald); border-color: var(--emerald); }
     .sw.bk { background: var(--booked-bg); border-style: dashed; }
 
     /* 30-Min Time Slot Grid */
@@ -263,14 +300,19 @@
     .slot-btn {
       appearance: none;
       height: 36px;
+      padding: 0 4px;
       border-radius: 10px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--ink);
       font-family: var(--font-mono);
-      font-size: 12.5px;
+      font-size: 12px;
       font-weight: 680;
       font-variant-numeric: tabular-nums;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
@@ -287,6 +329,42 @@
     .slot-btn.selected {
       background: var(--indigo);
       border-color: var(--indigo);
+      color: #ffffff;
+    }
+
+    .slot-btn.mine {
+      background: var(--emerald-soft);
+      border-color: var(--emerald);
+      color: var(--emerald);
+    }
+
+    .slot-btn.mine:hover {
+      background: var(--emerald);
+      color: #ffffff;
+    }
+
+    .day-shift {
+      font-size: 9px;
+      font-weight: 750;
+      padding: 1px 3px;
+      border-radius: 4px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      line-height: 1.1;
+    }
+
+    .slot-btn.selected .day-shift {
+      background: rgba(255, 255, 255, 0.22);
+      color: #ffffff;
+    }
+
+    .slot-btn.mine .day-shift {
+      background: rgba(5, 150, 105, 0.16);
+      color: var(--emerald);
+    }
+
+    .slot-btn.mine:hover .day-shift {
+      background: rgba(255, 255, 255, 0.22);
       color: #ffffff;
     }
 
@@ -395,14 +473,21 @@
         <button type="button" class="room-pill" data-room="1" role="tab" aria-selected="false">B-204 路演厅 (20人)</button>
       </div>
 
+      <div class="date-nav">
+        <button type="button" class="nav-btn" id="prevWeekBtn" disabled aria-label="上一周">‹ 上一周</button>
+        <span class="date-range" id="dateRangeLabel">-</span>
+        <button type="button" class="nav-btn" id="nextWeekBtn" aria-label="下一周">下一周 ›</button>
+      </div>
+
       <div class="date-strip" id="dateStrip" role="tablist" aria-label="选择日期"></div>
 
       <div class="legend">
-        <span>30 分钟/格（可连选多格）</span>
+        <span>09:00–18:00 · 30 分/格</span>
         <span class="leg-items">
           <span class="leg-i"><span class="sw"></span>可选</span>
           <span class="leg-i"><span class="sw sel"></span>已选</span>
-          <span class="leg-i"><span class="sw bk"></span>已约</span>
+          <span class="leg-i"><span class="sw mine"></span>我的预约</span>
+          <span class="leg-i"><span class="sw bk"></span>已占</span>
         </span>
       </div>
 
@@ -422,42 +507,65 @@
   <script>
     (function () {
       var ROOMS = [
-        { name: 'A-301 玻璃房', booked: [[1, 2, 7, 8], [0, 4, 5], [2, 3, 9], [1, 6, 7], [3, 4]] },
-        { name: 'B-204 路演厅', booked: [[0, 1, 5, 6], [2, 3, 8], [4, 5, 10], [0, 2, 9], [6, 7]] }
+        { id: 'room-a301', name: 'A-301 玻璃房', presetBooked: [[1, 2, 7, 8, 13], [0, 4, 5, 14, 15], [2, 3, 9, 10], [1, 6, 7, 16], [3, 4, 11, 12]] },
+        { id: 'room-b204', name: 'B-204 路演厅', presetBooked: [[0, 1, 5, 6, 15], [2, 3, 8, 9], [4, 5, 10, 11], [0, 2, 9, 14], [6, 7, 13, 14]] }
       ];
 
       var TZS = [
         { label: 'UTC+8 北京', offset: 0 },
         { label: 'UTC+9 东京', offset: 1 },
-        { label: 'UTC+0 伦敦', offset: -8 }
+        { label: 'UTC+0 伦敦', offset: -8 },
+        { label: 'UTC-5 纽约', offset: -13 },
+        { label: 'UTC+14 莱恩', offset: 6 }
       ];
 
-      // 12 slots starting from 09:00 Beijing time (30-min intervals up to 14:30)
-      var BASE_MINUTES = [540, 570, 600, 630, 660, 690, 720, 750, 780, 810, 840, 870];
+      // Full workday: 18 slots of 30 min from 09:00 to 18:00 Beijing time (09:00..17:30)
+      var BASE_MINUTES = [540, 570, 600, 630, 660, 690, 720, 750, 780, 810, 840, 870, 900, 930, 960, 990, 1020, 1050];
 
       var WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-      var dates = [];
-      var today = new Date();
-      for (var i = 0; i < 5; i++) {
-        var d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
-        dates.push({
-          wk: i === 0 ? '今天' : WK[d.getDay()],
-          day: String(d.getDate()).padStart(2, '0'),
-          label: (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + (i === 0 ? '今天' : WK[d.getDay()])
-        });
+      var todayBase = new Date();
+      todayBase.setHours(0, 0, 0, 0);
+
+      // Persisted confirmed bookings keyed by (roomId + '|' + dateStr) -> sorted array of slot indices
+      var persistedBookings = {};
+
+      function toDateStr(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function buildWeekDates(weekOffset) {
+        var list = [];
+        var startDay = weekOffset * 5;
+        for (var i = 0; i < 5; i++) {
+          var absOffset = startDay + i;
+          var d = new Date(todayBase.getFullYear(), todayBase.getMonth(), todayBase.getDate() + absOffset);
+          var isToday = absOffset === 0;
+          list.push({
+            absOffset: absOffset,
+            dateStr: toDateStr(d),
+            wk: isToday ? '今天' : WK[d.getDay()],
+            day: String(d.getDate()).padStart(2, '0'),
+            shortLabel: (d.getMonth() + 1) + '月' + d.getDate() + '日',
+            label: (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + (isToday ? '今天' : WK[d.getDay()])
+          });
+        }
+        return list;
       }
 
       var state = {
         roomIdx: 0,
+        weekOffset: 0,
         dayIdx: 0,
         tzIdx: 0,
-        selected: [3, 4],
-        confirmed: false
+        selected: [3, 4]
       };
 
       var tzBtn = document.getElementById('tzBtn');
       var tzLabel = document.getElementById('tzLabel');
       var roomBar = document.getElementById('roomBar');
+      var prevWeekBtn = document.getElementById('prevWeekBtn');
+      var nextWeekBtn = document.getElementById('nextWeekBtn');
+      var dateRangeLabel = document.getElementById('dateRangeLabel');
       var dateStrip = document.getElementById('dateStrip');
       var slotGrid = document.getElementById('slotGrid');
       var summaryBox = document.getElementById('summaryBox');
@@ -465,17 +573,61 @@
       var sumSub = document.getElementById('sumSub');
       var bookBtn = document.getElementById('bookBtn');
 
-      function fmtMin(totalMin) {
-        var offsetMin = TZS[state.tzIdx].offset * 60;
-        var m = (totalMin + offsetMin + 1440) % 1440;
-        var hh = String(Math.floor(m / 60)).padStart(2, '0');
-        var mm = String(m % 60).padStart(2, '0');
-        return hh + ':' + mm;
+      function getBookingKey(roomIdx, dateStr) {
+        return ROOMS[roomIdx].id + '|' + dateStr;
       }
 
-      function renderDates() {
+      function getPresetBooked(roomIdx, absOffset) {
+        var presets = ROOMS[roomIdx].presetBooked;
+        return presets[((absOffset % presets.length) + presets.length) % presets.length];
+      }
+
+      function getMineBooked(roomIdx, dateStr) {
+        return persistedBookings[getBookingKey(roomIdx, dateStr)] || [];
+      }
+
+      function fmtMinParts(totalMin) {
+        var raw = totalMin + TZS[state.tzIdx].offset * 60;
+        var delta = Math.floor(raw / 1440);
+        var m = ((raw % 1440) + 1440) % 1440;
+        var hh = String(Math.floor(m / 60)).padStart(2, '0');
+        var mm = String(m % 60).padStart(2, '0');
+        return { time: hh + ':' + mm, delta: delta };
+      }
+
+      function fmtMinLabel(totalMin) {
+        var p = fmtMinParts(totalMin);
+        if (p.delta < 0) return p.time + ' (' + p.delta + 'd)';
+        if (p.delta > 0) return p.time + ' (+' + p.delta + 'd)';
+        return p.time;
+      }
+
+      function formatRanges(indices) {
+        if (!indices.length) return '';
+        var sorted = indices.slice().sort(function (a, b) { return a - b; });
+        var groups = [];
+        var start = sorted[0], prev = sorted[0];
+        for (var i = 1; i < sorted.length; i++) {
+          if (sorted[i] === prev + 1) {
+            prev = sorted[i];
+          } else {
+            groups.push([start, prev]);
+            start = prev = sorted[i];
+          }
+        }
+        groups.push([start, prev]);
+        return groups.map(function (g) {
+          return fmtMinLabel(BASE_MINUTES[g[0]]) + '–' + fmtMinLabel(BASE_MINUTES[g[1]] + 30);
+        }).join('、');
+      }
+
+      function renderDates(dates) {
+        prevWeekBtn.disabled = state.weekOffset <= 0;
+        dateRangeLabel.textContent = dates[0].shortLabel + ' – ' + dates[dates.length - 1].shortLabel;
+
         dateStrip.innerHTML = '';
         dates.forEach(function (d, idx) {
+          var mine = getMineBooked(state.roomIdx, d.dateStr);
           var btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'date-btn' + (idx === state.dayIdx ? ' active' : '');
@@ -484,25 +636,35 @@
           btn.innerHTML =
             '<span class="d-wk">' + d.wk + '</span>' +
             '<span class="d-num">' + d.day + '</span>' +
-            '<span class="d-dot"></span>';
+            '<span class="d-dot"' + (mine.length ? ' title="已有 ' + mine.length + ' 格个人预约"' : '') + '></span>';
           btn.addEventListener('click', function () {
             state.dayIdx = idx;
             state.selected = [];
-            state.confirmed = false;
             render();
           });
           dateStrip.appendChild(btn);
         });
       }
 
-      function toggleSlot(idx) {
-        state.confirmed = false;
-        var booked = ROOMS[state.roomIdx].booked[state.dayIdx];
-        if (booked.indexOf(idx) > -1) return;
+      function toggleSlot(idx, dateObj) {
+        var preset = getPresetBooked(state.roomIdx, dateObj.absOffset);
+        if (preset.indexOf(idx) > -1) return;
+
+        var key = getBookingKey(state.roomIdx, dateObj.dateStr);
+        var mine = getMineBooked(state.roomIdx, dateObj.dateStr);
+        var minePos = mine.indexOf(idx);
+        if (minePos > -1) {
+          // Clicking a personally booked slot cancels that slot directly
+          var nextMine = mine.slice();
+          nextMine.splice(minePos, 1);
+          if (nextMine.length) persistedBookings[key] = nextMine;
+          else delete persistedBookings[key];
+          render();
+          return;
+        }
 
         var pos = state.selected.indexOf(idx);
         if (pos > -1) {
-          // Only remove from ends, or reset to single
           if (idx === state.selected[0] || idx === state.selected[state.selected.length - 1]) {
             state.selected.splice(pos, 1);
           } else {
@@ -515,7 +677,7 @@
           var max = Math.max(state.selected[state.selected.length - 1], idx);
           var blocked = false;
           for (var k = min; k <= max; k++) {
-            if (booked.indexOf(k) > -1) blocked = true;
+            if (preset.indexOf(k) > -1 || mine.indexOf(k) > -1) blocked = true;
           }
           if (!blocked && (max - min + 1) <= 4) {
             state.selected = [];
@@ -527,65 +689,102 @@
         render();
       }
 
-      function renderSlots() {
-        var booked = ROOMS[state.roomIdx].booked[state.dayIdx];
+      function renderSlots(dateObj) {
+        var preset = getPresetBooked(state.roomIdx, dateObj.absOffset);
+        var mine = getMineBooked(state.roomIdx, dateObj.dateStr);
         slotGrid.innerHTML = '';
         BASE_MINUTES.forEach(function (mins, idx) {
-          var isBooked = booked.indexOf(idx) > -1;
+          var isPresetBooked = preset.indexOf(idx) > -1;
+          var isMine = mine.indexOf(idx) > -1;
           var isSel = state.selected.indexOf(idx) > -1;
+          var parts = fmtMinParts(mins);
+
           var btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'slot-btn' + (isSel ? ' selected' : '');
-          btn.disabled = isBooked;
-          btn.textContent = fmtMin(mins);
-          btn.setAttribute('aria-pressed', isSel ? 'true' : 'false');
-          btn.addEventListener('click', function () { toggleSlot(idx); });
+          btn.className = 'slot-btn' + (isSel ? ' selected' : '') + (isMine ? ' mine' : '');
+          btn.disabled = isPresetBooked;
+          btn.setAttribute('aria-pressed', (isSel || isMine) ? 'true' : 'false');
+          if (isMine) btn.title = '已确认预约（点击可释放该时段）';
+
+          var tSpan = document.createElement('span');
+          tSpan.textContent = parts.time;
+          btn.appendChild(tSpan);
+
+          if (parts.delta !== 0) {
+            var bSpan = document.createElement('span');
+            bSpan.className = 'day-shift';
+            bSpan.textContent = parts.delta < 0 ? (parts.delta + 'd') : ('+' + parts.delta + 'd');
+            btn.appendChild(bSpan);
+          }
+
+          btn.addEventListener('click', function () { toggleSlot(idx, dateObj); });
           slotGrid.appendChild(btn);
         });
       }
 
-      function renderSummary() {
-        summaryBox.classList.toggle('confirmed', state.confirmed);
-        if (!state.selected.length) {
-          sumTitle.textContent = '请选择预约时段';
-          sumSub.textContent = ROOMS[state.roomIdx].name + ' · ' + dates[state.dayIdx].label;
-          bookBtn.disabled = true;
+      function renderSummary(dateObj) {
+        var mine = getMineBooked(state.roomIdx, dateObj.dateStr);
+        var hasSel = state.selected.length > 0;
+        var hasMine = mine.length > 0;
+
+        summaryBox.classList.toggle('confirmed', !hasSel && hasMine);
+
+        if (hasSel) {
+          var sorted = state.selected.slice().sort(function (a, b) { return a - b; });
+          var startStr = fmtMinLabel(BASE_MINUTES[sorted[0]]);
+          var endStr = fmtMinLabel(BASE_MINUTES[sorted[sorted.length - 1]] + 30);
+          var dur = sorted.length * 30;
+          sumTitle.textContent = dateObj.label + ' ' + startStr + '–' + endStr;
+          sumSub.textContent = ROOMS[state.roomIdx].name + ' · 共 ' + dur + ' 分钟' + (hasMine ? '（当日另有已约 ' + (mine.length * 30) + ' 分钟）' : '');
+          bookBtn.disabled = false;
           bookBtn.textContent = '确认预约';
           return;
         }
-        var first = state.selected[0];
-        var last = state.selected[state.selected.length - 1];
-        var startStr = fmtMin(BASE_MINUTES[first]);
-        var endStr = fmtMin(BASE_MINUTES[last] + 30);
-        var dur = state.selected.length * 30;
 
-        if (state.confirmed) {
-          sumTitle.textContent = '已锁定时段 · ' + startStr + '–' + endStr;
-          sumSub.textContent = ROOMS[state.roomIdx].name + ' · ' + dates[state.dayIdx].label + ' (' + dur + '分钟)';
+        if (hasMine) {
+          sumTitle.textContent = '已锁定时段 · ' + formatRanges(mine);
+          sumSub.textContent = ROOMS[state.roomIdx].name + ' · ' + dateObj.label + ' (' + (mine.length * 30) + '分钟 · 切换保留)';
           bookBtn.disabled = false;
-          bookBtn.textContent = '取消预约';
-        } else {
-          sumTitle.textContent = dates[state.dayIdx].label + ' ' + startStr + '–' + endStr;
-          sumSub.textContent = ROOMS[state.roomIdx].name + ' · 共 ' + dur + ' 分钟';
-          bookBtn.disabled = false;
-          bookBtn.textContent = '确认预约';
+          bookBtn.textContent = '取消当日预约';
+          return;
         }
+
+        sumTitle.textContent = '请选择预约时段';
+        sumSub.textContent = ROOMS[state.roomIdx].name + ' · ' + dateObj.label;
+        bookBtn.disabled = true;
+        bookBtn.textContent = '确认预约';
       }
 
       function render() {
+        var dates = buildWeekDates(state.weekOffset);
+        var dateObj = dates[state.dayIdx];
+
         tzLabel.textContent = TZS[state.tzIdx].label;
         roomBar.querySelectorAll('.room-pill').forEach(function (btn) {
           var active = parseInt(btn.dataset.room, 10) === state.roomIdx;
           btn.classList.toggle('active', active);
           btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
-        renderDates();
-        renderSlots();
-        renderSummary();
+        renderDates(dates);
+        renderSlots(dateObj);
+        renderSummary(dateObj);
       }
 
       tzBtn.addEventListener('click', function () {
         state.tzIdx = (state.tzIdx + 1) % TZS.length;
+        render();
+      });
+
+      prevWeekBtn.addEventListener('click', function () {
+        if (state.weekOffset <= 0) return;
+        state.weekOffset--;
+        state.selected = [];
+        render();
+      });
+
+      nextWeekBtn.addEventListener('click', function () {
+        state.weekOffset++;
+        state.selected = [];
         render();
       });
 
@@ -594,14 +793,24 @@
         if (!btn) return;
         state.roomIdx = parseInt(btn.dataset.room, 10);
         state.selected = [];
-        state.confirmed = false;
         render();
       });
 
       bookBtn.addEventListener('click', function () {
-        if (!state.selected.length) return;
-        state.confirmed = !state.confirmed;
-        renderSummary();
+        var dates = buildWeekDates(state.weekOffset);
+        var dateObj = dates[state.dayIdx];
+        var key = getBookingKey(state.roomIdx, dateObj.dateStr);
+
+        if (state.selected.length) {
+          var existing = getMineBooked(state.roomIdx, dateObj.dateStr);
+          var mergedSet = new Set(existing.concat(state.selected));
+          persistedBookings[key] = Array.from(mergedSet).sort(function (a, b) { return a - b; });
+          state.selected = [];
+          render();
+        } else if (persistedBookings[key]) {
+          delete persistedBookings[key];
+          render();
+        }
       });
 
       render();

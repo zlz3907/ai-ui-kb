@@ -53,9 +53,15 @@
     /* Liquid Glass 2.0 Refractive Shell */
     .liquid-shell {
       position: relative;
+      --glass-blur: 20px;
+      --glass-a1: 0.20;
+      --glass-a2: 0.07;
+      --glass-a3: 0.14;
+      --glass-fallback: 0.72;
+      --glass-spec: 0.42;
       border-radius: 32px;
       padding: 18px;
-      background: rgba(15, 23, 42, 0.84);
+      background: rgba(15, 23, 42, var(--glass-fallback));
       border: 1px solid rgba(255, 255, 255, 0.34);
       box-shadow:
         0 30px 60px -16px rgba(2, 6, 23, 0.55),
@@ -71,12 +77,12 @@
       .liquid-shell {
         background: linear-gradient(
           145deg,
-          rgba(255, 255, 255, 0.26) 0%,
-          rgba(255, 255, 255, 0.08) 46%,
-          rgba(255, 255, 255, 0.18) 100%
+          rgba(255, 255, 255, var(--glass-a1)) 0%,
+          rgba(255, 255, 255, var(--glass-a2)) 46%,
+          rgba(255, 255, 255, var(--glass-a3)) 100%
         );
-        -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
-        backdrop-filter: blur(28px) saturate(210%) brightness(1.06);
+        -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(210%) brightness(1.06);
+        backdrop-filter: blur(var(--glass-blur)) saturate(210%) brightness(1.06);
       }
     }
 
@@ -88,7 +94,7 @@
       pointer-events: none;
       background: radial-gradient(
         circle 190px at var(--mx, 28%) var(--my, 18%),
-        rgba(255, 255, 255, 0.42),
+        rgba(255, 255, 255, var(--glass-spec)),
         rgba(125, 211, 252, 0.12) 42%,
         transparent 72%
       );
@@ -265,19 +271,19 @@
       </header>
 
       <div class="pill-grid" id="pillGrid">
-        <button class="lq-btn active" type="button" aria-pressed="true">
+        <button class="lq-btn active" type="button" aria-pressed="true" data-on-label="已开启">
           <span class="lq-ic">✦</span>
           <div><div class="lq-name">专注心流</div><div class="lq-state">已开启</div></div>
         </button>
-        <button class="lq-btn active" type="button" aria-pressed="true">
+        <button class="lq-btn active" type="button" aria-pressed="true" data-on-label="雨声 · 48kHz">
           <span class="lq-ic">♫</span>
           <div><div class="lq-name">空间声景</div><div class="lq-state">雨声 · 48kHz</div></div>
         </button>
-        <button class="lq-btn" type="button" aria-pressed="false">
+        <button class="lq-btn" type="button" aria-pressed="false" data-on-label="已开启">
           <span class="lq-ic">☀</span>
           <div><div class="lq-name">自然节律光</div><div class="lq-state">已关闭</div></div>
         </button>
-        <button class="lq-btn" type="button" aria-pressed="false">
+        <button class="lq-btn" type="button" aria-pressed="false" data-on-label="已开启">
           <span class="lq-ic">🔒</span>
           <div><div class="lq-name">消息静默</div><div class="lq-state">已关闭</div></div>
         </button>
@@ -309,14 +315,26 @@
         btn.addEventListener('click', () => {
           const on = btn.classList.toggle('active');
           btn.setAttribute('aria-pressed', String(on));
-          btn.querySelector('.lq-state').textContent = on ? '已开启' : '已关闭';
+          const onLabel = btn.getAttribute('data-on-label') || '已开启';
+          btn.querySelector('.lq-state').textContent = on ? onLabel : '已关闭';
           syncCount();
         });
       });
 
-      range.addEventListener('input', () => {
-        rangeVal.textContent = range.value + '%';
-      });
+      function syncGlass() {
+        const v = Number(range.value);
+        const t = Math.max(0, Math.min(1, (v - 20) / 80));
+        rangeVal.textContent = v + '%';
+        shell.style.setProperty('--glass-blur', (40 - t * 28).toFixed(1) + 'px');
+        shell.style.setProperty('--glass-a1', (0.38 - t * 0.24).toFixed(3));
+        shell.style.setProperty('--glass-a2', (0.16 - t * 0.12).toFixed(3));
+        shell.style.setProperty('--glass-a3', (0.28 - t * 0.18).toFixed(3));
+        shell.style.setProperty('--glass-fallback', (0.94 - t * 0.36).toFixed(3));
+        shell.style.setProperty('--glass-spec', (0.22 + t * 0.34).toFixed(3));
+      }
+
+      range.addEventListener('input', syncGlass);
+      syncGlass();
 
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
         shell.addEventListener('pointermove', (e) => {

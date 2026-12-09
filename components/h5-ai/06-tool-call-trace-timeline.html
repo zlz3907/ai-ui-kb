@@ -408,7 +408,8 @@
       border-radius: 5px;
     }
 
-    .copy-mini:hover { background: var(--subtle); color: var(--ink); }
+    .copy-mini:hover:not(:disabled) { background: var(--subtle); color: var(--ink); }
+    .copy-mini:disabled { opacity: 0.4; cursor: not-allowed; }
 
     .json-pre {
       font-family: var(--font-mono);
@@ -569,6 +570,27 @@
       var summaryStrip = document.getElementById('summaryStrip');
       var timers = [];
 
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(ta);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
       function render() {
         var doneCount = 0;
         var sumMs = 0;
@@ -611,7 +633,7 @@
                     '<button type="button" class="io-btn ' + (s.tab === 'args' ? 'active' : '') + '" data-tab="args" data-id="' + s.id + '">Args 入参</button>' +
                     '<button type="button" class="io-btn ' + (s.tab === 'output' ? 'active' : '') + '" data-tab="output" data-id="' + s.id + '">Output 返回</button>' +
                   '</div>' +
-                  '<button type="button" class="copy-mini" data-copy="' + s.id + '">复制 JSON</button>' +
+                  '<button type="button" class="copy-mini" data-copy="' + s.id + '"' + (s.state !== 'done' ? ' disabled' : '') + '>复制 JSON</button>' +
                 '</div>' +
                 '<pre class="json-pre">' + jsonText + '</pre>' +
               '</div>' +
@@ -642,14 +664,12 @@
           return;
         }
         var copyBtn = e.target.closest('[data-copy]');
-        if (copyBtn) {
+        if (copyBtn && !copyBtn.disabled) {
           var cid = copyBtn.getAttribute('data-copy');
           var cs = STEPS.find(function (s) { return s.id === cid; });
-          if (cs) {
+          if (cs && cs.state === 'done') {
             var text = JSON.stringify(cs.tab === 'args' ? cs.args : cs.output, null, 2);
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(text).catch(function () {});
-            }
+            copyText(text);
             copyBtn.textContent = '已复制 ✓';
             setTimeout(function () { copyBtn.textContent = '复制 JSON'; }, 1200);
           }

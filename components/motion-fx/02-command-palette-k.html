@@ -277,6 +277,17 @@
         statusOut.textContent = '✓ 已执行：' + item.label;
       }
 
+      function syncActive(shouldScroll) {
+        const items = listEl.querySelectorAll('.cmd-item');
+        items.forEach((el, idx) => {
+          const isAct = idx === activeIdx;
+          el.classList.toggle('active', isAct);
+          if (isAct && shouldScroll && el.scrollIntoView) {
+            el.scrollIntoView({ block: 'nearest' });
+          }
+        });
+      }
+
       function render() {
         const q = input.value.trim();
         const ql = q.toLowerCase();
@@ -307,7 +318,7 @@
         if (!btn) return;
         activeIdx = Number(btn.dataset.idx);
         run(currentItems[activeIdx]);
-        render();
+        syncActive(false);
       });
 
       listEl.addEventListener('mousemove', (e) => {
@@ -316,16 +327,42 @@
         const idx = Number(btn.dataset.idx);
         if (idx !== activeIdx) {
           activeIdx = idx;
-          render();
+          syncActive(false);
         }
       });
 
       input.addEventListener('input', () => { activeIdx = 0; render(); });
       input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          if (input.value) {
+            input.value = '';
+            activeIdx = 0;
+            render();
+            statusOut.textContent = '已清空搜索词';
+          } else {
+            input.blur();
+          }
+          return;
+        }
         if (!currentItems.length) return;
-        if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = (activeIdx + 1) % currentItems.length; render(); }
-        if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = (activeIdx - 1 + currentItems.length) % currentItems.length; render(); }
+        if (e.key === 'ArrowDown') { e.preventDefault(); activeIdx = (activeIdx + 1) % currentItems.length; syncActive(true); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); activeIdx = (activeIdx - 1 + currentItems.length) % currentItems.length; syncActive(true); }
         if (e.key === 'Enter') { e.preventDefault(); run(currentItems[activeIdx]); }
+      });
+
+      document.addEventListener('keydown', (e) => {
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+          e.preventDefault();
+          input.focus();
+          input.select();
+        } else if (e.key === 'Escape' && document.activeElement !== input && input.value) {
+          e.preventDefault();
+          input.value = '';
+          activeIdx = 0;
+          render();
+          statusOut.textContent = '已清空搜索词';
+        }
       });
 
       render();

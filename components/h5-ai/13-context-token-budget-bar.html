@@ -663,10 +663,12 @@
           statusText.textContent = '健康 · ' + pct.toFixed(1) + '%';
         }
 
+        var barDenom = Math.max(CAP, total);
         ['system', 'tools', 'history', 'output'].forEach(function (k) {
-          var segPct = Math.min(100, (data[k] / CAP) * 100);
+          var segPct = (data[k] / CAP) * 100;
+          var barWidthPct = (data[k] / barDenom) * 100;
           var barEl = barTrack.querySelector('[data-key="' + k + '"]');
-          barEl.style.width = segPct.toFixed(2) + '%';
+          barEl.style.width = barWidthPct.toFixed(2) + '%';
           document.getElementById('val-' + k).textContent = fmt(data[k]);
           document.getElementById('pct-' + k).textContent = segPct.toFixed(1) + '%';
         });
@@ -709,10 +711,13 @@
 
       appendBtn.addEventListener('click', function () {
         var add = 14800;
-        state.history = Math.min(CAP - state.system - getTools() - state.output, state.history + add);
+        var prevHistory = state.history;
+        var maxHistory = Math.max(prevHistory, CAP - state.system - getTools() - state.output);
+        state.history = Math.min(maxHistory, prevHistory + add);
+        var actualAdded = state.history - prevHistory;
         state.turns += 4;
         state.compressed = false;
-        toast.textContent = '已追加 4 轮多工具对话 (+' + fmt(add) + ' tok)';
+        toast.textContent = '已追加 4 轮多工具对话 (+' + fmt(actualAdded) + ' tok)';
         render();
       });
 

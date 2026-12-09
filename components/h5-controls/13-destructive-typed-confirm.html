@@ -504,6 +504,7 @@
     (function () {
       var targetSlug = 'prod-cluster';
       var isPurging = false;
+      var purgeTimer = null;
 
       var slugDisplay = document.getElementById('slugDisplay');
       var slugInput = document.getElementById('slugInput');
@@ -525,6 +526,7 @@
       var IC_SPIN = '<svg class="spin" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M8 2.2A5.8 5.8 0 1 1 2.2 8"/></svg>';
 
       function evaluate() {
+        if (isPurging) return;
         var val = slugInput.value;
         var len = targetSlug.length;
         var isPrefix = targetSlug.indexOf(val) === 0;
@@ -574,14 +576,19 @@
       dangerBtn.addEventListener('click', function () {
         if (dangerBtn.disabled || isPurging) return;
         isPurging = true;
+        slugInput.disabled = true;
+        quickFillBtn.disabled = true;
         dangerBtn.disabled = true;
         dangerBtn.classList.remove('is-armed');
         dangerBtn.classList.add('is-purging');
         lockIcon.innerHTML = IC_SPIN;
         btnText.textContent = '正在销毁集群资源…';
 
-        setTimeout(function () {
+        purgeTimer = setTimeout(function () {
+          purgeTimer = null;
           isPurging = false;
+          slugInput.disabled = false;
+          quickFillBtn.disabled = false;
           dangerBtn.classList.remove('is-purging');
           confirmForm.style.display = 'none';
           purgedSlug.textContent = targetSlug;
@@ -590,7 +597,14 @@
       });
 
       function resetAll() {
+        if (purgeTimer) {
+          clearTimeout(purgeTimer);
+          purgeTimer = null;
+        }
         isPurging = false;
+        slugInput.disabled = false;
+        quickFillBtn.disabled = false;
+        dangerBtn.classList.remove('is-purging');
         slugInput.value = '';
         slugInput.placeholder = targetSlug;
         slugDisplay.textContent = targetSlug;

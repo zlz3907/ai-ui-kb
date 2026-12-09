@@ -403,11 +403,11 @@
       <article class="kpi-card">
         <div class="k-head">
           <span class="k-label">算力预算消耗</span>
-          <span class="delta warn" id="budDelta">-4.8% 结余</span>
+          <span class="delta up" id="budDelta">-6% 结余</span>
         </div>
         <div>
-          <div class="k-val" id="budVal">¥68.4k</div>
-          <div class="k-sub" id="budSub">警戒线 ¥80.0k</div>
+          <div class="k-val" id="budVal">¥59.2k</div>
+          <div class="k-sub" id="budSub">月预算 ¥80.0k</div>
         </div>
         <div class="bullet-wrap">
           <div class="bullet-track">
@@ -454,22 +454,26 @@
         '7d': {
           mrr: '¥104k', mrrDelta: '+6.1%', mrrSub: '净增 ¥6.0k', pts: [26, 22, 24, 18, 15, 16, 10],
           goal: 72, goalDelta: '按期推进', goalSub: '¥1.44M / ¥2.0M',
-          bud: '¥16.8k', budDelta: '-8.2% 结余', budSub: '周预算 ¥20.0k', budPct: 68,
+          budUsed: 13.6, budTotal: 20.0, budLabel: '周预算',
           yoy: '1,196', yoyDelta: '+21.4%', yoyNow: 82, yoyPrev: 67, yoyNowNum: '1196', yoyPrevNum: '985'
         },
         '30d': {
           mrr: '¥428k', mrrDelta: '+14.2%', mrrSub: '净增 ¥53.2k', pts: [30, 27, 25, 21, 19, 12, 8],
           goal: 86, goalDelta: '超前 6%', goalSub: '¥1.72M / ¥2.0M',
-          bud: '¥68.4k', budDelta: '-4.8% 结余', budSub: '警戒线 ¥80.0k', budPct: 74,
+          budUsed: 59.2, budTotal: 80.0, budLabel: '月预算',
           yoy: '1,284', yoyDelta: '+28.5%', yoyNow: 88, yoyPrev: 68, yoyNowNum: '1284', yoyPrevNum: '999'
         },
         'qtr': {
           mrr: '¥1.29M', mrrDelta: '+22.8%', mrrSub: '净增 ¥240k', pts: [32, 28, 22, 20, 14, 10, 5],
           goal: 94, goalDelta: '即将达标', goalSub: '¥5.64M / ¥6.0M',
-          bud: '¥208k', budDelta: '+2.1% 略超', budSub: '季预算 ¥240k', budPct: 84,
+          budUsed: 208, budTotal: 240, budLabel: '季预算',
           yoy: '1,412', yoyDelta: '+34.0%', yoyNow: 94, yoyPrev: 70, yoyNowNum: '1412', yoyPrevNum: '1054'
         }
       };
+
+      function fmtK(v) {
+        return '¥' + (v % 1 === 0 ? String(v) : v.toFixed(1)) + 'k';
+      }
 
       var CIRC = 2 * Math.PI * 20;
 
@@ -497,11 +501,17 @@
         document.getElementById('goalSub').textContent = d.goalSub;
         document.getElementById('ringFg').style.strokeDashoffset = (CIRC * (1 - d.goal / 100)).toFixed(2);
 
-        document.getElementById('budVal').textContent = d.bud;
-        document.getElementById('budDelta').textContent = d.budDelta;
-        document.getElementById('budSub').textContent = d.budSub;
-        document.getElementById('budPct').textContent = d.budPct + '%';
-        document.getElementById('budFill').style.width = d.budPct + '%';
+        var budPct = Math.round((d.budUsed / d.budTotal) * 100);
+        var isBudWarn = budPct > 80;
+        var budDeltaEl = document.getElementById('budDelta');
+        var budFillEl = document.getElementById('budFill');
+        document.getElementById('budVal').textContent = fmtK(d.budUsed);
+        document.getElementById('budSub').textContent = d.budLabel + ' ' + fmtK(d.budTotal);
+        budDeltaEl.textContent = isBudWarn ? ('+' + (budPct - 80) + '% 超阈值') : ('-' + (80 - budPct) + '% 结余');
+        budDeltaEl.className = 'delta ' + (isBudWarn ? 'warn' : 'up');
+        document.getElementById('budPct').textContent = budPct + '%';
+        budFillEl.style.width = Math.min(100, budPct) + '%';
+        budFillEl.style.background = isBudWarn ? 'var(--amber)' : 'var(--emerald)';
 
         document.getElementById('yoyVal').textContent = d.yoy;
         document.getElementById('yoyDelta').textContent = d.yoyDelta;

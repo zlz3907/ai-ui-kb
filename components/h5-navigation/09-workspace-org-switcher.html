@@ -564,6 +564,7 @@
       var query = '';
       var sandboxSeq = 1;
 
+      var switcherWrap = document.querySelector('.switcher-wrap');
       var triggerBtn = document.getElementById('triggerBtn');
       var menuPanel = document.getElementById('menuPanel');
       var searchInput = document.getElementById('searchInput');
@@ -589,6 +590,10 @@
         trigSub.textContent = org.tier + ' · ' + org.members + ' 成员 · ' + org.region;
       }
 
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
       function renderList() {
         var q = query.trim().toLowerCase();
         var filtered = ORGS.filter(function (o) {
@@ -597,7 +602,7 @@
 
         orgList.innerHTML = '';
         if (!filtered.length) {
-          orgList.innerHTML = '<div class="empty-msg">未找到匹配 “' + query + '” 的工作空间</div>';
+          orgList.innerHTML = '<div class="empty-msg">未找到匹配 “' + escapeHtml(query) + '” 的工作空间</div>';
         } else {
           filtered.forEach(function (o) {
             var btn = document.createElement('button');
@@ -621,6 +626,7 @@
               activeOrgId = o.id;
               renderTrigger();
               renderList();
+              setOpen(false);
             });
             orgList.appendChild(btn);
           });
@@ -671,6 +677,10 @@
         searchInput.value = '';
         renderTrigger();
         renderList();
+      });
+
+      document.addEventListener('click', function (ev) {
+        if (isOpen && !switcherWrap.contains(ev.target)) setOpen(false);
       });
 
       document.addEventListener('keydown', function (ev) {

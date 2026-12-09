@@ -516,11 +516,32 @@
       var searchInput = document.getElementById('searchInput');
       var pills = Array.from(document.querySelectorAll('.f-pill'));
 
+      function fallbackCopy(text) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(ta);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(function () { fallbackCopy(text); });
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
       function render() {
         var q = query.trim().toLowerCase();
         var items = LOGS.filter(function (l) {
           var matchCat = activeCat === 'all' || l.cat === activeCat;
-          var text = (l.actor + ' ' + l.action + ' ' + l.target + ' ' + l.ip + ' ' + l.newVal).toLowerCase();
+          var text = (l.id + ' ' + l.actor + ' ' + l.action + ' ' + l.target + ' ' + l.ip + ' ' + l.oldVal + ' ' + l.newVal).toLowerCase();
           return matchCat && (!q || text.indexOf(q) !== -1);
         });
 
@@ -554,9 +575,11 @@
               '</div>' +
               '<div class="payload-box' + (isOpen ? ' open' : '') + '">' +
                 '<div class="payload-bar"><span>' + l.id + '.json</span><button class="copy-mini" type="button">复制 JSON</button></div>' +
-                '<pre class="payload-pre">' + jsonStr + '</pre>' +
+                '<pre class="payload-pre"></pre>' +
               '</div>' +
             '</div>';
+
+          el.querySelector('.payload-pre').textContent = jsonStr;
 
           var toggleBtn = el.querySelector('.json-btn');
           var copyBtn = el.querySelector('.copy-mini');
@@ -567,9 +590,7 @@
           });
 
           copyBtn.addEventListener('click', function () {
-            if (navigator.clipboard && navigator.clipboard.writeText) {
-              navigator.clipboard.writeText(jsonStr).catch(function () {});
-            }
+            copyText(jsonStr);
             copyBtn.textContent = '已复制 ✓';
             setTimeout(function () { copyBtn.textContent = '复制 JSON'; }, 1100);
           });

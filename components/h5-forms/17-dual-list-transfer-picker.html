@@ -951,8 +951,8 @@
         elRightAll.checked = rightVisible.length > 0 && rightCheckedVisible === rightVisible.length;
         elRightAll.indeterminate = rightCheckedVisible > 0 && rightCheckedVisible < rightVisible.length;
 
-        elBtnToRight.disabled = state.leftChecked.size === 0;
-        elBtnToLeft.disabled = state.rightChecked.size === 0;
+        elBtnToRight.disabled = leftCheckedVisible === 0;
+        elBtnToLeft.disabled = rightCheckedVisible === 0;
         elBtnAllRight.disabled = leftVisible.length === 0;
         elBtnAllLeft.disabled = rightVisible.length === 0;
 
@@ -995,25 +995,37 @@
       });
 
       elBtnToRight.addEventListener('click', function () {
+        var visible = getLeftItems();
         var count = 0;
-        ALL_ITEMS.forEach(function (it) {
-          if (state.leftChecked.has(it.id) && state.selectedIds.indexOf(it.id) === -1) {
-            state.selectedIds.push(it.id);
-            count++;
+        visible.forEach(function (it) {
+          if (state.leftChecked.has(it.id)) {
+            if (state.selectedIds.indexOf(it.id) === -1) {
+              state.selectedIds.push(it.id);
+              count++;
+            }
+            state.leftChecked.delete(it.id);
           }
         });
-        state.leftChecked.clear();
-        state.activePreset = '';
-        if (count) showToast('已移入 ' + count + ' 项');
+        if (count) {
+          state.activePreset = '';
+          showToast('已移入 ' + count + ' 项');
+        }
         render();
       });
 
       elBtnToLeft.addEventListener('click', function () {
-        var count = state.rightChecked.size;
-        state.selectedIds = state.selectedIds.filter(function (id) { return !state.rightChecked.has(id); });
-        state.rightChecked.clear();
-        state.activePreset = '';
-        if (count) showToast('已移出 ' + count + ' 项');
+        var visible = getRightItems();
+        var toMove = new Set();
+        visible.forEach(function (it) {
+          if (state.rightChecked.has(it.id)) toMove.add(it.id);
+        });
+        var count = toMove.size;
+        if (count) {
+          state.selectedIds = state.selectedIds.filter(function (id) { return !toMove.has(id); });
+          toMove.forEach(function (id) { state.rightChecked.delete(id); });
+          state.activePreset = '';
+          showToast('已移出 ' + count + ' 项');
+        }
         render();
       });
 

@@ -694,10 +694,11 @@
 
       function seedData() {
         const m = MODES[mode];
+        const prevIsolated = racks.map((r) => !!r.isolated);
         racks = Array.from({ length: 70 }, (_, i) => {
           const load = Math.max(18, Math.min(98, Math.round(m.base + Math.sin(i * 0.7) * (m.spread * 0.6) + (Math.random() - 0.45) * m.spread)));
           const temp = Math.round(38 + load * 0.36);
-          return { id: 'RACK-' + String(i + 1).padStart(2, '0'), load, temp, isolated: false };
+          return { id: 'RACK-' + String(i + 1).padStart(2, '0'), load, temp, isolated: !!prevIsolated[i] };
         });
         wave = Array.from({ length: 24 }, (_, i) =>
           Math.max(20, Math.min(98, Math.round(m.base + Math.sin(i * 0.55) * 11 + (Math.random() - 0.5) * 12)))

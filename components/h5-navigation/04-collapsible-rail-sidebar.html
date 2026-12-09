@@ -891,6 +891,7 @@
       var tooltip = document.getElementById('railTooltip');
       var navItems = Array.from(document.querySelectorAll('.nav-item'));
       var currentKey = 'inbox';
+      var actionTimer = null;
 
       function setCollapsed(collapsed) {
         shell.classList.toggle('is-collapsed', collapsed);
@@ -900,6 +901,10 @@
       }
 
       function renderView(key) {
+        if (actionTimer) {
+          clearTimeout(actionTimer);
+          actionTimer = null;
+        }
         currentKey = key;
         var v = VIEWS[key];
         wsSection.textContent = v.section;
@@ -958,9 +963,12 @@
       });
 
       quickActionBtn.addEventListener('click', function () {
-        var orig = VIEWS[currentKey].action;
+        if (actionTimer) clearTimeout(actionTimer);
         quickActionBtn.textContent = '已执行 ✓';
-        setTimeout(function () { quickActionBtn.textContent = orig; }, 1100);
+        actionTimer = setTimeout(function () {
+          actionTimer = null;
+          quickActionBtn.textContent = VIEWS[currentKey].action;
+        }, 1100);
       });
 
       document.addEventListener('keydown', function (ev) {

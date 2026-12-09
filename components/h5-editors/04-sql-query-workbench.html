@@ -38,6 +38,8 @@
       --accent-soft: rgba(79, 70, 229, 0.1);
       --emerald: #059669;
       --emerald-soft: rgba(16, 185, 129, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.1);
       --amber: #b45309;
       --shadow: 0 14px 34px -18px rgba(15, 23, 42, 0.14);
       --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
@@ -57,6 +59,8 @@
       --accent-soft: rgba(129, 140, 248, 0.16);
       --emerald: #34d399;
       --emerald-soft: rgba(16, 185, 129, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(244, 63, 94, 0.16);
       --amber: #fcd34d;
       --shadow: 0 18px 40px -18px rgba(0, 0, 0, 0.65);
     }
@@ -274,6 +278,33 @@
       font-weight: 600;
     }
 
+    .metric-err {
+      color: var(--rose);
+      font-weight: 600;
+    }
+
+    .err-banner {
+      display: none;
+      padding: 10px 14px;
+      background: var(--rose-soft);
+      border-bottom: 1px solid var(--line);
+      color: var(--rose);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+
+    .err-banner.is-show {
+      display: block;
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--muted);
+      padding: 20px 12px;
+    }
+
     .copy-csv {
       appearance: none;
       border: 1px solid var(--line);
@@ -385,14 +416,7 @@
       <button type="button" class="preset-pill" data-preset="funnel">渠道转化漏斗</button>
     </div>
 
-    <div class="chip-row" aria-label="Schema 字段快速插入">
-      <span class="bar-label">字段插入:</span>
-      <button type="button" class="col-chip" data-col="org_name">org_name<span>text</span></button>
-      <button type="button" class="col-chip" data-col="plan_tier">plan_tier<span>enum</span></button>
-      <button type="button" class="col-chip" data-col="mrr_cny">mrr_cny<span>int</span></button>
-      <button type="button" class="col-chip" data-col="active_seats">active_seats<span>int</span></button>
-      <button type="button" class="col-chip" data-col="retention_pct">retention_pct<span>float</span></button>
-    </div>
+    <div class="chip-row" id="chipRow" aria-label="Schema 字段快速插入"></div>
 
     <textarea id="sqlInput" class="sql-editor" spellcheck="false" aria-label="SQL 编辑器"></textarea>
 
@@ -404,6 +428,8 @@
       <button type="button" class="copy-csv" id="csvBtn">复制 CSV</button>
     </div>
 
+    <div class="err-banner" id="errBanner" role="alert"></div>
+
     <div class="table-wrap">
       <table>
         <thead id="thead"></thead>
@@ -414,47 +440,34 @@
 
   <script>
     (function () {
-      var PRESETS = {
-        revenue: {
-          sql: "SELECT org_name, plan_tier, active_seats, mrr_cny, retention_pct\nFROM workspace_billing\nWHERE status = 'active'\nORDER BY mrr_cny DESC\nLIMIT 5;",
+      var TABLES = {
+        workspace_billing: {
           cols: [
-            { k: 'org_name', label: 'org_name', num: false },
-            { k: 'plan_tier', label: 'plan_tier', num: false, tag: true },
-            { k: 'active_seats', label: 'active_seats', num: true },
-            { k: 'mrr_cny', label: 'mrr_cny', num: true },
-            { k: 'retention_pct', label: 'retention_pct', num: true }
+            { k: 'org_name', label: 'org_name', type: 'text', num: false },
+            { k: 'plan_tier', label: 'plan_tier', type: 'enum', num: false, tag: true },
+            { k: 'active_seats', label: 'active_seats', type: 'int', num: true },
+            { k: 'mrr_cny', label: 'mrr_cny', type: 'int', num: true },
+            { k: 'retention_pct', label: 'retention_pct', type: 'float', num: true },
+            { k: 'status', label: 'status', type: 'enum', num: false, hiddenByDefault: true }
           ],
           rows: [
-            { org_name: '星云智造科技', plan_tier: 'Enterprise', active_seats: 148, mrr_cny: 88400, retention_pct: 98.4 },
-            { org_name: '极光跨境物流', plan_tier: 'Enterprise', active_seats: 96, mrr_cny: 57600, retention_pct: 96.1 },
-            { org_name: '青藤在线教育', plan_tier: 'Scale', active_seats: 64, mrr_cny: 31200, retention_pct: 94.8 },
-            { org_name: '像素引擎工作室', plan_tier: 'Scale', active_seats: 42, mrr_cny: 20580, retention_pct: 91.5 },
-            { org_name: '云杉医疗数据', plan_tier: 'Pro', active_seats: 28, mrr_cny: 11200, retention_pct: 97.2 }
+            { org_name: '星云智造科技', plan_tier: 'Enterprise', active_seats: 148, mrr_cny: 88400, retention_pct: 98.4, status: 'active' },
+            { org_name: '极光跨境物流', plan_tier: 'Enterprise', active_seats: 96, mrr_cny: 57600, retention_pct: 96.1, status: 'active' },
+            { org_name: '青藤在线教育', plan_tier: 'Scale', active_seats: 64, mrr_cny: 31200, retention_pct: 94.8, status: 'active' },
+            { org_name: '像素引擎工作室', plan_tier: 'Scale', active_seats: 42, mrr_cny: 20580, retention_pct: 91.5, status: 'active' },
+            { org_name: '云杉医疗数据', plan_tier: 'Pro', active_seats: 28, mrr_cny: 11200, retention_pct: 97.2, status: 'active' },
+            { org_name: '北辰零售集团', plan_tier: 'Enterprise', active_seats: 52, mrr_cny: 36400, retention_pct: 74.2, status: 'at_risk' },
+            { org_name: '微光互动传媒', plan_tier: 'Scale', active_seats: 21, mrr_cny: 10500, retention_pct: 79.8, status: 'at_risk' },
+            { org_name: '海岳供应链', plan_tier: 'Pro', active_seats: 14, mrr_cny: 5600, retention_pct: 82.1, status: 'at_risk' }
           ]
         },
-        churn: {
-          sql: "SELECT org_name, plan_tier, active_seats, mrr_cny, retention_pct\nFROM workspace_billing\nWHERE retention_pct < 85.0\nORDER BY mrr_cny DESC;",
+        acquisition_funnel_30d: {
           cols: [
-            { k: 'org_name', label: 'org_name', num: false },
-            { k: 'plan_tier', label: 'plan_tier', num: false, tag: true },
-            { k: 'active_seats', label: 'active_seats', num: true },
-            { k: 'mrr_cny', label: 'mrr_cny', num: true },
-            { k: 'retention_pct', label: 'retention_pct', num: true }
-          ],
-          rows: [
-            { org_name: '北辰零售集团', plan_tier: 'Enterprise', active_seats: 52, mrr_cny: 36400, retention_pct: 74.2 },
-            { org_name: '微光互动传媒', plan_tier: 'Scale', active_seats: 21, mrr_cny: 10500, retention_pct: 79.8 },
-            { org_name: '海岳供应链', plan_tier: 'Pro', active_seats: 14, mrr_cny: 5600, retention_pct: 82.1 }
-          ]
-        },
-        funnel: {
-          sql: "SELECT channel, signups, activated, paid_orgs, conv_rate\nFROM acquisition_funnel_30d\nORDER BY paid_orgs DESC;",
-          cols: [
-            { k: 'channel', label: 'channel', num: false },
-            { k: 'signups', label: 'signups', num: true },
-            { k: 'activated', label: 'activated', num: true },
-            { k: 'paid_orgs', label: 'paid_orgs', num: true },
-            { k: 'conv_rate', label: 'conv_rate', num: true }
+            { k: 'channel', label: 'channel', type: 'text', num: false },
+            { k: 'signups', label: 'signups', type: 'int', num: true },
+            { k: 'activated', label: 'activated', type: 'int', num: true },
+            { k: 'paid_orgs', label: 'paid_orgs', type: 'int', num: true },
+            { k: 'conv_rate', label: 'conv_rate', type: 'pct', num: true }
           ],
           rows: [
             { channel: 'Docs & SEO', signups: 4280, activated: 1940, paid_orgs: 312, conv_rate: '7.29%' },
@@ -465,28 +478,63 @@
         }
       };
 
-      var activeKey = 'revenue';
-      var currentCols = PRESETS.revenue.cols;
-      var currentRows = PRESETS.revenue.rows.slice();
+      var PRESETS = {
+        revenue: {
+          table: 'workspace_billing',
+          sql: "SELECT org_name, plan_tier, active_seats, mrr_cny, retention_pct\nFROM workspace_billing\nWHERE status = 'active'\nORDER BY mrr_cny DESC\nLIMIT 5;"
+        },
+        churn: {
+          table: 'workspace_billing',
+          sql: "SELECT org_name, plan_tier, active_seats, mrr_cny, retention_pct\nFROM workspace_billing\nWHERE retention_pct < 85.0\nORDER BY mrr_cny DESC;"
+        },
+        funnel: {
+          table: 'acquisition_funnel_30d',
+          sql: "SELECT channel, signups, activated, paid_orgs, conv_rate\nFROM acquisition_funnel_30d\nORDER BY paid_orgs DESC;"
+        }
+      };
+
+      var activeTable = 'workspace_billing';
+      var currentCols = TABLES.workspace_billing.cols.filter(function (c) { return !c.hiddenByDefault; });
+      var currentRows = TABLES.workspace_billing.rows.filter(function (r) { return r.status === 'active'; });
       var sortState = { col: null, asc: false };
 
       var sqlInput = document.getElementById('sqlInput');
+      var chipRow = document.getElementById('chipRow');
       var runBtn = document.getElementById('runBtn');
       var runLabel = document.getElementById('runLabel');
       var execStatus = document.getElementById('execStatus');
       var execMeta = document.getElementById('execMeta');
+      var errBanner = document.getElementById('errBanner');
       var thead = document.getElementById('thead');
       var tbody = document.getElementById('tbody');
       var csvBtn = document.getElementById('csvBtn');
+
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function renderSchemaChips(tableKey) {
+        var tbl = TABLES[tableKey] || TABLES.workspace_billing;
+        var html = '<span class="bar-label">' + escapeHtml(tableKey) + ' 字段:</span>';
+        tbl.cols.forEach(function (c) {
+          html += '<button type="button" class="col-chip" data-col="' + c.k + '">' + c.k + '<span>' + c.type + '</span></button>';
+        });
+        chipRow.innerHTML = html;
+      }
 
       function renderTable() {
         var headHtml = '<tr>';
         currentCols.forEach(function (c) {
           var arrow = sortState.col === c.k ? (sortState.asc ? ' ↑' : ' ↓') : '';
-          headHtml += '<th data-col="' + c.k + '">' + c.label + arrow + '</th>';
+          headHtml += '<th data-col="' + c.k + '">' + escapeHtml(c.label) + arrow + '</th>';
         });
         headHtml += '</tr>';
         thead.innerHTML = headHtml;
+
+        if (!currentRows.length) {
+          tbody.innerHTML = '<tr><td class="empty-row" colspan="' + Math.max(1, currentCols.length) + '">查询返回 0 行记录</td></tr>';
+          return;
+        }
 
         var bodyHtml = '';
         currentRows.forEach(function (row) {
@@ -494,12 +542,12 @@
           currentCols.forEach(function (c) {
             var val = row[c.k];
             if (c.tag) {
-              bodyHtml += '<td><span class="plan-tag">' + val + '</span></td>';
+              bodyHtml += '<td><span class="plan-tag">' + escapeHtml(val) + '</span></td>';
             } else if (c.num) {
               var formatted = typeof val === 'number' ? val.toLocaleString('en-US') : val;
-              bodyHtml += '<td class="num">' + formatted + '</td>';
+              bodyHtml += '<td class="num">' + escapeHtml(formatted) + '</td>';
             } else {
-              bodyHtml += '<td>' + val + '</td>';
+              bodyHtml += '<td>' + escapeHtml(val) + '</td>';
             }
           });
           bodyHtml += '</tr>';
@@ -507,57 +555,184 @@
         tbody.innerHTML = bodyHtml;
       }
 
+      function showQueryError(msg) {
+        execStatus.className = 'metric-err';
+        execStatus.textContent = '● 执行失败';
+        execMeta.textContent = '0 行 · 0 ms';
+        errBanner.textContent = msg;
+        errBanner.classList.add('is-show');
+        runBtn.disabled = false;
+        runLabel.textContent = '运行查询';
+      }
+
+      function clearQueryError() {
+        execStatus.className = 'metric-ok';
+        errBanner.textContent = '';
+        errBanner.classList.remove('is-show');
+      }
+
+      function parseNumeric(val) {
+        if (typeof val === 'number') return val;
+        var s = String(val).replace(/[%,\s]/g, '');
+        var n = Number(s);
+        return s !== '' && !isNaN(n) ? n : NaN;
+      }
+
+      function evalWhere(rows, whereClause) {
+        if (!whereClause) return rows;
+        var conds = whereClause.split(/\s+AND\s+/i);
+        return rows.filter(function (row) {
+          for (var i = 0; i < conds.length; i++) {
+            var c = conds[i].trim();
+            if (!c) continue;
+            var m = c.match(/^([a-zA-Z_][a-zA-Z0-9_]*)\s*(=|!=|<>|>=|<=|>|<|LIKE)\s*(.+)$/i);
+            if (!m) throw new Error('无法解析 WHERE 条件: ' + c);
+            var col = m[1];
+            var op = m[2].toUpperCase();
+            var rawVal = m[3].trim().replace(/^['"]|['"]$/g, '');
+            if (!(col in row)) throw new Error('未知过滤字段: ' + col);
+            var cell = row[col];
+            var cn = parseNumeric(cell);
+            var vn = parseNumeric(rawVal);
+            var bothNum = !isNaN(cn) && !isNaN(vn);
+
+            if (op === '=') {
+              if (bothNum ? cn !== vn : String(cell).toLowerCase() !== rawVal.toLowerCase()) return false;
+            } else if (op === '!=' || op === '<>') {
+              if (bothNum ? cn === vn : String(cell).toLowerCase() === rawVal.toLowerCase()) return false;
+            } else if (op === '>') {
+              if (!bothNum || !(cn > vn)) return false;
+            } else if (op === '>=') {
+              if (!bothNum || !(cn >= vn)) return false;
+            } else if (op === '<') {
+              if (!bothNum || !(cn < vn)) return false;
+            } else if (op === '<=') {
+              if (!bothNum || !(cn <= vn)) return false;
+            } else if (op === 'LIKE') {
+              var pat = new RegExp('^' + rawVal.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/%/g, '.*').replace(/_/g, '.') + '$', 'i');
+              if (!pat.test(String(cell))) return false;
+            }
+          }
+          return true;
+        });
+      }
+
       function executeQuery() {
         var sql = sqlInput.value.trim();
+        if (!sql) {
+          showQueryError('SQL 查询不能为空，请输入 SELECT 语句。');
+          return;
+        }
+        if (/\b(INSERT|UPDATE|DELETE|DROP|ALTER)\b/i.test(sql)) {
+          showQueryError('只读工作台已拦截写操作：禁止执行 INSERT / UPDATE / DELETE / DROP / ALTER 语句。');
+          return;
+        }
+        if (!/^SELECT\b/i.test(sql)) {
+          showQueryError('仅支持以 SELECT 开头的只读查询语句。');
+          return;
+        }
+
+        clearQueryError();
         runBtn.disabled = true;
         runLabel.textContent = '执行中...';
         execStatus.textContent = '◌ 查询运行中';
 
-        var delay = 140 + Math.floor(Math.random() * 140);
+        var delay = 140 + Math.floor(Math.random() * 120);
         setTimeout(function () {
-          var preset = PRESETS[activeKey];
-          if (/funnel/i.test(sql)) preset = PRESETS.funnel;
-          else if (/retention_pct\s*</i.test(sql)) preset = PRESETS.churn;
+          try {
+            var cleaned = sql.replace(/;\s*$/, '').replace(/\s+/g, ' ').trim();
+            var fromMatch = cleaned.match(/\bFROM\s+([a-zA-Z_][a-zA-Z0-9_]*)/i);
+            if (!fromMatch) throw new Error('缺少 FROM 数据表子句，可用表: workspace_billing, acquisition_funnel_30d');
+            var tblName = fromMatch[1];
+            if (!TABLES[tblName]) throw new Error('未找到数据表 "' + tblName + '"，可用表: workspace_billing, acquisition_funnel_30d');
 
-          currentCols = preset.cols;
-          currentRows = preset.rows.slice();
+            activeTable = tblName;
+            renderSchemaChips(activeTable);
+            var tbl = TABLES[tblName];
 
-          var limitMatch = sql.match(/LIMIT\s+(\d+)/i);
-          if (limitMatch) {
-            currentRows = currentRows.slice(0, Math.max(1, Number(limitMatch[1])));
+            // Project columns from SELECT clause
+            var selMatch = cleaned.match(/^SELECT\s+(.+?)\s+FROM\b/i);
+            var nextCols = tbl.cols.filter(function (c) { return !c.hiddenByDefault; });
+            if (selMatch && selMatch[1].trim() !== '*') {
+              var requested = selMatch[1].split(',').map(function (s) { return s.trim().split(/\s+AS\s+/i)[0].trim(); }).filter(Boolean);
+              var projected = [];
+              requested.forEach(function (name) {
+                var found = tbl.cols.filter(function (c) { return c.k.toLowerCase() === name.toLowerCase(); })[0];
+                if (!found) throw new Error('表 ' + tblName + ' 中不存在字段: ' + name);
+                projected.push(found);
+              });
+              if (projected.length) nextCols = projected;
+            }
+
+            var rows = tbl.rows.slice();
+
+            // WHERE clause
+            var whereMatch = cleaned.match(/\bWHERE\s+(.+?)(?=\s+ORDER\s+BY\b|\s+LIMIT\b|$)/i);
+            if (whereMatch) {
+              rows = evalWhere(rows, whereMatch[1].trim());
+            }
+
+            // ORDER BY clause
+            var orderMatch = cleaned.match(/\bORDER\s+BY\s+([a-zA-Z_][a-zA-Z0-9_]*)(?:\s+(ASC|DESC))?/i);
+            if (orderMatch) {
+              var oCol = orderMatch[1];
+              var oAsc = (orderMatch[2] || 'ASC').toUpperCase() === 'ASC';
+              rows.sort(function (a, b) {
+                var an = parseNumeric(a[oCol]);
+                var bn = parseNumeric(b[oCol]);
+                var cmp = (!isNaN(an) && !isNaN(bn)) ? an - bn : String(a[oCol]).localeCompare(String(b[oCol]));
+                return oAsc ? cmp : -cmp;
+              });
+              sortState = { col: oCol, asc: oAsc };
+            } else {
+              sortState = { col: null, asc: false };
+            }
+
+            // LIMIT clause (allow 0)
+            var limitMatch = cleaned.match(/\bLIMIT\s+(\d+)\b/i);
+            if (limitMatch) {
+              rows = rows.slice(0, Math.max(0, Number(limitMatch[1])));
+            }
+
+            currentCols = nextCols;
+            currentRows = rows;
+
+            var ms = 14 + Math.floor(Math.random() * 28);
+            execStatus.className = 'metric-ok';
+            execStatus.textContent = '● 执行成功';
+            execMeta.textContent = currentRows.length + ' 行 · ' + ms + ' ms';
+            runBtn.disabled = false;
+            runLabel.textContent = '运行查询';
+            renderTable();
+          } catch (err) {
+            showQueryError(err.message);
           }
-
-          sortState = { col: null, asc: false };
-          var ms = 14 + Math.floor(Math.random() * 28);
-          execStatus.textContent = '● 执行成功';
-          execMeta.textContent = currentRows.length + ' 行 · ' + ms + ' ms';
-          runBtn.disabled = false;
-          runLabel.textContent = '运行查询';
-          renderTable();
         }, delay);
       }
 
       document.querySelectorAll('.preset-pill').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          activeKey = btn.getAttribute('data-preset');
+          var key = btn.getAttribute('data-preset');
           document.querySelectorAll('.preset-pill').forEach(function (b) {
             b.classList.toggle('is-active', b === btn);
           });
-          sqlInput.value = PRESETS[activeKey].sql;
+          activeTable = PRESETS[key].table;
+          renderSchemaChips(activeTable);
+          sqlInput.value = PRESETS[key].sql;
           executeQuery();
         });
       });
 
-      document.querySelectorAll('.col-chip').forEach(function (chip) {
-        chip.addEventListener('click', function () {
-          var col = chip.getAttribute('data-col');
-          var start = sqlInput.selectionStart || sqlInput.value.length;
-          var end = sqlInput.selectionEnd || sqlInput.value.length;
-          var val = sqlInput.value;
-          sqlInput.value = val.slice(0, start) + col + val.slice(end);
-          sqlInput.focus();
-          sqlInput.setSelectionRange(start + col.length, start + col.length);
-        });
+      chipRow.addEventListener('click', function (e) {
+        var chip = e.target.closest('.col-chip');
+        if (!chip) return;
+        var col = chip.getAttribute('data-col');
+        var start = typeof sqlInput.selectionStart === 'number' ? sqlInput.selectionStart : sqlInput.value.length;
+        var end = typeof sqlInput.selectionEnd === 'number' ? sqlInput.selectionEnd : sqlInput.value.length;
+        var val = sqlInput.value;
+        sqlInput.value = val.slice(0, start) + col + val.slice(end);
+        sqlInput.focus();
+        sqlInput.setSelectionRange(start + col.length, start + col.length);
       });
 
       thead.addEventListener('click', function (e) {
@@ -572,8 +747,8 @@
         }
         currentRows.sort(function (a, b) {
           var av = a[col], bv = b[col];
-          var an = parseFloat(String(av).replace(/[% ,]/g, ''));
-          var bn = parseFloat(String(bv).replace(/[% ,]/g, ''));
+          var an = parseNumeric(av);
+          var bn = parseNumeric(bv);
           var cmp = (!isNaN(an) && !isNaN(bn)) ? an - bn : String(av).localeCompare(String(bv));
           return sortState.asc ? cmp : -cmp;
         });
@@ -588,23 +763,50 @@
         }
       });
 
+      function csvQuote(val) {
+        var s = val === null || val === undefined ? '' : String(val);
+        if (/[",\r\n]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function copyText(text, onDone) {
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          onDone();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onDone, fallback);
+        } else {
+          fallback();
+        }
+      }
+
       csvBtn.addEventListener('click', function () {
-        var header = currentCols.map(function (c) { return c.label; }).join(',');
+        var header = currentCols.map(function (c) { return csvQuote(c.label); }).join(',');
         var lines = currentRows.map(function (r) {
-          return currentCols.map(function (c) { return r[c.k]; }).join(',');
+          return currentCols.map(function (c) { return csvQuote(r[c.k]); }).join(',');
         });
         var csv = [header].concat(lines).join('\n');
         var ok = function () {
           csvBtn.textContent = '已复制 ✓';
           setTimeout(function () { csvBtn.textContent = '复制 CSV'; }, 1300);
         };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(csv).then(ok, ok);
-        } else {
-          ok();
-        }
+        copyText(csv, ok);
       });
 
+      renderSchemaChips(activeTable);
       sqlInput.value = PRESETS.revenue.sql;
       renderTable();
     })();

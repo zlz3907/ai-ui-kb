@@ -479,7 +479,7 @@
 
           <div class="outlier-box">
             <div class="outlier-title">
-              <span>离群样本 (&gt; Q3 + 1.5×IQR)</span>
+              <span id="outlierFence">离群样本 (&gt; Q3 + 1.5×IQR)</span>
               <span id="outlierCount" style="font-family:var(--font-mono);color:var(--muted);">3 个</span>
             </div>
             <div class="outlier-chips" id="outlierChips"></div>
@@ -498,7 +498,7 @@
       var DATA = {
         latency: {
           unit: 'ms',
-          maxY: 320,
+          maxY: 360,
           groups: [
             {
               name: 'API Gateway', short: 'Gateway', samples: '12,480',
@@ -509,7 +509,7 @@
             {
               name: 'Checkout Core', short: 'Checkout', samples: '8,920',
               min: 42, q1: 88, med: 126, q3: 174, max: 245,
-              outliers: [288, 304],
+              outliers: [318, 342],
               note: 'IQR 跨度达 86ms，受风控同步校验分支影响呈现明显右偏长尾。'
             },
             {
@@ -528,7 +528,7 @@
         },
         payload: {
           unit: 'KB',
-          maxY: 160,
+          maxY: 200,
           groups: [
             {
               name: 'API Gateway', short: 'Gateway', samples: '12,480',
@@ -539,13 +539,13 @@
             {
               name: 'Checkout Core', short: 'Checkout', samples: '8,920',
               min: 14, q1: 32, med: 52, q3: 76, max: 118,
-              outliers: [144, 152],
+              outliers: [154, 172],
               note: '包含多 SKU 优惠明细与税费拆单字段，上四分位偏高。'
             },
             {
               name: 'Search Engine', short: 'Search', samples: '24,150',
               min: 18, q1: 42, med: 64, q3: 92, max: 132,
-              outliers: [148, 156],
+              outliers: [176, 192],
               note: '列表分页返回富媒体摘要，建议针对移动端开启字段裁剪。'
             },
             {
@@ -571,11 +571,23 @@
         return n;
       }
 
+      function getUpperFence(g) {
+        return g.q3 + 1.5 * (g.q3 - g.q1);
+      }
+
+      function getStrictOutliers(g) {
+        var fence = getUpperFence(g);
+        return g.outliers.filter(function (v) { return v > fence; });
+      }
+
       function updateInspector() {
         var ds = DATA[state.metric];
         var g = ds.groups[state.active];
         var u = ' ' + ds.unit;
         var iqr = g.q3 - g.q1;
+        var upperFence = getUpperFence(g);
+        var fenceStr = Number.isInteger(upperFence) ? String(upperFence) : upperFence.toFixed(1);
+        var validOutliers = getStrictOutliers(g);
         var upperGap = g.q3 - g.med;
         var lowerGap = g.med - g.q1;
         var skew = upperGap > lowerGap * 1.15 ? '右偏 +' : lowerGap > upperGap * 1.15 ? '左偏 -' : '近对称';
@@ -593,8 +605,9 @@
 
         var chips = document.getElementById('outlierChips');
         chips.innerHTML = '';
-        document.getElementById('outlierCount').textContent = g.outliers.length + ' 个';
-        g.outliers.forEach(function (val) {
+        document.getElementById('outlierFence').textContent = '离群样本 (> Q3+1.5×IQR = ' + fenceStr + u + ')';
+        document.getElementById('outlierCount').textContent = validOutliers.length + ' 个';
+        validOutliers.forEach(function (val) {
           var sp = document.createElement('span');
           sp.className = 'o-chip';
           sp.textContent = val + u;
@@ -707,7 +720,7 @@
 
           // Outliers
           if (state.showOutliers) {
-            g.outliers.forEach(function (ov, oi) {
+            getStrictOutliers(g).forEach(function (ov, oi) {
               var jitter = ((oi % 2 === 0 ? -1 : 1) * (oi > 0 ? 5 : 0));
               grp.appendChild(el('circle', {
                 cx: (cx + jitter).toFixed(1),

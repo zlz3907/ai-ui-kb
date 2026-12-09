@@ -340,6 +340,14 @@
       var retryNetBtn = document.getElementById('retryNetBtn');
       var emptyTip = document.getElementById('emptyTip');
       var netState = 'offline'; // offline | reconnecting | online
+      var reconnectTimer = null;
+      var syncTextTimer = null;
+      var changelogTimer = null;
+
+      function clearReconnectTimers() {
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+        if (syncTextTimer) { clearTimeout(syncTextTimer); syncTextTimer = null; }
+      }
 
       function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -382,15 +390,27 @@
 
       document.querySelectorAll('[data-close]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          var target = document.getElementById(btn.getAttribute('data-close'));
+          var id = btn.getAttribute('data-close');
+          var target = document.getElementById(id);
+          if (id === 'b-net') {
+            clearReconnectTimers();
+            if (netState === 'reconnecting') {
+              netState = 'offline';
+              syncNetBanner();
+            }
+          }
           if (target) target.hidden = true;
           checkEmpty();
         });
       });
 
       document.getElementById('changelogBtn').addEventListener('click', function (e) {
+        if (changelogTimer) clearTimeout(changelogTimer);
         e.target.textContent = '已展开日志 ✓';
-        setTimeout(function () { e.target.textContent = '查看更新'; }, 1200);
+        changelogTimer = setTimeout(function () {
+          changelogTimer = null;
+          e.target.textContent = '查看更新';
+        }, 1200);
       });
 
       document.getElementById('ackMaintBtn').addEventListener('click', function () {
@@ -399,20 +419,28 @@
       });
 
       retryNetBtn.addEventListener('click', function () {
+        if (netState === 'reconnecting') return;
         if (netState === 'online') {
+          if (syncTextTimer) clearTimeout(syncTextTimer);
           retryNetBtn.textContent = '已同步 ✓';
-          setTimeout(function () { retryNetBtn.textContent = '刷新视图'; }, 1000);
+          syncTextTimer = setTimeout(function () {
+            syncTextTimer = null;
+            if (netState === 'online') retryNetBtn.textContent = '刷新视图';
+          }, 1000);
           return;
         }
+        clearReconnectTimers();
         netState = 'reconnecting';
         syncNetBanner();
-        setTimeout(function () {
+        reconnectTimer = setTimeout(function () {
+          reconnectTimer = null;
           netState = 'online';
           syncNetBanner();
         }, 720);
       });
 
       document.getElementById('toggleOfflineBtn').addEventListener('click', function () {
+        clearReconnectTimers();
         bNet.hidden = false;
         netState = 'offline';
         syncNetBanner();
@@ -420,6 +448,7 @@
       });
 
       document.getElementById('restoreAllBtn').addEventListener('click', function () {
+        clearReconnectTimers();
         ['b-release', 'b-maint', 'b-net'].forEach(function (id) {
           document.getElementById(id).hidden = false;
         });

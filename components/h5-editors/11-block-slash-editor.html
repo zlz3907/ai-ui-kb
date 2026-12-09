@@ -431,6 +431,26 @@
         }
       }
 
+      function buildMenuHtml(b) {
+        return '<div class="slash-menu">' + TYPES.map(function (t) {
+          return '<button type="button" class="slash-opt' + (t.k === b.type ? ' is-cur' : '') + '" data-set-type="' + t.k + '" data-id="' + b.id + '">' + t.label + '</button>';
+        }).join('') + '</div>';
+      }
+
+      function syncSlashMenu() {
+        canvas.querySelectorAll('.slash-menu').forEach(function (el) { el.remove(); });
+        if (openMenuId === null) return;
+        var card = canvas.querySelector('.block-card[data-block-id="' + openMenuId + '"]');
+        var block = blocks.filter(function (b) { return b.id === openMenuId; })[0];
+        if (!card || !block) {
+          openMenuId = null;
+          return;
+        }
+        var wrap = document.createElement('div');
+        wrap.innerHTML = buildMenuHtml(block);
+        if (wrap.firstChild) card.appendChild(wrap.firstChild);
+      }
+
       function render() {
         canvas.innerHTML = blocks.map(function (b, idx) {
           var cls = 'block-card blk-' + b.type;
@@ -443,14 +463,9 @@
             body = '<input type="text" class="blk-input" data-id="' + b.id + '" value="' + escapeHtml(b.text) + '" placeholder="输入内容，或输入 / 打开块类型菜单..." />';
           }
 
-          var menu = '';
-          if (openMenuId === b.id) {
-            menu = '<div class="slash-menu">' + TYPES.map(function (t) {
-              return '<button type="button" class="slash-opt' + (t.k === b.type ? ' is-cur' : '') + '" data-set-type="' + t.k + '" data-id="' + b.id + '">' + t.label + '</button>';
-            }).join('') + '</div>';
-          }
+          var menu = openMenuId === b.id ? buildMenuHtml(b) : '';
 
-          return '<div class="' + cls + '">' +
+          return '<div class="' + cls + '" data-block-id="' + b.id + '">' +
             '<div class="block-bar">' +
               '<button type="button" class="type-trigger" data-act="menu" data-id="' + b.id + '">' + typeLabel(b.type) + ' ▾</button>' +
               '<div class="block-ops">' +
@@ -479,6 +494,8 @@
           });
           openMenuId = null;
           render();
+          var nextInp = canvas.querySelector('.blk-input[data-id="' + id + '"]');
+          if (nextInp) nextInp.focus();
           return;
         }
 
@@ -488,7 +505,7 @@
         if (act === 'menu') {
           var bid = Number(actBtn.getAttribute('data-id'));
           openMenuId = openMenuId === bid ? null : bid;
-          render();
+          syncSlashMenu();
           return;
         }
         var idx = Number(actBtn.getAttribute('data-i'));
@@ -501,6 +518,7 @@
           blocks.splice(idx + 1, 0, nb);
           openMenuId = nb.id;
         } else if (act === 'del' && blocks.length > 1) {
+          if (blocks[idx].id === openMenuId) openMenuId = null;
           blocks.splice(idx, 1);
         }
         render();
@@ -514,11 +532,32 @@
           if (b.id === id) b.text = inp.value;
         });
         if (inp.value === '/') {
-          openMenuId = id;
-          render();
-          return;
+          if (openMenuId !== id) {
+            openMenuId = id;
+            syncSlashMenu();
+          }
+        } else if (openMenuId === id) {
+          openMenuId = null;
+          syncSlashMenu();
         }
         updateMeta();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && openMenuId !== null) {
+          openMenuId = null;
+          syncSlashMenu();
+        }
+      });
+
+      document.addEventListener('click', function (e) {
+        if (openMenuId === null) return;
+        if (e.target.closest('.slash-menu')) return;
+        if (e.target.closest('[data-act="menu"]')) return;
+        var clickedInp = e.target.closest('.blk-input');
+        if (clickedInp && Number(clickedInp.getAttribute('data-id')) === openMenuId) return;
+        openMenuId = null;
+        syncSlashMenu();
       });
 
       canvas.addEventListener('change', function (e) {

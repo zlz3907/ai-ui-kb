@@ -1077,10 +1077,10 @@
             <span class="tree-label">产品与增长复盘</span>
           </button>
           <div class="tree-children">
-            <button class="tree-item indent" type="button" data-doc-id="ratelimit">
+            <button class="tree-item indent" type="button" data-doc-id="routing-audit">
               <span class="tree-label">多模型路由成本审计</span>
             </button>
-            <button class="tree-item indent" type="button" data-doc-id="checklist">
+            <button class="tree-item indent" type="button" data-doc-id="tenant-sla">
               <span class="tree-label">企业租户 SLA 履约报告</span>
             </button>
           </div>
@@ -1088,7 +1088,7 @@
       </div>
 
       <div class="sidebar-foot">
-        <span>3 篇已同步</span>
+        <span>5 篇已同步</span>
         <span>v2.4.8</span>
       </div>
     </aside>
@@ -1333,6 +1333,52 @@ policy:
             { text: '核心看板新增新接口 RPS 与 P99 告警', owner: '@xu', done: true },
             { text: '移动端 320px / 暗色模式回归截图通过', owner: '@lin', done: false }
           ]
+        },
+        'routing-audit': {
+          crumb: '多模型路由成本审计',
+          kicker: 'FINOPS-027 · COST GOVERNANCE',
+          title: '多模型路由成本审计',
+          owner: '许嘉禾 · Staff FinOps',
+          statusIndex: 0,
+          updated: '2026-12-08 14:20 UTC+8',
+          tags: ['FinOps', 'Token Routing', 'Cost -31%'],
+          callout: '<strong>成本治理目标：</strong>通过对简单分类与摘要任务自动路由至轻量推理池，本月单百万 Token 综合成本下降 <code>31.4%</code>，同时保持人工抽检满意度 >= 96.5%。',
+          summary: '本报告复盘 Q4 多模型供应商的 Token 消耗结构、Prompt 缓存命中率与错峰批处理收益，并给出下一季度按组织粒度的预算预警阈值建议。',
+          snippet: 'cost_router:\n  tier_fast:      "haiku-3.5"   (share: 54%, $0.80 / 1M tok)\n  tier_reasoning: "sonnet-3.7"  (share: 38%, prompt_cache: 72%)\n  tier_fallback:  "deepseek-r1" (share: 8%,  budget_cap: $18k/mo)',
+          words: '1,120',
+          rows: [
+            { title: '长上下文 Prompt Prefix 缓存复用', owner: '许嘉禾', status: 'done', latency: '19 ms', ver: 'v2.4.1' },
+            { title: '低复杂度意图分类降级路由', owner: '林致远', status: 'done', latency: '48 ms', ver: 'v2.4.1' },
+            { title: '按租户每日 Token 预算熔断器', owner: '陈思琪', status: 'doing', latency: '4 ms', ver: 'v2.4.2' }
+          ],
+          checks: [
+            { text: '核对 11 月全部供应商账单与网关 Metering 日志误差 < 0.3%', owner: '@xu', done: true },
+            { text: '开启批量异步摘要任务的 50% 折扣 Batch API 通道', owner: '@lin', done: true },
+            { text: '为 Top 20 企业租户配置 80% / 95% 预算预警 Webhook', owner: '@chen', done: false }
+          ]
+        },
+        'tenant-sla': {
+          crumb: '企业租户 SLA 履约报告',
+          kicker: 'SLA-2026Q4 · ENTERPRISE RELIABILITY',
+          title: '企业租户 SLA 履约报告',
+          owner: '顾晚晴 · Enterprise CSM',
+          statusIndex: 1,
+          updated: '2026-12-08 11:05 UTC+8',
+          tags: ['Enterprise SLA', '99.97%', 'Audit Ready'],
+          callout: '<strong>季度履约摘要：</strong>本季度 42 家签署 <code>99.95%</code> 专属 SLA 协议的企业租户整体可用率达到 <code>99.974%</code>，无违约赔付事件。',
+          summary: '汇总华东、新加坡与法兰克福三地边缘集群的季度可用性、P99 首字延迟与工单首次响应时长，供大客季度经营复盘（QBR）直接引用。',
+          snippet: 'sla_summary_q4:\n  availability_actual: 99.974% (target: 99.95%)\n  p1_mttr_minutes:     11.4m   (target: < 20m)\n  credit_payout_usd:   0',
+          words: '940',
+          rows: [
+            { title: '华东专享集群多活容灾演练', owner: '周明远', status: 'done', latency: '18 ms', ver: 'Q4-R2' },
+            { title: '大客专属 Status Page 自动同步', owner: '顾晚晴', status: 'done', latency: '120 ms', ver: 'Q4-R2' },
+            { title: '月度合规审计 PDF 自动签发', owner: '陈思琪', status: 'todo', latency: '1.2 s', ver: 'Q4-R3' }
+          ],
+          checks: [
+            { text: '导出 42 家企业租户逐月可用性签章报表', owner: '@gu', done: true },
+            { text: '完成两起 P2 抖动事件的根因复盘与补偿沟通', owner: '@zhou', done: true },
+            { text: '确认 2027 Q1 金融合规大客的双活专线扩容排期', owner: '@chen', done: false }
+          ]
         }
       };
 
@@ -1351,7 +1397,8 @@ policy:
       var state = {
         docId: 'gateway',
         filter: 'all',
-        starred: {}
+        starred: {},
+        lastAddedTitle: null
       };
 
       var workspace = document.getElementById('workspace');
@@ -1413,14 +1460,21 @@ policy:
           return state.filter === 'all' || item.row.status === state.filter;
         });
 
-        document.getElementById('dbCountMeta').textContent = rows.length + ' / ' + doc.rows.length + ' 项';
+        document.getElementById('dbCountMeta').textContent = rows.length + ' / ' + doc.rows.length + ' 项' +
+          (state.lastAddedTitle ? (' · 已新增「' + state.lastAddedTitle + '」') : '');
+
+        if (!rows.length) {
+          dbTableBody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:20px 12px;">当前状态筛选下暂无匹配条目，可切换「全部」或点击「+ 新增条目」。</td></tr>';
+          return;
+        }
 
         dbTableBody.innerHTML = rows.map(function (item) {
           var r = item.row;
           var meta = ROW_STATUS_MAP[r.status] || ROW_STATUS_MAP.todo;
+          var isNew = state.lastAddedTitle && r.title === state.lastAddedTitle && item.idx === doc.rows.length - 1;
           return (
-            '<tr>' +
-              '<td><strong>' + esc(r.title) + '</strong></td>' +
+            '<tr' + (isNew ? ' style="background:var(--accent-soft);"' : '') + '>' +
+              '<td><strong>' + esc(r.title) + '</strong>' + (isNew ? ' <span class="tree-tag" style="margin-left:6px;color:var(--accent);">NEW</span>' : '') + '</td>' +
               '<td>' + esc(r.owner) + '</td>' +
               '<td><button type="button" class="row-status ' + esc(r.status) + '" data-row-idx="' + item.idx + '">' + esc(meta.label) + '</button></td>' +
               '<td class="mono-meta">' + esc(r.latency) + '</td>' +
@@ -1496,9 +1550,19 @@ policy:
 
       document.getElementById('treeSearchInput').addEventListener('input', function (e) {
         var q = e.target.value.trim().toLowerCase();
-        document.querySelectorAll('.tree-children .tree-item').forEach(function (btn) {
-          var match = !q || btn.textContent.toLowerCase().indexOf(q) !== -1;
-          btn.style.display = match ? '' : 'none';
+        document.querySelectorAll('.tree-group').forEach(function (group) {
+          var hasMatch = false;
+          group.querySelectorAll('.tree-children .tree-item').forEach(function (btn) {
+            var match = !q || btn.textContent.toLowerCase().indexOf(q) !== -1;
+            btn.style.display = match ? '' : 'none';
+            if (match) hasMatch = true;
+          });
+          if (q) {
+            group.style.display = hasMatch ? '' : 'none';
+            if (hasMatch) group.classList.remove('collapsed');
+          } else {
+            group.style.display = '';
+          }
         });
       });
 
@@ -1540,7 +1604,7 @@ policy:
         }
       });
 
-      document.getElementById('confirmAddRowBtn').addEventListener('click', function () {
+      function addNewRow() {
         var titleEl = document.getElementById('newRowTitle');
         var ownerEl = document.getElementById('newRowOwner');
         var title = titleEl.value.trim();
@@ -1552,10 +1616,31 @@ policy:
           latency: '12 ms',
           ver: 'v2.4.3'
         });
+        if (state.filter !== 'all' && state.filter !== 'todo') {
+          state.filter = 'all';
+          document.querySelectorAll('#dbFilterBar .filter-btn').forEach(function (b) {
+            b.classList.toggle('active', b.getAttribute('data-filter') === 'all');
+          });
+        }
+        state.lastAddedTitle = title;
         titleEl.value = '';
         ownerEl.value = '';
         addRowBar.classList.remove('open');
         renderTable();
+        setTimeout(function () {
+          if (state.lastAddedTitle === title) {
+            state.lastAddedTitle = null;
+            renderTable();
+          }
+        }, 3200);
+      }
+
+      document.getElementById('confirmAddRowBtn').addEventListener('click', addNewRow);
+      document.getElementById('newRowTitle').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); addNewRow(); }
+      });
+      document.getElementById('newRowOwner').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') { e.preventDefault(); addNewRow(); }
       });
 
       function toggleCheck(el) {

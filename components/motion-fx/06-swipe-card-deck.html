@@ -201,6 +201,8 @@
       ];
 
       let order = [0, 1, 2, 3];
+      let isAnimating = false;
+      let swipeTimer = null;
       const stage = document.getElementById('deckStage');
       const counter = document.getElementById('counter');
 
@@ -232,18 +234,24 @@
       }
 
       function swipeNext(dir = 1) {
+        if (isAnimating) return;
+        isAnimating = true;
         const top = stage.lastElementChild;
         if (top) {
           top.style.transform = 'translate3d(' + (dir * 320) + 'px, -18px, 0) rotate(' + (dir * 16) + 'deg)';
           top.style.opacity = '0';
         }
-        setTimeout(() => {
+        if (swipeTimer) clearTimeout(swipeTimer);
+        swipeTimer = setTimeout(() => {
+          swipeTimer = null;
           order.push(order.shift());
+          isAnimating = false;
           render();
         }, 210);
       }
 
       function swipePrev() {
+        if (isAnimating) return;
         order.unshift(order.pop());
         render();
       }
@@ -251,6 +259,7 @@
       function bindDrag(el) {
         let sx = 0, dx = 0, active = false;
         el.addEventListener('pointerdown', (e) => {
+          if (isAnimating) return;
           active = true;
           sx = e.clientX;
           dx = 0;

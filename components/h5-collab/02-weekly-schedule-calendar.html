@@ -483,7 +483,7 @@
           { id: 'e4', day: 1, slot: 1, title: '大客户定制方案对齐', member: '林知行', room: '腾讯会议 #402', tone: 'amber', note: '与售前同步定制审批流交付边界，当前与评审冲突。' },
           { id: 'e5', day: 2, slot: 0, title: 'API 网关压测值班', member: '陈默', room: '运维大屏', tone: 'teal', note: '观察 3x 峰值流量下的 P99 延迟与自动扩容触发。' },
           { id: 'e6', day: 3, slot: 1, title: '数据看板指标验收', member: '苏晚', room: '会议室 A2', tone: 'accent', note: '核对核心漏斗口径与日报推送时间。' },
-          { id: 'e7', day: 3, slot: 1, title: '设计系统组件发版', member: '周予', room: '线上同步', tone: 'amber', note: '同时间段共享会议资源，建议顺延至 16:00 档期。' },
+          { id: 'e7', day: 3, slot: 1, title: '设计系统组件发版', member: '周予', room: '会议室 A2', tone: 'amber', note: '同时间段共享会议室 A2，建议顺延至空闲档期。' },
           { id: 'e8', day: 4, slot: 2, title: '全员周会与 Demo Day', member: '周予', room: '多功能厅', tone: 'teal', note: '本周交付成果 15 分钟快速演示与下周风险同步。' }
         ];
       }
@@ -509,19 +509,38 @@
           : state.events.filter(function (ev) { return ev.member === state.member; });
       }
 
-      function getSlotConflicts(list) {
-        var map = {};
-        list.forEach(function (ev) {
-          var k = ev.day + '-' + ev.slot;
-          map[k] = (map[k] || 0) + 1;
+      function isPhysicalRoom(room) {
+        return !/^(腾讯会议|线上|Figma|运维大屏|Zoom|Teams)/i.test(String(room || '').trim());
+      }
+
+      function eventsConflict(a, b) {
+        if (a.id === b.id) return false;
+        if (a.day !== b.day || a.slot !== b.slot) return false;
+        if (a.member === b.member) return true;
+        if (isPhysicalRoom(a.room) && a.room === b.room) return true;
+        return false;
+      }
+
+      function getConflictInfo(allEvents, visibleList) {
+        var eventConflictMap = {};
+        var slotConflictMap = {};
+        visibleList.forEach(function (ev) {
+          var peers = allEvents.filter(function (o) { return eventsConflict(ev, o); });
+          if (peers.length > 0) {
+            var reasons = [];
+            if (peers.some(function (o) { return o.member === ev.member; })) reasons.push('成员冲突');
+            if (peers.some(function (o) { return isPhysicalRoom(ev.room) && o.room === ev.room; })) reasons.push('会议室冲突');
+            eventConflictMap[ev.id] = reasons.join(' / ');
+            slotConflictMap[ev.day + '-' + ev.slot] = true;
+          }
         });
-        return map;
+        return { byEvent: eventConflictMap, bySlot: slotConflictMap };
       }
 
       function render() {
         var list = getFiltered();
-        var counts = getSlotConflicts(list);
-        var conflictSlots = Object.keys(counts).filter(function (k) { return counts[k] > 1; }).length;
+        var conflicts = getConflictInfo(state.events, list);
+        var conflictSlots = Object.keys(conflicts.bySlot).length;
 
         if (conflictSlots > 0) {
           conflictBadge.className = 'conflict-pill';
@@ -540,15 +559,16 @@
           html += '<div class="time-cell">' + slot.label + '</div>';
           DAYS.forEach(function (day) {
             var cellEvents = list.filter(function (ev) { return ev.day === day.key && ev.slot === slot.key; });
-            var isConflict = cellEvents.length > 1;
-            html += '<div class="slot-cell' + (isConflict ? ' has-conflict' : '') + '">';
+            var slotHasConflict = !!conflicts.bySlot[day.key + '-' + slot.key];
+            html += '<div class="slot-cell' + (slotHasConflict ? ' has-conflict' : '') + '">';
             cellEvents.forEach(function (ev) {
-              var cls = 'ev-card ' + (isConflict ? 'conflict' : ev.tone) + (state.selectedId === ev.id ? ' selected' : '');
+              var evConflict = !!conflicts.byEvent[ev.id];
+              var cls = 'ev-card ' + (evConflict ? 'conflict' : ev.tone) + (state.selectedId === ev.id ? ' selected' : '');
               html += (
                 '<button type="button" class="' + cls + '" data-id="' + ev.id + '">' +
                   '<div class="ev-top">' +
                     '<span class="ev-title">' + esc(ev.title) + '</span>' +
-                    (isConflict ? '<span class="ev-badge">冲突</span>' : '') +
+                    (evConflict ? '<span class="ev-badge">冲突</span>' : '') +
                   '</div>' +
                   '<div class="ev-meta">' + esc(ev.member) + ' · ' + esc(ev.room) + '</div>' +
                 '</button>'
@@ -559,18 +579,18 @@
         });
 
         calGrid.innerHTML = html;
-        renderInspector(list, counts);
+        renderInspector(list, conflicts);
       }
 
-      function renderInspector(list, counts) {
-        var ev = state.events.find(function (e) { return e.id === state.selectedId; }) || list[0];
+      function renderInspector(list, conflicts) {
+        var ev = list.find(function (e) { return e.id === state.selectedId; }) || list[0];
         if (!ev) {
           inspector.innerHTML = '<div class="insp-main"><div class="insp-desc">当前筛选成员暂无排期日程。</div></div>';
           return;
         }
         state.selectedId = ev.id;
-        var k = ev.day + '-' + ev.slot;
-        var isConflict = (counts[k] || 0) > 1;
+        var conflictReason = conflicts.byEvent[ev.id] || '';
+        var isConflict = !!conflictReason;
         var dayObj = DAYS[ev.day];
         var slotObj = SLOTS[ev.slot];
 
@@ -580,7 +600,7 @@
               '<span>' + dayObj.label + ' ' + dayObj.date + ' · ' + slotObj.label + '</span>' +
               '<span>· ' + esc(ev.member) + '</span>' +
               '<span>· ' + esc(ev.room) + '</span>' +
-              (isConflict ? '<span style="color:var(--danger);font-weight:700;">⚠ 存在同档期冲突</span>' : '') +
+              (isConflict ? '<span style="color:var(--danger);font-weight:700;">⚠ ' + esc(conflictReason) + '</span>' : '') +
             '</div>' +
             '<div class="insp-title">' + esc(ev.title) + '</div>' +
             '<div class="insp-desc">' + esc(ev.note) + '</div>' +
@@ -612,21 +632,27 @@
         if (e.target.id === 'resolveBtn') {
           var ev = state.events.find(function (item) { return item.id === state.selectedId; });
           if (!ev) return;
-          // Move to next available slot in same day, or next day
+          var totalSlots = DAYS.length * SLOTS.length;
+          var startIdx = ev.day * SLOTS.length + ev.slot;
           var moved = false;
-          for (var s = 0; s < SLOTS.length; s++) {
-            var occupied = state.events.some(function (o) { return o.day === ev.day && o.slot === s; });
-            if (!occupied) {
-              ev.slot = s;
+          for (var step = 1; step < totalSlots; step++) {
+            var idx = (startIdx + step) % totalSlots;
+            var candDay = Math.floor(idx / SLOTS.length);
+            var candSlot = idx % SLOTS.length;
+            var cand = { id: ev.id, day: candDay, slot: candSlot, member: ev.member, room: ev.room };
+            var hasConflict = state.events.some(function (o) { return eventsConflict(cand, o); });
+            if (!hasConflict) {
+              ev.day = candDay;
+              ev.slot = candSlot;
               moved = true;
               break;
             }
           }
-          if (!moved) {
-            ev.slot = (ev.slot + 1) % SLOTS.length;
-            ev.day = (ev.day + 1) % DAYS.length;
+          if (moved) {
+            ev.note = '已自动错峰顺延至 ' + DAYS[ev.day].label + ' ' + SLOTS[ev.slot].label + '，冲突已解除。';
+          } else {
+            ev.note = '本周所有档期均存在成员或会议室占用，建议更换会议室或顺延至下周。';
           }
-          ev.note = '已自动错峰调整至空闲时段，冲突已解除。';
           render();
         } else if (e.target.id === 'resetBtn') {
           state.events = initialEvents();

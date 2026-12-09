@@ -121,17 +121,24 @@
     }
 
     .tz-pill {
+      appearance: none;
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 650;
       color: var(--muted);
       background: var(--subtle);
       border: 1px solid var(--border);
-      padding: 3px 8px;
+      padding: 3px 9px;
       border-radius: 999px;
+      cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 140ms ease, color 140ms ease;
     }
+
+    .tz-pill:hover { border-color: var(--border-strong); color: var(--ink); }
 
     .presets {
       display: flex;
@@ -294,12 +301,30 @@
     }
 
     .cron-expr {
+      flex: 1 1 160px;
+      min-width: 0;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 4px 9px;
       font-family: var(--font-mono);
-      font-size: 17px;
+      font-size: 16px;
       font-weight: 750;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       font-variant-numeric: tabular-nums;
       color: #a5b4fc;
+      outline: none;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .cron-expr:focus {
+      border-color: #818cf8;
+      background: rgba(255, 255, 255, 0.10);
+    }
+
+    .cron-expr.is-invalid {
+      border-color: #fb7185;
+      color: #fda4af;
     }
 
     .copy-btn {
@@ -412,7 +437,7 @@
     <section class="card" aria-label="可视化定时任务与 Cron 表达式构建器">
       <div class="hd">
         <h1 class="title">定时调度规则</h1>
-        <span class="tz-pill">Asia/Shanghai · UTC+8</span>
+        <button type="button" class="tz-pill" id="tzPill" title="点击切换计算时区">Asia/Shanghai · UTC+8</button>
       </div>
 
       <div class="presets" id="presetBar" role="tablist" aria-label="周期预设">
@@ -467,7 +492,7 @@
 
       <div class="cron-bar">
         <div class="cron-top">
-          <code class="cron-expr" id="cronExpr">30 9 * * 1-5</code>
+          <input type="text" class="cron-expr" id="cronExpr" value="30 9 * * 1-5" spellcheck="false" autocomplete="off" aria-label="5 位 Cron 表达式（支持直接编辑）" />
           <button type="button" class="copy-btn" id="copyCron">复制表达式</button>
         </div>
         <div class="cron-human" id="cronHuman">每周一至周五 09:30 自动触发</div>
@@ -496,14 +521,35 @@
         { d: 0, short: '日', full: '周日' }
       ];
 
+      var localOffsetMin = -new Date().getTimezoneOffset();
+      function fmtTzOffset(mins) {
+        var sign = mins >= 0 ? '+' : '-';
+        var abs = Math.abs(mins);
+        var h = Math.floor(abs / 60);
+        var m = abs % 60;
+        return 'UTC' + sign + h + (m ? ':' + String(m).padStart(2, '0') : '');
+      }
+
+      var TIMEZONES = [
+        { label: 'Asia/Shanghai · UTC+8', offsetMin: 480 },
+        { label: 'UTC · UTC+0', offsetMin: 0 }
+      ];
+      if (localOffsetMin !== 480 && localOffsetMin !== 0) {
+        TIMEZONES.push({ label: '本地时区 · ' + fmtTzOffset(localOffsetMin), offsetMin: localOffsetMin });
+      }
+
       var state = {
         preset: 'weekday',
         days: [1, 2, 3, 4, 5],
         dom: 1,
         hour: 9,
-        min: 30
+        min: 30,
+        tzIdx: 0,
+        customCron: null,
+        cronError: ''
       };
 
+      var tzPill = document.getElementById('tzPill');
       var presetBar = document.getElementById('presetBar');
       var weekdaySec = document.getElementById('weekdaySec');
       var weekdayGrid = document.getElementById('weekdayGrid');
@@ -528,6 +574,7 @@
       }
 
       function buildCron() {
+        if (state.customCron !== null) return state.customCron;
         if (state.preset === 'hourly') {
           return state.min + ' * * * *';
         }
@@ -540,13 +587,87 @@
         return state.min + ' ' + state.hour + ' * * ' + formatDaysField(state.days);
       }
 
-      function buildHuman() {
+      function parseField(token, min, max, isDow) {
+        var set = new Set();
+        var parts = token.split(',');
+        for (var i = 0; i < parts.length; i++) {
+          var part = parts[i].trim();
+          if (!part) return null;
+          var stepParts = part.split('/');
+          if (stepParts.length > 2) return null;
+          var rangePart = stepParts[0];
+          var step = 1;
+          if (stepParts.length === 2) {
+            if (!/^\d+$/.test(stepParts[1])) return null;
+            step = parseInt(stepParts[1], 10);
+            if (step < 1) return null;
+          }
+          var start, end;
+          if (rangePart === '*') {
+            start = min;
+            end = max;
+          } else if (rangePart.indexOf('-') !== -1) {
+            var bounds = rangePart.split('-');
+            if (bounds.length !== 2 || !/^\d+$/.test(bounds[0]) || !/^\d+$/.test(bounds[1])) return null;
+            start = parseInt(bounds[0], 10);
+            end = parseInt(bounds[1], 10);
+            if (isDow && end === 7) end = 7;
+            if (start < min || end > (isDow ? 7 : max) || start > end) return null;
+          } else {
+            if (!/^\d+$/.test(rangePart)) return null;
+            start = parseInt(rangePart, 10);
+            end = stepParts.length === 2 ? (isDow ? 6 : max) : start;
+            if (start < min || start > (isDow ? 7 : max)) return null;
+          }
+          for (var v = start; v <= end; v += step) {
+            set.add(isDow && v === 7 ? 0 : v);
+          }
+        }
+        return set.size ? Array.from(set).sort(function (a, b) { return a - b; }) : null;
+      }
+
+      function parseCron(expr) {
+        var parts = String(expr || '').trim().split(/\s+/);
+        if (parts.length !== 5) return { valid: false, error: '需为标准 5 位 Cron（分 时 日 月 周）' };
+        var mins = parseField(parts[0], 0, 59, false);
+        var hours = parseField(parts[1], 0, 23, false);
+        var doms = parseField(parts[2], 1, 31, false);
+        var months = parseField(parts[3], 1, 12, false);
+        var dows = parseField(parts[4], 0, 6, true);
+        if (!mins || !hours || !doms || !months || !dows) {
+          return { valid: false, error: '表达式字段越界或语法错误' };
+        }
+        return {
+          valid: true,
+          raw: parts.join(' '),
+          parts: parts,
+          mins: mins,
+          hours: hours,
+          doms: doms,
+          months: months,
+          dows: dows,
+          minSet: new Set(mins),
+          hourSet: new Set(hours),
+          domSet: new Set(doms),
+          monthSet: new Set(months),
+          dowSet: new Set(dows),
+          domWild: parts[2] === '*',
+          dowWild: parts[4] === '*'
+        };
+      }
+
+      function buildHuman(parsed) {
+        if (state.cronError) return '语法提示：' + state.cronError;
+        if (state.customCron !== null && parsed && parsed.valid) {
+          return '自定义 Cron：分(' + parsed.parts[0] + ') 时(' + parsed.parts[1] + ') 日(' + parsed.parts[2] + ') 月(' + parsed.parts[3] + ') 周(' + parsed.parts[4] + ')';
+        }
         var hm = pad(state.hour) + ':' + pad(state.min);
         if (state.preset === 'hourly') {
           return '每小时的第 ' + pad(state.min) + ' 分自动触发';
         }
         if (state.preset === 'monthly') {
-          return '每月 ' + state.dom + ' 日 ' + hm + ' 自动触发';
+          var suffix = state.dom >= 29 ? '（无该日期的月份自动跳过）' : '';
+          return '每月 ' + state.dom + ' 日 ' + hm + ' 自动触发' + suffix;
         }
         if (state.preset === 'daily' || state.days.length === 7) {
           return '每天 ' + hm + ' 自动触发';
@@ -558,55 +679,81 @@
         return '每' + names.join('、') + ' ' + hm + ' 自动触发';
       }
 
-      function matchesDate(d) {
-        if (d.getMinutes() !== state.min) return false;
-        if (state.preset === 'hourly') return true;
-        if (d.getHours() !== state.hour) return false;
-        if (state.preset === 'daily') return true;
-        if (state.preset === 'monthly') return d.getDate() === state.dom;
-        return state.days.indexOf(d.getDay()) > -1;
-      }
-
-      function computeNextRuns(count) {
+      function computeNextRuns(parsed, count, offsetMin) {
+        if (!parsed || !parsed.valid) return [];
         var res = [];
-        var now = new Date();
-        var cursor = new Date(now.getTime());
-        cursor.setSeconds(0, 0);
-        cursor.setMinutes(cursor.getMinutes() + 1);
+        var nowUtcMs = Date.now();
+        var shiftMs = offsetMin * 60000;
+        // Work in shifted wall-clock space using UTC getters/setters so TZ calc always matches label
+        var cursor = new Date(nowUtcMs + shiftMs);
+        cursor.setUTCSeconds(0, 0);
+        cursor.setUTCMinutes(cursor.getUTCMinutes() + 1);
+        var maxMs = nowUtcMs + shiftMs + 8 * 366 * 86400000;
 
         var guard = 0;
-        while (res.length < count && guard < 120000) {
+        while (res.length < count && guard < 12000 && cursor.getTime() <= maxMs) {
           guard++;
-          if (state.preset !== 'hourly' && cursor.getHours() !== state.hour) {
-            // jump to target hour or next day
-            if (cursor.getHours() < state.hour) {
-              cursor.setHours(state.hour, state.min, 0, 0);
-            } else {
-              cursor.setDate(cursor.getDate() + 1);
-              cursor.setHours(state.hour, state.min, 0, 0);
-            }
-          } else if (cursor.getMinutes() !== state.min) {
-            if (cursor.getMinutes() < state.min) {
-              cursor.setMinutes(state.min, 0, 0);
-            } else {
-              cursor.setHours(cursor.getHours() + 1, state.min, 0, 0);
-            }
+          var month = cursor.getUTCMonth() + 1;
+          if (!parsed.monthSet.has(month)) {
+            cursor.setUTCMonth(cursor.getUTCMonth() + 1, 1);
+            cursor.setUTCHours(0, 0, 0, 0);
+            continue;
           }
 
-          if (matchesDate(cursor)) {
-            res.push(new Date(cursor.getTime()));
-            if (state.preset === 'hourly') cursor.setHours(cursor.getHours() + 1);
-            else cursor.setDate(cursor.getDate() + 1);
-          } else {
-            cursor.setDate(cursor.getDate() + 1);
-            if (state.preset !== 'hourly') cursor.setHours(state.hour, state.min, 0, 0);
+          var dom = cursor.getUTCDate();
+          var dow = cursor.getUTCDay();
+          var dayOk;
+          if (parsed.domWild && parsed.dowWild) dayOk = true;
+          else if (parsed.domWild) dayOk = parsed.dowSet.has(dow);
+          else if (parsed.dowWild) dayOk = parsed.domSet.has(dom);
+          else dayOk = parsed.domSet.has(dom) || parsed.dowSet.has(dow);
+
+          if (!dayOk) {
+            cursor.setUTCDate(dom + 1);
+            cursor.setUTCHours(0, 0, 0, 0);
+            continue;
           }
+
+          var hr = cursor.getUTCHours();
+          if (!parsed.hourSet.has(hr)) {
+            var nextHr = -1;
+            for (var hi = 0; hi < parsed.hours.length; hi++) {
+              if (parsed.hours[hi] > hr) { nextHr = parsed.hours[hi]; break; }
+            }
+            if (nextHr !== -1) {
+              cursor.setUTCHours(nextHr, parsed.mins[0], 0, 0);
+            } else {
+              cursor.setUTCDate(dom + 1);
+              cursor.setUTCHours(0, 0, 0, 0);
+            }
+            continue;
+          }
+
+          var mn = cursor.getUTCMinutes();
+          if (!parsed.minSet.has(mn)) {
+            var nextMn = -1;
+            for (var mi = 0; mi < parsed.mins.length; mi++) {
+              if (parsed.mins[mi] > mn) { nextMn = parsed.mins[mi]; break; }
+            }
+            if (nextMn !== -1) {
+              cursor.setUTCMinutes(nextMn, 0, 0);
+            } else {
+              cursor.setUTCHours(hr + 1, parsed.mins[0], 0, 0);
+            }
+            continue;
+          }
+
+          res.push({
+            wall: new Date(cursor.getTime()),
+            utcMs: cursor.getTime() - shiftMs
+          });
+          cursor.setUTCMinutes(mn + 1, 0, 0);
         }
         return res;
       }
 
-      function formatRel(target) {
-        var diffMin = Math.max(1, Math.round((target.getTime() - Date.now()) / 60000));
+      function formatRel(utcMs) {
+        var diffMin = Math.max(1, Math.round((utcMs - Date.now()) / 60000));
         if (diffMin < 60) return diffMin + ' 分钟后';
         var hrs = Math.floor(diffMin / 60);
         if (hrs < 24) return hrs + ' 小时后';
@@ -630,6 +777,8 @@
             } else {
               state.days.push(m.d);
             }
+            state.customCron = null;
+            state.cronError = '';
             render();
           });
           weekdayGrid.appendChild(btn);
@@ -637,9 +786,12 @@
         dayCountTxt.textContent = '已选 ' + state.days.length + ' 天';
       }
 
-      function render() {
+      function render(skipCronInput) {
+        var tz = TIMEZONES[state.tzIdx];
+        tzPill.textContent = tz.label;
+
         presetBar.querySelectorAll('.preset-tab').forEach(function (btn) {
-          var active = btn.dataset.preset === state.preset;
+          var active = state.customCron === null && btn.dataset.preset === state.preset;
           btn.classList.toggle('active', active);
           btn.setAttribute('aria-selected', active ? 'true' : 'false');
         });
@@ -654,28 +806,49 @@
 
         if (!weekdaySec.hidden) renderWeekdays();
 
-        cronExpr.textContent = buildCron();
-        cronHuman.textContent = buildHuman();
+        var exprStr = buildCron();
+        if (!skipCronInput) {
+          cronExpr.value = exprStr;
+        }
+        var parsed = parseCron(exprStr);
+        cronExpr.classList.toggle('is-invalid', !parsed.valid);
+        cronHuman.textContent = buildHuman(parsed);
 
         var wkNames = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
-        var runs = computeNextRuns(3);
+        var runs = computeNextRuns(parsed, 3, tz.offsetMin);
         runsList.innerHTML = '';
-        runs.forEach(function (dt) {
-          var li = document.createElement('li');
-          li.className = 'run-item';
-          var label = dt.getFullYear() + '-' + pad(dt.getMonth() + 1) + '-' + pad(dt.getDate()) + ' ' +
-            pad(dt.getHours()) + ':' + pad(dt.getMinutes()) + ' ' + wkNames[dt.getDay()];
-          li.innerHTML =
-            '<span class="run-idx"><span class="run-dot"></span><span>' + label + '</span></span>' +
-            '<span class="run-rel">' + formatRel(dt) + '</span>';
-          runsList.appendChild(li);
-        });
+        if (!runs.length) {
+          var emptyLi = document.createElement('li');
+          emptyLi.className = 'run-item';
+          emptyLi.style.color = 'var(--muted)';
+          emptyLi.textContent = parsed.valid ? '未来 8 年内无匹配执行时间（如 2 月 30 日不存在）' : '等待有效的 5 位 Cron 表达式';
+          runsList.appendChild(emptyLi);
+        } else {
+          runs.forEach(function (item) {
+            var dt = item.wall;
+            var li = document.createElement('li');
+            li.className = 'run-item';
+            var label = dt.getUTCFullYear() + '-' + pad(dt.getUTCMonth() + 1) + '-' + pad(dt.getUTCDate()) + ' ' +
+              pad(dt.getUTCHours()) + ':' + pad(dt.getUTCMinutes()) + ' ' + wkNames[dt.getUTCDay()];
+            li.innerHTML =
+              '<span class="run-idx"><span class="run-dot"></span><span>' + label + '</span></span>' +
+              '<span class="run-rel">' + formatRel(item.utcMs) + '</span>';
+            runsList.appendChild(li);
+          });
+        }
       }
+
+      tzPill.addEventListener('click', function () {
+        state.tzIdx = (state.tzIdx + 1) % TIMEZONES.length;
+        render();
+      });
 
       presetBar.addEventListener('click', function (e) {
         var btn = e.target.closest('.preset-tab');
         if (!btn) return;
         state.preset = btn.dataset.preset;
+        state.customCron = null;
+        state.cronError = '';
         if (state.preset === 'weekday' && state.days.length === 0) state.days = [1, 2, 3, 4, 5];
         render();
       });
@@ -684,16 +857,70 @@
         btn.addEventListener('click', function () {
           var step = btn.dataset.step;
           var dir = parseInt(btn.dataset.dir, 10);
+          state.customCron = null;
+          state.cronError = '';
           if (step === 'hour') state.hour = (state.hour + dir + 24) % 24;
-          if (step === 'min') state.min = (state.min + dir * 5 + 60) % 60;
-          if (step === 'dom') state.dom = ((state.dom - 1 + dir + 28) % 28) + 1;
+          if (step === 'min') state.min = (state.min + dir + 60) % 60;
+          if (step === 'dom') state.dom = ((state.dom - 1 + dir + 31) % 31) + 1;
           render();
         });
       });
 
+      cronExpr.addEventListener('input', function () {
+        var raw = cronExpr.value.trim();
+        var parsed = parseCron(raw);
+        if (!parsed.valid) {
+          state.customCron = raw;
+          state.cronError = parsed.error;
+          render(true);
+          return;
+        }
+        state.cronError = '';
+        // Sync back to visual presets when expression matches standard form
+        if (parsed.mins.length === 1 && parsed.parts[3] === '*') {
+          if (parsed.parts[1] === '*' && parsed.domWild && parsed.dowWild) {
+            state.preset = 'hourly';
+            state.min = parsed.mins[0];
+            state.customCron = null;
+            render(true);
+            return;
+          }
+          if (parsed.hours.length === 1) {
+            if (parsed.domWild && parsed.dowWild) {
+              state.preset = 'daily';
+              state.min = parsed.mins[0];
+              state.hour = parsed.hours[0];
+              state.customCron = null;
+              render(true);
+              return;
+            }
+            if (!parsed.domWild && parsed.doms.length === 1 && parsed.dowWild) {
+              state.preset = 'monthly';
+              state.min = parsed.mins[0];
+              state.hour = parsed.hours[0];
+              state.dom = parsed.doms[0];
+              state.customCron = null;
+              render(true);
+              return;
+            }
+            if (parsed.domWild && !parsed.dowWild) {
+              state.preset = 'weekday';
+              state.min = parsed.mins[0];
+              state.hour = parsed.hours[0];
+              state.days = parsed.dows.slice();
+              state.customCron = null;
+              render(true);
+              return;
+            }
+          }
+        }
+        state.customCron = parsed.raw;
+        render(true);
+      });
+
       copyCron.addEventListener('click', function () {
         if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(cronExpr.textContent).catch(function () {});
+          navigator.clipboard.writeText(cronExpr.value).catch(function () {});
         }
         copyCron.textContent = '已复制';
         setTimeout(function () { copyCron.textContent = '复制表达式'; }, 1200);

@@ -365,6 +365,33 @@
   .menu-item:hover { background: var(--surface-2); }
   .menu-item.danger { color: var(--rose); font-weight: 600; }
 
+  .empty-feed {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    padding: 32px 18px;
+    color: var(--muted);
+    font-size: 12px;
+  }
+
+  .restore-feed-btn {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    background: var(--ink);
+    color: var(--surface);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
   .toast-bar {
     position: absolute;
     left: 14px;
@@ -445,38 +472,42 @@
 
 <script>
 (function () {
-  var messages = [
-    {
-      id: 'm1',
-      sender: '林若曦',
-      initials: '林',
-      time: '14:26',
-      text: '华东星海制造 120 席位续约合同已盖章回传，麻烦法务同学今天 17:00 前归档。',
-      tag: '附件 · 盖章合同.pdf',
-      saved: true,
-      reactions: ['👍 2']
-    },
-    {
-      id: 'm2',
-      sender: '周明远',
-      initials: '周',
-      time: '13:52',
-      text: 'H5 审批卡叠与吸底结算组件已完成 320px 窄屏走查，今晚随 v3.4 灰度包一起发布。',
-      tag: '发布窗 · 20:00',
-      saved: false,
-      reactions: ['🔥 3']
-    },
-    {
-      id: 'm3',
-      sender: '安宁',
-      initials: '安',
-      time: '11:15',
-      text: '提醒大家下周二的年度产品规划评审需提前提交 3 页精简版指标卡片。',
-      tag: '会议提醒',
-      saved: false,
-      reactions: []
-    }
-  ];
+  function seedMessages() {
+    return [
+      {
+        id: 'm1',
+        sender: '林若曦',
+        initials: '林',
+        time: '14:26',
+        text: '华东星海制造 120 席位续约合同已盖章回传，麻烦法务同学今天 17:00 前归档。',
+        tag: '附件 · 盖章合同.pdf',
+        saved: true,
+        reactions: ['👍 2']
+      },
+      {
+        id: 'm2',
+        sender: '周明远',
+        initials: '周',
+        time: '13:52',
+        text: 'H5 审批卡叠与吸底结算组件已完成 320px 窄屏走查，今晚随 v3.4 灰度包一起发布。',
+        tag: '发布窗 · 20:00',
+        saved: false,
+        reactions: ['🔥 3']
+      },
+      {
+        id: 'm3',
+        sender: '安宁',
+        initials: '安',
+        time: '11:15',
+        text: '提醒大家下周二的年度产品规划评审需提前提交 3 页精简版指标卡片。',
+        tag: '会议提醒',
+        saved: false,
+        reactions: []
+      }
+    ];
+  }
+
+  var messages = seedMessages();
 
   var activeId = null;
   var deletedBackup = null;
@@ -542,24 +573,61 @@
 
   function renderList() {
     msgList.innerHTML = '';
+    if (messages.length === 0) {
+      var empty = document.createElement('div');
+      empty.className = 'empty-feed';
+      empty.innerHTML =
+        '<div>当前已清空全部动态</div>' +
+        '<button type="button" class="restore-feed-btn" id="btnRestoreFeed">恢复全部示例动态</button>';
+      msgList.appendChild(empty);
+      empty.querySelector('#btnRestoreFeed').addEventListener('click', function () {
+        messages = seedMessages();
+        deletedBackup = null;
+        renderList();
+        showToast('已恢复全部示例动态', false);
+      });
+      return;
+    }
+
     messages.forEach(function (m) {
       var card = document.createElement('article');
       card.className = 'msg-card';
       card.innerHTML = cardInnerHtml(m, true);
 
       var holdTimer = null;
+      var holding = false;
+      var startX = 0;
+      var startY = 0;
+
       function cancelHold() {
+        holding = false;
         if (holdTimer) { window.clearTimeout(holdTimer); holdTimer = null; }
         card.classList.remove('pressing');
       }
 
       card.addEventListener('pointerdown', function (e) {
         if (e.target.closest('.preview-trigger')) return;
+        holding = true;
+        startX = e.clientX;
+        startY = e.clientY;
         card.classList.add('pressing');
         holdTimer = window.setTimeout(function () {
+          holdTimer = null;
+          holding = false;
           card.classList.remove('pressing');
           openPreview(m.id);
         }, 360);
+      });
+      card.addEventListener('pointermove', function (e) {
+        if (!holding) return;
+        if (Math.hypot(e.clientX - startX, e.clientY - startY) > 8) {
+          cancelHold();
+        }
+      });
+      card.addEventListener('contextmenu', function (e) {
+        if (holding || shell.classList.contains('preview-open')) {
+          e.preventDefault();
+        }
       });
       card.addEventListener('pointerup', cancelHold);
       card.addEventListener('pointerleave', cancelHold);

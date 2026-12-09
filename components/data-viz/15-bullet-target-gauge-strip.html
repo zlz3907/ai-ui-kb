@@ -502,7 +502,7 @@
         return Math.round(v) + ' ' + unit;
       }
 
-      function render() {
+      function renderBullets() {
         var rows = SCENARIOS[currentQ];
         var html = '';
 
@@ -536,7 +536,23 @@
           html += '</span></button>';
         }
         bulletList.innerHTML = html;
+      }
 
+      function updateWhatIfReadout(cur) {
+        var gap = cur.actual - cur.target;
+        var gapEl = document.getElementById('wiGap');
+        var tgtEl = document.getElementById('wiTgtVal');
+        if (gapEl) {
+          gapEl.style.color = gap >= 0 ? 'var(--emerald)' : 'var(--rose)';
+          gapEl.textContent = (gap >= 0 ? '+' : '−') + fmtVal(Math.abs(gap), cur.unit);
+        }
+        if (tgtEl) {
+          tgtEl.textContent = fmtVal(cur.target, cur.unit);
+        }
+      }
+
+      function renderWhatIf() {
+        var rows = SCENARIOS[currentQ];
         var cur = rows.find(function (x) { return x.id === activeId; }) || rows[0];
         var gap = cur.actual - cur.target;
         var qoq = cur.actual - cur.prev;
@@ -545,22 +561,28 @@
         whatIfBar.innerHTML =
           '<div class="wi-left">' +
             '<div class="wi-kv"><span class="wi-k">聚焦指标</span><span class="wi-v">' + cur.name + '</span></div>' +
-            '<div class="wi-kv"><span class="wi-k">目标差额</span><span class="wi-v" style="color:' + (gap >= 0 ? 'var(--emerald)' : 'var(--rose)') + ';">' + (gap >= 0 ? '+' : '−') + fmtVal(Math.abs(gap), cur.unit) + '</span></div>' +
+            '<div class="wi-kv"><span class="wi-k">目标差额</span><span class="wi-v" id="wiGap" style="color:' + (gap >= 0 ? 'var(--emerald)' : 'var(--rose)') + ';">' + (gap >= 0 ? '+' : '−') + fmtVal(Math.abs(gap), cur.unit) + '</span></div>' +
             '<div class="wi-kv"><span class="wi-k">环比上季</span><span class="wi-v">' + (qoq >= 0 ? '+' : '−') + fmtVal(Math.abs(qoq), cur.unit) + '</span></div>' +
           '</div>' +
           '<div class="wi-ctrl">' +
             '<span style="font-size:11.5px;color:var(--muted);font-weight:600;">目标线推演</span>' +
             '<input type="range" class="wi-slider" id="tgtSlider" min="' + Math.round(cur.max * 0.3) + '" max="' + Math.round(cur.max * 0.96) + '" step="' + step + '" value="' + cur.target + '" aria-label="模拟调整目标值" />' +
-            '<span class="wi-v">' + fmtVal(cur.target, cur.unit) + '</span>' +
+            '<span class="wi-v" id="wiTgtVal">' + fmtVal(cur.target, cur.unit) + '</span>' +
           '</div>';
 
         var slider = document.getElementById('tgtSlider');
         if (slider) {
           slider.addEventListener('input', function () {
             cur.target = Number(slider.value);
-            render();
+            renderBullets();
+            updateWhatIfReadout(cur);
           });
         }
+      }
+
+      function render() {
+        renderBullets();
+        renderWhatIf();
       }
 
       bulletList.addEventListener('click', function (ev) {

@@ -513,7 +513,16 @@
 
             cb.addEventListener('click', function () {
               savedFlash = false;
-              draft[activeRole][res.id][actIdx] = !draft[activeRole][res.id][actIdx];
+              var row = draft[activeRole][res.id];
+              var nextVal = !row[actIdx];
+              row[actIdx] = nextVal;
+              if (actIdx > 0 && nextVal) {
+                row[0] = true;
+              } else if (actIdx === 0 && !nextVal) {
+                for (var j = 1; j < ACTIONS.length; j++) {
+                  row[j] = false;
+                }
+              }
               render();
             });
 

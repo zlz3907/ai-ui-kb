@@ -714,19 +714,23 @@
         accounts: [
           {
             id: 'ops', name: '主运营户', mask: '•• 4821', sub: 'CNY 对公基本户', balance: 8420500,
-            inflow: [168, 182, 195, 210, 224, 240], outflow: [122, 134, 141, 148, 152, 160]
+            inflow: [168, 182, 195, 210, 224, 240], outflow: [122, 134, 141, 148, 152, 160],
+            internalIn: [0, 0, 0, 0, 0, 0], internalOut: [0, 0, 0, 0, 0, 0]
           },
           {
             id: 'rnd', name: '研发专户', mask: '•• 7104', sub: '算力与薪资托管', balance: 3150000,
-            inflow: [65, 65, 70, 75, 75, 80], outflow: [58, 62, 61, 69, 66, 71]
+            inflow: [65, 65, 70, 75, 75, 80], outflow: [58, 62, 61, 69, 66, 71],
+            internalIn: [0, 0, 0, 0, 0, 0], internalOut: [0, 0, 0, 0, 0, 0]
           },
           {
             id: 'usd', name: '美元外汇户', mask: '•• 9032', sub: 'USD 折算 · $650k', balance: 4680200,
-            inflow: [88, 94, 102, 118, 126, 135], outflow: [42, 38, 55, 49, 61, 52]
+            inflow: [88, 94, 102, 118, 126, 135], outflow: [42, 38, 55, 49, 61, 52],
+            internalIn: [0, 0, 0, 0, 0, 0], internalOut: [0, 0, 0, 0, 0, 0]
           },
           {
             id: 'tre', name: '定期理财', mask: '•• 2219', sub: 'Treasury 4.65% 年化', balance: 6200000,
-            inflow: [50, 60, 40, 80, 70, 90], outflow: [10, 15, 10, 20, 15, 18]
+            inflow: [50, 60, 40, 80, 70, 90], outflow: [10, 15, 10, 20, 15, 18],
+            internalIn: [0, 0, 0, 0, 0, 0], internalOut: [0, 0, 0, 0, 0, 0]
           }
         ],
         rules: [
@@ -741,6 +745,15 @@
           { id: 'tx4', acctIds: ['ops', 'rnd'], title: '主运营户 → 研发专户', sub: '月度预算拨付 · 12-01 10:00', amount: 650000, dir: 'internal', isNew: false }
         ]
       };
+
+      function escHtml(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
 
       function fmtCny(n) {
         return '¥' + Math.round(n).toLocaleString('zh-CN');
@@ -793,53 +806,72 @@
         var months = ['7月', '8月', '9月', '10月', '11月', '12月'];
         var inflow = [0, 0, 0, 0, 0, 0];
         var outflow = [0, 0, 0, 0, 0, 0];
-        var list = state.selectedAcct === 'all'
+        var isConsolidated = state.selectedAcct === 'all';
+        var list = isConsolidated
           ? state.accounts
           : state.accounts.filter(function (a) { return a.id === state.selectedAcct; });
 
         list.forEach(function (a) {
           for (var i = 0; i < 6; i++) {
-            inflow[i] += a.inflow[i];
-            outflow[i] += a.outflow[i];
+            inflow[i] += a.inflow[i] + (isConsolidated ? 0 : (a.internalIn[i] || 0));
+            outflow[i] += a.outflow[i] + (isConsolidated ? 0 : (a.internalOut[i] || 0));
           }
         });
+
+        var nets = [];
+        for (var k = 0; k < 6; k++) {
+          nets.push(inflow[k] - outflow[k]);
+        }
 
         var sumIn = inflow.reduce(function (s, v) { return s + v; }, 0);
         var sumOut = outflow.reduce(function (s, v) { return s + v; }, 0);
         var titleObj = state.accounts.find(function (a) { return a.id === state.selectedAcct; });
-        document.getElementById('cfTitle').textContent = (titleObj ? titleObj.name : '全账户汇总') + ' · 近 6 月净现金流 (万元)';
+        document.getElementById('cfTitle').textContent = (titleObj ? titleObj.name : '全账户合并外部') + ' · 近 6 月净现金流 (万元)';
         document.getElementById('cfIn').textContent = '总流入 +¥' + sumIn + '万';
         document.getElementById('cfOut').textContent = '总流出 -¥' + sumOut + '万';
 
         var W = 480, H = 150, padL = 12, padR = 12, padT = 14, padB = 22;
-        var maxV = Math.max.apply(null, inflow.concat(outflow)) * 1.18;
+        var maxV = Math.max(10, Math.max.apply(null, inflow.concat(outflow))) * 1.18;
+        var minNet = Math.min(0, Math.min.apply(null, nets));
+        var minV = minNet < 0 ? minNet * 1.2 : 0;
+        var span = maxV - minV || 1;
         var slotW = (W - padL - padR) / 6;
         var bw = 15;
         var plotH = H - padT - padB;
-        function yOf(v) { return H - padB - (v / maxV) * plotH; }
+        function yOf(v) { return padT + ((maxV - v) / span) * plotH; }
+        var zeroY = yOf(0);
 
         var svgHtml = [0.33, 0.66, 1].map(function (r) {
           var y = yOf(maxV * r).toFixed(1);
           return '<line x1="' + padL + '" y1="' + y + '" x2="' + (W - padR) + '" y2="' + y + '" stroke="var(--border)" stroke-width="1" stroke-dasharray="3 3" />';
         }).join('');
 
+        if (minV < 0) {
+          svgHtml += '<line x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + zeroY.toFixed(1) + '" stroke="var(--border-strong)" stroke-width="1.2" />';
+        }
+
         var netPts = [];
         for (var i = 0; i < 6; i++) {
           var cx = padL + slotW * i + slotW / 2;
-          var hIn = (inflow[i] / maxV) * plotH;
-          var hOut = (outflow[i] / maxV) * plotH;
-          var net = Math.max(0, inflow[i] - outflow[i]);
-          netPts.push(cx.toFixed(1) + ',' + yOf(net).toFixed(1));
+          var yIn = yOf(inflow[i]);
+          var yOut = yOf(outflow[i]);
+          var hIn = Math.max(0, zeroY - yIn);
+          var hOut = Math.max(0, zeroY - yOut);
+          var net = nets[i];
+          netPts.push({ x: cx, y: yOf(net), net: net, label: months[i] });
 
-          svgHtml += '<rect x="' + (cx - bw - 2).toFixed(1) + '" y="' + (H - padB - hIn).toFixed(1) + '" width="' + bw + '" height="' + hIn.toFixed(1) + '" rx="3" fill="var(--emerald)" opacity="0.86" />';
-          svgHtml += '<rect x="' + (cx + 2).toFixed(1) + '" y="' + (H - padB - hOut).toFixed(1) + '" width="' + bw + '" height="' + hOut.toFixed(1) + '" rx="3" fill="var(--border-strong)" />';
+          svgHtml += '<rect x="' + (cx - bw - 2).toFixed(1) + '" y="' + yIn.toFixed(1) + '" width="' + bw + '" height="' + hIn.toFixed(1) + '" rx="3" fill="var(--emerald)" opacity="0.86" />';
+          svgHtml += '<rect x="' + (cx + 2).toFixed(1) + '" y="' + yOut.toFixed(1) + '" width="' + bw + '" height="' + hOut.toFixed(1) + '" rx="3" fill="var(--border-strong)" />';
           svgHtml += '<text x="' + cx.toFixed(1) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="10" font-family="var(--font-mono)" fill="var(--muted)">' + months[i] + '</text>';
         }
 
-        svgHtml += '<polyline points="' + netPts.join(' ') + '" fill="none" stroke="var(--indigo)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />';
-        for (var j = 0; j < 6; j++) {
-          var p = netPts[j].split(',');
-          svgHtml += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="3.2" fill="var(--surface)" stroke="var(--indigo)" stroke-width="2" />';
+        var polyPts = netPts.map(function (pt) { return pt.x.toFixed(1) + ',' + pt.y.toFixed(1); }).join(' ');
+        svgHtml += '<polyline points="' + polyPts + '" fill="none" stroke="var(--indigo)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />';
+        for (var j = 0; j < netPts.length; j++) {
+          var pt = netPts[j];
+          var dotStroke = pt.net < 0 ? 'var(--rose)' : 'var(--indigo)';
+          var netLabel = pt.label + ' 净现金流 ' + (pt.net >= 0 ? '+¥' : '-¥') + Math.abs(pt.net) + '万';
+          svgHtml += '<circle cx="' + pt.x.toFixed(1) + '" cy="' + pt.y.toFixed(1) + '" r="3.2" fill="var(--surface)" stroke="' + dotStroke + '" stroke-width="2"><title>' + netLabel + '</title></circle>';
         }
         document.getElementById('cfSvg').innerHTML = svgHtml;
       }
@@ -871,8 +903,8 @@
           var cls = t.dir === 'in' ? 'amt-in' : 'amt-out';
           return '<div class="tx-row' + (t.isNew ? ' is-new' : '') + '">' +
             '<div class="tx-left">' +
-              '<div class="tx-title">' + t.title + '</div>' +
-              '<div class="tx-sub">' + t.sub + '</div>' +
+              '<div class="tx-title">' + escHtml(t.title) + '</div>' +
+              '<div class="tx-sub">' + escHtml(t.sub) + '</div>' +
             '</div>' +
             '<div class="tx-right">' +
               '<span class="tx-amt ' + cls + '">' + sign + fmtCny(t.amount) + '</span>' +
@@ -944,8 +976,8 @@
         fromAcct.balance -= amt;
         toAcct.balance += amt;
         var wan = Math.max(1, Math.round(amt / 10000));
-        fromAcct.outflow[5] += wan;
-        toAcct.inflow[5] += wan;
+        fromAcct.internalOut[5] += wan;
+        toAcct.internalIn[5] += wan;
 
         state.txs.forEach(function (t) { t.isNew = false; });
         state.txs.unshift({

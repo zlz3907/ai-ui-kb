@@ -482,6 +482,15 @@
   var currentTab = 'workspace';
   var unreadCount = 4;
   var recentCreated = '';
+  var bannerTimer = null;
+
+  function clearRecentBanner() {
+    if (bannerTimer) {
+      window.clearTimeout(bannerTimer);
+      bannerTimer = null;
+    }
+    recentCreated = '';
+  }
 
   var VIEWS = {
     messages: {
@@ -550,6 +559,7 @@
     btn.addEventListener('click', function () {
       var tab = btn.getAttribute('data-tab');
       setCreateOpen(false);
+      clearRecentBanner();
       currentTab = tab;
       if (tab === 'messages' && unreadCount > 0) {
         unreadCount = 0;
@@ -570,11 +580,24 @@
     setCreateOpen(false);
   });
 
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && stage.classList.contains('create-open')) {
+      setCreateOpen(false);
+    }
+  });
+
   document.querySelectorAll('.create-tile').forEach(function (tile) {
     tile.addEventListener('click', function () {
+      clearRecentBanner();
       recentCreated = tile.getAttribute('data-create');
       setCreateOpen(false);
       renderView();
+      bannerTimer = window.setTimeout(function () {
+        bannerTimer = null;
+        recentCreated = '';
+        var el = viewBody.querySelector('.banner-toast');
+        if (el) el.remove();
+      }, 2800);
     });
   });
 

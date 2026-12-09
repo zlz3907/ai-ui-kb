@@ -303,6 +303,7 @@
       flex-shrink: 0;
     }
     .btn-apply-final:hover { opacity: 0.9; }
+    .btn-apply-final:disabled { opacity: 0.48; cursor: not-allowed; }
 
     @media (max-width: 460px) {
       .head, .order-bar, .voucher-list, .foot { padding-left: 14px; padding-right: 14px; }
@@ -430,19 +431,38 @@
 
       function findBestCombination() {
         var eligible = VOUCHERS.filter(function (v) { return ORDER_SUBTOTAL >= v.minSpend; });
-        var stackIds = eligible.filter(function (v) { return v.stackable; }).map(function (v) { return v.id; });
-        var bestIds = stackIds;
-        var bestSave = computeSavings(stackIds);
+        var candidates = [];
+
+        var stackVouchers = eligible.filter(function (v) { return v.stackable; });
+        if (stackVouchers.length) {
+          var stackIds = stackVouchers.map(function (v) { return v.id; });
+          candidates.push({
+            ids: stackIds,
+            save: computeSavings(stackIds),
+            label: stackVouchers.length > 1 ? '叠加组合（' + stackVouchers.map(function (v) { return v.name; }).join(' + ') + '）' : stackVouchers[0].name
+          });
+        }
 
         var exclusives = eligible.filter(function (v) { return !v.stackable; });
         for (var i = 0; i < exclusives.length; i++) {
-          var s = computeSavings([exclusives[i].id]);
-          if (s > bestSave) {
-            bestSave = s;
-            bestIds = [exclusives[i].id];
-          }
+          var ex = exclusives[i];
+          candidates.push({
+            ids: [ex.id],
+            save: computeSavings([ex.id]),
+            label: ex.name
+          });
         }
-        return { ids: bestIds, save: bestSave };
+
+        candidates.sort(function (a, b) { return b.save - a.save; });
+        if (!candidates.length) {
+          return { ids: [], save: 0, label: '', runnerUp: null };
+        }
+        return {
+          ids: candidates[0].ids,
+          save: candidates[0].save,
+          label: candidates[0].label,
+          runnerUp: candidates.length > 1 ? candidates[1] : null
+        };
       }
 
       function render() {
@@ -470,10 +490,14 @@
 
         var save = computeSavings(state.selectedIds);
         var net = Math.max(0, ORDER_SUBTOTAL - save);
+        var hasSelected = state.selectedIds.length > 0;
         selCount.textContent = String(state.selectedIds.length);
         saveTotal.textContent = '-' + fmt(save);
         netPayLine.textContent = '折后实付 ' + fmt(net) + (save > 0 ? ' · 已省 ' + ((save / ORDER_SUBTOTAL) * 100).toFixed(1) + '%' : '');
-        confirmBtn.textContent = state.confirmed ? ('✓ 已应用优惠 (-' + fmt(save) + ')') : '确认使用所选优惠';
+        confirmBtn.disabled = !hasSelected;
+        confirmBtn.textContent = !hasSelected
+          ? '不使用优惠继续结算'
+          : (state.confirmed ? ('✓ 已应用优惠 (-' + fmt(save) + ')') : '确认使用所选优惠');
       }
 
       voucherList.addEventListener('click', function (e) {
@@ -508,11 +532,18 @@
         var best = findBestCombination();
         state.selectedIds = best.ids.slice();
         state.confirmed = false;
-        ruleHint.textContent = '✦ 已自动选中最优叠加组合，共省 ' + fmt(best.save) + '（优于 8.8 折互斥券）';
+        if (!best.ids.length) {
+          ruleHint.textContent = '当前订单暂无达到门槛的可用优惠券';
+        } else if (best.runnerUp && best.save > best.runnerUp.save) {
+          ruleHint.textContent = '✦ 已自动匹配最优方案：' + best.label + '，共省 ' + fmt(best.save) + '（较「' + best.runnerUp.label + '」多省 ' + fmt(best.save - best.runnerUp.save) + '）';
+        } else {
+          ruleHint.textContent = '✦ 已自动匹配最优方案：' + best.label + '，共省 ' + fmt(best.save);
+        }
         render();
       });
 
       confirmBtn.addEventListener('click', function () {
+        if (!state.selectedIds.length) return;
         state.confirmed = true;
         render();
       });

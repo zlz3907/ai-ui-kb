@@ -334,6 +334,7 @@
         <button class="f-pill active" type="button" data-f="all">全部任务</button>
         <button class="f-pill" type="button" data-f="approval">待我审批</button>
         <button class="f-pill" type="button" data-f="running">执行中</button>
+        <button class="f-pill" type="button" data-f="human">人工接管</button>
         <button class="f-pill" type="button" data-f="done">已完成</button>
       </div>
 
@@ -382,14 +383,17 @@
       }
 
       function render() {
+        const onlineAiCnt = new Set(TASKS.filter((t) => t.status !== 'human').map((t) => t.agent)).size;
         const waitCnt = TASKS.filter((t) => t.status === 'approval').length;
         const runCnt = TASKS.filter((t) => t.status === 'running').length;
+        const humanCnt = TASKS.filter((t) => t.status === 'human').length;
         const doneCnt = TASKS.filter((t) => t.status === 'done').length;
 
         kpiInline.innerHTML =
-          '<span>在线 AI 员工 <strong>4</strong></span>' +
+          '<span>在线 AI 员工 <strong>' + onlineAiCnt + '</strong></span>' +
           '<span>待审批 <strong style="color:#d97706;">' + waitCnt + '</strong></span>' +
           '<span>执行中 <strong style="color:#4f46e5;">' + runCnt + '</strong></span>' +
+          '<span>人工接管 <strong>' + humanCnt + '</strong></span>' +
           '<span>已完成 <strong style="color:#059669;">' + doneCnt + '</strong></span>';
 
         const list = TASKS.filter((t) => filter === 'all' || t.status === filter);
@@ -401,6 +405,20 @@
         taskGrid.innerHTML = list.map((t) => {
           const [bCls, bText] = badgeInfo(t.status);
           const fillCls = t.status === 'done' ? 'done' : t.status === 'approval' ? 'warn' : '';
+          let actionsHtml = '';
+          if (t.status === 'approval') {
+            actionsHtml =
+              '<div class="card-actions">' +
+                '<button class="act-btn primary" type="button" data-approve="' + t.id + '">✓ 批准放行</button>' +
+                '<button class="act-btn" type="button" data-takeover="' + t.id + '">人工接管</button>' +
+              '</div>';
+          } else if (t.status === 'human') {
+            actionsHtml =
+              '<div class="card-actions">' +
+                '<button class="act-btn primary" type="button" data-finish="' + t.id + '">✓ 标记完成</button>' +
+                '<button class="act-btn" type="button" data-handback="' + t.id + '">交回 AI</button>' +
+              '</div>';
+          }
           return (
             '<article class="agent-card ' + (t.status === 'approval' ? 'need-approval' : '') + '">' +
               '<div class="agent-top">' +
@@ -415,12 +433,7 @@
                 '<div class="prog-track"><div class="prog-fill ' + fillCls + '" style="width:' + t.pct + '%;"></div></div>' +
                 '<span>' + t.pct + '% · ' + t.elapsed + '</span>' +
               '</div>' +
-              (t.status === 'approval'
-                ? '<div class="card-actions">' +
-                    '<button class="act-btn primary" type="button" data-approve="' + t.id + '">✓ 批准放行</button>' +
-                    '<button class="act-btn" type="button" data-takeover="' + t.id + '">人工接管</button>' +
-                  '</div>'
-                : '') +
+              actionsHtml +
             '</article>'
           );
         }).join('');
@@ -435,9 +448,11 @@
           task.pct = 86;
           render();
           setTimeout(() => {
-            task.status = 'done';
-            task.pct = 100;
-            render();
+            if (task.status === 'running') {
+              task.status = 'done';
+              task.pct = 100;
+              render();
+            }
           }, 950);
           return;
         }
@@ -447,6 +462,31 @@
           if (!task) return;
           task.status = 'human';
           render();
+          return;
+        }
+        const fin = e.target.closest('[data-finish]');
+        if (fin) {
+          const task = TASKS.find((t) => t.id === fin.dataset.finish);
+          if (!task) return;
+          task.status = 'done';
+          task.pct = 100;
+          render();
+          return;
+        }
+        const hand = e.target.closest('[data-handback]');
+        if (hand) {
+          const task = TASKS.find((t) => t.id === hand.dataset.handback);
+          if (!task) return;
+          task.status = 'running';
+          task.pct = Math.max(task.pct, 82);
+          render();
+          setTimeout(() => {
+            if (task.status === 'running') {
+              task.status = 'done';
+              task.pct = 100;
+              render();
+            }
+          }, 950);
         }
       });
 
@@ -460,13 +500,14 @@
       });
 
       document.getElementById('dispatchBtn').addEventListener('click', () => {
-        const id = 't' + (seq++);
+        const num = seq++;
+        const id = 't' + num;
         TASKS.unshift({
           id,
           agent: '安全审计 Agent',
           avatar: 'SC',
           color: '#6366f1',
-          project: 'PRJ-NEW-0' + seq + ' · 依赖扫描',
+          project: 'PRJ-NEW-' + String(num).padStart(2, '0') + ' · 依赖扫描',
           status: 'running',
           pct: 22,
           elapsed: '00:03',

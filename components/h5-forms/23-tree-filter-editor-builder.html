@@ -944,8 +944,18 @@
         if (op === 'isBlank') return strRaw.trim() === '';
         if (op === 'isNotBlank') return strRaw.trim() !== '';
 
+        // Consistent blank-value semantics across all field types:
+        // unfilled 1-arg or 2-arg conditions are treated as inactive (pass-through);
+        // use explicit isBlank / isNotBlank to match empty values.
+        if (op === 'between' || op === 'notBetween') {
+          if (v1 === '' || v2 === '') return true;
+        } else {
+          if (v1 === '') return true;
+        }
+
         if (op === 'anyOf' || op === 'noneOf') {
           var list = v1.split(/[,，]/).map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
+          if (list.length === 0) return true;
           var hit = list.indexOf(strRaw.toLowerCase()) !== -1;
           return op === 'anyOf' ? hit : !hit;
         }
@@ -956,13 +966,13 @@
         if (op === 'endsWith') {
           var low = strRaw.toLowerCase();
           var q = v1.toLowerCase();
-          return q === '' ? true : low.slice(-q.length) === q;
+          return low.slice(-q.length) === q;
         }
 
         if (f.type === 'number') {
           var n = Number(raw);
-          var n1 = parseFloat(v1);
-          var n2 = parseFloat(v2);
+          var n1 = Number(v1);
+          var n2 = Number(v2);
           if (op === 'between' || op === 'notBetween') {
             if (isNaN(n1) || isNaN(n2)) return true;
             var lo = Math.min(n1, n2), hi = Math.max(n1, n2);
@@ -982,7 +992,6 @@
           var b1 = v1.toLowerCase();
           var b2 = v2.toLowerCase();
           if (op === 'between' || op === 'notBetween') {
-            if (!b1 || !b2) return true;
             var loS = b1 <= b2 ? b1 : b2;
             var hiS = b1 <= b2 ? b2 : b1;
             var inS = a >= loS && a <= hiS;
@@ -1015,7 +1024,9 @@
           var f = getField(node.field);
           var op = getOp(node.op);
           var fmtV = function (v) {
-            return f.type === 'number' ? (v === '' ? '0' : v) : "'" + v + "'";
+            var s = (v == null ? '' : String(v)).trim();
+            if (s === '') return '(未填)';
+            return f.type === 'number' ? s : "'" + s + "'";
           };
           var plain = '[' + f.label + '] ' + op.glyph;
           var html = '<span class="ex-field">[' + escHtml(f.label) + ']</span> <span class="ex-op">' + escHtml(op.glyph) + '</span>';

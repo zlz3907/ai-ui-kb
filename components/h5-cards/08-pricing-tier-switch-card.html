@@ -455,6 +455,10 @@
       var cycle = 'annual';
 
       function animateValue(el, from, to) {
+        if (el._rafId) {
+          cancelAnimationFrame(el._rafId);
+          el._rafId = 0;
+        }
         if (from === to) {
           el.textContent = String(to);
           return;
@@ -465,9 +469,13 @@
           var t = Math.min(1, (now - start) / dur);
           var ease = 1 - Math.pow(1 - t, 3);
           el.textContent = String(Math.round(from + (to - from) * ease));
-          if (t < 1) requestAnimationFrame(tick);
+          if (t < 1) {
+            el._rafId = requestAnimationFrame(tick);
+          } else {
+            el._rafId = 0;
+          }
         }
-        requestAnimationFrame(tick);
+        el._rafId = requestAnimationFrame(tick);
       }
 
       segBtns.forEach(function (btn) {
@@ -484,6 +492,10 @@
           notes.forEach(function (el) {
             el.textContent = el.getAttribute(cycle === 'annual' ? 'data-note-a' : 'data-note-m');
           });
+          var selBtn = document.querySelector('.tier.is-selected .cta-btn');
+          if (selBtn) {
+            selBtn.textContent = '✓ 已选定（' + (cycle === 'annual' ? '年付' : '月付') + '）';
+          }
         });
       });
 

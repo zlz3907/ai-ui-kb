@@ -532,21 +532,44 @@
         render();
       });
 
+      function copyText(text, onDone) {
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          onDone();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onDone, fallback);
+        } else {
+          fallback();
+        }
+      }
+
+      var copyTimer = null;
       copyBtn.addEventListener('click', function () {
         var md = '# Q4 支付漏斗优化与复盘同步会\n\n## 待办行动项\n' +
           state.items.map(function (i) {
             return '- [' + (i.done ? 'x' : ' ') + '] ' + i.text + ' (@' + i.owner + ', 截止 ' + i.due + ')';
           }).join('\n');
 
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(md).catch(function () {});
-        }
-        copyBtn.textContent = '✓ 已复制纪要';
-        copyBtn.classList.add('copied');
-        setTimeout(function () {
-          copyBtn.textContent = '复制 Markdown';
-          copyBtn.classList.remove('copied');
-        }, 1600);
+        copyText(md, function () {
+          copyBtn.textContent = '✓ 已复制纪要';
+          copyBtn.classList.add('copied');
+          if (copyTimer) clearTimeout(copyTimer);
+          copyTimer = setTimeout(function () {
+            copyBtn.textContent = '复制 Markdown';
+            copyBtn.classList.remove('copied');
+          }, 1600);
+        });
       });
 
       render();

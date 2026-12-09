@@ -226,6 +226,8 @@
     align-items: center;
     gap: 2.5px;
     cursor: pointer;
+    touch-action: none;
+    user-select: none;
   }
 
   .wave-bar {
@@ -478,12 +480,29 @@
         syncDom();
       });
 
-      row.querySelector('[data-role="wave"]').addEventListener('click', function (e) {
-        var rect = e.currentTarget.getBoundingClientRect();
-        var r = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      var waveEl = row.querySelector('[data-role="wave"]');
+      var scrubbing = false;
+      function scrubAt(clientX) {
+        var rect = waveEl.getBoundingClientRect();
+        if (!rect.width) return;
+        var r = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
         st.elapsed = r * m.duration;
         syncDom();
+      }
+      waveEl.addEventListener('pointerdown', function (e) {
+        scrubbing = true;
+        if (waveEl.setPointerCapture) {
+          try { waveEl.setPointerCapture(e.pointerId); } catch (err) {}
+        }
+        scrubAt(e.clientX);
       });
+      waveEl.addEventListener('pointermove', function (e) {
+        if (!scrubbing) return;
+        scrubAt(e.clientX);
+      });
+      function endScrub() { scrubbing = false; }
+      waveEl.addEventListener('pointerup', endScrub);
+      waveEl.addEventListener('pointercancel', endScrub);
 
       row.querySelector('[data-role="speed"]').addEventListener('click', function () {
         st.speedIdx = (st.speedIdx + 1) % SPEEDS.length;
@@ -537,7 +556,7 @@
 
   function tick(ts) {
     if (!lastTs) lastTs = ts;
-    var dt = (ts - lastTs) / 1000;
+    var dt = Math.min(0.1, Math.max(0, (ts - lastTs) / 1000));
     lastTs = ts;
 
     var anyPlaying = false;

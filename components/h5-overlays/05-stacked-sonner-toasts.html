@@ -394,6 +394,22 @@
       var modeHint = document.getElementById('modeHint');
       var logLine = document.getElementById('logLine');
 
+      function createToastNode(t) {
+        var el = document.createElement('div');
+        el.className = 'toast';
+        el.setAttribute('data-tid', String(t.id));
+        el.innerHTML =
+          '<div class="t-left">' +
+            '<span class="t-ic ' + t.tone + '">' + t.sym + '</span>' +
+            '<div class="t-copy"><div class="t-title">' + t.title + '</div><div class="t-desc">' + t.desc + '</div></div>' +
+          '</div>' +
+          '<div class="t-ops">' +
+            (t.undo ? '<button type="button" class="t-undo" data-undo="' + t.id + '">撤销</button>' : '') +
+            '<button type="button" class="t-close" data-dismiss="' + t.id + '" aria-label="关闭通知">×</button>' +
+          '</div>';
+        return el;
+      }
+
       function render() {
         stackCount.textContent = '队列 ' + toasts.length + ' 条';
         var isOpen = expanded || pinnedExpand;
@@ -403,41 +419,57 @@
 
         if (toasts.length === 0) {
           viewport.style.height = '84px';
-          viewport.innerHTML = '<div class="empty-stack">暂无通知，点击上方按钮触发新卡片</div>';
+          if (!viewport.querySelector('.empty-stack')) {
+            viewport.innerHTML = '<div class="empty-stack">暂无通知，点击上方按钮触发新卡片</div>';
+          }
           return;
         }
 
-        var visible = toasts.slice(-4);
+        var emptyNode = viewport.querySelector('.empty-stack');
+        if (emptyNode) emptyNode.remove();
+
+        var visible = toasts;
         var cardH = 66;
         var gap = 9;
         var totalH = isOpen ? (visible.length * (cardH + gap) - gap) : (cardH + Math.min(visible.length - 1, 2) * 14);
         viewport.style.height = Math.max(88, totalH) + 'px';
 
-        viewport.innerHTML = visible.map(function (t, i) {
+        var existing = {};
+        Array.prototype.slice.call(viewport.querySelectorAll('.toast')).forEach(function (node) {
+          existing[node.getAttribute('data-tid')] = node;
+        });
+
+        var activeIds = {};
+        visible.forEach(function (t) { activeIds[String(t.id)] = true; });
+        Object.keys(existing).forEach(function (id) {
+          if (!activeIds[id]) existing[id].remove();
+        });
+
+        visible.forEach(function (t, i) {
+          var key = String(t.id);
+          var node = existing[key];
+          if (!node) {
+            node = createToastNode(t);
+            viewport.appendChild(node);
+          }
           var depth = visible.length - 1 - i; // 0 = front
           var y = isOpen ? -(depth * (cardH + gap)) : -(Math.min(depth, 2) * 12);
           var scale = isOpen ? 1 : (1 - Math.min(depth, 2) * 0.055);
           var opacity = isOpen ? 1 : (depth > 2 ? 0 : (1 - depth * 0.16));
           var z = 10 + i;
 
-          return '<div class="toast" data-tid="' + t.id + '" style="z-index:' + z + ';opacity:' + opacity + ';transform:translateY(' + y + 'px) scale(' + scale + ');">' +
-            '<div class="t-left">' +
-              '<span class="t-ic ' + t.tone + '">' + t.sym + '</span>' +
-              '<div class="t-copy"><div class="t-title">' + t.title + '</div><div class="t-desc">' + t.desc + '</div></div>' +
-            '</div>' +
-            '<div class="t-ops">' +
-              (t.undo ? '<button type="button" class="t-undo" data-undo="' + t.id + '">撤销</button>' : '') +
-              '<button type="button" class="t-close" data-dismiss="' + t.id + '" aria-label="关闭通知">×</button>' +
-            '</div>' +
-          '</div>';
-        }).join('');
+          node.style.zIndex = String(z);
+          node.style.opacity = String(opacity);
+          node.style.transform = 'translateY(' + y + 'px) scale(' + scale + ')';
+          node.style.pointerEvents = (!isOpen && depth > 2) ? 'none' : 'auto';
+        });
       }
 
       document.querySelectorAll('[data-spawn]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var kind = btn.getAttribute('data-spawn');
           toasts.push(TEMPLATES[kind]());
-          if (toasts.length > 5) toasts.shift();
+          if (toasts.length > 4) toasts.shift();
           logLine.textContent = '已压入新通知：「' + toasts[toasts.length - 1].title + '」';
           render();
         });

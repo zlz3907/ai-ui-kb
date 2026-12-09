@@ -414,6 +414,7 @@
       };
 
       var collapsed = {};
+      var searchCollapsed = {};
       var selectedPath = '$.data.items[0].id';
       var query = '';
       var matchCount = 0;
@@ -427,19 +428,46 @@
       var collapseAllBtn = document.getElementById('collapseAllBtn');
 
       function escapeHtml(s) {
-        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
       }
 
       function highlightText(text) {
-        var safe = escapeHtml(text);
-        if (!query) return safe;
-        var re = new RegExp('(' + query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'gi');
-        return safe.replace(re, '<mark class="hl">$1</mark>');
+        var raw = String(text);
+        if (!query) return escapeHtml(raw);
+        var re = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+        var out = '';
+        var last = 0;
+        var m;
+        while ((m = re.exec(raw)) !== null) {
+          if (m[0].length === 0) break;
+          out += escapeHtml(raw.slice(last, m.index));
+          out += '<mark class="hl">' + escapeHtml(m[0]) + '</mark>';
+          last = m.index + m[0].length;
+        }
+        out += escapeHtml(raw.slice(last));
+        return out;
       }
 
       function isContainer(val) {
         return val !== null && typeof val === 'object';
       }
+
+      function countNodes(val) {
+        if (!isContainer(val)) return 1;
+        var sum = 1;
+        var keys = Object.keys(val);
+        for (var i = 0; i < keys.length; i++) {
+          sum += countNodes(val[keys[i]]);
+        }
+        return sum;
+      }
+
+      var totalNodeCount = countNodes(PAYLOAD);
 
       function nodeMatches(key, val, q) {
         if (!q) return true;
@@ -473,16 +501,18 @@
         return escapeHtml(String(val));
       }
 
-      function renderNode(key, val, path, isRoot) {
-        if (query && !isRoot && !nodeMatches(key, val, query)) return '';
+      function renderNode(key, val, path, isRoot, ancestorMatched) {
+        if (query && !isRoot && !ancestorMatched && !nodeMatches(key, val, query)) return '';
 
         var container = isContainer(val);
         var isArr = Array.isArray(val);
-        var isOpen = query ? true : !collapsed[path];
+        var collapseMap = query ? searchCollapsed : collapsed;
+        var isOpen = !collapseMap[path];
         var lq = query.toLowerCase();
+        var keyMatched = !!(query && key !== null && String(key).toLowerCase().indexOf(lq) !== -1);
 
         if (query) {
-          if (key !== null && String(key).toLowerCase().indexOf(lq) !== -1) matchCount++;
+          if (keyMatched) matchCount++;
           if (!container && String(val).toLowerCase().indexOf(lq) !== -1) matchCount++;
         }
 
@@ -512,10 +542,11 @@
         if (container) {
           html += '<div class="children' + (isOpen ? '' : ' is-collapsed') + '">';
           var keys = Object.keys(val);
+          var passAncestor = !!(ancestorMatched || keyMatched);
           for (var i = 0; i < keys.length; i++) {
             var k = keys[i];
             var childPath = isArr ? path + '[' + k + ']' : path + '.' + k;
-            html += renderNode(isArr ? '[' + k + ']' : k, val[k], childPath, false);
+            html += renderNode(isArr ? '[' + k + ']' : k, val[k], childPath, false, passAncestor);
           }
           html += '</div>';
         }
@@ -526,13 +557,35 @@
 
       function render() {
         matchCount = 0;
-        treeRoot.innerHTML = renderNode(null, PAYLOAD, '$', true);
+        treeRoot.innerHTML = renderNode(null, PAYLOAD, '$', true, false);
         if (query) {
           matchPill.textContent = matchCount + ' 处匹配';
         } else {
-          matchPill.textContent = '共 22 个节点';
+          matchPill.textContent = '共 ' + totalNodeCount + ' 个节点';
         }
         activePathEl.textContent = selectedPath;
+      }
+
+      function copyText(text, onDone) {
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          onDone();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onDone, fallback);
+        } else {
+          fallback();
+        }
       }
 
       function copyPath(path) {
@@ -546,11 +599,7 @@
             copyStatusEl.classList.remove('is-ok');
           }, 1500);
         };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(path).then(ok, ok);
-        } else {
-          ok();
-        }
+        copyText(path, ok);
         render();
       }
 
@@ -561,33 +610,36 @@
         var isCont = row.getAttribute('data-container') === '1';
         var clickedCaret = !!e.target.closest('[data-toggle="1"]');
 
-        if (isCont && (clickedCaret || !e.target.closest('.copy-tag'))) {
-          if (clickedCaret) {
-            collapsed[path] = !collapsed[path];
-            render();
-            return;
-          }
+        if (isCont && clickedCaret) {
+          var map = query ? searchCollapsed : collapsed;
+          map[path] = !map[path];
+          render();
+          return;
         }
         copyPath(path);
       });
 
       searchInput.addEventListener('input', function () {
         query = searchInput.value.trim();
+        searchCollapsed = {};
         render();
       });
 
       expandAllBtn.addEventListener('click', function () {
-        collapsed = {};
+        if (query) searchCollapsed = {};
+        else collapsed = {};
         render();
       });
 
       collapseAllBtn.addEventListener('click', function () {
         var all = [];
         collectPaths(PAYLOAD, '$', all);
-        collapsed = {};
+        var next = {};
         all.forEach(function (p) {
-          if (p !== '$') collapsed[p] = true;
+          if (p !== '$') next[p] = true;
         });
+        if (query) searchCollapsed = next;
+        else collapsed = next;
         render();
       });
 

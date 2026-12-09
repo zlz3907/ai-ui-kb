@@ -465,7 +465,7 @@
         rafId = requestAnimationFrame(tick);
       }
 
-      holdBtn.addEventListener('pointerdown', () => {
+      function startHold() {
         if (confirmed) {
           confirmed = false;
           holdBtn.classList.remove('confirmed');
@@ -474,12 +474,26 @@
           holdHint.textContent = '按住 1.1s 生效';
           return;
         }
+        cancelAnimationFrame(rafId);
         startTs = performance.now();
         holdBtn.classList.add('holding');
         holdLabel.textContent = '继续按住确认中...';
         rafId = requestAnimationFrame(tick);
+      }
+
+      holdBtn.addEventListener('pointerdown', startHold);
+      ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((ev) => holdBtn.addEventListener(ev, cancelHold));
+      holdBtn.addEventListener('keydown', (e) => {
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        e.preventDefault();
+        if (e.repeat) return;
+        startHold();
       });
-      ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => holdBtn.addEventListener(ev, cancelHold));
+      holdBtn.addEventListener('keyup', (e) => {
+        if (e.key !== ' ' && e.key !== 'Enter') return;
+        e.preventDefault();
+        cancelHold();
+      });
 
       // 2. Stepper
       let count = 8;
@@ -498,20 +512,41 @@
       });
 
       // 3. Split Button
+      const splitWrap = document.querySelector('.split-wrap');
       const splitMenu = document.getElementById('splitMenu');
       const splitMain = document.getElementById('splitMain');
       const splitState = document.getElementById('splitState');
-      document.getElementById('splitCaret').addEventListener('click', () => splitMenu.classList.toggle('open'));
+      let splitTimer = null;
+
+      function closeSplitMenu() {
+        splitMenu.classList.remove('open');
+      }
+
+      document.getElementById('splitCaret').addEventListener('click', (e) => {
+        e.stopPropagation();
+        splitMenu.classList.toggle('open');
+      });
       splitMenu.addEventListener('click', (e) => {
         const it = e.target.closest('[data-act]');
         if (!it) return;
         splitMain.textContent = it.dataset.act;
-        splitMenu.classList.remove('open');
+        closeSplitMenu();
         splitState.textContent = '已切换策略';
       });
       splitMain.addEventListener('click', () => {
+        closeSplitMenu();
         splitState.textContent = '✓ 已派发任务';
-        setTimeout(() => { splitState.textContent = '就绪'; }, 1800);
+        if (splitTimer) clearTimeout(splitTimer);
+        splitTimer = setTimeout(() => {
+          splitTimer = null;
+          splitState.textContent = '就绪';
+        }, 1800);
+      });
+      document.addEventListener('click', (e) => {
+        if (!splitWrap.contains(e.target)) closeSplitMenu();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && splitMenu.classList.contains('open')) closeSplitMenu();
       });
 
       // 4. LED Switches

@@ -489,8 +489,10 @@
 
       function render() {
         var blockers = state.entries.filter(function (e) { return e.blocker.trim().length > 0; }).length;
-        checkinStat.textContent = '周二 12/10 · ' + state.entries.length + '/' + Math.max(state.totalMembers, state.entries.length) + ' 已打卡';
+        var hasMine = state.entries.some(function (e) { return e.name === '我'; });
+        checkinStat.textContent = '周二 12/10 · ' + state.entries.length + '/' + state.totalMembers + ' 已打卡';
         blockerCount.textContent = blockers + ' 项阻塞';
+        openComposerBtn.textContent = hasMine ? '✎ 更新我的打卡' : '+ 我的打卡';
 
         blockerSwitch.classList.toggle('on', state.blockerOnly);
         blockerSwitch.setAttribute('aria-checked', String(state.blockerOnly));
@@ -533,7 +535,15 @@
 
       openComposerBtn.addEventListener('click', function () {
         composerForm.classList.toggle('open');
-        if (composerForm.classList.contains('open')) yInput.focus();
+        if (composerForm.classList.contains('open')) {
+          var mine = state.entries.find(function (entry) { return entry.name === '我'; });
+          if (mine) {
+            yInput.value = mine.yesterday;
+            tInput.value = mine.today;
+            bInput.value = mine.blocker;
+          }
+          yInput.focus();
+        }
       });
 
       cancelBtn.addEventListener('click', function () {
@@ -546,8 +556,9 @@
         var t = tInput.value.trim();
         var b = bInput.value.trim();
         if (!y || !t) return;
-        state.entries.unshift({
-          id: Date.now(),
+        var existingIdx = state.entries.findIndex(function (entry) { return entry.name === '我'; });
+        var updatedEntry = {
+          id: existingIdx !== -1 ? state.entries[existingIdx].id : Date.now(),
           name: '我',
           initials: '我',
           role: '项目负责人',
@@ -555,7 +566,11 @@
           yesterday: y,
           today: t,
           blocker: b
-        });
+        };
+        if (existingIdx !== -1) {
+          state.entries.splice(existingIdx, 1);
+        }
+        state.entries.unshift(updatedEntry);
         yInput.value = '';
         tInput.value = '';
         bInput.value = '';

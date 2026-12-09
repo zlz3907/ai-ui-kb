@@ -154,6 +154,7 @@
     }
 
     .filter-pill {
+      appearance: none;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -161,9 +162,25 @@
       background: var(--subtle);
       border: 1px solid var(--border);
       border-radius: 10px;
+      font-family: inherit;
       font-size: 12px;
       font-weight: 600;
       color: var(--ink-2);
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .ws-feedback {
+      font-size: 12px;
+      color: var(--ink-2);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+      line-height: 1.45;
     }
 
     .ws-btn {
@@ -358,13 +375,13 @@
         </div>
         <div class="ws-tools">
           <div id="t0" class="target lit">
-            <div class="filter-pill">2026-Q4 · 全大区 ▾</div>
+            <button type="button" id="filterBtn" class="filter-pill">2026-Q4 · 全大区 ▾</button>
           </div>
           <div id="t1" class="target">
-            <button type="button" class="ws-btn ai">✦ AI 异动诊断</button>
+            <button type="button" id="aiDiagBtn" class="ws-btn ai">✦ AI 异动诊断</button>
           </div>
           <div id="t2" class="target">
-            <button type="button" class="ws-btn">导出周报</button>
+            <button type="button" id="exportBtn" class="ws-btn">导出周报</button>
           </div>
         </div>
       </header>
@@ -372,20 +389,22 @@
       <div class="kpi-grid">
         <div class="kpi-card">
           <div class="k-lbl">季度营收 GMV</div>
-          <div class="k-num">¥6,420 万</div>
-          <div class="k-sub">环比 +11.4%</div>
+          <div class="k-num" id="kpiGmv">¥6,420 万</div>
+          <div class="k-sub" id="kpiGmvSub">环比 +11.4%</div>
         </div>
         <div class="kpi-card">
           <div class="k-lbl">综合毛利率</div>
-          <div class="k-num">29.8%</div>
-          <div class="k-sub">同比 +0.9pt</div>
+          <div class="k-num" id="kpiMargin">29.8%</div>
+          <div class="k-sub" id="kpiMarginSub">同比 +0.9pt</div>
         </div>
         <div class="kpi-card">
           <div class="k-lbl">回款达成率</div>
-          <div class="k-num">91.2%</div>
-          <div class="k-sub">待收 ¥564 万</div>
+          <div class="k-num" id="kpiCollect">91.2%</div>
+          <div class="k-sub" id="kpiCollectSub">待收 ¥564 万</div>
         </div>
       </div>
+
+      <div id="wsFeedback" class="ws-feedback" aria-live="polite" hidden></div>
 
       <div id="coachLayer" class="coachmark-layer">
         <article class="coachmark" role="dialog" aria-label="新手指引步骤">
@@ -483,9 +502,68 @@
         render();
       });
 
-      document.getElementById('skipBtn').addEventListener('click', function () {
+      var scrim = document.getElementById('scrim');
+      var filterBtn = document.getElementById('filterBtn');
+      var aiDiagBtn = document.getElementById('aiDiagBtn');
+      var exportBtn = document.getElementById('exportBtn');
+      var wsFeedback = document.getElementById('wsFeedback');
+      var kpiGmv = document.getElementById('kpiGmv');
+      var kpiGmvSub = document.getElementById('kpiGmvSub');
+      var kpiMargin = document.getElementById('kpiMargin');
+      var kpiMarginSub = document.getElementById('kpiMarginSub');
+      var kpiCollect = document.getElementById('kpiCollect');
+      var kpiCollectSub = document.getElementById('kpiCollectSub');
+
+      var SLICES = [
+        { label: '2026-Q4 · 全大区 ▾', gmv: '¥6,420 万', gmvSub: '环比 +11.4%', margin: '29.8%', marginSub: '同比 +0.9pt', collect: '91.2%', collectSub: '待收 ¥564 万' },
+        { label: '2026-Q4 · 华东大区 ▾', gmv: '¥2,890 万', gmvSub: '环比 +14.2%', margin: '31.5%', marginSub: '同比 +1.4pt', collect: '94.6%', collectSub: '待收 ¥156 万' },
+        { label: '2026-Q3 · 华南大区 ▾', gmv: '¥1,940 万', gmvSub: '环比 +6.8%', margin: '27.4%', marginSub: '同比 -0.6pt', collect: '88.1%', collectSub: '待收 ¥231 万' }
+      ];
+      var sliceIdx = 0;
+      var exportTimer = null;
+
+      function dismissTour() {
+        if (!active) return;
         active = false;
         render();
+      }
+
+      document.getElementById('skipBtn').addEventListener('click', dismissTour);
+      scrim.addEventListener('click', dismissTour);
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && active) dismissTour();
+      });
+
+      filterBtn.addEventListener('click', function () {
+        sliceIdx = (sliceIdx + 1) % SLICES.length;
+        var s = SLICES[sliceIdx];
+        filterBtn.textContent = s.label;
+        kpiGmv.textContent = s.gmv;
+        kpiGmvSub.textContent = s.gmvSub;
+        kpiMargin.textContent = s.margin;
+        kpiMarginSub.textContent = s.marginSub;
+        kpiCollect.textContent = s.collect;
+        kpiCollectSub.textContent = s.collectSub;
+        wsFeedback.hidden = false;
+        wsFeedback.textContent = '已切换维度视角至「' + s.label.replace(' ▾', '') + '」，3 项核心指标已联动刷新。';
+      });
+
+      aiDiagBtn.addEventListener('click', function () {
+        var curLabel = SLICES[sliceIdx].label.replace(' ▾', '');
+        wsFeedback.hidden = false;
+        wsFeedback.textContent = '✦ AI 异动诊断（' + curLabel + '）：华东大宗履约成本较均值偏高 2.8%，建议优先复核 TOP 3 渠道返利阶梯。';
+      });
+
+      exportBtn.addEventListener('click', function () {
+        var curLabel = SLICES[sliceIdx].label.replace(' ▾', '');
+        exportBtn.textContent = '✓ 已导出周报';
+        wsFeedback.hidden = false;
+        wsFeedback.textContent = '已生成「' + curLabel + '」高管周报 PDF 快照，可直接转发至企微管理群。';
+        if (exportTimer) clearTimeout(exportTimer);
+        exportTimer = setTimeout(function () {
+          exportTimer = null;
+          exportBtn.textContent = '导出周报';
+        }, 1800);
       });
 
       document.getElementById('restartBtn').addEventListener('click', function () {

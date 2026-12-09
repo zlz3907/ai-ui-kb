@@ -418,6 +418,9 @@
         { id: 'r4', name: '西南能源调度驾驶舱', region: '西南', status: 'risk', budget: 145, actual: 158, margin: 61.5, prog: 64 },
         { id: 'r5', name: '华北算力巡检系统', region: '华北', status: 'done', budget: 192, actual: 184, margin: 74.0, prog: 100 }
       ];
+      rows.forEach((r) => {
+        r._costFactor = r.actual > 0 ? (100 - r.margin) / (r.actual / (r.budget || 1)) : 30;
+      });
 
       let groupBy = 'none';
       const cols = { region: true, margin: true, prog: true };
@@ -492,17 +495,43 @@
           if (inp) {
             inp.focus();
             inp.select();
+            let settled = false;
             const commit = () => {
-              const target = rows.find((x) => x.id === editing.id);
-              const val = Number(inp.value);
-              if (target && !Number.isNaN(val) && val >= 0) target[editing.field] = Math.round(val);
+              if (settled || !editing) return;
+              settled = true;
+              const curEdit = editing;
+              editing = null;
+              const raw = inp.value.trim();
+              if (raw !== '') {
+                const target = rows.find((x) => x.id === curEdit.id);
+                const val = Number(raw);
+                if (target && !Number.isNaN(val) && val >= 0) {
+                  const rounded = Math.round(val);
+                  if (target[curEdit.field] !== rounded) {
+                    target[curEdit.field] = rounded;
+                    if (target.budget > 0) {
+                      target.prog = Math.min(100, Math.max(0, Math.round((target.actual / target.budget) * 100)));
+                      const nextMargin = 100 - (target.actual / target.budget) * target._costFactor;
+                      target.margin = Math.round(Math.max(-99.9, Math.min(99.9, nextMargin)) * 10) / 10;
+                    } else {
+                      target.prog = target.actual > 0 ? 100 : 0;
+                      target.margin = target.actual > 0 ? 0 : 100;
+                    }
+                  }
+                }
+              }
+              render();
+            };
+            const cancel = () => {
+              if (settled || !editing) return;
+              settled = true;
               editing = null;
               render();
             };
             inp.addEventListener('blur', commit);
             inp.addEventListener('keydown', (ev) => {
-              if (ev.key === 'Enter') commit();
-              if (ev.key === 'Escape') { editing = null; render(); }
+              if (ev.key === 'Enter') { ev.preventDefault(); commit(); }
+              if (ev.key === 'Escape') { ev.preventDefault(); cancel(); }
             });
           }
         }

@@ -152,6 +152,8 @@
     }
 
     thead th.sortable:hover { color: var(--ink); }
+    thead th.sortable.sort-active { color: var(--indigo); }
+    .sort-arrow { display: inline-block; margin-left: 2px; }
 
     .data-row {
       cursor: pointer;
@@ -351,8 +353,8 @@
             <tr>
               <th>服务与版本</th>
               <th>运行状态</th>
-              <th class="sortable" data-sort="qps">QPS ↕</th>
-              <th class="sortable" data-sort="p99">P99 延迟 ↕</th>
+              <th class="sortable" data-sort="qps" aria-sort="none">QPS <span class="sort-arrow" aria-hidden="true">↕</span></th>
+              <th class="sortable" data-sort="p99" aria-sort="none">P99 延迟 <span class="sort-arrow" aria-hidden="true">↕</span></th>
               <th>近 1h 趋势</th>
             </tr>
           </thead>
@@ -411,6 +413,14 @@
       }
 
       function render() {
+        document.querySelectorAll('th.sortable').forEach((th) => {
+          const isActive = sortKey === th.dataset.sort;
+          th.classList.toggle('sort-active', isActive);
+          th.setAttribute('aria-sort', isActive ? (sortAsc ? 'ascending' : 'descending') : 'none');
+          const arrow = th.querySelector('.sort-arrow');
+          if (arrow) arrow.textContent = isActive ? (sortAsc ? '↑' : '↓') : '↕';
+        });
+
         let list = ROWS.filter((r) => {
           if (filterSt !== 'all' && r.status !== filterSt) return false;
           if (query && !(r.name + ' ' + r.ver).toLowerCase().includes(query)) return false;

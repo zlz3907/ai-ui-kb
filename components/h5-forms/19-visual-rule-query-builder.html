@@ -695,7 +695,9 @@
         var def = FIELDS[rule.field];
         var actual = rec[rule.field];
         if (def.type === 'number') {
-          var target = Number(rule.value);
+          var rawNum = String(rule.value).trim();
+          if (rawNum === '') return false;
+          var target = Number(rawNum);
           if (isNaN(target)) return false;
           if (rule.op === '>=') return actual >= target;
           if (rule.op === '>') return actual > target;
@@ -732,10 +734,14 @@
             combinator: state.combinator,
             rules: state.rules.map(function (r) {
               var def = FIELDS[r.field];
+              var rawNum = String(r.value).trim();
+              var val = def.type === 'number'
+                ? (rawNum === '' || isNaN(Number(rawNum)) ? null : Number(rawNum))
+                : r.value;
               return {
                 field: r.field,
                 operator: r.op,
-                value: def.type === 'number' ? Number(r.value) : r.value
+                value: val
               };
             })
           }, null, 2);
@@ -743,7 +749,10 @@
         if (state.rules.length === 0) return 'WHERE 1 = 1';
         var lines = state.rules.map(function (r, idx) {
           var def = FIELDS[r.field];
-          var valStr = def.type === 'number' ? r.value : "'" + r.value + "'";
+          var rawNum = String(r.value).trim();
+          var valStr = def.type === 'number'
+            ? (rawNum === '' || isNaN(Number(rawNum)) ? 'NULL' : rawNum)
+            : "'" + r.value + "'";
           var clause = r.op === 'contains'
             ? r.field + " LIKE '%" + r.value + "%'"
             : r.field + ' ' + r.op + ' ' + valStr;
@@ -770,8 +779,11 @@
           if (r.op === 'contains') {
             return prefix + keyHtml + ' <span class="tok-op">LIKE</span> <span class="tok-val">\'%' + escapeHtml(r.value) + '%\'</span>';
           }
+          var rawNum = String(r.value).trim();
           var valHtml = def.type === 'number'
-            ? '<span class="tok-val">' + escapeHtml(r.value) + '</span>'
+            ? (rawNum === '' || isNaN(Number(rawNum))
+              ? '<span class="tok-op">NULL</span>'
+              : '<span class="tok-val">' + escapeHtml(rawNum) + '</span>')
             : '<span class="tok-val">\'' + escapeHtml(r.value) + '\'</span>';
           return prefix + keyHtml + ' <span class="tok-op">' + escapeHtml(r.op) + '</span> ' + valHtml;
         });

@@ -465,6 +465,8 @@
       tbody td:nth-child(4)::before { content: "负责人 "; }
       tbody td:nth-child(7) { grid-column: 3; grid-row: 3; justify-self: end; font-size: 11.5px; color: var(--muted); }
       tbody td:nth-child(5) { grid-column: 2 / 4; grid-row: 4; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 2px; }
+      tbody tr.empty-row { display: block; padding: 0; }
+      tbody tr.empty-row td { grid-column: 1 / -1; width: 100%; }
       .budget-bar { flex: 1; width: auto; margin-top: 0; }
     }
   
@@ -688,33 +690,44 @@
         });
       }
 
-      function render() {
-        renderKpi();
-        const list = PROJECTS.filter((p) => {
+      function getVisibleProjects() {
+        return PROJECTS.filter((p) => {
           if (filterSt !== 'all' && p.status !== filterSt) return false;
           if (query && !(p.code + p.name + p.client + p.owner).toLowerCase().includes(query)) return false;
           return true;
         });
+      }
 
-        tbody.innerHTML = list.map((p) => {
-          const [pCls, pLabel] = pillMap[p.status];
-          return (
-            '<tr class="' + (activeId === p.id ? 'active-row' : '') + '" data-row="' + p.id + '">' +
-              '<td><input class="chk" type="checkbox" data-chk="' + p.id + '" ' + (selectedIds.has(p.id) ? 'checked' : '') + ' aria-label="选择 ' + p.code + '" /></td>' +
-              '<td class="code">' + p.code + '</td>' +
-              '<td><div class="p-name">' + p.name + '</div><div class="p-client">' + p.client + '</div></td>' +
-              '<td>' + p.owner + '</td>' +
-              '<td><div class="mono-num">¥' + (p.budget / 10000).toFixed(1) + '万 · ' + p.usedPct + '%</div>' +
-                '<div class="budget-bar"><div class="budget-fill ' + (p.usedPct > 85 ? 'over' : '') + '" style="width:' + p.usedPct + '%;"></div></div></td>' +
-              '<td><span class="pill ' + pCls + '">' + pLabel + '</span></td>' +
-              '<td class="mono-num">' + p.due + '</td>' +
-            '</tr>'
-          );
-        }).join('');
+      function render() {
+        renderKpi();
+        const list = getVisibleProjects();
 
-        batchCount.textContent = '已选 ' + selectedIds.size + ' 项';
-        batchBar.classList.toggle('show', selectedIds.size > 0);
-        chkAll.checked = list.length > 0 && list.every((p) => selectedIds.has(p.id));
+        if (!list.length) {
+          tbody.innerHTML = '<tr class="empty-row" style="cursor:default;"><td colspan="7" style="padding:36px 16px;text-align:center;color:var(--muted);">当前筛选条件下暂无匹配的项目记录</td></tr>';
+        } else {
+          tbody.innerHTML = list.map((p) => {
+            const [pCls, pLabel] = pillMap[p.status];
+            return (
+              '<tr class="' + (activeId === p.id ? 'active-row' : '') + '" data-row="' + p.id + '">' +
+                '<td><input class="chk" type="checkbox" data-chk="' + p.id + '" ' + (selectedIds.has(p.id) ? 'checked' : '') + ' aria-label="选择 ' + p.code + '" /></td>' +
+                '<td class="code">' + p.code + '</td>' +
+                '<td><div class="p-name">' + p.name + '</div><div class="p-client">' + p.client + '</div></td>' +
+                '<td>' + p.owner + '</td>' +
+                '<td><div class="mono-num">¥' + (p.budget / 10000).toFixed(1) + '万 · ' + p.usedPct + '%</div>' +
+                  '<div class="budget-bar"><div class="budget-fill ' + (p.usedPct > 85 ? 'over' : '') + '" style="width:' + p.usedPct + '%;"></div></div></td>' +
+                '<td><span class="pill ' + pCls + '">' + pLabel + '</span></td>' +
+                '<td class="mono-num">' + p.due + '</td>' +
+              '</tr>'
+            );
+          }).join('');
+        }
+
+        const visibleSelected = list.filter((p) => selectedIds.has(p.id));
+        batchCount.textContent = '已选 ' + visibleSelected.length + ' 项';
+        batchBar.classList.toggle('show', visibleSelected.length > 0);
+        chkAll.disabled = list.length === 0;
+        chkAll.checked = list.length > 0 && visibleSelected.length === list.length;
+        chkAll.indeterminate = visibleSelected.length > 0 && visibleSelected.length < list.length;
         renderDrawer();
       }
 
@@ -735,19 +748,26 @@
       });
 
       chkAll.addEventListener('change', () => {
-        if (chkAll.checked) PROJECTS.forEach((p) => selectedIds.add(p.id));
-        else selectedIds.clear();
+        const list = getVisibleProjects();
+        if (chkAll.checked) list.forEach((p) => selectedIds.add(p.id));
+        else list.forEach((p) => selectedIds.delete(p.id));
         render();
       });
 
       document.getElementById('batchApprove').addEventListener('click', () => {
-        PROJECTS.forEach((p) => { if (selectedIds.has(p.id)) p.status = 'active'; });
-        selectedIds.clear();
+        const list = getVisibleProjects();
+        list.forEach((p) => {
+          if (selectedIds.has(p.id)) {
+            p.status = 'active';
+            selectedIds.delete(p.id);
+          }
+        });
         render();
       });
 
       document.getElementById('batchClear').addEventListener('click', () => {
-        selectedIds.clear();
+        const list = getVisibleProjects();
+        list.forEach((p) => selectedIds.delete(p.id));
         render();
       });
 

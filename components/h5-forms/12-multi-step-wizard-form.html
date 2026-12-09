@@ -727,6 +727,27 @@
         render();
       });
 
+      function resetWizard() {
+        data = {
+          name: '',
+          region: '上海 · cn-east-2',
+          tier: '标准生产型',
+          price: '¥320/月',
+          backup: true
+        };
+        projName.value = '';
+        projName.classList.remove('err');
+        errName.textContent = '';
+        regionPills.querySelectorAll('.r-pill').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.region === data.region);
+        });
+        tierGrid.querySelectorAll('.tier-card').forEach(function (c) {
+          c.classList.toggle('active', c.dataset.tier === data.tier);
+        });
+        backupSwitch.setAttribute('aria-checked', 'true');
+        step = 1;
+      }
+
       nextBtn.addEventListener('click', function () {
         if (step === 1) {
           if (!validateStep1()) return;
@@ -736,7 +757,10 @@
         } else if (step === 3) {
           step = 4;
         } else {
-          step = 1;
+          resetWizard();
+          render();
+          projName.focus();
+          return;
         }
         render();
       });

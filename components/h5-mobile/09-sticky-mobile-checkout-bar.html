@@ -249,6 +249,7 @@
 
   .switch-btn.on { background: var(--emerald); }
   .switch-btn.on::after { transform: translateX(16px); }
+  .switch-btn:disabled { opacity: 0.4; cursor: not-allowed; }
 
   /* Breakdown Sheet */
   .sheet-backdrop {
@@ -484,7 +485,7 @@
         <div class="toggle-row">
           <div class="toggle-left">
             <div style="font-weight:600">企业满减券（满 ¥1,000 减 ¥120）</div>
-            <div class="toggle-sub">已自动匹配最优年度协议优惠</div>
+            <div class="toggle-sub" id="couponSub">已自动匹配最优年度协议优惠</div>
           </div>
           <button type="button" class="switch-btn on" id="swCoupon" role="switch" aria-checked="true" aria-label="切换企业满减券"></button>
         </div>
@@ -556,6 +557,7 @@
   var shell = document.getElementById('shell');
   var itemsContainer = document.getElementById('itemsContainer');
   var swCoupon = document.getElementById('swCoupon');
+  var couponSub = document.getElementById('couponSub');
   var swExpress = document.getElementById('swExpress');
   var btnDetail = document.getElementById('btnDetail');
   var detailLabel = document.getElementById('detailLabel');
@@ -595,6 +597,15 @@
     document.getElementById('feeFinal').textContent = fmt(t.finalPay);
     document.getElementById('totalPrice').textContent = fmt(t.finalPay);
     document.getElementById('savedSub').textContent = t.saved > 0 ? '共优惠 ' + fmt(t.saved) : '未触发满减优惠';
+    var couponEligible = t.subtotal >= 1000;
+    couponSub.textContent = couponEligible
+      ? '已自动匹配最优年度协议优惠'
+      : '还差 ' + fmt(1000 - t.subtotal) + ' 可用';
+    swCoupon.disabled = submitting || !couponEligible;
+    swCoupon.classList.toggle('on', useCoupon && couponEligible);
+    swCoupon.setAttribute('aria-checked', (useCoupon && couponEligible) ? 'true' : 'false');
+    swExpress.disabled = submitting;
+    btnDetail.disabled = submitting;
     btnSubmit.disabled = t.count === 0 || submitting;
   }
 
@@ -610,15 +621,17 @@
           '<div class="item-price">' + fmt(it.unit) + '</div>' +
         '</div>' +
         '<div class="stepper">' +
-          '<button type="button" class="step-btn" data-act="dec" ' + (it.qty <= 0 ? 'disabled' : '') + ' aria-label="减少数量">−</button>' +
+          '<button type="button" class="step-btn" data-act="dec" ' + ((submitting || it.qty <= 0) ? 'disabled' : '') + ' aria-label="减少数量">−</button>' +
           '<span class="step-qty">' + it.qty + '</span>' +
-          '<button type="button" class="step-btn" data-act="inc" aria-label="增加数量">+</button>' +
+          '<button type="button" class="step-btn" data-act="inc" ' + ((submitting || it.qty >= 20) ? 'disabled' : '') + ' aria-label="增加数量">+</button>' +
         '</div>';
 
       card.querySelector('[data-act="dec"]').addEventListener('click', function () {
+        if (submitting) return;
         if (it.qty > 0) { it.qty -= 1; renderItems(); syncUI(); }
       });
       card.querySelector('[data-act="inc"]').addEventListener('click', function () {
+        if (submitting) return;
         if (it.qty < 20) { it.qty += 1; renderItems(); syncUI(); }
       });
       itemsContainer.appendChild(card);
@@ -632,6 +645,7 @@
   }
 
   btnDetail.addEventListener('click', function () {
+    if (submitting) return;
     setDetailOpen(!shell.classList.contains('detail-open'));
   });
 
@@ -639,14 +653,20 @@
     setDetailOpen(false);
   });
 
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && shell.classList.contains('detail-open')) {
+      setDetailOpen(false);
+    }
+  });
+
   swCoupon.addEventListener('click', function () {
+    if (submitting || swCoupon.disabled) return;
     useCoupon = !useCoupon;
-    swCoupon.classList.toggle('on', useCoupon);
-    swCoupon.setAttribute('aria-checked', useCoupon ? 'true' : 'false');
     syncUI();
   });
 
   swExpress.addEventListener('click', function () {
+    if (submitting) return;
     useExpress = !useExpress;
     swExpress.classList.toggle('on', useExpress);
     swExpress.setAttribute('aria-checked', useExpress ? 'true' : 'false');
@@ -658,14 +678,17 @@
     submitting = true;
     setDetailOpen(false);
     btnSubmit.classList.add('loading');
-    btnSubmit.disabled = true;
     submitText.textContent = '提交中…';
+    renderItems();
+    syncUI();
 
     var t = calcTotals();
     window.setTimeout(function () {
       submitting = false;
       btnSubmit.classList.remove('loading');
       submitText.textContent = '提交结算';
+      renderItems();
+      syncUI();
       receiptSummary.textContent = '实付 ' + fmt(t.finalPay) + '（共 ' + t.count + ' 件）· 单号 PR-20261208';
       receiptOverlay.classList.add('show');
     }, 950);

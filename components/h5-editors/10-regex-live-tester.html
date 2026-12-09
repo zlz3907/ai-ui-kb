@@ -508,9 +508,14 @@
 
         var found = [];
         var safety = 0;
+        var truncated = false;
         if (flags.g) {
           var m;
-          while ((m = re.exec(text)) !== null && safety < 80) {
+          while ((m = re.exec(text)) !== null) {
+            if (safety >= 80) {
+              truncated = true;
+              break;
+            }
             safety++;
             found.push({
               full: m[0],
@@ -544,7 +549,7 @@
         out += escapeHtml(text.slice(cursor));
         hlPreview.innerHTML = out || ' ';
 
-        matchCount.textContent = found.length + ' 处命中';
+        matchCount.textContent = truncated ? '80+ 处命中（已截断）' : found.length + ' 处命中';
 
         if (!found.length) {
           matchesList.innerHTML = '<div class="match-card">当前文本无匹配项</div>';

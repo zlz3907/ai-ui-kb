@@ -309,7 +309,13 @@
       min-width: 0;
     }
 
-    .field.span-2 { grid-column: 1 / -1; }
+    .street-zip-grid {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 150px);
+      gap: 10px;
+      min-width: 0;
+    }
 
     .region-grid {
       grid-column: 1 / -1;
@@ -451,6 +457,7 @@
       .card { padding: 14px; border-radius: 16px; }
       .form-grid { grid-template-columns: minmax(0, 1fr); }
       .region-grid { grid-template-columns: minmax(0, 1fr); }
+      .street-zip-grid { grid-template-columns: minmax(0, 1fr); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -546,12 +553,21 @@
           </div>
         </div>
 
-        <div class="field span-2">
-          <div class="field-hd">
-            <label class="field-label" for="fStreet">详细街道 / 楼栋门牌</label>
-            <span class="conf-badge" id="cStreet"></span>
+        <div class="street-zip-grid">
+          <div class="field">
+            <div class="field-hd">
+              <label class="field-label" for="fStreet">详细街道 / 楼栋门牌</label>
+              <span class="conf-badge" id="cStreet"></span>
+            </div>
+            <input type="text" class="input" id="fStreet" placeholder="街道、园区、大厦、室号等" />
           </div>
-          <input type="text" class="input" id="fStreet" placeholder="街道、园区、大厦、室号等" />
+          <div class="field">
+            <div class="field-hd">
+              <label class="field-label" for="fZip">邮政编码</label>
+              <span class="conf-badge" id="cZip"></span>
+            </div>
+            <input type="text" class="input is-mono" id="fZip" inputmode="numeric" maxlength="6" placeholder="6 位邮编（选填）" />
+          </div>
         </div>
       </div>
 
@@ -598,10 +614,9 @@
         prov: { input: document.getElementById('fProv'), badge: document.getElementById('cProv') },
         city: { input: document.getElementById('fCity'), badge: document.getElementById('cCity') },
         dist: { input: document.getElementById('fDist'), badge: document.getElementById('cDist') },
-        street: { input: document.getElementById('fStreet'), badge: document.getElementById('cStreet') }
+        street: { input: document.getElementById('fStreet'), badge: document.getElementById('cStreet') },
+        zip: { input: document.getElementById('fZip'), badge: document.getElementById('cZip') }
       };
-
-      var parsedZip = '';
 
       function setToast(msg) {
         elToast.textContent = msg;
@@ -618,7 +633,7 @@
       }
 
       function parseChineseAddress(raw) {
-        var text = raw.replace(/[\r\n]+/g, ' ').replace(/[，,；;：:（）()]/g, ' ').replace(/\s+/g, ' ').trim();
+        var text = raw.replace(/[\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
         var res = { name: '', phone: '', prov: '', city: '', dist: '', street: '', zip: '', conf: {} };
         if (!text) return res;
 
@@ -630,15 +645,21 @@
           text = text.replace(phoneMatch[0], ' ');
         }
 
-        // 2. Extract 6-digit postal code
-        var zipMatch = text.match(/(?:邮编\s*)?([1-8]\d{5})(?!\d)/);
+        // 2. Extract 6-digit postal code strictly (labeled, parenthesized, or standalone — never steal room/order numbers)
+        var zipLabeled = text.match(/(?:邮编|邮政编码|ZIP)\s*[:：]?\s*([1-8]\d{5})(?!\d)/i);
+        var zipParen = !zipLabeled && text.match(/[（(]\s*([1-8]\d{5})\s*[）)]/);
+        var zipStandalone = !zipLabeled && !zipParen && text.match(/(?:^|[\s,，;；])([1-8]\d{5})(?=$|[\s,，;；])/);
+        var zipMatch = zipLabeled || zipParen || zipStandalone;
         if (zipMatch) {
           res.zip = zipMatch[1];
+          res.conf.zip = { level: 'high', text: zipLabeled ? '99%' : '95%' };
           text = text.replace(zipMatch[0], ' ');
         }
 
+        text = text.replace(/[，,；;：:（）()]/g, ' ').replace(/\s+/g, ' ').trim();
+
         // 3. Remove common label noise words
-        text = text.replace(/(收件人|收货人|联系人|姓名|电话|手机号|手机|地址|详细地址|帮我寄给|寄给|邮编)/g, ' ')
+        text = text.replace(/(收件人|收货人|联系人|姓名|电话|手机号|手机|地址|详细地址|帮我寄给|寄给|邮编|邮政编码)/g, ' ')
           .replace(/\s+/g, ' ').trim();
 
         // 4. Extract Province / Municipality
@@ -673,8 +694,8 @@
           }
         }
 
-        // 6. Extract District / County
-        var distMatch = text.match(/([\u4e00-\u9fa5]{2,5}(?:区|县|旗))/);
+        // 6. Extract District / County (non-greedy so e.g. 浦东新区 doesn't greedily swallow 园区)
+        var distMatch = text.match(/([\u4e00-\u9fa5]{1,5}?(?:新区|区|县|旗))/);
         if (distMatch) {
           res.dist = distMatch[0];
           res.conf.dist = { level: 'high', text: '96%' };
@@ -723,6 +744,7 @@
         var vCity = fields.city.input.value.trim();
         var vDist = fields.dist.input.value.trim();
         var vStreet = fields.street.input.value.trim();
+        var vZip = fields.zip.input.value.trim();
 
         var filled = 0;
         if (vName) filled++;
@@ -738,18 +760,18 @@
         var fullAddr = [regionStr, vStreet].filter(Boolean).join(' · ');
         elLpMain.textContent = fullAddr || '请粘贴地址文本或手动填写上方结构化字段';
         elLpContact.textContent = '收件人：' + (vName || '—') + ' · 电话：' + (vPhone || '—');
-        elLpZip.textContent = '邮编：' + (parsedZip || '未提供');
+        elLpZip.textContent = '邮编：' + (vZip || '未提供');
       }
 
       function runParse(showFeedback) {
         var res = parseChineseAddress(elRaw.value);
-        parsedZip = res.zip;
         fields.name.input.value = res.name;
         fields.phone.input.value = res.phone;
         fields.prov.input.value = res.prov;
         fields.city.input.value = res.city;
         fields.dist.input.value = res.dist;
         fields.street.input.value = res.street;
+        fields.zip.input.value = res.zip;
 
         Object.keys(fields).forEach(function (k) {
           applyBadge(k, res.conf[k]);
@@ -762,6 +784,9 @@
 
       Object.keys(fields).forEach(function (k) {
         fields[k].input.addEventListener('input', function () {
+          if (k === 'zip') {
+            fields.zip.input.value = fields.zip.input.value.replace(/\D/g, '').slice(0, 6);
+          }
           fields[k].input.classList.remove('is-parsed');
           if (!fields[k].input.value.trim()) {
             fields[k].badge.className = 'conf-badge';
@@ -788,7 +813,6 @@
 
       document.getElementById('btnReset').addEventListener('click', function () {
         elRaw.value = '';
-        parsedZip = '';
         Object.keys(fields).forEach(function (k) {
           fields[k].input.value = '';
           fields[k].input.classList.remove('is-parsed');
@@ -815,7 +839,7 @@
           city: fields.city.input.value.trim(),
           district: fields.dist.input.value.trim(),
           street: fields.street.input.value.trim(),
-          zip: parsedZip || null
+          zip: fields.zip.input.value.trim() || null
         };
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(JSON.stringify(data, null, 2)).catch(function () {});

@@ -368,6 +368,16 @@
       background: var(--emerald-soft);
     }
 
+    .copy-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .valid-err {
+      color: var(--rose);
+      font-weight: 600;
+    }
+
     .schema-scroll {
       width: 100%;
       max-width: 100%;
@@ -477,6 +487,7 @@
       function buildSchemaJson() {
         var props = {};
         var req = [];
+        var reqSeen = {};
         fields.forEach(function (f) {
           var key = (f.name || '').trim();
           if (!key) return;
@@ -491,7 +502,10 @@
           }
           if (f.unique) def['x-unique'] = true;
           props[key] = def;
-          if (f.required) req.push(key);
+          if (f.required && !reqSeen[key]) {
+            reqSeen[key] = true;
+            req.push(key);
+          }
         });
 
         return JSON.stringify({
@@ -504,18 +518,43 @@
         }, null, 2);
       }
 
+      var hasSchemaErr = false;
+
       function updateMeta() {
         var reqCount = fields.filter(function (f) { return f.required; }).length;
         fieldStats.textContent = fields.length + ' 个字段 · ' + reqCount + ' 个必填';
 
-        var seen = {};
-        var hasErr = false;
+        var freq = {};
         fields.forEach(function (f) {
           var n = f.name.trim();
-          if (!n || seen[n]) hasErr = true;
-          seen[n] = true;
+          if (n) freq[n] = (freq[n] || 0) + 1;
         });
-        validHint.textContent = hasErr ? '存在空字段名或重复字段' : 'Schema 结构有效 ✓';
+
+        var hasEmpty = false;
+        var hasDup = false;
+        fields.forEach(function (f) {
+          var n = f.name.trim();
+          var invalid = !n || freq[n] > 1;
+          if (!n) hasEmpty = true;
+          else if (freq[n] > 1) hasDup = true;
+          var rowEl = designPane.querySelector('.field-row[data-row-id="' + f.id + '"]');
+          if (rowEl) rowEl.classList.toggle('is-invalid', invalid);
+        });
+
+        hasSchemaErr = hasEmpty || hasDup;
+        validHint.textContent = hasDup
+          ? '存在重复字段名，请去重后再复制'
+          : hasEmpty
+            ? '存在空字段名，请补充后再复制'
+            : 'Schema 结构有效 ✓';
+        validHint.classList.toggle('valid-err', hasSchemaErr);
+        copySchemaBtn.disabled = hasSchemaErr;
+        if (hasSchemaErr) {
+          copySchemaBtn.classList.remove('is-ok');
+          copySchemaBtn.textContent = hasDup ? '存在重复字段' : '存在空字段名';
+        } else if (!copySchemaBtn.classList.contains('is-ok')) {
+          copySchemaBtn.textContent = '复制 Schema';
+        }
         schemaPre.textContent = buildSchemaJson();
       }
 
@@ -523,11 +562,12 @@
         var seen = {};
         fields.forEach(function (f) {
           var n = f.name.trim();
-          seen[n] = (seen[n] || 0) + 1;
+          if (n) seen[n] = (seen[n] || 0) + 1;
         });
 
         var rowsHtml = fields.map(function (f) {
-          var invalid = !f.name.trim() || seen[f.name.trim()] > 1;
+          var n = f.name.trim();
+          var invalid = !n || seen[n] > 1;
           var opts = TYPES.map(function (t) {
             return '<option value="' + t + '"' + (f.type === t ? ' selected' : '') + '>' + t + '</option>';
           }).join('');
@@ -535,7 +575,7 @@
             ? '<input type="text" class="enum-input" data-enum="' + f.id + '" value="' + escapeHtml(f.enumVals) + '" placeholder="逗号分隔枚举值，例如: draft, active, archived" aria-label="枚举值列表" />'
             : '';
 
-          return '<div class="field-row' + (invalid ? ' is-invalid' : '') + '">' +
+          return '<div class="field-row' + (invalid ? ' is-invalid' : '') + '" data-row-id="' + f.id + '">' +
             '<div class="field-main">' +
               '<input type="text" class="name-input" data-name="' + f.id + '" value="' + escapeHtml(f.name) + '" placeholder="field_name" aria-label="字段名" />' +
               '<select class="type-select" data-type="' + f.id + '" aria-label="字段类型">' + opts + '</select>' +
@@ -555,7 +595,8 @@
 
       designPane.addEventListener('click', function (e) {
         if (e.target.id === 'addFieldBtn') {
-          fields.push({ id: nextId++, name: 'field_' + nextId, type: 'string', required: false, unique: false, enumVals: '' });
+          var newId = nextId++;
+          fields.push({ id: newId, name: 'field_' + newId, type: 'string', required: false, unique: false, enumVals: '' });
           renderDesign();
           return;
         }
@@ -626,20 +667,39 @@
         });
       });
 
+      function copyText(text, onDone) {
+        function fallback() {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch (e) {}
+          document.body.removeChild(ta);
+          onDone();
+        }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(onDone, fallback);
+        } else {
+          fallback();
+        }
+      }
+
       copySchemaBtn.addEventListener('click', function () {
+        if (hasSchemaErr || copySchemaBtn.disabled) return;
         var ok = function () {
           copySchemaBtn.textContent = '已复制 ✓';
           copySchemaBtn.classList.add('is-ok');
           setTimeout(function () {
-            copySchemaBtn.textContent = '复制 Schema';
             copySchemaBtn.classList.remove('is-ok');
+            updateMeta();
           }, 1400);
         };
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(schemaPre.textContent).then(ok, ok);
-        } else {
-          ok();
-        }
+        copyText(schemaPre.textContent, ok);
       });
 
       renderDesign();

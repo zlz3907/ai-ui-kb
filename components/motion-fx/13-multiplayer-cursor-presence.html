@@ -484,6 +484,10 @@
         statusMsg.textContent = '已落点批注 #' + idx + '（' + Math.round(xPct) + '%, ' + Math.round(yPct) + '%）';
       }
 
+      function getActiveCount() {
+        return Object.keys(users).filter(function (k) { return users[k].visible; }).length;
+      }
+
       document.querySelectorAll('.member-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
           var key = btn.getAttribute('data-user');
@@ -491,8 +495,7 @@
           u.visible = !u.visible;
           btn.classList.toggle('is-muted', !u.visible);
           u.el.classList.toggle('is-hidden', !u.visible);
-          var activeCount = Object.keys(users).filter(function (k) { return users[k].visible; }).length;
-          statusMsg.textContent = activeCount + ' 位协作者光标可见';
+          statusMsg.textContent = getActiveCount() + ' 位协作者光标可见';
         });
       });
 
@@ -502,7 +505,9 @@
         pinModeBtn.setAttribute('aria-pressed', String(pinMode));
         canvas.classList.toggle('is-pin-mode', pinMode);
         pinModeBtn.textContent = pinMode ? '退出批注' : '添加批注点';
-        statusMsg.textContent = pinMode ? '批注模式已开启 · 点击画布任意位置落点' : '3 人实时在线 · 选区同步正常';
+        statusMsg.textContent = pinMode
+          ? '批注模式已开启 · 点击画布任意位置落点'
+          : (getActiveCount() + ' 人实时在线 · 选区同步正常');
       });
 
       clearPinsBtn.addEventListener('click', function () {
@@ -537,18 +542,20 @@
         if (!reducedMotion) requestAnimationFrame(positionCursors);
       }
 
-      setInterval(function () {
-        stepIdx++;
-        Object.keys(users).forEach(function (k, i) {
-          var u = users[k];
-          var pt = u.pts[(stepIdx + i) % u.pts.length];
-          u.tx = pt[0];
-          u.ty = pt[1];
-        });
-        var focusA = stepIdx % 2 === 0;
-        boardA.classList.toggle('is-focused', focusA);
-        boardB.classList.toggle('is-focused', !focusA);
-      }, 2200);
+      if (!reducedMotion) {
+        setInterval(function () {
+          stepIdx++;
+          Object.keys(users).forEach(function (k, i) {
+            var u = users[k];
+            var pt = u.pts[(stepIdx + i) % u.pts.length];
+            u.tx = pt[0];
+            u.ty = pt[1];
+          });
+          var focusA = stepIdx % 2 === 0;
+          boardA.classList.toggle('is-focused', focusA);
+          boardB.classList.toggle('is-focused', !focusA);
+        }, 2200);
+      }
 
       addPin(28, 42, '首屏主数字建议启用 tabular-nums');
       positionCursors();

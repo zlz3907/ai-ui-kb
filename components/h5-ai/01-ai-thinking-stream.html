@@ -479,11 +479,35 @@
 
       replayBtn.addEventListener('click', playStream);
 
+      let copyTimer = null;
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        ta.style.top = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (err) {}
+        document.body.removeChild(ta);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
       copyBtn.addEventListener('click', () => {
         const plain = segments.filter((s) => s.type === 'text').map((s) => s.value).join('');
-        navigator.clipboard?.writeText(plain).catch(() => {});
+        copyText(plain);
         copyBtn.textContent = '✓ 已复制';
-        setTimeout(() => { copyBtn.textContent = '复制回答'; }, 1500);
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => { copyBtn.textContent = '复制回答'; }, 1500);
       });
 
       upBtn.addEventListener('click', () => {

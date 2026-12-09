@@ -1111,16 +1111,18 @@
         var fq = state.findQuery.trim().toLowerCase();
 
         var list = state.rows.filter(function (row) {
-          // Per-column auto filters
-          var filterKeys = Object.keys(state.colFilters);
-          for (var i = 0; i < filterKeys.length; i++) {
-            var k = filterKeys[i];
-            var fv = (state.colFilters[k] || '').trim().toLowerCase();
-            if (!fv) continue;
-            var col = getColByKey(k);
-            var cellStr = formatCellValue(col || { type: 'text' }, row[k]).toLowerCase();
-            var rawStr = String(row[k]).toLowerCase();
-            if (cellStr.indexOf(fv) === -1 && rawStr.indexOf(fv) === -1) return false;
+          // Per-column auto filters (only applied while AutoFilter row is enabled)
+          if (state.showFilterRow) {
+            var filterKeys = Object.keys(state.colFilters);
+            for (var i = 0; i < filterKeys.length; i++) {
+              var k = filterKeys[i];
+              var fv = (state.colFilters[k] || '').trim().toLowerCase();
+              if (!fv) continue;
+              var col = getColByKey(k);
+              var cellStr = formatCellValue(col || { type: 'text' }, row[k]).toLowerCase();
+              var rawStr = String(row[k]).toLowerCase();
+              if (cellStr.indexOf(fv) === -1 && rawStr.indexOf(fv) === -1) return false;
+            }
           }
 
           // Global find panel filter (matches any visible column)

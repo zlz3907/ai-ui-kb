@@ -312,6 +312,7 @@
     }
 
     .switch-btn[aria-checked="true"] { background: var(--green); }
+    .switch-btn:disabled { opacity: 0.65; cursor: not-allowed; }
 
     .switch-btn::after {
       content: "";
@@ -442,7 +443,7 @@
 
       <div class="pii-box">
         <div class="pii-head">
-          <span class="pii-label">PII 敏感字段自动脱敏</span>
+          <span class="pii-label" id="piiLabel">PII 敏感字段自动脱敏</span>
           <button type="button" id="piiToggle" class="switch-btn" role="switch" aria-checked="true" aria-label="切换 PII 脱敏"></button>
         </div>
         <div class="pii-text" id="piiText"></div>
@@ -510,12 +511,15 @@
       var verdictPill = document.getElementById('verdictPill');
       var verdictDesc = document.getElementById('verdictDesc');
       var checksList = document.getElementById('checksList');
+      var piiLabel = document.getElementById('piiLabel');
       var piiToggle = document.getElementById('piiToggle');
       var piiText = document.getElementById('piiText');
       var escBtn = document.getElementById('escBtn');
 
       function render() {
         var p = PROFILES[curProf];
+        var piiLocked = curProf === 'low';
+        if (piiLocked) piiOn = true;
         var offset = ARC_LEN * (1 - p.score / 100);
         gaugeArc.style.strokeDashoffset = String(offset.toFixed(1));
         gaugeArc.style.stroke = p.color;
@@ -531,13 +535,17 @@
           '</div>';
         }).join('');
 
+        piiLabel.textContent = piiLocked ? 'PII 敏感字段自动脱敏（拦截态强制锁定）' : 'PII 敏感字段自动脱敏';
+        piiToggle.disabled = piiLocked;
         piiToggle.setAttribute('aria-checked', piiOn ? 'true' : 'false');
+        piiToggle.setAttribute('aria-disabled', piiLocked ? 'true' : 'false');
         piiText.innerHTML = piiOn
           ? '客户联系人 <span class="mask-chip">陈**</span>，手机 <span class="mask-chip">138****9021</span>，合同号 <span class="mask-chip">HT-2026-****89</span> 已按规则脱敏。'
           : '客户联系人 陈明远，手机 13817429021，合同号 HT-2026-041289（当前为原始明文态，仅审计可见）。';
 
         escBtn.className = 'esc-btn' + (escalated ? ' done' : (p.urgent ? ' urgent' : ''));
-        escBtn.textContent = escalated ? '已派单给风控值班 ✓' : (p.urgent ? '立即人工接管' : '转人工复核');
+        escBtn.textContent = escalated ? '已派单 · 撤回派单' : (p.urgent ? '立即人工接管' : '转人工复核');
+        escBtn.title = escalated ? '点击撤回风控值班派单' : '';
 
         document.querySelectorAll('#profileSeg .seg-btn').forEach(function (b) {
           b.classList.toggle('active', b.getAttribute('data-prof') === curProf);
@@ -553,6 +561,7 @@
       });
 
       piiToggle.addEventListener('click', function () {
+        if (curProf === 'low') return;
         piiOn = !piiOn;
         render();
       });

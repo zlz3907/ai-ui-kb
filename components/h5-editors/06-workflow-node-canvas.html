@@ -283,6 +283,7 @@
     }
 
     .node-ms.is-pass { color: var(--emerald); font-weight: 700; }
+    .node-ms.is-blocked { color: var(--amber); font-weight: 700; }
 
     .node-title {
       font-size: 12.5px;
@@ -411,6 +412,7 @@
 
     .log-ok { color: var(--emerald); font-weight: 700; }
     .log-skip { color: var(--muted); }
+    .log-blocked { color: var(--amber); font-weight: 700; }
 
     @media (max-width: 620px) {
       .inspector {
@@ -530,8 +532,8 @@
           if (!n.enabled) cls += ' is-disabled';
 
           var st = statusMap[n.id];
-          var badgeText = st === 'PASS' ? n.ms + 'ms ✓' : st === 'SKIP' ? 'SKIP' : 'STEP ' + (n.id + 1);
-          var badgeCls = 'node-ms' + (st === 'PASS' ? ' is-pass' : '');
+          var badgeText = st === 'PASS' ? n.ms + 'ms ✓' : st === 'BLOCKED' ? 'BLOCKED' : st === 'SKIP' ? 'SKIP' : 'STEP ' + (n.id + 1);
+          var badgeCls = 'node-ms' + (st === 'PASS' ? ' is-pass' : st === 'BLOCKED' ? ' is-blocked' : '');
 
           return '<button type="button" class="' + cls + '" style="left:' + n.x + 'px" data-id="' + n.id + '">' +
             '<div class="node-top">' +
@@ -588,6 +590,7 @@
         logList.innerHTML = '';
         totalMsEl.textContent = '执行中';
         var total = 0;
+        var blocked = false;
 
         for (var w = 0; w < 3; w++) {
           document.getElementById('wire' + w).classList.remove('is-flowing');
@@ -598,11 +601,24 @@
             runningId = -1;
             simBtn.disabled = false;
             simLabel.textContent = '模拟运行';
-            totalMsEl.textContent = '总计 ' + total + ' ms';
+            totalMsEl.textContent = blocked ? '已阻断 · ' + total + ' ms' : '总计 ' + total + ' ms';
             renderNodes();
             return;
           }
           var n = nodes[idx];
+
+          if (blocked) {
+            runningId = -1;
+            statusMap[n.id] = 'BLOCKED';
+            var bRow = document.createElement('div');
+            bRow.className = 'log-row';
+            bRow.innerHTML = '<span>' + escapeHtml(n.kind + ' · ' + n.name) + '</span><span class="log-blocked">BLOCKED</span>';
+            logList.appendChild(bRow);
+            renderNodes();
+            setTimeout(function () { step(idx + 1); }, 120);
+            return;
+          }
+
           runningId = n.id;
           renderNodes();
 
@@ -615,10 +631,12 @@
               row.innerHTML = '<span>' + escapeHtml(n.kind + ' · ' + n.name) + '</span><span class="log-ok">PASS ' + n.ms + 'ms</span>';
             } else {
               statusMap[n.id] = 'SKIP';
-              row.innerHTML = '<span>' + escapeHtml(n.kind + ' · ' + n.name) + '</span><span class="log-skip">SKIPPED</span>';
+              var blocksDownstream = n.kind === 'Trigger' || n.kind === 'Filter';
+              if (blocksDownstream) blocked = true;
+              row.innerHTML = '<span>' + escapeHtml(n.kind + ' · ' + n.name) + '</span><span class="log-skip">' + (blocksDownstream ? 'SKIPPED · 阻断下游' : 'SKIPPED') + '</span>';
             }
             logList.appendChild(row);
-            if (idx < 3) {
+            if (idx < 3 && !blocked) {
               var wire = document.getElementById('wire' + idx);
               wire.classList.remove('is-flowing');
               void wire.getBoundingClientRect();

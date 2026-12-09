@@ -334,7 +334,7 @@
           id: 'mrr', name: 'MRR 月经常收入', prefix: '$', suffix: 'k', dec: 1, inverse: false,
           series: {
             '24H': [418.2, 419.0, 419.4, 420.1, 421.3, 421.8, 422.5, 423.2, 424.0, 424.9, 425.6, 426.8],
-            '7D':  [402.5, 405.1, 408.4, 407.9, 411.2, 414.8, 416.3, 419.0, 420.7, 422.4, 424.9, 426.8],
+            '7D':  [402.5, 406.8, 409.4, 414.2, 418.6, 423.1, 426.8],
             '30D': [378.0, 382.4, 386.1, 391.5, 395.2, 399.8, 404.1, 408.9, 413.2, 417.6, 421.8, 426.8]
           }
         },
@@ -342,7 +342,7 @@
           id: 'wau', name: '活跃工作区', prefix: '', suffix: '', dec: 0, inverse: false,
           series: {
             '24H': [1820, 1790, 1845, 1910, 2040, 2180, 2260, 2210, 2195, 2240, 2290, 2318],
-            '7D':  [1960, 2010, 2085, 2120, 2090, 2160, 2205, 2240, 2210, 2275, 2295, 2318],
+            '7D':  [1960, 2045, 2110, 2155, 2220, 2285, 2318],
             '30D': [1640, 1695, 1740, 1810, 1885, 1940, 2020, 2090, 2145, 2210, 2265, 2318]
           }
         },
@@ -350,7 +350,7 @@
           id: 'p95', name: 'P95 接口耗时', prefix: '', suffix: 'ms', dec: 0, inverse: true,
           series: {
             '24H': [142, 138, 134, 129, 136, 148, 139, 126, 121, 118, 115, 112],
-            '7D':  [158, 152, 149, 145, 151, 140, 134, 128, 124, 119, 115, 112],
+            '7D':  [158, 151, 146, 139, 131, 121, 112],
             '30D': [184, 178, 172, 166, 160, 154, 149, 141, 133, 125, 118, 112]
           }
         },
@@ -358,7 +358,7 @@
           id: 'err', name: '错误率 (5xx)', prefix: '', suffix: '%', dec: 2, inverse: true,
           series: {
             '24H': [0.14, 0.12, 0.13, 0.15, 0.18, 0.24, 0.21, 0.19, 0.17, 0.20, 0.22, 0.21],
-            '7D':  [0.11, 0.13, 0.12, 0.15, 0.14, 0.16, 0.19, 0.18, 0.22, 0.20, 0.19, 0.21],
+            '7D':  [0.11, 0.13, 0.14, 0.16, 0.19, 0.20, 0.21],
             '30D': [0.32, 0.29, 0.27, 0.25, 0.24, 0.22, 0.20, 0.19, 0.21, 0.20, 0.19, 0.21]
           }
         },
@@ -366,7 +366,7 @@
           id: 'api', name: 'API 调用吞吐', prefix: '', suffix: 'M', dec: 1, inverse: false,
           series: {
             '24H': [11.2, 10.6, 10.1, 11.8, 13.4, 15.2, 16.4, 16.0, 15.6, 16.2, 16.9, 17.4],
-            '7D':  [12.4, 13.1, 13.8, 14.2, 13.9, 14.8, 15.3, 15.9, 16.1, 16.6, 17.0, 17.4],
+            '7D':  [12.4, 13.5, 14.1, 14.9, 15.8, 16.7, 17.4],
             '30D': [9.8, 10.4, 11.1, 11.9, 12.6, 13.3, 14.1, 14.9, 15.5, 16.2, 16.8, 17.4]
           }
         },
@@ -374,7 +374,7 @@
           id: 'cvr', name: '试用转付费率', prefix: '', suffix: '%', dec: 1, inverse: false,
           series: {
             '24H': [6.1, 6.2, 6.0, 6.3, 6.5, 6.4, 6.6, 6.7, 6.5, 6.8, 6.9, 7.1],
-            '7D':  [5.8, 5.9, 6.1, 6.0, 6.2, 6.4, 6.5, 6.6, 6.7, 6.8, 7.0, 7.1],
+            '7D':  [5.8, 6.0, 6.2, 6.4, 6.6, 6.9, 7.1],
             '30D': [5.2, 5.4, 5.5, 5.7, 5.9, 6.0, 6.2, 6.4, 6.6, 6.8, 6.9, 7.1]
           }
         }
@@ -382,6 +382,7 @@
 
       var state = { win: '24H', hoverIdx: -1, activeCard: '' };
       var NS = 'http://www.w3.org/2000/svg';
+      var cardRefs = [];
 
       function el(tag, attrs) {
         var n = document.createElementNS(NS, tag);
@@ -393,45 +394,77 @@
         return m.prefix + (m.dec === 0 ? Math.round(v).toLocaleString() : v.toFixed(m.dec)) + m.suffix;
       }
 
-      function slotLabel(win, idx) {
+      function slotLabel(win, idx, total) {
         if (win === '24H') return String(idx * 2).padStart(2, '0') + ':00';
-        if (win === '7D') return 'D-' + (11 - idx);
+        if (win === '7D') return idx === total - 1 ? '今日' : 'D-' + (total - 1 - idx);
         return 'P' + (idx + 1);
       }
 
-      function render() {
-        var grid = document.getElementById('wallGrid');
-        grid.innerHTML = '';
-
-        var idx = state.hoverIdx >= 0 ? state.hoverIdx : 11;
+      function updateScrub() {
+        var total = METRICS[0].series[state.win].length;
+        var idx = (state.hoverIdx >= 0 && state.hoverIdx < total) ? state.hoverIdx : total - 1;
         document.getElementById('syncWin').textContent = state.win;
-        document.getElementById('syncIdx').textContent = (state.hoverIdx >= 0 ? slotLabel(state.win, idx) : '最新') + ' (#' + (idx + 1) + ')';
+        document.getElementById('syncIdx').textContent = (state.hoverIdx >= 0 ? slotLabel(state.win, idx, total) : '最新') + ' (#' + (idx + 1) + ')';
 
-        METRICS.forEach(function (m) {
-          var arr = m.series[state.win];
+        cardRefs.forEach(function (ref) {
+          var m = ref.m;
+          var arr = ref.arr;
           var first = arr[0], cur = arr[idx];
           var pct = ((cur - first) / (first || 1)) * 100;
           var isGood = m.inverse ? pct <= 0 : pct >= 0;
           var strokeCol = isGood ? 'var(--good)' : 'var(--bad)';
           var fillCol = isGood ? 'var(--good-soft)' : 'var(--bad-soft)';
+          var ap = ref.pts[idx];
 
+          ref.card.classList.toggle('active', state.activeCard === m.id);
+          ref.deltaEl.className = 'delta ' + (isGood ? 'good' : 'bad');
+          ref.deltaEl.textContent = (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%';
+          ref.valEl.textContent = fmt(m, cur);
+          ref.ptLabelEl.textContent = slotLabel(state.win, idx, arr.length);
+
+          ref.areaPath.setAttribute('fill', fillCol);
+          ref.linePath.setAttribute('stroke', strokeCol);
+          ref.hairLine.setAttribute('x1', ap[0].toFixed(1));
+          ref.hairLine.setAttribute('x2', ap[0].toFixed(1));
+          ref.dot.setAttribute('cx', ap[0].toFixed(1));
+          ref.dot.setAttribute('cy', ap[1].toFixed(1));
+          ref.dot.setAttribute('fill', strokeCol);
+        });
+      }
+
+      function renderWall() {
+        var grid = document.getElementById('wallGrid');
+        grid.innerHTML = '';
+        cardRefs = [];
+
+        METRICS.forEach(function (m) {
+          var arr = m.series[state.win];
           var minV = Math.min.apply(null, arr);
           var maxV = Math.max.apply(null, arr);
           var minI = arr.indexOf(minV);
           var maxI = arr.indexOf(maxV);
 
           var card = document.createElement('article');
-          card.className = 'kpi-card' + (state.activeCard === m.id ? ' active' : '');
+          card.className = 'kpi-card';
 
           var top = document.createElement('div');
           top.className = 'k-top';
-          top.innerHTML = '<span class="k-name">' + m.name + '</span>' +
-            '<span class="delta ' + (isGood ? 'good' : 'bad') + '">' + (pct >= 0 ? '+' : '') + pct.toFixed(1) + '%</span>';
+          var nameEl = document.createElement('span');
+          nameEl.className = 'k-name';
+          nameEl.textContent = m.name;
+          var deltaEl = document.createElement('span');
+          deltaEl.className = 'delta good';
+          top.appendChild(nameEl);
+          top.appendChild(deltaEl);
 
           var valRow = document.createElement('div');
           valRow.className = 'k-val-row';
-          valRow.innerHTML = '<span class="k-val">' + fmt(m, cur) + '</span>' +
-            '<span class="k-pt-label">' + slotLabel(state.win, idx) + '</span>';
+          var valEl = document.createElement('span');
+          valEl.className = 'k-val';
+          var ptLabelEl = document.createElement('span');
+          ptLabelEl.className = 'k-pt-label';
+          valRow.appendChild(valEl);
+          valRow.appendChild(ptLabelEl);
 
           // Sparkline SVG
           var W = 240, H = 58, padX = 6, padY = 8;
@@ -444,23 +477,27 @@
           var areaD = lineD + ' L' + pts[pts.length - 1][0].toFixed(1) + ',' + (H - 2) + ' L' + pts[0][0].toFixed(1) + ',' + (H - 2) + ' Z';
 
           var svg = el('svg', { class: 'spark', viewBox: '0 0 ' + W + ' ' + H, 'aria-label': m.name + ' 迷你趋势图' });
-          svg.appendChild(el('path', { d: areaD, fill: fillCol }));
-          svg.appendChild(el('path', { d: lineD, fill: 'none', stroke: strokeCol, 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+          var areaPath = el('path', { d: areaD, fill: 'var(--good-soft)' });
+          var linePath = el('path', { d: lineD, fill: 'none', stroke: 'var(--good)', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' });
+          svg.appendChild(areaPath);
+          svg.appendChild(linePath);
 
           // Peak & low subtle dots
           svg.appendChild(el('circle', { cx: pts[maxI][0].toFixed(1), cy: pts[maxI][1].toFixed(1), r: 2.6, fill: 'var(--ink)' }));
           svg.appendChild(el('circle', { cx: pts[minI][0].toFixed(1), cy: pts[minI][1].toFixed(1), r: 2.6, fill: 'var(--muted)' }));
 
-          // Active scrub vertical hair & dot
-          var ap = pts[idx];
-          svg.appendChild(el('line', {
-            x1: ap[0].toFixed(1), y1: 2, x2: ap[0].toFixed(1), y2: H - 2,
+          // Active scrub vertical hair & dot (updated in place)
+          var lastPt = pts[pts.length - 1];
+          var hairLine = el('line', {
+            x1: lastPt[0].toFixed(1), y1: 2, x2: lastPt[0].toFixed(1), y2: H - 2,
             stroke: 'var(--line)', 'stroke-width': 1, 'stroke-dasharray': '2 2'
-          }));
-          svg.appendChild(el('circle', {
-            cx: ap[0].toFixed(1), cy: ap[1].toFixed(1), r: 4,
-            fill: strokeCol, stroke: 'var(--surface)', 'stroke-width': 1.8
-          }));
+          });
+          var dot = el('circle', {
+            cx: lastPt[0].toFixed(1), cy: lastPt[1].toFixed(1), r: 4,
+            fill: 'var(--good)', stroke: 'var(--surface)', 'stroke-width': 1.8
+          });
+          svg.appendChild(hairLine);
+          svg.appendChild(dot);
 
           // Scrub interaction columns
           var colW = (W - padX * 2) / (arr.length - 1);
@@ -473,14 +510,16 @@
               fill: 'transparent'
             });
             hit.addEventListener('mouseenter', function () {
-              state.hoverIdx = i;
-              state.activeCard = m.id;
-              render();
+              if (state.hoverIdx !== i || state.activeCard !== m.id) {
+                state.hoverIdx = i;
+                state.activeCard = m.id;
+                updateScrub();
+              }
             });
             hit.addEventListener('click', function () {
               state.hoverIdx = i;
               state.activeCard = m.id;
-              render();
+              updateScrub();
             });
             svg.appendChild(hit);
           });
@@ -494,29 +533,46 @@
           card.appendChild(svg);
           card.appendChild(foot);
           grid.appendChild(card);
+
+          cardRefs.push({
+            m: m,
+            arr: arr,
+            pts: pts,
+            card: card,
+            deltaEl: deltaEl,
+            valEl: valEl,
+            ptLabelEl: ptLabelEl,
+            areaPath: areaPath,
+            linePath: linePath,
+            hairLine: hairLine,
+            dot: dot
+          });
         });
+
+        updateScrub();
       }
 
       document.querySelectorAll('[data-win]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           state.win = btn.getAttribute('data-win');
           state.hoverIdx = -1;
+          state.activeCard = '';
           document.querySelectorAll('[data-win]').forEach(function (b) {
             b.setAttribute('aria-pressed', b === btn ? 'true' : 'false');
           });
-          render();
+          renderWall();
         });
       });
 
       document.getElementById('wallGrid').addEventListener('mouseleave', function () {
-        if (state.hoverIdx !== -1) {
+        if (state.hoverIdx !== -1 || state.activeCard !== '') {
           state.hoverIdx = -1;
           state.activeCard = '';
-          render();
+          updateScrub();
         }
       });
 
-      render();
+      renderWall();
     })();
   </script>
 </body>

@@ -323,6 +323,17 @@
       border-radius: 12px;
       background: var(--subtle);
       border: 1px solid var(--border);
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .readout-bar:focus-within {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.14);
+    }
+
+    .readout-bar.is-invalid {
+      border-color: var(--rose);
+      box-shadow: 0 0 0 3px var(--rose-soft);
     }
 
     .code-input {
@@ -476,11 +487,21 @@
 
         <div class="sl-row">
           <div class="sl-head">
+            <span class="sl-name">饱和度 Saturation</span>
+            <span class="sl-val" id="sVal">75%</span>
+          </div>
+          <div class="range-wrap" id="sWrap">
+            <input type="range" class="sl-input" id="sSlider" min="0" max="100" value="75" aria-label="饱和度" />
+          </div>
+        </div>
+
+        <div class="sl-row">
+          <div class="sl-head">
             <span class="sl-name">明度 Lightness</span>
             <span class="sl-val" id="lVal">59%</span>
           </div>
           <div class="range-wrap" id="lWrap">
-            <input type="range" class="sl-input" id="lSlider" min="15" max="85" value="59" aria-label="明度" />
+            <input type="range" class="sl-input" id="lSlider" min="0" max="100" value="59" aria-label="明度" />
           </div>
         </div>
 
@@ -491,13 +512,13 @@
           </div>
           <div class="range-wrap alpha">
             <div class="alpha-overlay" id="aOverlay"></div>
-            <input type="range" class="sl-input" id="aSlider" min="10" max="100" value="100" aria-label="不透明度" />
+            <input type="range" class="sl-input" id="aSlider" min="0" max="100" value="100" aria-label="不透明度" />
           </div>
         </div>
       </div>
 
-      <div class="readout-bar">
-        <input type="text" class="code-input" id="codeOut" readonly aria-label="当前色值输出" />
+      <div class="readout-bar" id="readoutBar">
+        <input type="text" class="code-input" id="codeOut" spellcheck="false" autocomplete="off" aria-label="当前色值输入与输出（支持 HEX / RGB / HSL）" />
         <button type="button" class="copy-btn" id="copyBtn">复制色值</button>
       </div>
 
@@ -540,13 +561,17 @@
       var tokenName = document.getElementById('tokenName');
       var tokenSub = document.getElementById('tokenSub');
       var hSlider = document.getElementById('hSlider');
+      var sSlider = document.getElementById('sSlider');
       var lSlider = document.getElementById('lSlider');
       var aSlider = document.getElementById('aSlider');
       var hVal = document.getElementById('hVal');
+      var sVal = document.getElementById('sVal');
       var lVal = document.getElementById('lVal');
       var aVal = document.getElementById('aVal');
+      var sWrap = document.getElementById('sWrap');
       var lWrap = document.getElementById('lWrap');
       var aOverlay = document.getElementById('aOverlay');
+      var readoutBar = document.getElementById('readoutBar');
       var codeOut = document.getElementById('codeOut');
       var copyBtn = document.getElementById('copyBtn');
       var sampleLight = document.getElementById('sampleLight');
@@ -562,6 +587,80 @@
         var a = s * Math.min(l, 1 - l);
         var f = function (n) { return l - a * Math.max(-1, Math.min(k(n) - 3, Math.min(9 - k(n), 1))); };
         return [Math.round(255 * f(0)), Math.round(255 * f(8)), Math.round(255 * f(4))];
+      }
+
+      function rgbToHsl(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        var max = Math.max(r, g, b), min = Math.min(r, g, b);
+        var h = 0, s = 0, l = (max + min) / 2;
+        if (max !== min) {
+          var d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) * 60;
+          else if (max === g) h = ((b - r) / d + 2) * 60;
+          else h = ((r - g) / d + 4) * 60;
+        }
+        return [Math.round(h) % 360, Math.round(s * 100), Math.round(l * 100)];
+      }
+
+      function parseAlpha(str) {
+        if (str == null || str === '') return 1;
+        var s = String(str).trim();
+        var v = s.endsWith('%') ? parseFloat(s) / 100 : parseFloat(s);
+        if (isNaN(v)) return null;
+        return Math.max(0, Math.min(1, v));
+      }
+
+      function parseColorInput(raw) {
+        var s = String(raw || '').trim();
+        if (!s) return null;
+
+        // HEX (#RGB, #RGBA, #RRGGBB, #RRGGBBAA)
+        var hexMatch = s.match(/^#?([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);
+        if (hexMatch) {
+          var hex = hexMatch[1];
+          var r, g, b, a = 1;
+          if (hex.length === 3 || hex.length === 4) {
+            r = parseInt(hex[0] + hex[0], 16);
+            g = parseInt(hex[1] + hex[1], 16);
+            b = parseInt(hex[2] + hex[2], 16);
+            if (hex.length === 4) a = parseInt(hex[3] + hex[3], 16) / 255;
+          } else {
+            r = parseInt(hex.slice(0, 2), 16);
+            g = parseInt(hex.slice(2, 4), 16);
+            b = parseInt(hex.slice(4, 6), 16);
+            if (hex.length === 8) a = parseInt(hex.slice(6, 8), 16) / 255;
+          }
+          var hsl = rgbToHsl(r, g, b);
+          return { h: hsl[0], s: hsl[1], l: hsl[2], a: Math.round(a * 100) / 100 };
+        }
+
+        // RGB / RGBA (comma or CSS4 space/slash syntax)
+        var rgbMatch = s.match(/^rgba?\(\s*([\d.]+)\s*[,\s]\s*([\d.]+)\s*[,\s]\s*([\d.]+)(?:\s*[,\/]\s*([\d.]+%?))?\s*\)$/i);
+        if (rgbMatch) {
+          var rr = Math.round(Number(rgbMatch[1]));
+          var gg = Math.round(Number(rgbMatch[2]));
+          var bb = Math.round(Number(rgbMatch[3]));
+          if (rr < 0 || rr > 255 || gg < 0 || gg > 255 || bb < 0 || bb > 255) return null;
+          var aa = parseAlpha(rgbMatch[4]);
+          if (aa === null) return null;
+          var hsl2 = rgbToHsl(rr, gg, bb);
+          return { h: hsl2[0], s: hsl2[1], l: hsl2[2], a: Math.round(aa * 100) / 100 };
+        }
+
+        // HSL / HSLA (comma or CSS4 space/slash syntax)
+        var hslMatch = s.match(/^hsla?\(\s*(-?[\d.]+)(?:deg)?\s*[,\s]\s*([\d.]+)%\s*[,\s]\s*([\d.]+)%(?:\s*[,\/]\s*([\d.]+%?))?\s*\)$/i);
+        if (hslMatch) {
+          var hh = ((Math.round(Number(hslMatch[1])) % 360) + 360) % 360;
+          var ss = Math.round(Number(hslMatch[2]));
+          var ll = Math.round(Number(hslMatch[3]));
+          if (ss < 0 || ss > 100 || ll < 0 || ll > 100) return null;
+          var aa2 = parseAlpha(hslMatch[4]);
+          if (aa2 === null) return null;
+          return { h: hh, s: ss, l: ll, a: Math.round(aa2 * 100) / 100 };
+        }
+
+        return null;
       }
 
       function toHex(n) {
@@ -622,10 +721,12 @@
             state.l = t.l;
             state.a = 1;
             hSlider.value = t.h;
+            sSlider.value = t.s;
             lSlider.value = t.l;
             aSlider.value = 100;
             tokenName.textContent = t.token;
             tokenSub.textContent = t.desc;
+            readoutBar.classList.remove('is-invalid');
             renderSwatches();
             updateColor();
           });
@@ -633,34 +734,40 @@
         });
       }
 
-      function updateColor() {
+      function updateColor(skipCodeOut) {
         var rgb = hslToRgb(state.h, state.s, state.l);
         var alphaPct = Math.round(state.a * 100);
         var rgbaCss = 'rgba(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ', ' + state.a.toFixed(2).replace(/\.00$/, '') + ')';
 
         heroFill.style.background = rgbaCss;
         hVal.textContent = state.h + '°';
+        sVal.textContent = state.s + '%';
         lVal.textContent = state.l + '%';
         aVal.textContent = alphaPct + '%';
 
+        sWrap.style.background =
+          'linear-gradient(90deg, hsl(' + state.h + ',0%,' + state.l + '%), hsl(' + state.h + ',100%,' + state.l + '%))';
         lWrap.style.background =
-          'linear-gradient(90deg, hsl(' + state.h + ',' + state.s + '%,15%), hsl(' + state.h + ',' + state.s + '%,50%), hsl(' + state.h + ',' + state.s + '%,85%))';
+          'linear-gradient(90deg, hsl(' + state.h + ',' + state.s + '%,0%), hsl(' + state.h + ',' + state.s + '%,50%), hsl(' + state.h + ',' + state.s + '%,100%))';
         aOverlay.style.background =
           'linear-gradient(90deg, rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',0), rgb(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + '))';
 
-        var hex = '#' + toHex(rgb[0]) + toHex(rgb[1]) + toHex(rgb[2]);
-        if (state.a < 1) hex += toHex(Math.round(state.a * 255));
+        if (!skipCodeOut) {
+          var hex = '#' + toHex(rgb[0]) + toHex(rgb[1]) + toHex(rgb[2]);
+          if (state.a < 1) hex += toHex(Math.round(state.a * 255));
 
-        if (state.fmt === 'hex') {
-          codeOut.value = hex.toUpperCase();
-        } else if (state.fmt === 'rgb') {
-          codeOut.value = state.a < 1
-            ? 'rgba(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ', ' + state.a.toFixed(2) + ')'
-            : 'rgb(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ')';
-        } else {
-          codeOut.value = state.a < 1
-            ? 'hsla(' + state.h + ', ' + state.s + '%, ' + state.l + '%, ' + state.a.toFixed(2) + ')'
-            : 'hsl(' + state.h + ', ' + state.s + '%, ' + state.l + '%)';
+          if (state.fmt === 'hex') {
+            codeOut.value = hex.toUpperCase();
+          } else if (state.fmt === 'rgb') {
+            codeOut.value = state.a < 1
+              ? 'rgba(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ', ' + state.a.toFixed(2) + ')'
+              : 'rgb(' + rgb[0] + ', ' + rgb[1] + ', ' + rgb[2] + ')';
+          } else {
+            codeOut.value = state.a < 1
+              ? 'hsla(' + state.h + ', ' + state.s + '%, ' + state.l + '%, ' + state.a.toFixed(2) + ')'
+              : 'hsl(' + state.h + ', ' + state.s + '%, ' + state.l + '%)';
+          }
+          readoutBar.classList.remove('is-invalid');
         }
 
         // WCAG on white (#ffffff) and slate dark (#0f172a)
@@ -692,6 +799,12 @@
         updateColor();
       });
 
+      sSlider.addEventListener('input', function () {
+        state.s = parseInt(sSlider.value, 10);
+        markCustom();
+        updateColor();
+      });
+
       lSlider.addEventListener('input', function () {
         state.l = parseInt(lSlider.value, 10);
         markCustom();
@@ -701,6 +814,35 @@
       aSlider.addEventListener('input', function () {
         state.a = parseInt(aSlider.value, 10) / 100;
         updateColor();
+      });
+
+      codeOut.addEventListener('input', function () {
+        var parsed = parseColorInput(codeOut.value);
+        if (!parsed) {
+          readoutBar.classList.add('is-invalid');
+          return;
+        }
+        readoutBar.classList.remove('is-invalid');
+        state.h = parsed.h;
+        state.s = parsed.s;
+        state.l = parsed.l;
+        state.a = parsed.a;
+        hSlider.value = state.h;
+        sSlider.value = state.s;
+        lSlider.value = state.l;
+        aSlider.value = Math.round(state.a * 100);
+        markCustom();
+        updateColor(true);
+      });
+
+      codeOut.addEventListener('blur', function () {
+        updateColor(false);
+      });
+
+      codeOut.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+          codeOut.blur();
+        }
       });
 
       document.querySelectorAll('.fmt-btn').forEach(function (btn) {

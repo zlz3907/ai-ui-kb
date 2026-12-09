@@ -344,12 +344,21 @@
         return avail;
       }
 
+      function escHtml(s) {
+        return String(s)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
       function render() {
         const selItems = OPTIONS.filter((o) => selected.has(o.id));
         document.getElementById('chipList').innerHTML = selItems.map((o) =>
-          '<button type="button" class="tag-chip" data-rm="' + o.id + '" title="点击移除">' +
-            '<span class="dot" style="background:' + o.color + ';"></span>' +
-            '<span>' + o.label + '</span><span style="opacity:.5;">×</span>' +
+          '<button type="button" class="tag-chip" data-rm="' + escHtml(o.id) + '" title="点击移除">' +
+            '<span class="dot" style="background:' + escHtml(o.color) + ';"></span>' +
+            '<span>' + escHtml(o.label) + '</span><span style="opacity:.5;">×</span>' +
           '</button>'
         ).join('');
 
@@ -357,15 +366,15 @@
         hiIdx = Math.max(0, Math.min(hiIdx, Math.max(0, list.length - 1)));
         document.getElementById('optMenu').innerHTML = list.length
           ? list.map((o, i) =>
-              '<button type="button" class="opt-row' + (i === hiIdx ? ' hi' : '') + '" data-pick="' + o.id + '">' +
-                '<span class="opt-l"><span class="dot" style="background:' + o.color + ';"></span><span>' + (o.id === '__create__' ? '+ 新建标签「' + o.label + '」' : o.label) + '</span></span>' +
-                '<span class="opt-meta">' + o.count + '</span>' +
+              '<button type="button" class="opt-row' + (i === hiIdx ? ' hi' : '') + '" data-pick="' + escHtml(o.id) + '">' +
+                '<span class="opt-l"><span class="dot" style="background:' + escHtml(o.color) + ';"></span><span>' + (o.id === '__create__' ? '+ 新建标签「' + escHtml(o.label) + '」' : escHtml(o.label)) + '</span></span>' +
+                '<span class="opt-meta">' + escHtml(o.count) + '</span>' +
               '</button>'
             ).join('')
           : '<div style="padding:10px;text-align:center;font-size:12px;color:var(--muted);">已全部选中</div>';
 
         document.getElementById('queryRow').innerHTML = FILTERS.map((f, i) =>
-          '<button type="button" class="q-pill' + (f.on ? ' on' : '') + '" data-qf="' + i + '">' + f.label + '</button>'
+          '<button type="button" class="q-pill' + (f.on ? ' on' : '') + '" data-qf="' + i + '">' + escHtml(f.label) + '</button>'
         ).join('');
 
         const activeTags = selItems.map((o) => o.label).join(', ') || '无';

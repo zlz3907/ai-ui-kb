@@ -217,7 +217,7 @@
     }
 
     tbody tr:hover td { background: var(--row-hover); }
-    tbody tr.is-reconciled td { background: var(--row-checked); }
+    tbody tr.is-selected td { background: var(--row-checked); }
 
     /* Sticky first column */
     .col-sticky {
@@ -385,6 +385,8 @@
     }
 
     .act-btn:hover { border-color: var(--border-strong); background: var(--row-hover); }
+    .act-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .act-btn:disabled:hover { border-color: var(--border); background: var(--surface); filter: none; }
 
     .act-btn.primary {
       background: var(--indigo);
@@ -393,6 +395,7 @@
     }
 
     .act-btn.primary:hover { filter: brightness(1.06); }
+    .act-btn.primary:disabled:hover { background: var(--indigo); border-color: transparent; filter: none; }
 
     .hint {
       margin-top: 10px;
@@ -464,7 +467,8 @@
         <div class="recon-stats" id="reconStats"></div>
         <div class="recon-actions">
           <button type="button" class="act-btn" id="btnTogglePending">全选待对账</button>
-          <button type="button" class="act-btn primary" id="btnAutoMatch">一键核销全部</button>
+          <button type="button" class="act-btn primary" id="btnReconcileSel" disabled>核销已选</button>
+          <button type="button" class="act-btn" id="btnAutoMatch">一键核销全部</button>
         </div>
       </div>
     </section>
@@ -493,12 +497,14 @@
       }
 
       var currentFilter = 'all';
+      var selectedIds = {};
       var tbody = document.getElementById('ledgerBody');
       var statsEl = document.getElementById('reconStats');
       var chkAll = document.getElementById('chkAll');
       var tblWrap = document.getElementById('tblWrap');
       var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
       var btnTogglePending = document.getElementById('btnTogglePending');
+      var btnReconcileSel = document.getElementById('btnReconcileSel');
       var btnAutoMatch = document.getElementById('btnAutoMatch');
 
       function fmtMoney(v) {
@@ -519,9 +525,10 @@
         var html = '';
         for (var i = 0; i < list.length; i++) {
           var e = list[i];
-          html += '<tr class="' + (e.reconciled ? 'is-reconciled' : '') + '">';
+          var isSel = !!selectedIds[e.id];
+          html += '<tr class="' + (isSel ? 'is-selected' : '') + '">';
           html += '<td class="col-sticky"><label class="voucher-cell">' +
-            '<input type="checkbox" class="chk" data-id="' + e.id + '"' + (e.reconciled ? ' checked' : '') + ' />' +
+            '<input type="checkbox" class="chk" data-id="' + e.id + '"' + (isSel ? ' checked' : '') + ' />' +
             '<span class="v-id">' + e.id + '</span></label></td>';
           html += '<td class="date-mono">' + e.date + '</td>';
           html += '<td><div class="cp-name">' + e.cp + '</div><div style="font-size:11.5px;color:var(--muted);">' + e.memo + '</div></td>';
@@ -537,9 +544,10 @@
         }
         tbody.innerHTML = html;
 
-        // Update header checkbox
-        var allChecked = list.length > 0 && list.every(function (e) { return e.reconciled; });
-        var someChecked = list.some(function (e) { return e.reconciled; });
+        // Update header checkbox (scoped to visible rows selection)
+        var allChecked = list.length > 0 && list.every(function (e) { return !!selectedIds[e.id]; });
+        var someChecked = list.some(function (e) { return !!selectedIds[e.id]; });
+        chkAll.disabled = list.length === 0;
         chkAll.checked = allChecked;
         chkAll.indeterminate = someChecked && !allChecked;
 
@@ -547,11 +555,18 @@
         var recCount = 0;
         var recDebit = 0;
         var recCredit = 0;
+        var pendingEntries = [];
+        var selectedEntries = [];
         for (var j = 0; j < entries.length; j++) {
           if (entries[j].reconciled) {
             recCount++;
             recDebit += entries[j].debit;
             recCredit += entries[j].credit;
+          } else {
+            pendingEntries.push(entries[j]);
+          }
+          if (selectedIds[entries[j].id]) {
+            selectedEntries.push(entries[j]);
           }
         }
         var net = recCredit - recDebit;
@@ -564,6 +579,20 @@
           '<div class="stat-item"><span class="stat-lbl">已核销净额</span><span class="stat-val">' + (net >= 0 ? '+¥' : '−¥') + fmtMoney(Math.abs(net)) + '</span></div>' +
           '<div class="stat-item"><span class="stat-lbl">期末余额</span><span class="stat-val">¥' + fmtMoney(closing) + '</span></div>';
 
+        var allPendingSelected = pendingEntries.length > 0 && pendingEntries.every(function (e) { return !!selectedIds[e.id]; });
+        btnTogglePending.disabled = pendingEntries.length === 0;
+        btnTogglePending.textContent = allPendingSelected ? '取消选待对账' : '全选待对账';
+
+        var selPendingCnt = selectedEntries.filter(function (e) { return !e.reconciled; }).length;
+        btnReconcileSel.disabled = selectedEntries.length === 0;
+        if (selectedEntries.length === 0) {
+          btnReconcileSel.textContent = '核销已选';
+        } else if (selPendingCnt > 0) {
+          btnReconcileSel.textContent = '核销已选 (' + selectedEntries.length + ')';
+        } else {
+          btnReconcileSel.textContent = '撤销已选 (' + selectedEntries.length + ')';
+        }
+
         var allDone = recCount === entries.length;
         btnAutoMatch.textContent = allDone ? '撤销全部核销' : '一键核销全部';
       }
@@ -572,12 +601,8 @@
         var box = ev.target;
         if (!box || !box.matches('input[data-id]')) return;
         var id = box.getAttribute('data-id');
-        for (var i = 0; i < entries.length; i++) {
-          if (entries[i].id === id) {
-            entries[i].reconciled = box.checked;
-            break;
-          }
-        }
+        if (box.checked) selectedIds[id] = true;
+        else delete selectedIds[id];
         render();
       });
 
@@ -585,7 +610,8 @@
         var list = getFiltered();
         var target = chkAll.checked;
         for (var i = 0; i < list.length; i++) {
-          list[i].reconciled = target;
+          if (target) selectedIds[list[i].id] = true;
+          else delete selectedIds[list[i].id];
         }
         render();
       });
@@ -599,8 +625,30 @@
       });
 
       btnTogglePending.addEventListener('click', function () {
-        currentFilter = 'pending';
-        chips.forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-filter') === 'pending'); });
+        var pending = entries.filter(function (e) { return !e.reconciled; });
+        if (!pending.length) return;
+        var allPendingSelected = pending.every(function (e) { return !!selectedIds[e.id]; });
+        if (allPendingSelected) {
+          pending.forEach(function (e) { delete selectedIds[e.id]; });
+        } else {
+          selectedIds = {};
+          pending.forEach(function (e) { selectedIds[e.id] = true; });
+          if (currentFilter === 'reconciled') {
+            currentFilter = 'pending';
+            chips.forEach(function (x) { x.classList.toggle('active', x.getAttribute('data-filter') === 'pending'); });
+          }
+        }
+        render();
+      });
+
+      btnReconcileSel.addEventListener('click', function () {
+        var selList = entries.filter(function (e) { return !!selectedIds[e.id]; });
+        if (!selList.length) return;
+        var hasPending = selList.some(function (e) { return !e.reconciled; });
+        for (var i = 0; i < selList.length; i++) {
+          selList[i].reconciled = hasPending;
+        }
+        selectedIds = {};
         render();
       });
 
@@ -609,6 +657,7 @@
         for (var i = 0; i < entries.length; i++) {
           entries[i].reconciled = !allDone;
         }
+        selectedIds = {};
         render();
       });
 

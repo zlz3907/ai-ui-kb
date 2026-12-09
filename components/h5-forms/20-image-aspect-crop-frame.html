@@ -207,10 +207,32 @@
       pointer-events: none;
     }
 
-    .art-layer svg {
+    .art-layer svg,
+    .art-layer img {
       width: 100%;
       height: 100%;
       display: block;
+      object-fit: cover;
+    }
+
+    .art-layer [hidden] { display: none; }
+
+    .upload-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .file-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      flex: 1 1 80px;
     }
 
     .crop-frame {
@@ -526,8 +548,8 @@
         <!-- Interactive Crop Stage -->
         <div class="viewport-shell" id="viewport" aria-label="裁剪预览画布，可拖拽移动">
           <div class="art-layer" id="artLayer">
-            <!-- Crisp Inline Swiss-Bauhaus Geometric Poster SVG -->
-            <svg viewBox="0 0 480 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="几何海报样图">
+            <!-- Crisp Inline Swiss-Bauhaus Geometric Poster SVG (Fallback) -->
+            <svg id="defaultSvg" viewBox="0 0 480 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="几何海报样图">
               <defs>
                 <linearGradient id="skyGrad" x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0%" stop-color="#1e293b" />
@@ -577,6 +599,7 @@
               <circle cx="394" cy="126" r="14" fill="none" stroke="#38bdf8" stroke-width="3" />
               <line x1="48" y1="292" x2="432" y2="292" stroke="rgba(255,255,255,0.22)" stroke-width="1" />
             </svg>
+            <img id="customImg" alt="已上传本地图片" hidden />
           </div>
 
           <div class="crop-frame" id="cropFrame">
@@ -593,7 +616,13 @@
         <!-- Precision Controls -->
         <div class="controls-col">
           <div class="ctrl-card">
-            <span class="section-label">裁剪比例预设 (ASPECT RATIO)</span>
+            <span class="section-label">图片来源与比例 (SOURCE &amp; RATIO)</span>
+            <div class="upload-row">
+              <input type="file" id="fileInput" accept="image/*" hidden />
+              <button type="button" class="tool-btn" id="btnUpload">上传本地图片</button>
+              <button type="button" class="tool-btn" id="btnUseSample" hidden>恢复默认样图</button>
+              <span class="file-meta" id="fileMeta">内置样图 · 480×340</span>
+            </div>
             <div class="ratio-bar" role="group" aria-label="裁剪比例">
               <button type="button" class="ratio-btn is-active" data-ratio="16:9">16:9</button>
               <button type="button" class="ratio-btn" data-ratio="1:1">1:1</button>
@@ -644,7 +673,8 @@
         <div class="status-note" id="statusNote" role="status" aria-live="polite"></div>
         <div class="actions">
           <button type="button" class="btn" id="btnReset">重置参数</button>
-          <button type="button" class="btn btn-primary" id="btnExport">复制裁剪参数 JSON</button>
+          <button type="button" class="btn" id="btnExport">复制 JSON</button>
+          <button type="button" class="btn btn-primary" id="btnDownloadPng">导出裁剪 PNG</button>
         </div>
       </footer>
     </section>
@@ -666,11 +696,22 @@
         flipX: false,
         showGrid: true,
         panX: 0,
-        panY: 0
+        panY: 0,
+        srcW: 480,
+        srcH: 340,
+        customImgObj: null,
+        customImgUrl: '',
+        sourceName: '内置样图'
       };
 
       var elViewport = document.getElementById('viewport');
       var elArt = document.getElementById('artLayer');
+      var elDefaultSvg = document.getElementById('defaultSvg');
+      var elCustomImg = document.getElementById('customImg');
+      var elFileInput = document.getElementById('fileInput');
+      var elBtnUpload = document.getElementById('btnUpload');
+      var elBtnUseSample = document.getElementById('btnUseSample');
+      var elFileMeta = document.getElementById('fileMeta');
       var elFrame = document.getElementById('cropFrame');
       var elThirds = document.getElementById('thirdsGrid');
       var elHint = document.getElementById('stageHint');
@@ -709,34 +750,79 @@
         return { w: Math.round(w), h: Math.round(h) };
       }
 
+      function computeGeometry() {
+        var f = computeFrameSize();
+        var coverScale = Math.max(f.w / state.srcW, f.h / state.srcH);
+        var baseW = state.srcW * coverScale;
+        var baseH = state.srcH * coverScale;
+        var rad = state.rotate * Math.PI / 180;
+        var absCos = Math.abs(Math.cos(rad));
+        var absSin = Math.abs(Math.sin(rad));
+        var reqW = f.w * absCos + f.h * absSin;
+        var reqH = f.w * absSin + f.h * absCos;
+        var minZoom = Math.max(1, reqW / baseW, reqH / baseH);
+        var effZoom = Math.max(state.zoom, minZoom);
+        return {
+          f: f,
+          coverScale: coverScale,
+          baseW: baseW,
+          baseH: baseH,
+          rad: rad,
+          reqW: reqW,
+          reqH: reqH,
+          effZoom: effZoom
+        };
+      }
+
+      function clampPanToGeometry(g) {
+        var imgW = g.baseW * g.effZoom;
+        var imgH = g.baseH * g.effZoom;
+        var maxU = Math.max(0, (imgW - g.reqW) / 2);
+        var maxV = Math.max(0, (imgH - g.reqH) / 2);
+        var cos = Math.cos(g.rad);
+        var sin = Math.sin(g.rad);
+        // Project pan into rotated image axes, clamp, then project back so zero blank corners ever appear
+        var u = state.panX * cos + state.panY * sin;
+        var v = -state.panX * sin + state.panY * cos;
+        u = clamp(u, -maxU, maxU);
+        v = clamp(v, -maxV, maxV);
+        state.panX = u * cos - v * sin;
+        state.panY = u * sin + v * cos;
+      }
+
       function render() {
         var p = PRESETS[state.ratio];
-        var f = computeFrameSize();
+        var g = computeGeometry();
+        clampPanToGeometry(g);
 
-        elFrame.style.width = f.w + 'px';
-        elFrame.style.height = f.h + 'px';
+        elFrame.style.width = g.f.w + 'px';
+        elFrame.style.height = g.f.h + 'px';
+        elArt.style.width = g.baseW + 'px';
+        elArt.style.height = g.baseH + 'px';
 
-        var scaleX = state.flipX ? -state.zoom : state.zoom;
+        var scaleX = state.flipX ? -g.effZoom : g.effZoom;
         elArt.style.transform =
-          'translate(' + state.panX + 'px, ' + state.panY + 'px) ' +
+          'translate(' + state.panX.toFixed(2) + 'px, ' + state.panY.toFixed(2) + 'px) ' +
           'rotate(' + state.rotate + 'deg) ' +
-          'scale(' + scaleX + ', ' + state.zoom + ')';
+          'scale(' + scaleX.toFixed(4) + ', ' + g.effZoom.toFixed(4) + ')';
 
         elThirds.classList.toggle('is-hidden', !state.showGrid);
         elBtnGrid.classList.toggle('is-on', state.showGrid);
         elBtnGrid.textContent = '三分参考线: ' + (state.showGrid ? '开' : '关');
         elBtnFlip.classList.toggle('is-on', state.flipX);
 
-        elZoomVal.textContent = state.zoom.toFixed(2) + '×';
+        elZoomVal.textContent = g.effZoom.toFixed(2) + '×';
         elRotVal.textContent = (state.rotate > 0 ? '+' : '') + state.rotate + '°';
 
-        var effW = Math.round(p.outW / (state.zoom / 1.15));
-        var effH = Math.round(p.outH / (state.zoom / 1.15));
+        // True source-pixel crop dimensions directly derived from coverScale * effZoom (no magic divisor)
+        var effW = Math.round(g.f.w / (g.coverScale * g.effZoom));
+        var effH = Math.round(g.f.h / (g.coverScale * g.effZoom));
         var dimText = p.outW + ' × ' + p.outH + ' px';
         elDimPill.textContent = state.ratio + ' · ' + dimText;
         elOutRes.textContent = dimText + ' (源 ' + effW + '×' + effH + ')';
         elOutOffset.textContent = Math.round(state.panX) + ', ' + Math.round(state.panY) + ' · ' + (state.flipX ? '镜像' : '正常');
         elHint.textContent = '拖拽平移 · X:' + Math.round(state.panX) + ' Y:' + Math.round(state.panY);
+        elFileMeta.textContent = state.sourceName + ' · ' + state.srcW + '×' + state.srcH;
 
         ratioBtns.forEach(function (btn) {
           btn.classList.toggle('is-active', btn.getAttribute('data-ratio') === state.ratio);
@@ -763,15 +849,116 @@
 
       elViewport.addEventListener('pointermove', function (e) {
         if (!dragging) return;
-        var limit = 120 * state.zoom;
-        state.panX = clamp(origX + (e.clientX - startX), -limit, limit);
-        state.panY = clamp(origY + (e.clientY - startY), -limit, limit);
+        state.panX = origX + (e.clientX - startX);
+        state.panY = origY + (e.clientY - startY);
         render();
       });
 
       function endDrag() { dragging = false; }
       elViewport.addEventListener('pointerup', endDrag);
       elViewport.addEventListener('pointercancel', endDrag);
+
+      // Local image upload with SVG fallback
+      elBtnUpload.addEventListener('click', function () {
+        elFileInput.click();
+      });
+
+      elFileInput.addEventListener('change', function () {
+        var file = elFileInput.files && elFileInput.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function (ev) {
+          var dataUrl = ev.target.result;
+          var img = new Image();
+          img.onload = function () {
+            state.customImgObj = img;
+            state.customImgUrl = dataUrl;
+            state.srcW = img.naturalWidth || 480;
+            state.srcH = img.naturalHeight || 340;
+            state.sourceName = file.name.length > 16 ? file.name.slice(0, 14) + '…' : file.name;
+            state.panX = 0;
+            state.panY = 0;
+            state.zoom = 1.0;
+            state.rotate = 0;
+            elZoom.value = '1';
+            elRot.value = '0';
+            elCustomImg.src = dataUrl;
+            elCustomImg.hidden = false;
+            elDefaultSvg.hidden = true;
+            elBtnUseSample.hidden = false;
+            showNote('已载入本地图片 (' + state.srcW + '×' + state.srcH + ')');
+            render();
+          };
+          img.onerror = function () {
+            showNote('图片读取失败，已保留当前画面');
+          };
+          img.src = dataUrl;
+        };
+        reader.readAsDataURL(file);
+        elFileInput.value = '';
+      });
+
+      elBtnUseSample.addEventListener('click', function () {
+        state.customImgObj = null;
+        state.customImgUrl = '';
+        state.srcW = 480;
+        state.srcH = 340;
+        state.sourceName = '内置样图';
+        state.panX = 0;
+        state.panY = 0;
+        elCustomImg.hidden = true;
+        elCustomImg.removeAttribute('src');
+        elDefaultSvg.hidden = false;
+        elBtnUseSample.hidden = true;
+        showNote('已恢复默认 SVG 样图');
+        render();
+      });
+
+      function renderToOffscreenAndDownload() {
+        var p = PRESETS[state.ratio];
+        var g = computeGeometry();
+        clampPanToGeometry(g);
+
+        function paintAndSave(imgSource) {
+          var off = document.createElement('canvas');
+          off.width = p.outW;
+          off.height = p.outH;
+          var ctx = off.getContext('2d');
+          var scaleToOut = p.outW / g.f.w;
+
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(0, 0, p.outW, p.outH);
+
+          ctx.save();
+          ctx.translate(p.outW / 2 + state.panX * scaleToOut, p.outH / 2 + state.panY * scaleToOut);
+          ctx.rotate(g.rad);
+          ctx.scale(state.flipX ? -g.effZoom : g.effZoom, g.effZoom);
+          var drawW = g.baseW * scaleToOut;
+          var drawH = g.baseH * scaleToOut;
+          ctx.drawImage(imgSource, -drawW / 2, -drawH / 2, drawW, drawH);
+          ctx.restore();
+
+          var url = off.toDataURL('image/png');
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = 'crop-' + state.ratio.replace(':', 'x') + '-' + p.outW + 'x' + p.outH + '.png';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          showNote('已导出 PNG (' + p.outW + '×' + p.outH + ' px)');
+        }
+
+        if (state.customImgObj) {
+          paintAndSave(state.customImgObj);
+        } else {
+          var svgXml = new XMLSerializer().serializeToString(elDefaultSvg);
+          var svgUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgXml);
+          var fallbackImg = new Image();
+          fallbackImg.onload = function () { paintAndSave(fallbackImg); };
+          fallbackImg.onerror = function () { showNote('样图渲染失败，请重试'); };
+          fallbackImg.src = svgUrl;
+        }
+      }
 
       ratioBtns.forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -829,11 +1016,14 @@
 
       document.getElementById('btnExport').addEventListener('click', function () {
         var p = PRESETS[state.ratio];
+        var g = computeGeometry();
         var payload = JSON.stringify({
+          source: state.sourceName,
+          sourceDimensions: { width: state.srcW, height: state.srcH },
           aspectRatio: state.ratio,
           outputWidth: p.outW,
           outputHeight: p.outH,
-          zoom: Number(state.zoom.toFixed(2)),
+          zoom: Number(g.effZoom.toFixed(2)),
           rotateDeg: state.rotate,
           flipHorizontal: state.flipX,
           offset: { x: Math.round(state.panX), y: Math.round(state.panY) }
@@ -844,6 +1034,8 @@
         }
         showNote('已复制裁剪参数 (' + state.ratio + ' · ' + p.outW + '×' + p.outH + ')');
       });
+
+      document.getElementById('btnDownloadPng').addEventListener('click', renderToOffscreenAndDownload);
 
       window.addEventListener('resize', render);
       render();
