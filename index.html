@@ -1612,7 +1612,7 @@
         <a class="brand" href="#overview">
           <span class="brand-mark">KB</span>
           <span>ai-ui-kb</span>
-          <span class="ver-pill">v3.4</span>
+          <span class="ver-pill">v3.5</span>
         </a>
         <div class="icon-btn-group">
           <button class="lang-btn" id="langBtn" type="button" aria-label="Switch Language" title="Switch Chinese / English">EN</button>
@@ -1959,6 +1959,16 @@
         });
       }
 
+      function syncIframeLangs(lang) {
+        document.querySelectorAll('iframe').forEach((ifr) => {
+          try {
+            ifr.contentWindow && ifr.contentWindow.postMessage({ type: 'ai-ui-kb-lang', lang }, '*');
+          } catch {
+            // ignore cross-origin
+          }
+        });
+      }
+
       function showToast(msg) {
         toastEl.textContent = msg;
         toastEl.classList.add('show');
@@ -2018,7 +2028,7 @@
           htmlMarkup = aurora.outerHTML + '\n\n' + htmlMarkup;
         }
 
-        const scripts = Array.from(doc.querySelectorAll('body script'));
+        const scripts = Array.from(doc.querySelectorAll('body script')).filter((s) => !(s.getAttribute('src') || '').includes('demo-i18n.js'));
         const js = scripts.map((s) => s.textContent.trim()).filter(Boolean).join('\n\n');
 
         return (
@@ -2335,7 +2345,7 @@
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
-              '<p class="breadcrumb">AI-UI-KB v3.4 / ' + ALL_ITEMS.length + ' CURATED DEMOS · 5-DIM TAXONOMY · DUAL THEME · BILINGUAL</p>' +
+              '<p class="breadcrumb">AI-UI-KB v3.5 / ' + ALL_ITEMS.length + ' CURATED DEMOS · 5-DIM TAXONOMY · DUAL THEME · BILINGUAL</p>' +
               '<h1 class="view-title">' + t('overview.title') + '</h1>' +
               '<p class="view-sub">' + t('overview.subtitleHtml', { total: ALL_ITEMS.length }) + '</p>' +
             '</div>' +
@@ -2396,7 +2406,7 @@
               return (
                 '<article class="wall-cell' + (c.layout === 'wide' ? ' is-wide' : '') + '">' +
                   '<div class="wall-viewport" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
-                    '<iframe src="./' + c.file + '?embed=1&theme=' + curTheme + '" data-autofit="1" scrolling="no" title="' + itemTitle(c) + '"></iframe>' +
+                    '<iframe src="./' + c.file + '?embed=1&theme=' + curTheme + '&lang=' + state.lang + '" data-autofit="1" scrolling="no" title="' + itemTitle(c) + '"></iframe>' +
                   '</div>' +
                   '<div class="wall-caption">' +
                     '<div>' +
@@ -2497,7 +2507,7 @@
         const stageContent = state.viewTab === 'preview'
           ? (state.stageMode === 'canvas'
               ? '<div class="stage-canvas mode-canvas" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
-                  '<iframe src="./' + card.file + '?theme=' + curTheme + '" data-autofit="1" scrolling="no" title="' + itemTitle(card) + '"></iframe>' +
+                  '<iframe src="./' + card.file + '?theme=' + curTheme + '&lang=' + state.lang + '" data-autofit="1" scrolling="no" title="' + itemTitle(card) + '"></iframe>' +
                 '</div>'
               : '<div class="stage-canvas mode-phone">' +
                   '<div class="phone-bezel">' +
@@ -2505,7 +2515,7 @@
                       '<div class="phone-status" data-phone-status="1" data-fixed-dark="' + fixedDark + '" style="color:' + statusColor + ';">' +
                         '<span>09:41</span><div class="phone-island"></div><span>5G · 100%</span>' +
                       '</div>' +
-                      '<iframe src="./' + card.file + '?embed=1&phone=1&theme=' + curTheme + '" title="' + itemTitle(card) + ' Mobile Preview"></iframe>' +
+                      '<iframe src="./' + card.file + '?embed=1&phone=1&theme=' + curTheme + '&lang=' + state.lang + '" title="' + itemTitle(card) + ' Mobile Preview"></iframe>' +
                       '<div class="phone-home" data-phone-home="1" data-fixed-dark="' + fixedDark + '" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';"><span style="background:' + homeBarColor + ';"></span></div>' +
                     '</div>' +
                   '</div>' +
@@ -2533,7 +2543,7 @@
               '<button class="btn ' + (state.cart.has(card.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + card.id + '">' + (state.cart.has(card.id) ? t('stage.inCart') : t('stage.addCart')) + '</button>' +
               '<button class="btn btn-primary" type="button" id="copySnippetBtn">' + t('stage.copySnippet') + '</button>' +
               '<button class="btn" type="button" id="copyAiBtn">' + t('stage.copyAi') + '</button>' +
-              '<a class="btn" href="./' + card.file + '" target="_blank" rel="noopener">' + t('stage.fullscreen') + '</a>' +
+              '<a class="btn" href="./' + card.file + '?lang=' + state.lang + '" target="_blank" rel="noopener">' + t('stage.fullscreen') + '</a>' +
             '</div>' +
           '</header>' +
 
@@ -3244,13 +3254,14 @@
       document.getElementById('themeBtn').addEventListener('click', toggleTheme);
       document.getElementById('mobileThemeBtn').addEventListener('click', toggleTheme);
 
-      // Language switching via i18n module (persisted + URL ?lang=en|zh sync)
+      // Language switching via i18n module (persisted + URL ?lang=en|zh sync + live iframe sync)
       const toggleLang = () => {
-        I18N.toggleLocale();
+        const nextLang = I18N.toggleLocale();
         syncLangChrome();
         renderSidebar();
         renderCartDock();
         renderMain();
+        syncIframeLangs(nextLang);
         showToast(t('meta.switchedToast'));
       };
       document.getElementById('langBtn').addEventListener('click', toggleLang);

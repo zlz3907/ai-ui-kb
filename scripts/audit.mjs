@@ -51,7 +51,7 @@ function findChrome() {
   return null;
 }
 
-// 1. Validate JSON files & i18n dictionary key parity
+// 1. Validate JSON files, i18n dictionary key parity, and all demo EN packs
 for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json', 'i18n/zh.json', 'i18n/en.json']) {
   JSON.parse(fs.readFileSync(path.join(ROOT, jf), 'utf8'));
 }
@@ -69,12 +69,23 @@ for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json', 
   if (missingEn.length || missingZh.length) {
     throw new Error(`i18n key mismatch — missing in en.json: [${missingEn.join(', ')}], missing in zh.json: [${missingZh.join(', ')}]`);
   }
+  const demoPackDir = path.join(ROOT, 'i18n/demos');
+  const demoPacks = fs.readdirSync(demoPackDir).filter((f) => f.endsWith('.en.json'));
+  for (const pf of demoPacks) {
+    const pack = JSON.parse(fs.readFileSync(path.join(demoPackDir, pf), 'utf8'));
+    for (const [k, v] of Object.entries(pack)) {
+      if (typeof v !== 'string' || /[\u4e00-\u9fa5]/.test(v)) {
+        throw new Error(`Invalid/CJK EN value in i18n/demos/${pf} for key "${k}": "${v}"`);
+      }
+    }
+  }
+  console.log(`✓ JSON files, i18n key parity (zh/en) & ${demoPacks.length} demo EN packs valid`);
 }
-console.log('✓ JSON files & i18n key parity (zh/en) valid');
 
 // 2. Validate standalone JS/MJS files
 for (const jsf of [
   'i18n/i18n.js',
+  'i18n/demo-i18n.js',
   'bin/ai-ui-kb.mjs',
   'adapters/headless/interactions.js',
   'adapters/tailwind/tailwind.preset.js',
@@ -268,14 +279,20 @@ const checkIndex = ${JSON.stringify(checkIndex)};
     }
   }
 
-  const auditOne = (w, c, dark) => new Promise((resolve) => {
+  const auditOne = (w, c, dark, lang) => new Promise((resolve) => {
     const ifr = document.createElement('iframe');
     ifr.style.cssText = 'width:' + w + 'px;height:620px;border:0;display:block;';
-    ifr.src = '/' + c + '?embed=1&phone=1' + (dark ? '&theme=dark' : '');
+    ifr.src = '/' + c + '?embed=1&phone=1' + (dark ? '&theme=dark' : '') + (lang ? '&lang=' + lang : '');
     document.body.appendChild(ifr);
-    ifr.onload = () => setTimeout(() => {
+    ifr.onload = async () => {
       const d = ifr.contentDocument;
       const win = ifr.contentWindow;
+      if (lang === 'en' && win && win.AiUiDemoI18n && win.AiUiDemoI18n.ready) {
+        try {
+          await Promise.race([win.AiUiDemoI18n.ready, new Promise((r) => setTimeout(r, 2500))]);
+        } catch {}
+      }
+      await new Promise((r) => setTimeout(r, lang === 'en' ? 40 : 25));
       const issues = [];
       if (d.documentElement.scrollWidth > w + 1) issues.push({ type: 'page-overflow-x', sw: d.documentElement.scrollWidth, w });
 
@@ -286,6 +303,25 @@ const checkIndex = ${JSON.stringify(checkIndex)};
           const lum = (0.299 * +m[1] + 0.587 * +m[2] + 0.114 * +m[3]) / 255;
           if (lum > 0.28) issues.push({ type: 'dark-mode-bg-too-bright', bg, lum: +lum.toFixed(2) });
         }
+      }
+
+      if (lang === 'en') {
+        const leaks = new Set();
+        const walker = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT);
+        let tn;
+        while ((tn = walker.nextNode())) {
+          const p = tn.parentElement;
+          if (!p || p.tagName === 'SCRIPT' || p.tagName === 'STYLE') continue;
+          const v = (tn.nodeValue || '').trim();
+          if (/[\\u4e00-\\u9fa5]/.test(v)) leaks.add(v.slice(0, 48));
+        }
+        d.querySelectorAll('input, textarea').forEach(el => {
+          const ph = (el.getAttribute('placeholder') || '').trim();
+          if (/[\\u4e00-\\u9fa5]/.test(ph)) leaks.add('PH:' + ph.slice(0, 48));
+          const val = (el.value || '').trim();
+          if (/[\\u4e00-\\u9fa5]/.test(val)) leaks.add('VAL:' + val.slice(0, 48));
+        });
+        if (leaks.size) issues.push({ type: 'demo-en-cjk-leak', samples: [...leaks].slice(0, 5) });
       }
 
       for (const el of d.querySelectorAll('button, .st-badge, .status-pill, .pill, .perk-pill, .health-pill, .event-badge, .live-badge, .phase-pill, .tag-pill, .node-tab, .f-chip, .f-pill, .mode-btn, .seg-btn, .dock-btn, .tab-btn, .g-sub')) {
@@ -305,19 +341,20 @@ const checkIndex = ${JSON.stringify(checkIndex)};
           }
         }
       }
-      if (issues.length) report.push({ target: c + '@' + w + (dark ? ':dark' : ''), issues });
+      if (issues.length) report.push({ target: c + '@' + w + (dark ? ':dark' : '') + (lang ? ':' + lang : ''), issues });
       ifr.remove();
       resolve();
-    }, 30);
+    };
   });
 
   const jobs = [];
   for (const c of comps) {
-    jobs.push([320, c, false]);
-    jobs.push([373, c, true]);
+    jobs.push([320, c, false, '']);
+    jobs.push([373, c, true, '']);
+    jobs.push([373, c, false, 'en']);
   }
   for (let i = 0; i < jobs.length; i += 8) {
-    await Promise.all(jobs.slice(i, i + 8).map(([w, c, dk]) => auditOne(w, c, dk)));
+    await Promise.all(jobs.slice(i, i + 8).map(([w, c, dk, lg]) => auditOne(w, c, dk, lg)));
   }
   document.getElementById('out').textContent = JSON.stringify(report);
 })();
@@ -348,18 +385,21 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 
 try {
-  const CHUNK_SIZE = 32;
+  const CHUNK_SIZE = 24;
   const allDefects = [];
-  const totalChunks = Math.max(1, Math.ceil(compHtml.length / CHUNK_SIZE));
+  const batches = [{ slice: [], checkIndex: true, label: 'index.html (ZH/EN)' }];
+  for (let i = 0; i < compHtml.length; i += CHUNK_SIZE) {
+    batches.push({ slice: compHtml.slice(i, i + CHUNK_SIZE), checkIndex: false, label: `demos ${i + 1}..${Math.min(compHtml.length, i + CHUNK_SIZE)}` });
+  }
 
-  for (let ci = 0; ci < totalChunks; ci++) {
-    const slice = compHtml.slice(ci * CHUNK_SIZE, (ci + 1) * CHUNK_SIZE);
-    currentHarness = buildHarness(slice, ci === 0);
+  for (let bi = 0; bi < batches.length; bi++) {
+    const b = batches[bi];
+    currentHarness = buildHarness(b.slice, b.checkIndex);
     const args = [
       '--headless=new',
       '--disable-gpu',
       '--no-sandbox',
-      '--virtual-time-budget=22000',
+      '--virtual-time-budget=25000',
       '--dump-dom',
       `http://127.0.0.1:${port}/__ci_audit__`,
     ];
@@ -369,7 +409,7 @@ try {
       timeout: 60000,
     });
     const m = stdout.match(/<div id="out">([\s\S]*?)<\/div>/);
-    if (!m) throw new Error(`Failed to read audit output from Chrome batch ${ci + 1}/${totalChunks}`);
+    if (!m || m[1] === 'RUNNING') throw new Error(`Failed to read audit output from Chrome batch ${bi + 1}/${batches.length} (${b.label})`);
     const defects = JSON.parse(m[1]);
     allDefects.push(...defects);
   }
@@ -379,7 +419,7 @@ try {
     console.error(JSON.stringify(allDefects, null, 2));
     process.exit(1);
   }
-  console.log(`✓ Headless Chrome multi-viewport Light/Dark audit passed: 0 defects across index.html + ${compHtml.length} demos!`);
+  console.log(`✓ Headless Chrome multi-viewport Light/Dark + ZH/EN audit passed: 0 defects across index.html + ${compHtml.length} demos!`);
 } finally {
   server.close();
 }
