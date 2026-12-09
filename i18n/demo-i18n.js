@@ -115,7 +115,7 @@
       '项': ' items', '条': ' items', '单': ' orders', '日': '', '号': '', '人': ' users',
       '次': ' runs', '份': ' docs', '笔': ' txns', '套': ' kits', '件': ' pcs', '组': ' groups',
       '列': ' cols', '行': ' rows', '页': ' pages', '个': '', '天': 'd', '月': 'mo', '年': '',
-      '户': ' accts', '分': ' pts', '席': ' seats', '台': ' hosts'
+      '户': ' accts', '分': ' pts', '席': ' seats', '台': ' hosts', '卷': ' vols', '停': ' off'
     };
 
     function lookupDirect(s) {
@@ -184,7 +184,7 @@
             if (!num) return '0';
             return num >= 100 ? (num / 100).toFixed(2).replace(/\.?0+$/, '') + 'M' : (num * 10).toFixed(1).replace(/\.0$/, '') + 'K';
           })
-          .replace(/(\d+)\s*([项条单日号人次份笔套件组列行页个天月年户分席台])(?![\u4e00-\u9fa5])/g, (_, n, u) => n + (UNIT_MAP[u] ?? ''))
+          .replace(/(\d+)\s*([项条单日号人次份笔套件组列行页个天月年户分席台卷停])(?![\u4e00-\u9fa5])/g, (_, n, u) => n + (UNIT_MAP[u] ?? ''))
           .replace(/(^|\s)与(\s|$)/g, '$1&$2');
       }
       // Clean Chinese punctuation & spacing left around translated segments
