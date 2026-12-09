@@ -107,6 +107,7 @@ const EXPLICIT_TAGS = {
   'tpl-15-erp-power-grid-workbench':   { industries: ['enterprise-erp', 'fintech', 'commerce'], audiences: ['operator', 'employee'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
   'dv-25-power-grid-group-summary':    { industries: ['enterprise-erp', 'fintech', 'commerce'], audiences: ['operator', 'executive'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
   'dv-26-compact-account-category-tree': { industries: ['enterprise-erp', 'fintech'], audiences: ['operator', 'employee'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
+  'dv-27-server-fleet-monitor-cards':  { industries: ['industrial-ops', 'ai-devtools', 'enterprise-erp'], audiences: ['developer', 'operator'], platforms: ['desktop', 'cockpit', 'mobile-h5'], density: 'high', aesthetic: 'linear-minimal' },
   'fm-23-tree-filter-editor-builder':  { industries: ['enterprise-erp', 'ai-devtools', 'fintech'], audiences: ['operator', 'developer'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
 
   // Signature cards (01..07)

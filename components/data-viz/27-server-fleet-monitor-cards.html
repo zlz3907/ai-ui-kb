@@ -1,0 +1,1389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-27 · 多云多租户服务器机群紧凑监控卡片墙 — Server Fleet Monitor Cards | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-27-server-fleet-monitor-cards",
+    "num": "DV-27",
+    "category": "data-viz",
+    "name": "服务器机群高密度监控卡片墙",
+    "en": "Server Fleet Compact Monitor Cards",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#080b12",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["几十台以上多云服务器机群状态巡检墙", "按所属公司与云服务商多租户分组监控", "单卡高密度集成 CPU/内存/磁盘、网络吞吐、容器数与软件数"],
+    "tokens": ["--kb-accent-indigo", "--kb-semantic-success", "--kb-semantic-warning", "--kb-semantic-danger", "--kb-font-mono"],
+    "interactions": ["按所属公司、云服务商、健康状态与关键词多维筛选机群", "一键切换平铺 / 按公司分组 / 按云商分组及紧凑卡片 / 极密列表视图", "按负载、网络吞吐、容器数实时排序并支持模拟实时采样跳动", "点击任意主机卡展开容器运行清单、已装软件版本与一键复制 SSH"],
+    "bestFor": "需要在一个视图里同时巡检 20–100 台跨公司、跨云厂商服务器负载、容器、软件与网络吞吐的运维与 MSP 资产监控系统",
+    "avoidWhen": "仅需查看单台机器深度火焰图或分钟级多轴时序大图的单机排障页（此类请用 DV-3 或 TPL-12）",
+    "pairsWith": ["DV-3", "DV-25", "TPL-12"],
+    "reusableParts": ["左侧状态细轨 + 公司色点/云商微标顶栏", "3 指标微进度条 + 15m SVG 负载火花线", "上下行网络吞吐丝带与容器/软件资产底栏", "按公司/云商多租户分组聚合容器与主机详情抽屉"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f3f5f8;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: rgba(15, 23, 42, 0.09);
+      --line-strong: rgba(15, 23, 42, 0.16);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.09);
+      --emerald: #059669;
+      --emerald-soft: rgba(16, 185, 129, 0.12);
+      --cyan: #0284c7;
+      --amber: #d97706;
+      --amber-soft: rgba(245, 158, 11, 0.13);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.12);
+      --violet: #7c3aed;
+      --track: rgba(15, 23, 42, 0.08);
+      --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-hover: 0 10px 26px -12px rgba(15, 23, 42, 0.16);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #080b12;
+      --surface: #11151f;
+      --surface-2: #161c29;
+      --surface-3: #1d2434;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #8492a6;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.17);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.14);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.15);
+      --cyan: #38bdf8;
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.16);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.16);
+      --violet: #a78bfa;
+      --track: rgba(255, 255, 255, 0.09);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.25);
+      --shadow-hover: 0 12px 30px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      padding: 18px 16px 28px;
+      display: flex;
+      justify-content: center;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 8px; }
+    html.is-embed .hint { display: none; }
+
+    .stage {
+      width: 100%;
+      max-width: 1180px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Top Fleet Header & Telemetry Strip */
+    .fleet-head {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .head-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+    }
+
+    .title-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .head-title {
+      font-size: 14.5px;
+      font-weight: 750;
+      letter-spacing: -0.015em;
+    }
+
+    .head-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .kpi-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .kpi-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 9px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .kpi-chip strong { color: var(--ink); font-weight: 700; }
+    .kpi-chip.warn { background: var(--amber-soft); border-color: transparent; color: var(--amber); }
+    .kpi-chip.warn strong { color: var(--amber); }
+    .kpi-chip.crit { background: var(--rose-soft); border-color: transparent; color: var(--rose); }
+    .kpi-chip.crit strong { color: var(--rose); }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dot.ok { background: var(--emerald); }
+    .dot.warn { background: var(--amber); }
+    .dot.crit { background: var(--rose); }
+
+    /* Multi-Tenant & Multi-Cloud Filter Toolbar */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+    }
+
+    .filter-left, .filter-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .f-select, .f-input {
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 550;
+      padding: 0 8px;
+      outline: none;
+      max-width: 100%;
+    }
+
+    .f-select:focus, .f-input:focus { border-color: var(--accent); }
+    .f-input { width: 158px; }
+
+    .seg {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 650;
+      padding: 4px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .seg-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .live-btn {
+      appearance: none;
+      height: 30px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .live-btn.on {
+      border-color: rgba(16, 185, 129, 0.35);
+      background: var(--emerald-soft);
+      color: var(--emerald);
+    }
+
+    .live-pulse {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .live-btn.on .live-pulse {
+      animation: pulse 1.6s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.75); }
+    }
+
+    /* Group Sections */
+    .fleet-body {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .group-sec {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .group-hdr {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 4px;
+    }
+
+    .group-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12.5px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .group-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Compact Multi-Column Fleet Wall */
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 278px), 1fr));
+      gap: 10px;
+    }
+
+    /* Server Card: Ultra-Dense, Zero Clutter, 3px Severity Left Rail */
+    .srv-card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-start;
+      align-items: stretch;
+      text-align: left;
+      width: 100%;
+      min-width: 0;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px 10px 14px;
+      gap: 9px;
+      cursor: pointer;
+      color: inherit;
+      font-family: inherit;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 140ms ease, box-shadow 160ms ease, transform 140ms ease;
+    }
+
+    .srv-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 3px;
+      background: var(--emerald);
+    }
+
+    .srv-card.st-warn::before { background: var(--amber); }
+    .srv-card.st-crit::before { background: var(--rose); }
+
+    .srv-card:hover {
+      border-color: var(--line-strong);
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-1px);
+    }
+
+    .srv-card.is-selected {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+
+    /* Row 1: Identity + Company + Cloud */
+    .c-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .c-id {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .c-host-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .c-host {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 750;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .c-ip {
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .c-tags {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .micro-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 1.5px 6px;
+      border-radius: 5px;
+      font-size: 10px;
+      font-weight: 650;
+      line-height: 1.35;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+    }
+
+    .tenant-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* Row 2: 3 Micro Bars + Load Sparkline */
+    .c-metrics {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 64px;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .m-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+
+    .m-row {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) 30px;
+      align-items: center;
+      gap: 6px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .m-lbl { color: var(--muted); font-weight: 650; }
+    .m-val { text-align: right; font-weight: 700; color: var(--ink-2); }
+    .m-val.warn { color: var(--amber); }
+    .m-val.crit { color: var(--rose); }
+
+    .bar-track {
+      display: block;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+
+    .bar-fill {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+      transition: width 260ms ease;
+    }
+    .bar-fill.mem { background: var(--cyan); }
+    .bar-fill.dsk { background: var(--muted); opacity: 0.72; }
+    .bar-fill.warn { background: var(--amber); opacity: 1; }
+    .bar-fill.crit { background: var(--rose); opacity: 1; }
+
+    .spark-col {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+
+    .spark-svg {
+      width: 64px;
+      height: 24px;
+      display: block;
+      overflow: visible;
+    }
+
+    .load-txt {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .load-txt strong { color: var(--ink-2); }
+
+    /* Row 3: Network I/O Ribbon */
+    .c-net {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      min-width: 0;
+    }
+
+    .net-pair {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .net-rx { color: var(--emerald); font-weight: 650; white-space: nowrap; }
+    .net-tx { color: var(--accent); font-weight: 650; white-space: nowrap; }
+    .net-cap { color: var(--muted); font-size: 10px; white-space: nowrap; flex-shrink: 0; }
+
+    /* Row 4: Asset Footer (Containers + Software + Uptime) */
+    .c-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding-top: 7px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .foot-stats {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .f-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .f-stat.has-issue { color: var(--amber); font-weight: 700; }
+    .f-stat svg { opacity: 0.72; flex-shrink: 0; }
+
+    .c-up {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    /* Ultra-Dense Table Mode (for 50–100 servers) */
+    .dense-wrap {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .dense-tbl {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11.5px;
+      min-width: 680px;
+    }
+
+    .dense-tbl th, .dense-tbl td {
+      padding: 8px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dense-tbl th {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      background: var(--surface-2);
+    }
+
+    .dense-tbl tbody tr {
+      cursor: pointer;
+      transition: background 120ms ease;
+    }
+
+    .dense-tbl tbody tr:hover { background: var(--surface-2); }
+    .dense-tbl tbody tr:last-child td { border-bottom: none; }
+
+    /* Inline Detail Inspector Drawer */
+    .inspector {
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: var(--shadow-hover);
+    }
+
+    .inspector.open { display: flex; }
+
+    .ins-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .ins-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .ins-box {
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .ins-k {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .ct-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 4px 0;
+      border-bottom: 1px dashed var(--line);
+    }
+    .ct-row:last-child { border-bottom: none; }
+
+    .ct-st {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .ct-st.up { background: var(--emerald-soft); color: var(--emerald); }
+    .ct-st.exited { background: var(--amber-soft); color: var(--amber); }
+
+    .sw-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .sw-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .ins-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-sm {
+      appearance: none;
+      border: 1px solid var(--line-strong);
+      background: var(--surface-2);
+      color: var(--ink);
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+    .empty-box {
+      padding: 32px 16px;
+      text-align: center;
+      background: var(--surface);
+      border: 1px dashed var(--line-strong);
+      border-radius: 12px;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .hint {
+      text-align: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      padding-top: 2px;
+    }
+
+    @media (max-width: 680px) {
+      .ins-grid { grid-template-columns: minmax(0, 1fr); }
+      .f-input { width: 100%; flex: 1 1 140px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var th = p.get('theme');
+      if (th === 'dark' || th === 'light') document.documentElement.setAttribute('data-theme', th);
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage" aria-label="多云多租户服务器机群监控卡片墙">
+    <section class="fleet-head">
+      <div class="head-top">
+        <div class="title-wrap">
+          <div class="title-icon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="7" rx="2"/><rect x="2" y="14" width="20" height="7" rx="2"/><line x1="6" y1="6.5" x2="6.01" y2="6.5"/><line x1="6" y1="17.5" x2="6.01" y2="17.5"/></svg>
+          </div>
+          <div>
+            <h1 class="head-title">多云多租户服务器机群监控墙</h1>
+            <p class="head-sub">单卡高密度聚合 CPU / 内存 / 磁盘、15m 负载火花线、网络吞吐、容器数与已装软件</p>
+          </div>
+        </div>
+        <div class="kpi-strip" id="kpiStrip"></div>
+      </div>
+
+      <div class="filter-bar">
+        <div class="filter-left">
+          <select class="f-select" id="fCompany" aria-label="按所属公司筛选">
+            <option value="all">全部公司</option>
+            <option value="星河智算">星河智算</option>
+            <option value="云帆数科">云帆数科</option>
+            <option value="华控物联">华控物联</option>
+          </select>
+          <select class="f-select" id="fCloud" aria-label="按云服务商筛选">
+            <option value="all">全部云商</option>
+            <option value="阿里云">阿里云</option>
+            <option value="腾讯云">腾讯云</option>
+            <option value="AWS">AWS</option>
+            <option value="华为云">华为云</option>
+            <option value="自建 IDC">自建 IDC</option>
+          </select>
+          <select class="f-select" id="fStatus" aria-label="按健康状态筛选">
+            <option value="all">全部状态</option>
+            <option value="ok">正常</option>
+            <option value="warn">预警</option>
+            <option value="crit">异常</option>
+          </select>
+          <input class="f-input" id="fSearch" type="search" placeholder="搜主机名 / IP / 软件..." aria-label="搜索服务器" />
+        </div>
+
+        <div class="filter-right">
+          <div class="seg" role="tablist" aria-label="分组维度">
+            <button type="button" class="seg-btn active" data-group="none">平铺</button>
+            <button type="button" class="seg-btn" data-group="company">按公司</button>
+            <button type="button" class="seg-btn" data-group="cloud">按云商</button>
+          </div>
+          <select class="f-select" id="fSort" aria-label="排序方式">
+            <option value="severity">异常优先</option>
+            <option value="cpu">负载降序</option>
+            <option value="net">网络降序</option>
+            <option value="containers">容器降序</option>
+          </select>
+          <div class="seg" role="tablist" aria-label="视图密度">
+            <button type="button" class="seg-btn active" data-view="cards">卡片</button>
+            <button type="button" class="seg-btn" data-view="dense">列表</button>
+          </div>
+          <button type="button" class="live-btn on" id="liveBtn"><span class="live-pulse"></span><span>实时采样</span></button>
+        </div>
+      </div>
+    </section>
+
+    <section class="inspector" id="inspector" aria-label="主机详情面板"></section>
+    <section class="fleet-body" id="fleetBody"></section>
+
+    <p class="hint">试试切换「按公司 / 按云商」分组与「卡片 / 列表」密度 · 点击任意主机卡片查看容器列表、已装软件版本与 SSH 快捷复制</p>
+  </main>
+
+  <script>
+    (function () {
+      var TENANT_COLORS = {
+        '星河智算': '#4f46e5',
+        '云帆数科': '#0284c7',
+        '华控物联': '#7c3aed'
+      };
+
+      var CLOUD_COLORS = {
+        '阿里云': '#ea580c',
+        '腾讯云': '#0284c7',
+        'AWS': '#d97706',
+        '华为云': '#e11d48',
+        '自建 IDC': '#64748b'
+      };
+
+      var SERVERS = [
+        {
+          id: 'srv-01', host: 'prod-api-sh-01', ip: '10.24.8.12', region: 'cn-sh',
+          company: '星河智算', cloud: '阿里云', os: 'Ubuntu 24', spec: '16C · 64G · 1TB',
+          cpu: 68, mem: 72, dsk: 46, load: 3.14, rx: 186.4, tx: 64.2, nic: '1G',
+          cRun: 18, cTotal: 18, apps: 14, uptime: '62d', status: 'ok',
+          hist: [54, 58, 61, 65, 63, 70, 68],
+          containers: [
+            { name: 'api-gateway-v3', st: 'up', mem: '2.4G' },
+            { name: 'auth-token-svc', st: 'up', mem: '1.1G' },
+            { name: 'redis-cluster-01', st: 'up', mem: '6.8G' },
+            { name: 'otel-collector', st: 'up', mem: '420M' }
+          ],
+          software: ['Docker 27.3', 'Nginx 1.26', 'Node 22.11', 'Redis 7.4', 'NodeExporter 1.8']
+        },
+        {
+          id: 'srv-02', host: 'gpu-infer-hz-04', ip: '10.24.16.44', region: 'cn-hz',
+          company: '星河智算', cloud: '阿里云', os: 'Ubuntu 22', spec: '32C · 128G · 4×A10',
+          cpu: 86, mem: 84, dsk: 61, load: 9.82, rx: 412.0, tx: 298.5, nic: '10G',
+          cRun: 11, cTotal: 12, apps: 19, uptime: '34d', status: 'warn',
+          hist: [64, 71, 74, 79, 82, 85, 86],
+          containers: [
+            { name: 'vllm-worker-a', st: 'up', mem: '34.2G' },
+            { name: 'vllm-worker-b', st: 'up', mem: '31.6G' },
+            { name: 'embed-batch-job', st: 'exited', mem: '0M' },
+            { name: 'dcgm-exporter', st: 'up', mem: '280M' }
+          ],
+          software: ['Docker 27.1', 'CUDA 12.4', 'Python 3.11', 'Nginx 1.26', 'Prometheus 2.54']
+        },
+        {
+          id: 'srv-03', host: 'erp-db-sz-01', ip: '10.32.4.19', region: 'cn-sz',
+          company: '云帆数科', cloud: '腾讯云', os: 'Rocky 9', spec: '16C · 64G · 2TB',
+          cpu: 52, mem: 78, dsk: 71, load: 2.35, rx: 148.2, tx: 92.6, nic: '2.5G',
+          cRun: 9, cTotal: 9, apps: 11, uptime: '118d', status: 'ok',
+          hist: [48, 50, 49, 55, 53, 51, 52],
+          containers: [
+            { name: 'pg-primary-16', st: 'up', mem: '28.4G' },
+            { name: 'pgbouncer-pool', st: 'up', mem: '640M' },
+            { name: 'wal-g-archiver', st: 'up', mem: '310M' }
+          ],
+          software: ['Docker 26.1', 'PostgreSQL 16.4', 'PgBouncer 1.23', 'ZabbixAgent 7.0']
+        },
+        {
+          id: 'srv-04', host: 'edge-gw-sg-02', ip: '172.18.2.88', region: 'ap-sg',
+          company: '云帆数科', cloud: 'AWS', os: 'Debian 12', spec: '8C · 32G · 500G',
+          cpu: 41, mem: 49, dsk: 32, load: 1.42, rx: 268.5, tx: 244.1, nic: '5G',
+          cRun: 14, cTotal: 14, apps: 10, uptime: '91d', status: 'ok',
+          hist: [38, 42, 45, 43, 40, 39, 41],
+          containers: [
+            { name: 'envoy-edge-proxy', st: 'up', mem: '1.9G' },
+            { name: 'waf-rule-engine', st: 'up', mem: '1.2G' },
+            { name: 'cert-renewer', st: 'up', mem: '180M' }
+          ],
+          software: ['Docker 27.3', 'Envoy 1.31', 'Fail2ban 1.1', 'WireGuard 1.0']
+        },
+        {
+          id: 'srv-05', host: 'iot-mqtt-bj-03', ip: '10.60.12.7', region: 'cn-bj',
+          company: '华控物联', cloud: '华为云', os: 'EulerOS 22', spec: '16C · 32G · 1TB',
+          cpu: 93, mem: 89, dsk: 82, load: 14.6, rx: 524.8, tx: 118.4, nic: '1G',
+          cRun: 21, cTotal: 24, apps: 16, uptime: '19d', status: 'crit',
+          hist: [71, 76, 81, 84, 88, 91, 93],
+          containers: [
+            { name: 'emqx-broker-03', st: 'up', mem: '12.8G' },
+            { name: 'telemetry-ingest', st: 'up', mem: '5.4G' },
+            { name: 'rule-dispatch-2', st: 'exited', mem: '0M' },
+            { name: 'alert-relay', st: 'exited', mem: '0M' }
+          ],
+          software: ['Docker 26.0', 'EMQX 5.7', 'ClickHouse 24.8', 'Go 1.23', 'Telegraf 1.31']
+        },
+        {
+          id: 'srv-06', host: 'idc-k8s-rack-07', ip: '192.168.40.17', region: 'idc-sh',
+          company: '华控物联', cloud: '自建 IDC', os: 'Ubuntu 22', spec: '64C · 256G · 8TB',
+          cpu: 58, mem: 66, dsk: 54, load: 6.12, rx: 318.0, tx: 174.6, nic: '10G',
+          cRun: 42, cTotal: 42, apps: 23, uptime: '204d', status: 'ok',
+          hist: [55, 57, 60, 59, 61, 56, 58],
+          containers: [
+            { name: 'kube-apiserver', st: 'up', mem: '8.2G' },
+            { name: 'kafka-broker-01', st: 'up', mem: '18.6G' },
+            { name: 'flink-stream-02', st: 'up', mem: '22.0G' }
+          ],
+          software: ['containerd 1.7', 'K3s 1.30', 'Kafka 3.8', 'Flink 1.20', 'Ceph 18.2']
+        },
+        {
+          id: 'srv-07', host: 'pay-settle-us-01', ip: '172.20.9.31', region: 'us-east',
+          company: '星河智算', cloud: 'AWS', os: 'Debian 12', spec: '8C · 32G · 500G',
+          cpu: 36, mem: 54, dsk: 39, load: 1.18, rx: 94.2, tx: 78.9, nic: '2.5G',
+          cRun: 12, cTotal: 12, apps: 12, uptime: '142d', status: 'ok',
+          hist: [34, 35, 37, 36, 38, 35, 36],
+          containers: [
+            { name: 'billing-ledger', st: 'up', mem: '3.2G' },
+            { name: 'webhook-worker', st: 'up', mem: '1.4G' },
+            { name: 'vault-agent', st: 'up', mem: '240M' }
+          ],
+          software: ['Docker 27.3', 'Go 1.23', 'Nginx 1.26', 'Vault 1.17']
+        },
+        {
+          id: 'srv-08', host: 'bi-olap-gz-02', ip: '10.32.18.62', region: 'cn-gz',
+          company: '云帆数科', cloud: '腾讯云', os: 'Ubuntu 24', spec: '32C · 128G · 4TB',
+          cpu: 79, mem: 81, dsk: 68, load: 7.45, rx: 245.6, tx: 132.0, nic: '10G',
+          cRun: 15, cTotal: 16, apps: 15, uptime: '47d', status: 'warn',
+          hist: [62, 68, 72, 75, 78, 80, 79],
+          containers: [
+            { name: 'clickhouse-node2', st: 'up', mem: '64.0G' },
+            { name: 'superset-web', st: 'up', mem: '4.1G' },
+            { name: 'etl-cron-sync', st: 'exited', mem: '0M' }
+          ],
+          software: ['Docker 27.0', 'ClickHouse 24.8', 'Python 3.12', 'Redis 7.2']
+        },
+        {
+          id: 'srv-09', host: 'idc-nas-bak-02', ip: '192.168.40.92', region: 'idc-sz',
+          company: '星河智算', cloud: '自建 IDC', os: 'Debian 12', spec: '16C · 64G · 24TB',
+          cpu: 24, mem: 41, dsk: 87, load: 0.94, rx: 420.5, tx: 38.2, nic: '10G',
+          cRun: 6, cTotal: 6, apps: 9, uptime: '310d', status: 'warn',
+          hist: [20, 22, 26, 25, 23, 24, 24],
+          containers: [
+            { name: 'minio-object-02', st: 'up', mem: '9.4G' },
+            { name: 'restic-scheduler', st: 'up', mem: '520M' }
+          ],
+          software: ['Docker 26.1', 'MinIO 2024', 'Restic 0.17', 'Smartd 7.4']
+        },
+        {
+          id: 'srv-10', host: 'oms-worker-sh-05', ip: '10.32.9.51', region: 'cn-sh',
+          company: '云帆数科', cloud: '阿里云', os: 'Ubuntu 24', spec: '16C · 32G · 500G',
+          cpu: 61, mem: 64, dsk: 44, load: 2.84, rx: 132.4, tx: 88.2, nic: '2.5G',
+          cRun: 16, cTotal: 16, apps: 13, uptime: '76d', status: 'ok',
+          hist: [52, 55, 59, 63, 60, 62, 61],
+          containers: [
+            { name: 'oms-queue-worker', st: 'up', mem: '4.6G' },
+            { name: 'invoice-pdf-svc', st: 'up', mem: '1.8G' },
+            { name: 'redis-sentinel', st: 'up', mem: '2.1G' }
+          ],
+          software: ['Docker 27.3', 'Node 22.11', 'Redis 7.4', 'Nginx 1.26']
+        },
+        {
+          id: 'srv-11', host: 'plc-edge-nj-02', ip: '10.60.22.14', region: 'cn-nj',
+          company: '华控物联', cloud: '华为云', os: 'EulerOS 22', spec: '8C · 16G · 500G',
+          cpu: 47, mem: 52, dsk: 38, load: 1.76, rx: 112.0, tx: 54.6, nic: '1G',
+          cRun: 10, cTotal: 10, apps: 11, uptime: '131d', status: 'ok',
+          hist: [42, 44, 46, 49, 45, 48, 47],
+          containers: [
+            { name: 'modbus-gateway', st: 'up', mem: '1.4G' },
+            { name: 'opcua-collector', st: 'up', mem: '2.2G' }
+          ],
+          software: ['Docker 26.0', 'Go 1.23', 'Mosquitto 2.0', 'Telegraf 1.31']
+        },
+        {
+          id: 'srv-12', host: 'scada-tsdb-cd-01', ip: '192.168.42.8', region: 'idc-cd',
+          company: '华控物联', cloud: '自建 IDC', os: 'Rocky 9', spec: '32C · 128G · 8TB',
+          cpu: 64, mem: 73, dsk: 59, load: 4.92, rx: 284.3, tx: 96.4, nic: '10G',
+          cRun: 19, cTotal: 19, apps: 17, uptime: '165d', status: 'ok',
+          hist: [58, 60, 62, 66, 65, 63, 64],
+          containers: [
+            { name: 'tdengine-node-01', st: 'up', mem: '42.0G' },
+            { name: 'grafana-renderer', st: 'up', mem: '3.4G' }
+          ],
+          software: ['Docker 26.1', 'TDengine 3.3', 'Grafana 11.2', 'Nginx 1.26']
+        }
+      ];
+
+      var state = {
+        company: 'all',
+        cloud: 'all',
+        status: 'all',
+        search: '',
+        groupBy: 'none',
+        sortBy: 'severity',
+        view: 'cards',
+        live: true,
+        selectedId: null
+      };
+
+      var kpiStrip = document.getElementById('kpiStrip');
+      var fleetBody = document.getElementById('fleetBody');
+      var inspector = document.getElementById('inspector');
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function cloudSvg(cloud) {
+        var col = CLOUD_COLORS[cloud] || '#64748b';
+        if (cloud === '自建 IDC') {
+          return '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2.2"><rect x="3" y="4" width="18" height="6" rx="1.5"/><rect x="3" y="14" width="18" height="6" rx="1.5"/></svg>';
+        }
+        return '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>';
+      }
+
+      function severityRank(s) {
+        return s.status === 'crit' ? 0 : s.status === 'warn' ? 1 : 2;
+      }
+
+      function metricCls(val) {
+        return val >= 90 ? 'crit' : val >= 78 ? 'warn' : '';
+      }
+
+      function sparkPath(arr) {
+        var max = Math.max.apply(null, arr.concat([100]));
+        var pts = arr.map(function (v, i) {
+          var x = (i / (arr.length - 1)) * 64;
+          var y = 22 - (v / max) * 18;
+          return x.toFixed(1) + ',' + y.toFixed(1);
+        });
+        return pts.join(' ');
+      }
+
+      function getFiltered() {
+        var q = state.search.trim().toLowerCase();
+        var list = SERVERS.filter(function (s) {
+          if (state.company !== 'all' && s.company !== state.company) return false;
+          if (state.cloud !== 'all' && s.cloud !== state.cloud) return false;
+          if (state.status !== 'all' && s.status !== state.status) return false;
+          if (q) {
+            var hay = (s.host + ' ' + s.ip + ' ' + s.company + ' ' + s.cloud + ' ' + s.region + ' ' + s.software.join(' ')).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        list.sort(function (a, b) {
+          if (state.sortBy === 'cpu') return b.cpu - a.cpu;
+          if (state.sortBy === 'net') return (b.rx + b.tx) - (a.rx + a.tx);
+          if (state.sortBy === 'containers') return b.cTotal - a.cTotal;
+          var sr = severityRank(a) - severityRank(b);
+          return sr !== 0 ? sr : b.cpu - a.cpu;
+        });
+        return list;
+      }
+
+      function renderKpis(list) {
+        var total = list.length;
+        var crit = list.filter(function (s) { return s.status === 'crit'; }).length;
+        var warn = list.filter(function (s) { return s.status === 'warn'; }).length;
+        var cRun = list.reduce(function (a, s) { return a + s.cRun; }, 0);
+        var cTot = list.reduce(function (a, s) { return a + s.cTotal; }, 0);
+        var rxSum = list.reduce(function (a, s) { return a + s.rx; }, 0);
+        var txSum = list.reduce(function (a, s) { return a + s.tx; }, 0);
+
+        kpiStrip.innerHTML =
+          '<span class="kpi-chip"><span class="dot ok"></span><strong>' + total + '</strong> 台主机</span>' +
+          (crit ? '<span class="kpi-chip crit"><span class="dot crit"></span><strong>' + crit + '</strong> 异常</span>' : '') +
+          (warn ? '<span class="kpi-chip warn"><span class="dot warn"></span><strong>' + warn + '</strong> 预警</span>' : '') +
+          '<span class="kpi-chip">容器 <strong>' + cRun + '/' + cTot + '</strong></span>' +
+          '<span class="kpi-chip">↓<strong>' + (rxSum / 1024).toFixed(2) + 'G</strong> ↑<strong>' + (txSum / 1024).toFixed(2) + 'G</strong></span>';
+      }
+
+      function renderCard(s) {
+        var cCls = metricCls(s.cpu);
+        var mCls = metricCls(s.mem);
+        var dCls = metricCls(s.dsk);
+        var sparkCol = s.status === 'crit' ? 'var(--rose)' : s.status === 'warn' ? 'var(--amber)' : 'var(--accent)';
+        var ctIssue = s.cRun < s.cTotal;
+        var hideCompany = state.groupBy === 'company';
+        var hideCloud = state.groupBy === 'cloud';
+
+        return (
+          '<button type="button" class="srv-card st-' + s.status + (state.selectedId === s.id ? ' is-selected' : '') + '" data-srv="' + s.id + '">' +
+            '<div class="c-head">' +
+              '<div class="c-id">' +
+                '<div class="c-host-row">' +
+                  '<span class="dot ' + s.status + '"></span>' +
+                  '<span class="c-host">' + esc(s.host) + '</span>' +
+                '</div>' +
+                '<div class="c-ip">' + esc(s.ip) + ' · ' + esc(s.region) + '</div>' +
+              '</div>' +
+              '<div class="c-tags">' +
+                (!hideCompany ? '<span class="micro-tag"><span class="tenant-dot" style="background:' + (TENANT_COLORS[s.company] || '#64748b') + ';"></span>' + esc(s.company) + '</span>' : '') +
+                (!hideCloud ? '<span class="micro-tag">' + cloudSvg(s.cloud) + esc(s.cloud) + '</span>' : '') +
+              '</div>' +
+            '</div>' +
+
+            '<div class="c-metrics">' +
+              '<div class="m-bars">' +
+                '<div class="m-row"><span class="m-lbl">CPU</span><span class="bar-track"><span class="bar-fill ' + cCls + '" style="width:' + s.cpu + '%;"></span></span><span class="m-val ' + cCls + '">' + s.cpu + '%</span></div>' +
+                '<div class="m-row"><span class="m-lbl">MEM</span><span class="bar-track"><span class="bar-fill mem ' + mCls + '" style="width:' + s.mem + '%;"></span></span><span class="m-val ' + mCls + '">' + s.mem + '%</span></div>' +
+                '<div class="m-row"><span class="m-lbl">DSK</span><span class="bar-track"><span class="bar-fill dsk ' + dCls + '" style="width:' + s.dsk + '%;"></span></span><span class="m-val ' + dCls + '">' + s.dsk + '%</span></div>' +
+              '</div>' +
+              '<div class="spark-col">' +
+                '<svg class="spark-svg" viewBox="0 0 64 24" aria-hidden="true">' +
+                  '<polyline fill="none" stroke="' + sparkCol + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" points="' + sparkPath(s.hist) + '"/>' +
+                '</svg>' +
+                '<span class="load-txt">Load <strong>' + s.load.toFixed(2) + '</strong></span>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="c-net">' +
+              '<span class="net-pair">' +
+                '<span class="net-rx">↓' + s.rx.toFixed(0) + ' MB/s</span>' +
+                '<span class="net-tx">↑' + s.tx.toFixed(0) + ' MB/s</span>' +
+              '</span>' +
+              '<span class="net-cap">' + esc(s.nic) + '</span>' +
+            '</div>' +
+
+            '<div class="c-foot">' +
+              '<span class="foot-stats">' +
+                '<span class="f-stat' + (ctIssue ? ' has-issue' : '') + '" title="运行中 / 总容器数">' +
+                  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>' +
+                  s.cRun + '/' + s.cTotal +
+                '</span>' +
+                '<span class="f-stat" title="' + esc(s.software.join(' · ')) + '">' +
+                  '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>' +
+                  s.apps + ' 软件' +
+                '</span>' +
+              '</span>' +
+              '<span class="c-up">' + esc(s.uptime) + ' · ' + esc(s.os) + '</span>' +
+            '</div>' +
+          '</button>'
+        );
+      }
+
+      function renderDenseTable(list) {
+        return (
+          '<div class="dense-wrap"><table class="dense-tbl">' +
+            '<thead><tr><th>主机名 / IP</th><th>所属公司</th><th>云商</th><th>CPU / MEM / DSK</th><th>Load</th><th>网络吞吐</th><th>容器</th><th>软件</th><th>运行</th></tr></thead>' +
+            '<tbody>' +
+              list.map(function (s) {
+                return (
+                  '<tr data-srv="' + s.id + '">' +
+                    '<td><span class="dot ' + s.status + '" style="display:inline-block;margin-right:6px;"></span><strong style="font-family:var(--font-mono);">' + esc(s.host) + '</strong> <span style="color:var(--muted);font-family:var(--font-mono);font-size:10.5px;">' + esc(s.ip) + '</span></td>' +
+                    '<td><span class="micro-tag"><span class="tenant-dot" style="background:' + (TENANT_COLORS[s.company] || '#64748b') + ';"></span>' + esc(s.company) + '</span></td>' +
+                    '<td><span class="micro-tag">' + cloudSvg(s.cloud) + esc(s.cloud) + '</span></td>' +
+                    '<td style="font-family:var(--font-mono);">' + s.cpu + '% / ' + s.mem + '% / ' + s.dsk + '%</td>' +
+                    '<td style="font-family:var(--font-mono);">' + s.load.toFixed(2) + '</td>' +
+                    '<td style="font-family:var(--font-mono);"><span class="net-rx">↓' + s.rx.toFixed(0) + '</span> <span class="net-tx">↑' + s.tx.toFixed(0) + '</span> MB/s</td>' +
+                    '<td style="font-family:var(--font-mono);' + (s.cRun < s.cTotal ? 'color:var(--amber);font-weight:700;' : '') + '">' + s.cRun + '/' + s.cTotal + '</td>' +
+                    '<td style="font-family:var(--font-mono);">' + s.apps + '</td>' +
+                    '<td style="font-family:var(--font-mono);color:var(--muted);">' + esc(s.uptime) + '</td>' +
+                  '</tr>'
+                );
+              }).join('') +
+            '</tbody>' +
+          '</table></div>'
+        );
+      }
+
+      function renderInspector() {
+        var s = SERVERS.find(function (x) { return x.id === state.selectedId; });
+        if (!s) {
+          inspector.classList.remove('open');
+          inspector.innerHTML = '';
+          return;
+        }
+        inspector.classList.add('open');
+        inspector.innerHTML =
+          '<div class="ins-head">' +
+            '<div>' +
+              '<div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">' +
+                '<span class="dot ' + s.status + '"></span>' +
+                '<strong style="font-family:var(--font-mono);font-size:14px;">' + esc(s.host) + '</strong>' +
+                '<span class="micro-tag"><span class="tenant-dot" style="background:' + (TENANT_COLORS[s.company] || '#64748b') + ';"></span>' + esc(s.company) + '</span>' +
+                '<span class="micro-tag">' + cloudSvg(s.cloud) + esc(s.cloud) + ' · ' + esc(s.region) + '</span>' +
+              '</div>' +
+              '<p style="margin-top:4px;font-family:var(--font-mono);font-size:11px;color:var(--muted);">' + esc(s.ip) + ' · ' + esc(s.spec) + ' · ' + esc(s.os) + ' · Load ' + s.load.toFixed(2) + '</p>' +
+            '</div>' +
+            '<div class="ins-actions">' +
+              '<button type="button" class="btn-sm" id="copySshBtn">复制 SSH 命令</button>' +
+              '<button type="button" class="btn-sm" id="closeInsBtn">收起 ✕</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ins-grid">' +
+            '<div class="ins-box">' +
+              '<span class="ins-k">容器运行态 (' + s.cRun + '/' + s.cTotal + ')</span>' +
+              s.containers.map(function (c) {
+                return '<div class="ct-row"><span>' + esc(c.name) + '</span><span style="display:inline-flex;align-items:center;gap:6px;"><span style="color:var(--muted);">' + esc(c.mem) + '</span><span class="ct-st ' + c.st + '">' + (c.st === 'up' ? '运行中' : '已退出') + '</span></span></div>';
+              }).join('') +
+            '</div>' +
+            '<div class="ins-box">' +
+              '<span class="ins-k">核心已装软件与组件 (' + s.apps + ')</span>' +
+              '<div class="sw-list">' +
+                s.software.map(function (sw) { return '<span class="sw-chip">' + esc(sw) + '</span>'; }).join('') +
+              '</div>' +
+            '</div>' +
+          '</div>';
+
+        document.getElementById('closeInsBtn').onclick = function () {
+          state.selectedId = null;
+          renderInspector();
+          renderFleet();
+        };
+        document.getElementById('copySshBtn').onclick = function () {
+          var cmd = 'ssh ops@' + s.ip;
+          var btn = document.getElementById('copySshBtn');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(cmd).catch(function () {});
+          }
+          btn.textContent = '✓ 已复制 SSH';
+          setTimeout(function () { if (btn) btn.textContent = '复制 SSH 命令'; }, 1600);
+        };
+      }
+
+      function renderFleet() {
+        var list = getFiltered();
+        renderKpis(list);
+
+        if (!list.length) {
+          fleetBody.innerHTML = '<div class="empty-box">当前筛选条件下暂无匹配服务器，可放宽公司、云商或搜索词。</div>';
+          return;
+        }
+
+        if (state.groupBy === 'none') {
+          fleetBody.innerHTML = state.view === 'dense'
+            ? renderDenseTable(list)
+            : '<div class="fleet-grid">' + list.map(renderCard).join('') + '</div>';
+          return;
+        }
+
+        var groups = new Map();
+        list.forEach(function (s) {
+          var key = state.groupBy === 'company' ? s.company : s.cloud;
+          if (!groups.has(key)) groups.set(key, []);
+          groups.get(key).push(s);
+        });
+
+        var html = '';
+        groups.forEach(function (items, gName) {
+          var avgCpu = Math.round(items.reduce(function (a, x) { return a + x.cpu; }, 0) / items.length);
+          var ctSum = items.reduce(function (a, x) { return a + x.cRun; }, 0);
+          var badge = state.groupBy === 'company'
+            ? '<span class="tenant-dot" style="width:8px;height:8px;background:' + (TENANT_COLORS[gName] || '#64748b') + ';"></span>'
+            : cloudSvg(gName);
+          html +=
+            '<div class="group-sec">' +
+              '<div class="group-hdr">' +
+                '<span class="group-title">' + badge + esc(gName) + '</span>' +
+                '<span class="group-meta">' + items.length + ' 台 · 均载 CPU ' + avgCpu + '% · ' + ctSum + ' 容器</span>' +
+              '</div>' +
+              (state.view === 'dense'
+                ? renderDenseTable(items)
+                : '<div class="fleet-grid">' + items.map(renderCard).join('') + '</div>') +
+            '</div>';
+        });
+        fleetBody.innerHTML = html;
+      }
+
+      // Bind interactions
+      document.getElementById('fCompany').addEventListener('change', function (e) { state.company = e.target.value; renderFleet(); });
+      document.getElementById('fCloud').addEventListener('change', function (e) { state.cloud = e.target.value; renderFleet(); });
+      document.getElementById('fStatus').addEventListener('change', function (e) { state.status = e.target.value; renderFleet(); });
+      document.getElementById('fSort').addEventListener('change', function (e) { state.sortBy = e.target.value; renderFleet(); });
+      document.getElementById('fSearch').addEventListener('input', function (e) { state.search = e.target.value; renderFleet(); });
+
+      document.querySelectorAll('[data-group]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.groupBy = btn.getAttribute('data-group');
+          document.querySelectorAll('[data-group]').forEach(function (b) { b.classList.toggle('active', b === btn); });
+          renderFleet();
+        });
+      });
+
+      document.querySelectorAll('[data-view]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.view = btn.getAttribute('data-view');
+          document.querySelectorAll('[data-view]').forEach(function (b) { b.classList.toggle('active', b === btn); });
+          renderFleet();
+        });
+      });
+
+      document.getElementById('liveBtn').addEventListener('click', function () {
+        state.live = !state.live;
+        this.classList.toggle('on', state.live);
+      });
+
+      fleetBody.addEventListener('click', function (e) {
+        var hit = e.target.closest('[data-srv]');
+        if (!hit) return;
+        var id = hit.getAttribute('data-srv');
+        state.selectedId = state.selectedId === id ? null : id;
+        renderInspector();
+        renderFleet();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && state.selectedId) {
+          state.selectedId = null;
+          renderInspector();
+          renderFleet();
+        }
+      });
+
+      // Gentle live telemetry tick
+      setInterval(function () {
+        if (!state.live) return;
+        SERVERS.forEach(function (s) {
+          var dc = Math.round((Math.random() - 0.48) * 4);
+          s.cpu = Math.max(12, Math.min(98, s.cpu + dc));
+          s.rx = Math.max(18, +(s.rx + (Math.random() - 0.5) * 18).toFixed(1));
+          s.tx = Math.max(10, +(s.tx + (Math.random() - 0.5) * 12).toFixed(1));
+          s.hist.shift();
+          s.hist.push(s.cpu);
+        });
+        renderFleet();
+      }, 2600);
+
+      renderFleet();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
