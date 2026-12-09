@@ -184,6 +184,22 @@ const checkIndex = ${JSON.stringify(checkIndex)};
       if (issues.length) report.push({ target: 'index.html' + hash + '@' + w, issues });
       ifr.remove();
     }
+    // Regression guard: ensure auto-fit iframes for templates without .stage never enter a 100vh ResizeObserver runaway loop
+    for (const tplHash of ['#card:tpl-11-notion-knowledge-wiki', '#card:tpl-12-grafana-metrics-explorer', '#card:tpl-14-raycast-ai-command-hub']) {
+      const ifr = document.createElement('iframe');
+      ifr.style.cssText = 'width:1280px;height:900px;border:0;display:block;';
+      ifr.src = '/index.html' + tplHash;
+      document.body.appendChild(ifr);
+      await new Promise(r => { ifr.onload = () => setTimeout(r, 420); });
+      const inner = ifr.contentDocument && ifr.contentDocument.querySelector('.stage-canvas iframe');
+      const h1 = inner ? Math.round(inner.getBoundingClientRect().height) : 0;
+      await new Promise(r => setTimeout(r, 320));
+      const h2 = inner ? Math.round(inner.getBoundingClientRect().height) : 0;
+      if (!inner || h2 < 450 || h2 > 2600 || Math.abs(h2 - h1) > 4) {
+        report.push({ target: 'index.html' + tplHash, issues: [{ type: 'autofit-iframe-runaway-or-collapsed', h1, h2 }] });
+      }
+      ifr.remove();
+    }
   }
 
   const auditOne = (w, c, dark) => new Promise((resolve) => {

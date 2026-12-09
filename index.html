@@ -1799,35 +1799,107 @@
           .replace(/>/g, '&gt;');
       }
 
-      // Auto-fit iframe height to its inner .stage content so card containers never spawn scrollbars
+      // Auto-fit iframe height to its inner content with strict 100vh & ResizeObserver loop protection
       function bindAutoFitIframes(rootEl, minHeight, extraPad) {
+        const MAX_AUTO_HEIGHT = 3600;
         rootEl.querySelectorAll('iframe[data-autofit]').forEach((iframe) => {
+          let lastH = 0;
+          let growthSteps = 0;
+          let growthWindowStart = 0;
+          let ro = null;
+
+          const measureContentHeight = (doc) => {
+            const explicitStage = doc.querySelector('.stage');
+            if (explicitStage && explicitStage !== doc.body) {
+              const h = explicitStage.getBoundingClientRect().height;
+              if (h > 0) return Math.ceil(h + extraPad);
+            }
+            const children = Array.from(doc.body ? doc.body.children : []).filter((el) => {
+              const tag = el.tagName;
+              if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'TEMPLATE') return false;
+              const cs = doc.defaultView ? doc.defaultView.getComputedStyle(el) : null;
+              return !cs || (cs.display !== 'none' && cs.position !== 'fixed');
+            });
+            if (children.length) {
+              const bodyRect = doc.body.getBoundingClientRect();
+              const csBody = doc.defaultView ? doc.defaultView.getComputedStyle(doc.body) : null;
+              const padBottom = csBody ? (parseFloat(csBody.paddingBottom) || 0) : 0;
+              let maxBottom = 0;
+              for (const el of children) {
+                const r = el.getBoundingClientRect();
+                if (r.height > 0 && r.bottom > maxBottom) maxBottom = r.bottom;
+              }
+              if (maxBottom > 0) {
+                return Math.ceil((maxBottom - bodyRect.top) + padBottom + 16);
+              }
+            }
+            return Math.ceil((doc.body ? doc.body.scrollHeight : minHeight) + 16);
+          };
+
           const syncHeight = () => {
             try {
               const doc = iframe.contentDocument;
-              if (!doc) return;
-              const stage = doc.querySelector('.stage') || doc.body;
-              const contentH = Math.ceil(stage.getBoundingClientRect().height + extraPad);
-              const nextH = Math.max(minHeight, contentH);
+              if (!doc || !doc.body) return;
+
+              if (!doc.getElementById('__kb_autofit_guard')) {
+                const style = doc.createElement('style');
+                style.id = '__kb_autofit_guard';
+                style.textContent = 'html, body { min-height: 0 !important; height: auto !important; }';
+                (doc.head || doc.documentElement).appendChild(style);
+              }
+
+              const contentH = measureContentHeight(doc);
+              const nextH = Math.min(MAX_AUTO_HEIGHT, Math.max(minHeight, contentH));
+              if (Math.abs(nextH - lastH) < 2) return;
+
+              const now = Date.now();
+              if (nextH > lastH) {
+                if (now - growthWindowStart > 800) {
+                  growthWindowStart = now;
+                  growthSteps = 1;
+                } else {
+                  growthSteps += 1;
+                  if (growthSteps > 5) {
+                    if (ro) { ro.disconnect(); ro = null; }
+                    return;
+                  }
+                }
+              }
+
+              lastH = nextH;
               iframe.style.height = nextH + 'px';
             } catch {
               // Cross-origin / file:// fallback keeps CSS default height
             }
           };
 
-          iframe.addEventListener('load', () => {
+          const attachAndSync = () => {
+            lastH = 0;
+            growthSteps = 0;
             syncHeight();
+            requestAnimationFrame(syncHeight);
+            setTimeout(syncHeight, 120);
             try {
               const doc = iframe.contentDocument;
-              const stage = doc && (doc.querySelector('.stage') || doc.body);
-              if (stage && typeof ResizeObserver !== 'undefined') {
-                const ro = new ResizeObserver(syncHeight);
-                ro.observe(stage);
+              const target = doc && (doc.querySelector('.stage') || (doc.body && doc.body.firstElementChild) || doc.body);
+              if (target && typeof ResizeObserver !== 'undefined') {
+                if (ro) ro.disconnect();
+                ro = new ResizeObserver(syncHeight);
+                ro.observe(target);
               }
             } catch {
               // Ignore in restricted origins
             }
-          });
+          };
+
+          iframe.addEventListener('load', attachAndSync);
+          try {
+            if (iframe.contentDocument && iframe.contentDocument.readyState === 'complete' && iframe.contentDocument.body && iframe.contentDocument.body.children.length > 0) {
+              attachAndSync();
+            }
+          } catch {
+            // Ignore in restricted origins
+          }
         });
       }
 
@@ -2008,7 +2080,7 @@
               return (
                 '<article class="wall-cell' + (c.layout === 'wide' ? ' is-wide' : '') + '">' +
                   '<div class="wall-viewport" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
-                    '<iframe src="./' + c.file + '?embed=1&theme=' + curTheme + '" data-autofit="1" scrolling="no" loading="lazy" title="' + c.name + '"></iframe>' +
+                    '<iframe src="./' + c.file + '?embed=1&theme=' + curTheme + '" data-autofit="1" scrolling="no" title="' + c.name + '"></iframe>' +
                   '</div>' +
                   '<div class="wall-caption">' +
                     '<div>' +
