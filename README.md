@@ -1,16 +1,17 @@
 # ai-ui-kb · AI 视觉与 UI 知识库
 
 <p align="center">
-  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v3.3 · 212 套零凑数精选 · 5 维行业/受众标签体系 · DevExpress 级 ERP 套件 · 全量明暗双态 CI 质检）</strong><br/>
-  <em>AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector — W3C DTCG Design Tokens + 5-Dimension Taxonomy + 212 Handcrafted Zero-Dependency Dual-Theme Demos</em>
+  <strong>中文 | <a href="./README.en.md">🇺🇸 English README</a></strong><br/><br/>
+  <strong>专治「AI 写界面塑料感 &amp; 触控粗糙」的开源视觉与动效知识库（v3.4 · 212 套零凑数精选 · 中英双语工作台 &amp; Skill · 5 维行业标签 · DevExpress 级 ERP 套件）</strong><br/>
+  <em>AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector — Bilingual EN / 中文 Workbench, Agent Skill &amp; CLI · 212 Dual-Theme Zero-Dependency Demos</em>
 </p>
 
 <p align="center">
-  <a href="https://zlz3907.github.io/ai-ui-kb/">🌐 在线沉浸工作台 (Live Workbench)</a> ·
-  <a href="./llms.txt">🤖 llms.txt (AI 总索引)</a> ·
+  <a href="https://zlz3907.github.io/ai-ui-kb/?lang=zh">🌐 中文工作台</a> ·
+  <a href="https://zlz3907.github.io/ai-ui-kb/?lang=en">🌐 English Workbench</a> ·
+  <a href="./llms.txt">🤖 llms.txt</a> ·
   <a href="./skills/ai-ui-kb/SKILL.md">⚡ Agent Skill</a> ·
-  <a href="./guidelines/anti-patterns.md">🚫 Do / Don't 反面教材</a> ·
-  <a href="#english-overview">🇺🇸 English</a>
+  <a href="./guidelines/anti-patterns.md">🚫 反面教材</a>
 </p>
 
 ---
@@ -120,12 +121,14 @@ node bin/ai-ui-kb.mjs add 06-obsidian-gold-vip --with-tokens --vue --dir ./src/c
 
 ## English Overview
 
-**`ai-ui-kb` (v3.1)** is an open-source **AI-Native Visual & UI Knowledge Base and Project UI-Kit Architect** built for **Cursor, Claude, Gemini**, and frontend engineers who want tactile, high-craft UI instead of generic AI slop.
+Full English documentation is available in **[README.en.md](./README.en.md)** and the live English workbench at **https://zlz3907.github.io/ai-ui-kb/?lang=en**.
+
+**`ai-ui-kb` (v3.4)** is an open-source, bilingual (**English / 中文**) **AI-Native Visual & UI Knowledge Base and Project UI-Kit Architect** built for **Cursor, Claude Code, Codex, Antigravity**, and frontend teams.
 
 ### What's Inside
-- **208 Zero-Dependency Single-File Curated Demos**: 194 interactive dual-theme components across **13 deep categories** (Data-Viz 24, Forms 22, Motion-FX 20, AI-Native 18, Cards 14, Controls 14, Overlays 12, Navigation 12, System States 12, Editors 12, Commerce 12, Collab 12, Mobile H5 10) + **14 flagship full-page business blueprints**.
-- **Foundations & Anti-Patterns**: W3C DTCG `--kb-*` CSS/JSON Design Tokens (`tokens/`), curated external ecosystem standards (`guidelines/ecosystem-standards.md`), plus 10 concrete **Do / Don't** anti-slop guardrails (`guidelines/anti-patterns.md`).
-- **Automated Headless Chrome Multi-Viewport Light/Dark CI Audit**: Every single demo is verified at `320px` Light and `373px` Dark (zero horizontal overflow, zero vertical pill wrap, verified dark-mode body luminance).
+- **212 Zero-Dependency Single-File Curated Demos**: 197 interactive dual-theme components across **13 deep categories** (Data-Viz 26 incl. DevExpress-grade Power Grid & Subject Tree, Forms 23 incl. 16-op Filter Editor & Cross-Year Date Range, Motion-FX 20, AI-Native 18, Cards 14, Controls 14, Overlays 12, Navigation 12, System States 12, Editors 12, Commerce 12, Collab 12, Mobile H5 10) + **15 flagship full-page business blueprints**.
+- **5-Dimension Selection Taxonomy**: Controlled `industries × audiences × platforms × density × aesthetics` metadata across `registry.json`, bilingual workbench UI, CLI (`--lang en|zh`), and Agent Skill.
+- **Automated Headless Chrome Multi-Viewport Light/Dark CI Audit**: Every single demo is verified at `320px` Light and `373px` Dark (`0 defects`).
 - **Mobile H5 Engineering Spec**: Scroll-safe tactile touch feedback, `rAF` 3D shimmer tilt, and Safari `-webkit-backdrop-filter` fallback standards (`interactions/mobile-h5-patterns.md`).
 - **Core-First + Thin Framework Adapters**: Ready for **Vanilla H5**, **Tailwind CSS (v3 & v4)**, **Headless ESM/TS**, and **Vue 3 Composables + SFC** (`adapters/`).
 - **Agent-Ready Distribution**: `llms.txt`, structured `registry.json`, installable Agent Skill (`skills/ai-ui-kb/SKILL.md`), zero-dependency Node CLI (`bin/ai-ui-kb.mjs`), and a live de-boxed GitHub Pages workbench (`index.html`).

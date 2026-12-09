@@ -1,0 +1,91 @@
+# ai-ui-kb · AI Visual & UI Knowledge Base
+
+<p align="center">
+  <strong>中文 | <a href="./README.md">切换至中文文档</a></strong><br/><br/>
+  <strong>Anti-AI-Slop Visual Consensus &amp; Project UI-Kit Architect for AI Coding Agents (v3.4 · 212 Curated Zero-Dependency Dual-Theme Demos)</strong><br/>
+  <em>W3C DTCG Design Tokens · 5-Dimension Selection Taxonomy · DevExpress-Grade ERP Power Grid Suite · Automated Headless Chrome Light/Dark CI Audit</em>
+</p>
+
+<p align="center">
+  <a href="https://zlz3907.github.io/ai-ui-kb/?lang=en">🌐 Live Workbench (EN)</a> ·
+  <a href="https://zlz3907.github.io/ai-ui-kb/?lang=zh">🌐 中文工作台</a> ·
+  <a href="./skills/ai-ui-kb/SKILL.md">⚡ Agent Skill (SKILL.md)</a> ·
+  <a href="./llms.txt">🤖 llms.txt</a> ·
+  <a href="./guidelines/anti-patterns.md">🚫 10 Anti-Patterns</a>
+</p>
+
+---
+
+## Why `ai-ui-kb`?
+
+AI coding assistants routinely default to generic purple-blue gradients, card-in-card shadow fatigue, broken mobile touch targets, and inconsistent layouts.
+
+**`ai-ui-kb`** gives **Cursor, Claude Code, Codex, Antigravity**, and frontend engineers a canonical, zero-dependency visual & interaction benchmark library — plus a **5-dimension taxonomy** and **Agent Skill** that automatically recommends and scaffolds a tailored UI kit for any project from a single sentence.
+
+### Key Highlights
+- **212 Zero-Dependency Interactive Demos (Zero Filler)**: Every single file is a distinct, stateful Vanilla HTML/CSS3/JS/SVG prototype across **13 component categories (197 demos)** and **15 flagship full-page business blueprints**, featuring full **Light + Dark dual-theme** support and zero external CDNs.
+- **5-Dimension Controlled Taxonomy**: Every demo in [`registry.json`](./registry.json) is tagged by **`industries` (8)** × **`audiences` (5)** × **`platforms` (4)** × **`density` (3)** × **`aesthetics` (8)**, plus `bestFor`, `avoidWhen`, `pairsWith`, and `reusableParts` — preventing cross-industry visual mismatch.
+- **DevExpress-Grade Modern ERP Suite**: High-density enterprise benchmarks including **`TPL-15`** (ERP Power Grid Workbench), **`DV-25`** (N-level drag-to-group, cell merge, inline edit & dynamic `SUM/AVG/COUNT/MAX/MIN` summary grid), **`DV-26`** (compact accounting/category tree), and **`FM-23`** (16-operator recursive tree Filter Editor).
+- **W3C DTCG Tokens + Headless Ecosystem Standards**: 3-tier `--kb-*` design tokens ([`tokens/tokens.css`](./tokens/tokens.css)) paired with curated headless engine standards (`TanStack Table v8`, `vxe-table v4`, `AG Grid Enterprise`, `Reka UI / Radix`, `Zod`, `Tabler / Lucide / Phosphor Icons`).
+- **CI-Verified Quality (`0 defects`)**: Automated Headless Chrome multi-viewport Light (`320px`) & Dark (`373px` luminance check) + 5-dimension taxonomy validation via `npm run audit`.
+
+---
+
+## Catalog Overview (212 Demos)
+
+| Prefix | Category | Count | Signature Benchmarks |
+| :---: | --- | ---: | --- |
+| **`DV`** | **Tables & Data-Viz** (`components/data-viz/`) | **26** | N-Level Drag-Grouping Power Grid (`DV-25`), Compact Account/Category Tree (`DV-26`), Inline Pivot Table (`DV-4`), Sticky Financial Ledger (`DV-7`), Funnel, Cohort Heatmap, Sankey, Gantt, OHLC Candlestick, Box-Plot, SLA Histogram |
+| **`FM`** | **Forms & Date Pickers** (`components/h5-forms/`) | **23** | Cross-Year/Month Date Range Picker (`FM-5`), 16-Operator Tree Filter Editor (`FM-23`), Masked Card/Luhn (`FM-7`), Color Token Picker (`FM-9`), Cron Builder (`FM-10`), Signature & Seal Pad (`FM-13`), Transfer Picker (`FM-17`), Image Crop (`FM-20`), KYC Stepper (`FM-22`) |
+| **`FX`** | **Trending Motion & FX** (`components/motion-fx/`) | **20** | Spotlight Bento, ⌘K Command Palette, Odometer, Liquid Glass, BlurText Stream, 3D Swipe Deck, Infinite Marquee, macOS Dock, Before/After Curtain, Multiplayer Cursors, Split-Flap Display, Pull-to-Refresh |
+| **`AI`** | **AI-Native UI** (`components/h5-ai/`) | **18** | Thinking Stream, Multimodal Composer, Diff Hunk Reviewer, Tool-Call Trace, Multi-Model Arena, Artifact Split Preview, Token Budget Bar, Multi-Agent Swarm Graph, RAG Citation Drawer, Voice Orb, Hybrid BM25+Vector Search, Eval Scorecard |
+| **`CD`** | **Visual Style Cards** (`components/h5-cards/`) | **14** | Glassmorphism, Editorial Magazine, Soft Bento, Tactile Ceramic, Ticket Stub, Obsidian Gold VIP, Neo-Brutalist, Pricing Switcher, KPI Spark Strip, Corporate Virtual Card, Changelog, Plugin Store |
+| **`CT`** | **Buttons & Controls** (`components/h5-controls/`) | **14** | Shimmer/Morph CTA, Hold-to-Confirm & Split Button, Dual-Range Histogram Slider, Braun Rotary Dial, Speed Dial FAB, Shortcut Keycap Bar, NPS Bar, Destructive Typed Confirm |
+| **`OV`** | **Overlays & Feedback** (`components/h5-overlays/`) | **12** | Draggable Bottom Sheet, Glass Action Sheet, Dynamic Island Toast, Context Menu, Sonner Stacked Toasts, Spotlight Onboarding Tour, Inspector Drawer, Shortcuts Modal, Notification Center, Bulk Action Bar |
+| **`NV`** | **Navigation & Layout** (`components/h5-navigation/`) | **12** | Floating Safe Dock, Scroll-Reveal Header, Capsule TabBar, Linear Collapsible Rail, Overflow Breadcrumbs, Approval Stepper, Resizable Split Pane, Smart Pagination, Org Switcher, Tree File Explorer, Uptime Bar |
+| **`ST`** | **States, Auth & Admin** (`components/h5-states/`) | **12** | Empty States, Editorial 403/404/500, Skeleton Pack, Passkey/SSO Auth, Audit Trail Feed, RBAC Permission Matrix, API Key Vault, Webhook Inspector, Quota Billing Meter, Setup Checklist, Offline Sync |
+| **`ED`** | **Editors & Code Canvas** (`components/h5-editors/`) | **12** | Markdown Split Editor, Code Block Tabs/Diff, JSON Tree Inspector, SQL Workbench, Formula Builder, Workflow Node Canvas, Inline Comments, CSV Column Mapper, Email Composer, Regex Tester, Slash Block Editor, JSON Schema Designer |
+| **`CM`** | **Commerce & Billing** (`components/h5-commerce/`) | **12** | Seat Pricing Calculator, Proration Upgrade Diff, Stripe Checkout, Order Fulfillment Tracker, Multi-Currency FX Wallet, Swiss Tax Invoice, Payment Vault, Tiered Rate Card, Mini-Cart, Refund Resolver, License Key Manager, Voucher Stacker |
+| **`CL`** | **Collab & Workflows** (`components/h5-collab/`) | **12** | Compact Kanban Board, Weekly Schedule & Conflicts, Chat Thread, Meeting Action Extractor, OKR Alignment Tree, Team Poll, Approval Inbox, Asset Vault, Issue Triage Row, Daily Standup, Capacity Workload Matrix, Upvote Roadmap |
+| **`MB`** | **Mobile H5 Native** (`components/h5-mobile/`) | **10** | Swipeable Card Deck, iOS Action Sheet, A–Z Indexed Contacts, Floating Dock TabBar, Voice Waveform Bubble, Story Progress Carousel, 6-Digit PIN Keypad, Filter Drawer, Sticky Checkout Bar, Long-Press Preview |
+| **`TPL`** | **Flagship Full-Page Blueprints** (`templates/`) | **15** | Fey Financial Terminal (`TPL-1`), Braun × TE Industrial Cockpit (`TPL-2`), Swiss Editorial BI Sandbox (`TPL-3`), Apple Spatial Bento (`TPL-4`), Linear Sprint (`TPL-5`), Stripe Billing (`TPL-6`), Vercel Observability (`TPL-7`), Attio CRM (`TPL-8`), SRE War Room (`TPL-9`), Mercury Treasury (`TPL-10`), Notion Wiki (`TPL-11`), Grafana Explorer (`TPL-12`), PostHog Analytics (`TPL-13`), Raycast AI Hub (`TPL-14`), Modern ERP Power Grid Workbench (`TPL-15`) |
+
+---
+
+## Quick Start (3 Zero-Friction Ways)
+
+### 1. Install as an Agent Skill (Antigravity / Claude Code / Codex / Cursor)
+```bash
+mkdir -p ~/.agents/skills/ai-ui-kb
+curl -fsSL https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/skills/ai-ui-kb/SKILL.md \
+  -o ~/.agents/skills/ai-ui-kb/SKILL.md
+```
+Then simply tell your AI agent inside any project:
+> *"Use `ai-ui-kb` to analyze this codebase, lock the 5-dimension taxonomy profile, and propose a tailored UI kit with `npx` commands."*
+
+### 2. Zero-Dependency Node 18+ CLI (`npx`)
+```bash
+# Inspect the 5-dimension taxonomy dictionary
+npx github:zlz3907/ai-ui-kb taxonomy --lang en
+
+# Recommend a tailored UI kit by requirements & taxonomy flags
+npx github:zlz3907/ai-ui-kb recommend "Enterprise ERP power grid + financial ledger" \
+  --industry enterprise-erp --density high --lang en
+
+# Initialize W3C DTCG tokens, framework adapters & .cursor/rules in your project
+npx github:zlz3907/ai-ui-kb init --stack vue3-tw4   # or react-tw | vanilla
+
+# Pull clean shell-stripped snippets + tokens by short code (pin tag #v3.4.0 for stability)
+npx github:zlz3907/ai-ui-kb add TPL-15 DV-25 DV-26 FM-23 FM-5 --snippet --with-tokens
+```
+
+### 3. Interactive Bilingual Workbench
+Explore all 212 live demos with 5-dimension filtering, instant Light/Dark toggle, 375px phone frame preview, and 1-click AI Blueprint Cart:
+- **English Workbench**: https://zlz3907.github.io/ai-ui-kb/?lang=en
+- **中文工作台**: https://zlz3907.github.io/ai-ui-kb/?lang=zh
+
+---
+
+## License
+
+Released under the [MIT License](./LICENSE) © 2026 [zlz3907](https://github.com/zlz3907).

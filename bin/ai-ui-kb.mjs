@@ -103,9 +103,11 @@ function extractSnippet(html) {
 }
 
 function parseFlags(args) {
+  const envLang = String(process.env.LC_ALL || process.env.LANG || '').toLowerCase();
   const flags = {
     dir: './src/ai-ui-kb',
     stack: 'vue3-tw4',
+    lang: envLang.startsWith('zh') ? 'zh' : 'zh',
     industry: '',
     audience: '',
     platform: '',
@@ -123,6 +125,8 @@ function parseFlags(args) {
       flags.dir = args[++i];
     } else if (a === '--stack' && args[i + 1]) {
       flags.stack = args[++i];
+    } else if (a === '--lang' && args[i + 1]) {
+      flags.lang = args[++i].toLowerCase().startsWith('en') ? 'en' : 'zh';
     } else if (a === '--industry' && args[i + 1]) {
       flags.industry = args[++i];
     } else if (a === '--audience' && args[i + 1]) {
@@ -178,30 +182,30 @@ alwaysApply: true
 `;
 }
 
-function buildStackLabel(stack) {
+function buildStackLabel(stack, lang = 'zh') {
   if (stack === 'vue3-tw4') return 'Vue 3 (<script setup lang="ts">) + Tailwind CSS v4';
   if (stack === 'react-tw') return 'React + TypeScript + Tailwind CSS';
-  return '零依赖原生 HTML / CSS3 / JS';
+  return lang === 'en' ? 'Zero-Dependency Vanilla HTML / CSS3 / JS' : '零依赖原生 HTML / CSS3 / JS';
 }
 
 function printHelp() {
   console.log(`
-ai-ui-kb CLI v3.3 (Zero-Dependency)
+ai-ui-kb CLI v3.4 (Zero-Dependency · Bilingual ZH/EN)
 
 Usage:
-  npx github:zlz3907/ai-ui-kb taxonomy
-  npx github:zlz3907/ai-ui-kb list [--industry <id>] [--audience <id>] [--platform <id>] [--density <id>] [--aesthetic <id>]
-  npx github:zlz3907/ai-ui-kb recommend "<需求描述>" [--industry <id>] [--audience <id>] [--platform <id>] [--stack vue3-tw4|react-tw|vanilla]
+  npx github:zlz3907/ai-ui-kb taxonomy [--lang zh|en]
+  npx github:zlz3907/ai-ui-kb list [--industry <id>] [--audience <id>] [--platform <id>] [--density <id>] [--aesthetic <id>] [--lang zh|en]
+  npx github:zlz3907/ai-ui-kb recommend "<requirements>" [--industry <id>] [--audience <id>] [--platform <id>] [--stack vue3-tw4|react-tw|vanilla] [--lang zh|en]
   npx github:zlz3907/ai-ui-kb init [--stack vue3-tw4|react-tw|vanilla] [--dir ./src/ai-ui-kb]
   npx github:zlz3907/ai-ui-kb add <id-or-code...> [--dir ./src/ai-ui-kb] [--snippet] [--with-tokens] [--vue]
-  npx github:zlz3907/ai-ui-kb prompt <id-or-code...> [--stack vue3-tw4|react-tw|vanilla]
+  npx github:zlz3907/ai-ui-kb prompt <id-or-code...> [--stack vue3-tw4|react-tw|vanilla] [--lang zh|en]
 
 Examples:
-  npx github:zlz3907/ai-ui-kb taxonomy
-  npx github:zlz3907/ai-ui-kb list --industry fintech --audience executive
-  npx github:zlz3907/ai-ui-kb recommend "高管资金 BI 看板 + 审批流" --industry fintech --platform cockpit
+  npx github:zlz3907/ai-ui-kb taxonomy --lang en
+  npx github:zlz3907/ai-ui-kb list --industry fintech --audience executive --lang en
+  npx github:zlz3907/ai-ui-kb recommend "Enterprise ERP power grid + finance" --industry enterprise-erp --lang en
   npx github:zlz3907/ai-ui-kb init --stack vue3-tw4
-  npx github:zlz3907/ai-ui-kb add TPL-3 DV-4 CT-3 FX-2 --snippet --with-tokens
+  npx github:zlz3907/ai-ui-kb add TPL-15 DV-25 FM-23 FX-2 --snippet --with-tokens
 `);
 }
 
@@ -216,6 +220,7 @@ async function main() {
   const items = getAllItems(registry);
 
   const { positional, flags } = parseFlags(rest);
+  const en = flags.lang === 'en';
 
   if (cmd === 'taxonomy') {
     const tax = registry.taxonomy || {};
@@ -223,7 +228,8 @@ async function main() {
     for (const [group, list] of Object.entries(tax)) {
       console.log(`  [${group}]`);
       for (const opt of list) {
-        console.log(`    • ${opt.id.padEnd(20)} ${opt.label.padEnd(14)} ${opt.desc}`);
+        const lbl = en ? (opt.en || opt.label) : opt.label;
+        console.log(`    • ${opt.id.padEnd(20)} ${lbl.padEnd(22)} ${en ? '' : opt.desc}`);
       }
       console.log('');
     }
@@ -252,7 +258,8 @@ async function main() {
       for (const it of list) {
         const vueTag = it.adapters?.vue3 ? ' (Vue 3 SFC)' : '';
         const ind = (it.industries || []).slice(0, 2).join(',');
-        console.log(`    • ${String(it.num).padEnd(6)} ${it.id.padEnd(36)} ${it.name}${vueTag}  [${ind}]`);
+        const title = en ? (it.en || it.name) : it.name;
+        console.log(`    • ${String(it.num).padEnd(6)} ${it.id.padEnd(36)} ${title}${vueTag}  [${ind}]`);
       }
       console.log('');
     }
@@ -308,25 +315,35 @@ async function main() {
     const finalKit = picked.length ? picked : [resolveItem(items, 'TPL-4'), resolveItem(items, 'DV-4'), resolveItem(items, 'FM-5'), resolveItem(items, 'FM-2'), resolveItem(items, 'FX-2'), resolveItem(items, 'OV-3')].filter(Boolean);
 
     const facetDesc = [
-      flags.industry ? `行业=${flags.industry}` : '',
-      flags.audience ? `受众=${flags.audience}` : '',
-      flags.platform ? `终端=${flags.platform}` : '',
-      flags.density ? `密度=${flags.density}` : '',
-      flags.aesthetic ? `流派=${flags.aesthetic}` : ''
+      flags.industry ? `${en ? 'industry' : '行业'}=${flags.industry}` : '',
+      flags.audience ? `${en ? 'audience' : '受众'}=${flags.audience}` : '',
+      flags.platform ? `${en ? 'platform' : '终端'}=${flags.platform}` : '',
+      flags.density ? `${en ? 'density' : '密度'}=${flags.density}` : '',
+      flags.aesthetic ? `${en ? 'aesthetic' : '流派'}=${flags.aesthetic}` : ''
     ].filter(Boolean).join(' · ');
-    console.log(`\n✦ ai-ui-kb 项目专属组件库选型建议（${[reqText ? `需求：「${reqText}」` : '', facetDesc].filter(Boolean).join(' | ')}）\n`);
+    console.log(en
+      ? `\n✦ ai-ui-kb Tailored Project UI-Kit Proposal (${[reqText ? `Query: "${reqText}"` : '', facetDesc].filter(Boolean).join(' | ')})\n`
+      : `\n✦ ai-ui-kb 项目专属组件库选型建议（${[reqText ? `需求：「${reqText}」` : '', facetDesc].filter(Boolean).join(' | ')}）\n`);
     for (const it of finalKit) {
       const tags = `${(it.industries || []).join('/')} · ${(it.audiences || []).join('/')} · ${(it.platforms || []).join('/')}`;
-      console.log(`  [${String(it.num).padEnd(6)}] ${it.name} (${it.aesthetic || 'linear-minimal'} | ${it.density || 'medium'})`);
-      console.log(`           标签：${tags}`);
-      if (it.bestFor) console.log(`           适用：${it.bestFor}`);
-      if (it.reusableParts?.length) console.log(`           可拆模块：${it.reusableParts.join(' · ')}`);
+      const title = en ? (it.en || it.name) : it.name;
+      console.log(`  [${String(it.num).padEnd(6)}] ${title} (${it.aesthetic || 'linear-minimal'} | ${it.density || 'medium'})`);
+      console.log(`           ${en ? 'Tags: ' : '标签：'}${tags}`);
+      if (!en && it.bestFor) console.log(`           适用：${it.bestFor}`);
+      if (!en && it.reusableParts?.length) console.log(`           可拆模块：${it.reusableParts.join(' · ')}`);
     }
     const codes = finalKit.map((x) => x.num).join(' ');
-    console.log('\n推荐配套生态（见 guidelines/ecosystem-standards.md）：');
-    console.log('  • 图标库：Tabler Icons（ERP/运维/工业）或 Lucide（金融/极简）或 Phosphor（Bento/AI）');
-    console.log('  • 表格/弹层逻辑内核：TanStack Table v8 + Reka UI / Radix + Zod');
-    console.log('\n一键落地命令：');
+    if (en) {
+      console.log('\nRecommended Ecosystem Engines (see guidelines/ecosystem-standards.md):');
+      console.log('  • Icons: Tabler Icons (ERP/Ops) · Lucide (Linear/Fintech) · Phosphor (Bento/AI)');
+      console.log('  • Tables & Primitives: TanStack Table v8 / vxe-table v4 / AG Grid Enterprise + Reka UI / Radix + Zod');
+      console.log('\nBootstrap Commands:');
+    } else {
+      console.log('\n推荐配套生态（见 guidelines/ecosystem-standards.md）：');
+      console.log('  • 图标库：Tabler Icons（ERP/运维/工业）或 Lucide（金融/极简）或 Phosphor（Bento/AI）');
+      console.log('  • 表格/弹层逻辑内核：TanStack Table v8 / vxe-table v4 / AG Grid + Reka UI / Radix + Zod');
+      console.log('\n一键落地命令：');
+    }
     console.log(`  npx github:zlz3907/ai-ui-kb init --stack ${flags.stack}`);
     console.log(`  npx github:zlz3907/ai-ui-kb add ${codes} --snippet --with-tokens${flags.stack === 'vue3-tw4' ? ' --vue' : ''}\n`);
     return;
@@ -390,6 +407,20 @@ async function main() {
   }
 
   if (cmd === 'prompt') {
+    if (en) {
+      const refs = targets
+        .map((t, i) => `${i + 1}. [${t.num}] ${t.en || t.name}: ${RAW_BASE}${t.file}`)
+        .join('\n');
+      console.log(
+        `Please read the ai-ui-kb Visual Knowledge Base index and guardrails first:\n` +
+        `- Master Index: ${RAW_BASE}llms.txt\n` +
+        `- W3C DTCG Tokens: ${RAW_BASE}tokens/tokens.css\n` +
+        `- 10 Anti-Patterns: ${RAW_BASE}guidelines/anti-patterns.md\n\n` +
+        `Benchmarks to compose and adapt:\n${refs}\n\n` +
+        `Preserve their visual craftsmanship, dual Light/Dark tokens (--kb-*), and tactile micro-interactions, translating them cleanly into my [${buildStackLabel(flags.stack, 'en')}] project.`
+      );
+      return;
+    }
     const refs = targets
       .map((t, i) => `${i + 1}. [${t.num}] ${t.name}：${RAW_BASE}${t.file}`)
       .join('\n');
@@ -399,7 +430,7 @@ async function main() {
       `- W3C DTCG 变量：${RAW_BASE}tokens/tokens.css\n` +
       `- 10 大反面教材：${RAW_BASE}guidelines/anti-patterns.md\n\n` +
       `本次需要组合复用的基准范本如下：\n${refs}\n\n` +
-      `请严格按上述范本的视觉材质、布局张力与微交互质感，无损转译并落地到当前项目的【${buildStackLabel(flags.stack)}】工程中（自动剥离 demo 壳子、复用 --kb-* 变量、对接我的真实业务数据）。`
+      `请严格按上述范本的视觉材质、布局张力与微交互质感，无损转译并落地到当前项目的【${buildStackLabel(flags.stack, 'zh')}】工程中（自动剥离 demo 壳子、复用 --kb-* 变量、对接我的真实业务数据）。`
     );
     return;
   }

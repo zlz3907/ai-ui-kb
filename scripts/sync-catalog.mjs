@@ -372,28 +372,32 @@ tplItems.sort((a, b) => {
 
 const totalAll = totalComps + tplItems.length;
 
-existing.schemaVersion = '3.3.0';
+existing.schemaVersion = '3.4.0';
 existing.taxonomy = TAXONOMY;
 const compLayer = existing.architecture.find((x) => x.id === 'components');
 compLayer.label = `组件库（${totalComps} 套）`;
 compLayer.summary = `${totalComps} 套零依赖精选基准件：` + newCategories.map((c) => `${c.label} ${c.items.length}`).join(' + ') + '。';
+compLayer.summaryEn = `${totalComps} zero-dependency interactive dual-theme components across ${newCategories.length} categories.`;
 compLayer.categories = newCategories;
 
 const tplLayer = existing.architecture.find((x) => x.id === 'templates');
 tplLayer.label = `整页模板（${tplItems.length} 套旗舰）`;
-tplLayer.summary = `${tplItems.length} 套高辨识度真实业务整页模板，覆盖 BI 驾驶舱、研发迭代、财务账单、CRM 商机、知识库、指标观测、增长漏斗、AI 指令中枢与故障战情室。`;
+tplLayer.summary = `${tplItems.length} 套高辨识度真实业务整页模板，覆盖 BI 驾驶舱、DevExpress 级 ERP、研发迭代、财务账单、CRM、知识库、指标观测与 AI 中枢。`;
+tplLayer.summaryEn = `${tplItems.length} flagship full-page business blueprints: BI cockpits, DevExpress-grade ERP, Linear, Stripe, Vercel, Attio, Notion, Grafana, PostHog & Raycast.`;
 tplLayer.items = tplItems;
 
 fs.writeFileSync(regPath, JSON.stringify(existing, null, 2) + '\n', 'utf8');
 
-// Regenerate llms.txt cleanly
+// Regenerate llms.txt cleanly (bilingual EN + ZH header for international & domestic agents)
 const llmsLines = [
-  '# ai-ui-kb — AI Visual & UI Knowledge Base',
+  '# ai-ui-kb — AI Visual & UI Knowledge Base (Bilingual EN / 中文)',
   '',
-  `> AI 视觉与移动端/Web UI 知识库（v3.3 · ${totalAll} 套零依赖精选范本：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰业务整页模板 + 5 维行业/受众/终端/密度/流派标签体系 + DevExpress 级 ERP 超级表格套件 + 全量明暗双态适配 + W3C DTCG Design Tokens + 生态标准推荐 + AI 一句话项目选型 Skill & CLI + 无头 Chrome 全量像素质检）。`,
+  `> Open-source AI-Native Visual & UI Knowledge Base and Project UI-Kit Selector (v3.4 · ${totalAll} curated zero-dependency dual-theme demos: ${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship business blueprints + 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy + DevExpress-grade ERP Power Grid suite + W3C DTCG Design Tokens + Automated Headless Chrome Light/Dark CI Audit).`,
+  `> 开源 AI 视觉与 UI 知识库（v3.4 · ${totalAll} 套零依赖精选范本：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰整页模板 + 5 维行业/受众/终端/密度/流派标签体系 + DevExpress 级 ERP 套件 + 全量明暗双态 + W3C DTCG Tokens + 无头 Chrome 全量质检）。`,
   '',
   'Repository: https://github.com/zlz3907/ai-ui-kb',
-  'Live Workbench (GitHub Pages): https://zlz3907.github.io/ai-ui-kb/',
+  'Live Workbench (English): https://zlz3907.github.io/ai-ui-kb/?lang=en',
+  'Live Workbench (中文): https://zlz3907.github.io/ai-ui-kb/?lang=zh',
   `Raw Base URL: ${RAW_BASE}`,
   'License: MIT',
   '',
@@ -457,7 +461,7 @@ llmsLines.push(
 
 fs.writeFileSync(path.join(ROOT, 'llms.txt'), llmsLines.join('\n'), 'utf8');
 
-console.log(`✓ Synced registry.json (v3.3.0) & llms.txt: ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates) with 5-dim taxonomy`);
+console.log(`✓ Synced registry.json (v3.4.0) & llms.txt: ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates) with 5-dim taxonomy`);
 for (const c of newCategories) {
   console.log(`  - ${c.label.padEnd(10)} (${c.id.padEnd(13)}): ${c.items.length}`);
 }

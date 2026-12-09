@@ -1,19 +1,21 @@
 ---
 name: ai-ui-kb
 description: >-
-  Personal high-craft Visual & UI Knowledge Base and Project UI-Kit Architect skill
-  (zlz3907/ai-ui-kb, v3.3 · 212 curated demos with 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy & DevExpress-grade ERP Power Grid suite). Use whenever: (1) the user asks to
+  Bilingual (EN / 中文) high-craft Visual & UI Knowledge Base and Project UI-Kit Architect skill
+  (zlz3907/ai-ui-kb, v3.4 · 212 curated zero-dependency dual-theme demos with 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy & DevExpress-grade ERP Power Grid suite). Use whenever: (1) the user asks to
   select/recommend a tailored set of UI components & ecosystem libraries for a project
-  from one sentence of requirements ("帮我选一套适合这个项目的组件库"), or (2) designing,
+  from a brief description ("pick a UI kit for this project" / "帮我选一套适合这个项目的组件库"), or (2) designing,
   generating, or refactoring BI dashboards, executive cockpits, DevExpress-grade ERP power grids/trees/filter editors, full-spectrum
   forms/date-pickers, editors/code canvases, commerce/billing flows, collab/kanban tools,
   mobile H5 gestures, AI-native workflows, controls, overlays, navigation, or system states
   in Vue 3 + Tailwind v4, React + Tailwind, or Vanilla with full Light/Dark theme support.
 ---
 
-# ai-ui-kb — Visual Consensus & Project UI-Kit Architect Skill (v3.3 · 212 Demos · 5-Dim Taxonomy)
+# ai-ui-kb — Visual Consensus & Project UI-Kit Architect Skill (v3.4 · 212 Demos · Bilingual EN/中文)
 
-This skill connects any coding session to the user's curated open-source visual knowledge base (**`zlz3907/ai-ui-kb`**, local path `/Users/zhonglizhi/workspace/ai-ui-kb`, remote `https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/`).
+This skill connects any AI coding agent (**Antigravity, Claude Code, Cursor, Codex**) to the open-source visual & UI knowledge base (**`zlz3907/ai-ui-kb`**, remote `https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/`, live bilingual workbench `https://zlz3907.github.io/ai-ui-kb/?lang=en` / `?lang=zh`).
+
+> **Language Rule**: Always respond, propose UI kits, and generate component UI copy in the **user's language** (English when prompted in English, Chinese when prompted in Chinese). When invoking the CLI for English users, append `--lang en`.
 
 ## Source of Truth Files
 - **Structured Selection Manifest (212 Demos + 5-Dim Taxonomy)**: `registry.json` — includes top-level `taxonomy` dictionary (`industries`, `audiences`, `platforms`, `density`, `aesthetics`) and every component/template carries `industries[]`, `audiences[]`, `platforms[]`, `density`, normalized `aesthetic`, `bestFor`, `avoidWhen`, `pairsWith`, `reusableParts`, `themeSupport` (`dual` | `dark-only`), `scenarios`, `tokens`, and `interactions`.
@@ -43,39 +45,39 @@ Trigger this mode whenever the user describes a project's domain/goals and asks 
 
 ---
 
-## Mode B: Complete v3.3 Catalog Map (212 Zero-Dependency CI-Verified Demos)
+## Mode B: Complete v3.4 Catalog Map (212 Zero-Dependency CI-Verified Demos)
 
 ### 15 Flagship Full-Page Blueprints (`templates/TPL-1..TPL-15`)
-- **`TPL-1`**: Fey 精密暗夜金融终端驾驶舱 (`fey-financial-cockpit.html`, dark-only)
-- **`TPL-2`**: 德系工业精密仪器驾驶舱 (`industrial-telemetry-cockpit.html`, Braun × Teenage Engineering, dual)
-- **`TPL-3`**: 瑞士金融年报 · What-If 经营沙盘 (`swiss-editorial-bi-sandbox.html`, dual)
-- **`TPL-4`**: 苹果空间非对称 Bento 综合驾驶舱 (`spatial-bento-cockpit.html`, dual)
-- **`TPL-5`**: Linear 极简研发迭代与工单指挥台 (`linear-sprint-workspace.html`, dual)
-- **`TPL-6`**: Stripe 风格订阅营收与账单财务中台 (`stripe-revenue-billing-hub.html`, dual)
-- **`TPL-7`**: Vercel 风格发布流水线与边缘可观测台 (`vercel-deploy-observability.html`, dual)
-- **`TPL-8`**: Attio 风格高定大客商机与成交管道看板 (`attio-crm-deal-pipeline.html`, dual)
-- **`TPL-9`**: 故障应急与 SLA 战情指挥室 (`warroom-sla-incident-cockpit.html`, dark-only)
-- **`TPL-10`**: Mercury 风格多账户企业司库与大额拨付台 (`mercury-treasury-accounts.html`, dual)
-- **`TPL-11`**: Notion × Craft 极简知识库文档工作台 (`notion-knowledge-wiki.html`, dual)
-- **`TPL-12`**: Grafana × Datadog 极客级实时指标观测台 (`grafana-metrics-explorer.html`, dark-only)
-- **`TPL-13`**: PostHog 风格产品增长漏斗与留存工作台 (`posthog-product-analytics.html`, dual)
-- **`TPL-14`**: Raycast × Arc AI 桌面指令启动中枢 (`raycast-ai-command-hub.html`, dark-only)
-- **`TPL-15`**: 现代高密度 ERP 单据与多维分组工作台 (`erp-power-grid-workbench.html`, DevExpress XtraGrid 现代重构, dual)
+- **`TPL-1`**: Fey-Inspired Dark Financial Terminal (`fey-financial-cockpit.html`, dark-only)
+- **`TPL-2`**: Braun × Teenage Engineering Industrial Telemetry Cockpit (`industrial-telemetry-cockpit.html`, dual)
+- **`TPL-3`**: Swiss Editorial What-If BI Financial Sandbox (`swiss-editorial-bi-sandbox.html`, dual)
+- **`TPL-4`**: Apple Spatial Asymmetric Bento Cockpit (`spatial-bento-cockpit.html`, dual)
+- **`TPL-5`**: Linear-Style Sprint & Issue Command Workspace (`linear-sprint-workspace.html`, dual)
+- **`TPL-6`**: Stripe-Style Revenue & Billing Operations Hub (`stripe-revenue-billing-hub.html`, dual)
+- **`TPL-7`**: Vercel-Style Deployment Pipeline & Edge Observability (`vercel-deploy-observability.html`, dual)
+- **`TPL-8`**: Attio-Style Enterprise CRM Deal Pipeline (`attio-crm-deal-pipeline.html`, dual)
+- **`TPL-9`**: SRE Incident & SLA War Room Cockpit (`warroom-sla-incident-cockpit.html`, dark-only)
+- **`TPL-10`**: Mercury-Style Multi-Account Corporate Treasury (`mercury-treasury-accounts.html`, dual)
+- **`TPL-11`**: Notion × Craft Minimal Knowledge Wiki Workspace (`notion-knowledge-wiki.html`, dual)
+- **`TPL-12`**: Grafana × Datadog Live Metrics Explorer (`grafana-metrics-explorer.html`, dark-only)
+- **`TPL-13`**: PostHog-Style Product Funnel & Cohort Analytics (`posthog-product-analytics.html`, dual)
+- **`TPL-14`**: Raycast × Arc AI Desktop Command Hub (`raycast-ai-command-hub.html`, dark-only)
+- **`TPL-15`**: Modern High-Density ERP Power Grid & Subject Tree Workbench (`erp-power-grid-workbench.html`, DevExpress XtraGrid modernization, dual)
 
 ### 13 Deep Component Categories (197 Demos)
-- **表单与日期输入 (`components/h5-forms/` · `FM-1..23`)**: 呼吸表单、多选 Combobox、金额/Textarea/OTP、Radio/Checkbox/Select/上传、日期范围选择器、行内双击即改、银行卡/税号掩码、国际区号手机、色彩 Token 选择器、Cron 定时构建器、`@成员 /指令` 编辑器、多步骤 Wizard、手写电子签批公章、多级级联选择器、时段预约矩阵、URL Slug & KV 构造器、双向穿梭权限选择、跨时区日期时间联动、AND/OR 规则查询构造器、图片比例裁剪框、智能地址粘贴拆分、金融 KYC 实名步进、**16 运算符树状嵌套高级筛选编辑器 (`FM-23` Filter Editor)**。
-- **表格与数据可视化 (`components/data-viz/` · `DV-1..26`)**: 部署拓扑、智能数据表、GPU 监控、行内编辑透视表、ERP 批处理审批表、树形层级预算表、固定首列财务账单、方案差异对比矩阵、转化漏斗图、同期群留存热力阵、雷达能力对比图、资金流向桑基图、里程碑甘特图、实时终端日志流、Stephen Few 子弹图、矩形树图、金融 K 线 OHLC、箱线分位分布、堆叠面积 100% 占比、弧形遥测仪表组、网格区域气泡地图、相关性系数热力矩阵、高密度 Sparkline 墙、耗时分布直方图与 SLA 门禁线、**DevExpress 风格拖拽分组/同值合并/动态汇总超级表 (`DV-25`)**、**高密度紧凑型会计科目与分类树 (`DV-26`)**。
-- **动效按钮与微控件 (`components/h5-controls/` · `CT-1..14`)**: 流光/变形按钮、长按防误触/步进器/Split/LED、一键复制变形、双滑块直方图调节器、德系旋转旋钮、Speed Dial FAB、表态点赞胶囊、物理键帽工具条、视图密度多态切换、NPS 满意度量表、可中止异步进度按钮、条件筛选栏重置、高危输入解锁按钮、磁吸微光 CTA。
-- **流行风格卡片 (`components/h5-cards/` · `01..14`)**: 毛玻璃、杂志编辑、轻 Bento、陶瓷浮雕、锯齿票券、曜石黑金、新粗野、定价对比卡、KPI 迷你趋势卡组、企业虚拟金融卡、更新日志卡、插件集成市场卡、合同文件预览卡、客户证言 ROI 案例卡。
-- **潮流微交互与动效 (`components/motion-fx/` · `FX-1..20`)**: 聚光灯 Bento、⌘K 命令面板、滚轮数字、液态玻璃 2.0、BlurText 动态流、3D 堆叠切卡、双轨无缝跑马灯、macOS 磁吸 Dock、字符解码动效、弹簧手风琴、优化前后拖拽对比幕布、阅读进度与吸顶目录、多人协同光标、光束脉冲流向图、指针聚光灯描边网格、液态弹簧胶囊切换、等轴测架构分层栈、机械翻页里程表、阻尼下拉刷新容器、杂志级动态排版遮罩切入。
-- **AI 专属组件 (`components/h5-ai/` · `AI-1..18`)**: 流式思考与引用、多模态语音输入、流光骨架过渡、多 Agent 审批看板、Diff 逐块采纳审阅、工具调用链路追踪、大模型参数调控、划词悬浮润色条、双模型盲测竞技场、对话与 Artifact 双栏、Prompt 模板填空库、置信度与安全护栏卡、上下文 Token 预算分段条、多智能体 Swarm 拓扑图、RAG 行内角标与溯源切片、实时语音声波球、BM25+Vector 混合检索权重台、模型评测评分卡与回归门禁。
-- **手势弹层与反馈 (`components/h5-overlays/` · `OV-1..12`)**: 阻尼底部抽屉、毛玻璃动作面板、灵动岛通知、玻璃右键菜单/Popover/弹窗、Sonner 堆叠通知栈、聚光灯新手指引、右侧详情抽屉、快捷键速查弹窗、消息通知铃铛浮层、实体悬停预览卡、公告维护横幅、底部悬浮批量操作条。
-- **导航与布局容器 (`components/h5-navigation/` · `NV-1..12`)**: 安全区悬浮 Dock、滚动折叠磨砂顶栏、弹簧胶囊 TabBar、Linear 可折叠侧边栏、省略下拉面包屑、审批流时间轴 Stepper、拖拽分栏调节器、智能页码分页条、多租户工作空间切换、树形文件浏览器、60 日可用性状态条、移动二级吸顶筛选。
-- **系统态与管理原语 (`components/h5-states/` · `ST-1..12`)**: 零结果空态套件、编辑风 403/404/500 页、多版式骨架屏切换、Passkey/企微 SSO 登录、操作审计动态流、RBAC 权限矩阵、API 密钥脱敏管理、Webhook 投递与重放、配额计费水位仪、接入进度清单、头像叠层在线态、离线同步状态胶囊。
-- **编辑器与代码画布 (`components/h5-editors/` · `ED-1..12`)**: Markdown 实时分栏、多语言代码块与 Diff、JSON 折叠树检视与路径复制、轻量 SQL 工作台、公式变量表达式沙盒、自动化节点流画布、文档行内批注与解决流、CSV 粘贴列映射导入、邮件模板块级编排、正则实时匹配实验室、Notion 块级斜杠编辑器、数据模型 Schema 设计器。
-- **计费交易与财资 (`components/h5-commerce/` · `CM-1..12`)**: 席位阶梯报价计算器、套餐升级按天折算、Stripe 风格收银台、物流履约全链路追踪、多币种资金钱包与即期换汇、瑞士风电子发票预览、支付方式账户管理、按量阶梯费率模拟、嵌入式购物车满减条、退款争议仲裁卡、License 密钥与设备绑定、优惠券叠算核销选择。
-- **协同办公与看板 (`components/h5-collab/` · `CL-1..12`)**: 紧凑型敏捷看板泳道、团队周日程排班冲突、协同讨论串与已读回执、会议纪要待办拆解、OKR 置信度对齐树、团队投票决策卡、审批待办队列收件箱、共享文件资产库、Linear 工单快速分诊行、异步站会打卡流、排期负荷率矩阵、需求池投票路线图。
-- **移动 H5 原生手势 (`components/h5-mobile/` · `MB-1..10`)**: 惯性滑动决策卡叠、iOS/企微底部操作菜单、通讯录 A-Z 吸顶索引、悬浮胶囊底栏与中置键、语音波形气泡与转文字、分段进度轮播故事卡、金融级 6 位 PIN 安全键盘、移动端多维筛选抽屉、吸底合算明细展开条、长按触觉预览悬浮菜单。
+- **`FM` Forms & Date Pickers (`components/h5-forms/` · `FM-1..23`)**: Breathing Form, Multi-Select Combobox, Currency/Textarea/OTP, Radio/Checkbox/Select/Upload, Cross-Year/Month Date Range Picker (`FM-5`), Inline Edit, Masked Card/Luhn, Intl Phone, Color Token Picker, Cron Builder, `@Mention /Slash` Composer, Multi-Step Wizard, Signature & Seal Pad, Cascader, Time-Slot Booking Grid, URL Slug & KV Builder, Dual-List Transfer Picker, Timezone Date-Time, Visual Rule Builder, Image Aspect Crop, Smart Address Parser, KYC Stepper, **16-Operator Tree Filter Editor (`FM-23`)**.
+- **`DV` Tables & Data-Viz (`components/data-viz/` · `DV-1..26`)**: Deployment Topology, Smart Data Table, GPU Telemetry, Inline Editable Pivot Table, ERP Batch Approval Table, Tree-Grid Hierarchy, Sticky Financial Ledger, Spec Diff Matrix, Conversion Funnel, Cohort Heatmap, Radar Chart, Sankey Flow, Gantt Timeline, Live ANSI Log Viewer, Bullet Gauge Strip, Treemap, Candlestick OHLC, Box-Plot Distribution, Stacked Area, Arc Gauge Cluster, Region Bubble Map, Correlation Matrix, Sparkline Wall, SLA Latency Histogram, **DevExpress-Grade N-Level Drag-Grouping / Merge / Dynamic Summary Power Grid (`DV-25`)**, **Compact Accounting & Category Tree (`DV-26`)**.
+- **`CT` Buttons & Controls (`components/h5-controls/` · `CT-1..14`)**: Shimmer/Morph Buttons, Hold-to-Confirm/Stepper/Split/LED, Copy Morph, Dual-Range Histogram Slider, Braun Rotary Dial, Speed Dial FAB, Reaction Counter Pills, Shortcut Keycap Toolbar, Density Toggle, NPS Rating Bar, Abortable Async Progress, Filter Bar Reset, Destructive Typed Confirm, Magnetic CTA.
+- **`CD` Visual Style Cards (`components/h5-cards/` · `01..14`)**: Glassmorphism, Editorial Magazine, Soft Bento, Tactile Ceramic, Ticket Stub, Obsidian Gold VIP, Neo-Brutalist, Pricing Switcher, KPI Spark Strip, Corporate Virtual Card, Changelog, Integration Plugin Card, Contract Preview, ROI Case Study.
+- **`FX` Trending Motion & FX (`components/motion-fx/` · `FX-1..20`)**: Spotlight Bento, ⌘K Command Palette, Odometer, Liquid Glass, BlurText Stream, 3D Swipe Card Deck, Infinite Marquee, macOS Dock, Text Scramble, Spring Accordion, Before/After Compare Slider, Reading TOC Progress, Multiplayer Cursors, Animated Beam Pipeline, Magnetic Spotlight Grid, Liquid Morph Pill Tabs, Isometric Architecture Stack, Split-Flap Odometer, Elastic Pull-to-Refresh, Kinetic Type Mask Reveal.
+- **`AI` AI-Native UI (`components/h5-ai/` · `AI-1..18`)**: Thinking Stream, Multimodal Composer, Shimmer Skeleton, Multi-Agent Collab Board, Diff Hunk Reviewer, Tool-Call Trace Timeline, Model Param Switcher, Inline Copilot Bar, Multi-Model Arena, Artifact Split Preview, Prompt Template Gallery, Confidence & Guardrail Card, Context Token Budget Bar, Multi-Agent Swarm Graph, RAG Citation Drawer, Voice Realtime Orb, Hybrid BM25+Vector Search, Eval Rubric Scorecard.
+- **`OV` Overlays & Feedback (`components/h5-overlays/` · `OV-1..12`)**: Draggable Bottom Sheet, Glass Action Sheet, Dynamic Island Toast, Glass Context Menu/Popover/Modal, Sonner Stacked Toasts, Spotlight Onboarding Tour, Slide-Over Inspector Drawer, Keyboard Shortcuts Modal, Notification Center, Hover Entity Preview, Status Banners, Floating Bulk Action Bar.
+- **`NV` Navigation & Layout (`components/h5-navigation/` · `NV-1..12`)**: Floating Safe Dock, Scroll-Reveal Header, Capsule TabBar, Linear Collapsible Rail, Overflow Breadcrumbs, Approval Stepper, Resizable Split Pane, Smart Pagination, Workspace/Org Switcher, Tree File Explorer, 60-Day Uptime Bar, Mobile Segmented Subnav.
+- **`ST` States, Auth & Admin (`components/h5-states/` · `ST-1..12`)**: Empty Search States, Editorial 403/404/500, Skeleton Loader Pack, Passkey/SSO Auth, Audit Trail Feed, RBAC Permission Matrix, API Key Manager, Webhook Inspector, Quota Billing Meter, Setup Checklist, Avatar Presence Stack, Offline Sync Pill.
+- **`ED` Editors & Code Canvas (`components/h5-editors/` · `ED-1..12`)**: Markdown Split Editor, Code Block Tabs/Diff, JSON Tree Inspector, SQL Workbench, Formula Variable Builder, Workflow Node Canvas, Inline Comment Thread, CSV Paste Column Mapper, Email Block Composer, Regex Live Tester, Slash Block Editor, JSON Schema Designer.
+- **`CM` Commerce & Billing (`components/h5-commerce/` · `CM-1..12`)**: Seat Pricing Calculator, Proration Upgrade Diff, Stripe Checkout, Order Fulfillment Tracker, Multi-Currency FX Wallet, Swiss Tax Invoice, Payment Method Vault, Usage Tiered Rate Card, Mini-Cart Drawer, Refund/Dispute Resolver, License Key Activation, Promo Voucher Selector.
+- **`CL` Collab & Workflows (`components/h5-collab/` · `CL-1..12`)**: Compact Kanban Board, Weekly Schedule & Conflicts, Team Chat Thread, Meeting Action Extractor, OKR Alignment Tree, Team Decision Poll, Approval Inbox Queue, Shared Asset Vault, Linear Issue Triage Row, Daily Standup Check-In, Capacity Workload Matrix, Feature Upvote Roadmap.
+- **`MB` Mobile H5 Native (`components/h5-mobile/` · `MB-1..10`)**: Swipeable Card Deck, iOS Action Sheet, A–Z Indexed Contacts, Floating Dock TabBar, Voice Waveform Bubble, Story Progress Carousel, 6-Digit PIN Keypad, Mobile Filter Drawer, Sticky Checkout Bar, Long-Press Context Preview.
 
 ---
 
