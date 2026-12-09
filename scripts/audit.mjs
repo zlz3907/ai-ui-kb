@@ -100,18 +100,44 @@ if (missingLlms.length) {
 }
 
 const registry = JSON.parse(fs.readFileSync(path.join(ROOT, 'registry.json'), 'utf8'));
-const regFiles = [];
+const regItems = [];
 const compLayer = registry.architecture.find((x) => x.id === 'components');
 for (const cat of compLayer.categories || []) {
-  for (const it of cat.items || []) regFiles.push(it.file);
+  for (const it of cat.items || []) regItems.push(it);
 }
 const tplLayer = registry.architecture.find((x) => x.id === 'templates');
-for (const it of tplLayer.items || []) regFiles.push(it.file);
+for (const it of tplLayer.items || []) regItems.push(it);
+const regFiles = regItems.map((it) => it.file);
 const missingReg = regFiles.filter((p) => !fs.existsSync(path.join(ROOT, p)));
 if (missingReg.length) {
   throw new Error(`Missing files referenced in registry.json: ${missingReg.join(', ')}`);
 }
-console.log(`✓ llms.txt (${llmsPaths.length} links) & registry.json (${regFiles.length} demos) verified`);
+// Validate 5-dimension taxonomy coverage across every single item
+const tax = registry.taxonomy || {};
+const validSet = (k) => new Set((tax[k] || []).map((x) => x.id));
+const validInd = validSet('industries');
+const validAud = validSet('audiences');
+const validPlat = validSet('platforms');
+const validDens = validSet('density');
+const validAes = validSet('aesthetics');
+for (const it of regItems) {
+  if (!Array.isArray(it.industries) || !it.industries.length || it.industries.some((v) => !validInd.has(v))) {
+    throw new Error(`Invalid industries tag on ${it.id}: ${JSON.stringify(it.industries)}`);
+  }
+  if (!Array.isArray(it.audiences) || !it.audiences.length || it.audiences.some((v) => !validAud.has(v))) {
+    throw new Error(`Invalid audiences tag on ${it.id}: ${JSON.stringify(it.audiences)}`);
+  }
+  if (!Array.isArray(it.platforms) || !it.platforms.length || it.platforms.some((v) => !validPlat.has(v))) {
+    throw new Error(`Invalid platforms tag on ${it.id}: ${JSON.stringify(it.platforms)}`);
+  }
+  if (!validDens.has(it.density)) {
+    throw new Error(`Invalid density tag on ${it.id}: ${it.density}`);
+  }
+  if (!validAes.has(it.aesthetic)) {
+    throw new Error(`Invalid aesthetic tag on ${it.id}: ${it.aesthetic}`);
+  }
+}
+console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy verified`);
 
 // 5. Real Headless Chrome Multi-Viewport Visual Overflow, Wrap & Dark-Mode Audit
 const chrome = findChrome();

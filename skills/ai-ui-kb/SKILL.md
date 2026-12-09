@@ -2,7 +2,7 @@
 name: ai-ui-kb
 description: >-
   Personal high-craft Visual & UI Knowledge Base and Project UI-Kit Architect skill
-  (zlz3907/ai-ui-kb, v3.1 · 208 curated demos). Use whenever: (1) the user asks to
+  (zlz3907/ai-ui-kb, v3.2 · 208 curated demos with 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy). Use whenever: (1) the user asks to
   select/recommend a tailored set of UI components & ecosystem libraries for a project
   from one sentence of requirements ("帮我选一套适合这个项目的组件库"), or (2) designing,
   generating, or refactoring BI dashboards, executive cockpits, ERP tables, full-spectrum
@@ -11,12 +11,12 @@ description: >-
   in Vue 3 + Tailwind v4, React + Tailwind, or Vanilla with full Light/Dark theme support.
 ---
 
-# ai-ui-kb — Visual Consensus & Project UI-Kit Architect Skill (v3.1 · 208 Demos)
+# ai-ui-kb — Visual Consensus & Project UI-Kit Architect Skill (v3.2 · 208 Demos · 5-Dim Taxonomy)
 
 This skill connects any coding session to the user's curated open-source visual knowledge base (**`zlz3907/ai-ui-kb`**, local path `/Users/zhonglizhi/workspace/ai-ui-kb`, remote `https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/`).
 
 ## Source of Truth Files
-- **Structured Selection Manifest (208 Demos)**: `registry.json` — every single component & template carries `aesthetic`, `bestFor`, `avoidWhen`, `pairsWith`, `reusableParts`, `themeSupport` (`dual` | `dark-only`), `scenarios`, `tokens`, and `interactions`.
+- **Structured Selection Manifest (208 Demos + 5-Dim Taxonomy)**: `registry.json` — includes top-level `taxonomy` dictionary (`industries`, `audiences`, `platforms`, `density`, `aesthetics`) and every component/template carries `industries[]`, `audiences[]`, `platforms[]`, `density`, normalized `aesthetic`, `bestFor`, `avoidWhen`, `pairsWith`, `reusableParts`, `themeSupport` (`dual` | `dark-only`), `scenarios`, `tokens`, and `interactions`.
 - **Curated External Ecosystem Standards**: `guidelines/ecosystem-standards.md` (Icons: Tabler / Lucide / Phosphor / Iconify; Headless Tables: TanStack Table v8; Forms & Primitives: Reka UI / Radix / Zod; Charts: Inline SVG / ECharts; Motion).
 - **W3C DTCG Design Tokens**: `tokens/tokens.css` & `tokens/design-tokens.json`.
 - **10 Mandatory Anti-Patterns**: `guidelines/anti-patterns.md`.
@@ -28,12 +28,18 @@ This skill connects any coding session to the user's curated open-source visual 
 
 Trigger this mode whenever the user describes a project's domain/goals and asks you to pick suitable components or assemble a project-specific UI kit:
 
-1. **Inspect `registry.json` & `guidelines/ecosystem-standards.md`** (read locally from `/Users/zhonglizhi/workspace/ai-ui-kb/` when available; otherwise fetch from GitHub raw).
-2. **Match Strictly Using Selection Metadata**:
-   - Lock **1 Dominant Aesthetic** and **1–2 Flagship Blueprints (`TPL-1..TPL-14`)** whose `bestFor` fits the project and whose `avoidWhen` is NOT violated.
+1. **Inspect `registry.json` (`taxonomy` + items) & `guidelines/ecosystem-standards.md`** (read locally from `/Users/zhonglizhi/workspace/ai-ui-kb/` when available; otherwise fetch from GitHub raw).
+2. **Lock the 5-Dimension Taxonomy Profile FIRST (Zero Cross-Industry Mismatch)**:
+   - **`industries`**: `fintech` | `enterprise-erp` | `ai-devtools` | `industrial-ops` | `commerce` | `collab-saas` | `consumer-media` | `universal`
+   - **`audiences`**: `executive` | `operator` | `developer` | `employee` | `consumer`
+   - **`platforms`**: `desktop` | `mobile-h5` | `wecom` | `cockpit`
+   - **`density`**: `high` | `medium` | `editorial`
+   - **`aesthetic`**: `linear-minimal` | `stripe-fintech` | `swiss-editorial` | `fey-dark-terminal` | `braun-industrial` | `apple-bento` | `spatial-glass` | `expressive-craft`
+3. **Filter & Assemble Strictly From the Matched Pool**:
+   - Lock **1 Dominant Aesthetic** and **1–2 Flagship Blueprints (`TPL-1..TPL-14`)** matching the locked 5-dim profile whose `bestFor` fits and whose `avoidWhen` is NOT violated.
    - Pick **6–10 Complementary Components** leveraging `pairsWith` and `reusableParts` across core functional slots: **Forms (`FM-1..22`)**, **Tables & Data-Viz (`DV-1..24`)**, **Controls (`CT-1..14`)**, **Overlays (`OV-1..12`)**, **Navigation (`NV-1..12`)**, **System States (`ST-1..12`)**, **Editors (`ED-1..12`)**, **Commerce (`CM-1..12`)**, **Collab (`CL-1..12`)**, **Mobile H5 (`MB-1..10`)**, **AI (`AI-1..18`)**, and **Motion/Cards (`FX-1..20`, `01..14`)**.
    - Attach curated **Ecosystem Standards** (1 Icon library + stroke-width rule, Headless Table/Form/Primitive engine, Chart strategy).
-3. **Output a Concise Project UI-Kit Proposal** + ready-to-run `npx github:zlz3907/ai-ui-kb init --stack ...` & `add <codes...> --snippet --with-tokens` commands; once approved, bootstrap the project's local component library immediately.
+4. **Output a Concise Project UI-Kit Proposal** (starting with the locked 5-dim profile) + ready-to-run `npx github:zlz3907/ai-ui-kb init --stack ...` & `add <codes...> --snippet --with-tokens` commands; once approved, bootstrap the project's local component library immediately.
 
 ---
 

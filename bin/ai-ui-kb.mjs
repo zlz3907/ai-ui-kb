@@ -2,8 +2,9 @@
 /**
  * ai-ui-kb Zero-Dependency CLI (Node 18+)
  * Commands:
- *   ai-ui-kb list
- *   ai-ui-kb recommend "<project requirements>" [--stack vue3-tw4|react-tw|vanilla]
+ *   ai-ui-kb taxonomy
+ *   ai-ui-kb list [--industry <id>] [--audience <id>] [--platform <id>] [--density <id>] [--aesthetic <id>]
+ *   ai-ui-kb recommend "<project requirements>" [--industry <id>] [--audience <id>] [--platform <id>] [--density <id>] [--stack vue3-tw4|react-tw|vanilla]
  *   ai-ui-kb init [--stack vue3-tw4|react-tw|vanilla] [--dir ./src/ai-ui-kb] [--no-cursor-rule]
  *   ai-ui-kb add <id-or-code...> [--dir ./src/ai-ui-kb] [--snippet] [--with-tokens] [--vue]
  *   ai-ui-kb prompt <id-or-code...> [--stack vue3-tw4|react-tw|vanilla]
@@ -105,6 +106,11 @@ function parseFlags(args) {
   const flags = {
     dir: './src/ai-ui-kb',
     stack: 'vue3-tw4',
+    industry: '',
+    audience: '',
+    platform: '',
+    density: '',
+    aesthetic: '',
     snippet: false,
     withTokens: false,
     vue: false,
@@ -117,6 +123,16 @@ function parseFlags(args) {
       flags.dir = args[++i];
     } else if (a === '--stack' && args[i + 1]) {
       flags.stack = args[++i];
+    } else if (a === '--industry' && args[i + 1]) {
+      flags.industry = args[++i];
+    } else if (a === '--audience' && args[i + 1]) {
+      flags.audience = args[++i];
+    } else if (a === '--platform' && args[i + 1]) {
+      flags.platform = args[++i];
+    } else if (a === '--density' && args[i + 1]) {
+      flags.density = args[++i];
+    } else if (a === '--aesthetic' && args[i + 1]) {
+      flags.aesthetic = args[++i];
     } else if (a === '--snippet') {
       flags.snippet = true;
     } else if (a === '--with-tokens') {
@@ -170,17 +186,20 @@ function buildStackLabel(stack) {
 
 function printHelp() {
   console.log(`
-ai-ui-kb CLI v3.1 (Zero-Dependency)
+ai-ui-kb CLI v3.2 (Zero-Dependency)
 
 Usage:
-  npx github:zlz3907/ai-ui-kb list
-  npx github:zlz3907/ai-ui-kb recommend "<需求描述>" [--stack vue3-tw4|react-tw|vanilla]
+  npx github:zlz3907/ai-ui-kb taxonomy
+  npx github:zlz3907/ai-ui-kb list [--industry <id>] [--audience <id>] [--platform <id>] [--density <id>] [--aesthetic <id>]
+  npx github:zlz3907/ai-ui-kb recommend "<需求描述>" [--industry <id>] [--audience <id>] [--platform <id>] [--stack vue3-tw4|react-tw|vanilla]
   npx github:zlz3907/ai-ui-kb init [--stack vue3-tw4|react-tw|vanilla] [--dir ./src/ai-ui-kb]
   npx github:zlz3907/ai-ui-kb add <id-or-code...> [--dir ./src/ai-ui-kb] [--snippet] [--with-tokens] [--vue]
   npx github:zlz3907/ai-ui-kb prompt <id-or-code...> [--stack vue3-tw4|react-tw|vanilla]
 
 Examples:
-  npx github:zlz3907/ai-ui-kb recommend "高管资金 BI 看板 + 预算行内编辑表格 + 快捷键搜索"
+  npx github:zlz3907/ai-ui-kb taxonomy
+  npx github:zlz3907/ai-ui-kb list --industry fintech --audience executive
+  npx github:zlz3907/ai-ui-kb recommend "高管资金 BI 看板 + 审批流" --industry fintech --platform cockpit
   npx github:zlz3907/ai-ui-kb init --stack vue3-tw4
   npx github:zlz3907/ai-ui-kb add TPL-3 DV-4 CT-3 FX-2 --snippet --with-tokens
 `);
@@ -196,43 +215,72 @@ async function main() {
   const registry = await loadRegistry();
   const items = getAllItems(registry);
 
-  if (cmd === 'list') {
-    const grouped = new Map();
-    for (const it of items) {
-      if (!grouped.has(it.categoryLabel)) grouped.set(it.categoryLabel, []);
-      grouped.get(it.categoryLabel).push(it);
-    }
-    console.log(`\nai-ui-kb v${registry.schemaVersion} — ${items.length} ready components & templates:\n`);
-    for (const [label, list] of grouped) {
-      console.log(`  [${label}]`);
-      for (const it of list) {
-        const vueTag = it.adapters?.vue3 ? ' (Vue 3 SFC)' : '';
-        console.log(`    • ${String(it.num).padEnd(6)} ${it.id.padEnd(36)} ${it.name}${vueTag}`);
+  const { positional, flags } = parseFlags(rest);
+
+  if (cmd === 'taxonomy') {
+    const tax = registry.taxonomy || {};
+    console.log(`\nai-ui-kb v${registry.schemaVersion} — 5-Dimension Selection Taxonomy:\n`);
+    for (const [group, list] of Object.entries(tax)) {
+      console.log(`  [${group}]`);
+      for (const opt of list) {
+        console.log(`    • ${opt.id.padEnd(20)} ${opt.label.padEnd(14)} ${opt.desc}`);
       }
       console.log('');
     }
     return;
   }
 
-  const { positional, flags } = parseFlags(rest);
+  const filterByTaxonomy = (arr) => arr.filter((it) => {
+    if (flags.industry && !(it.industries || []).includes(flags.industry)) return false;
+    if (flags.audience && !(it.audiences || []).includes(flags.audience)) return false;
+    if (flags.platform && !(it.platforms || []).includes(flags.platform)) return false;
+    if (flags.density && it.density !== flags.density) return false;
+    if (flags.aesthetic && it.aesthetic !== flags.aesthetic) return false;
+    return true;
+  });
+
+  if (cmd === 'list') {
+    const filtered = filterByTaxonomy(items);
+    const grouped = new Map();
+    for (const it of filtered) {
+      if (!grouped.has(it.categoryLabel)) grouped.set(it.categoryLabel, []);
+      grouped.get(it.categoryLabel).push(it);
+    }
+    console.log(`\nai-ui-kb v${registry.schemaVersion} — ${filtered.length} / ${items.length} matching components & templates:\n`);
+    for (const [label, list] of grouped) {
+      console.log(`  [${label}]`);
+      for (const it of list) {
+        const vueTag = it.adapters?.vue3 ? ' (Vue 3 SFC)' : '';
+        const ind = (it.industries || []).slice(0, 2).join(',');
+        console.log(`    • ${String(it.num).padEnd(6)} ${it.id.padEnd(36)} ${it.name}${vueTag}  [${ind}]`);
+      }
+      console.log('');
+    }
+    return;
+  }
 
   if (cmd === 'recommend') {
     const reqText = positional.join(' ').trim();
-    if (!reqText) {
-      console.error('Error: please pass a brief project description, e.g. recommend "企微 AI 协同 + GPU 监控"');
+    const hasFacetFlags = Boolean(flags.industry || flags.audience || flags.platform || flags.density || flags.aesthetic);
+    if (!reqText && !hasFacetFlags) {
+      console.error('Error: pass a project description or taxonomy flags, e.g. recommend "企微 AI 协同" --industry fintech');
       process.exit(1);
     }
     const qLower = reqText.toLowerCase();
     const tokens = qLower.split(/[\s,，、+/|]+/).filter((t) => t.length >= 2);
-    const scored = items.map((it) => {
+    const pool = hasFacetFlags ? filterByTaxonomy(items) : items;
+    const activePool = pool.length ? pool : items;
+    const scored = activePool.map((it) => {
       const hay = [
         it.name, it.en, it.aesthetic || '', it.bestFor || '',
+        ...(it.industries || []), ...(it.audiences || []), ...(it.platforms || []), it.density || '',
         ...(it.scenarios || []), ...(it.interactions || []), ...(it.reusableParts || [])
       ].join(' ').toLowerCase();
-      let score = 0;
+      let score = hasFacetFlags ? 4 : 0;
       for (const tk of tokens) {
         if (hay.includes(tk)) score += 3;
       }
+      if (it.categoryId === 'templates' && score > 0) score += 2;
       // Bonus for explicit domain keywords
       const pairs = [
         [['bi', '看板', '驾驶舱', '营收', '资金', '财务', 'ceo', 'cfo', '财资', '账单'], ['tpl-01', 'tpl-03', 'tpl-04', 'tpl-06', 'tpl-10', 'tpl-13', 'dv-07', 'dv-09', 'dv-17', 'fm-05']],
@@ -256,14 +304,23 @@ async function main() {
     });
 
     scored.sort((a, b) => b.score - a.score);
-    const picked = scored.filter((s) => s.score > 0).slice(0, 6).map((s) => s.it);
+    const picked = scored.filter((s) => s.score > 0).slice(0, 8).map((s) => s.it);
     const finalKit = picked.length ? picked : [resolveItem(items, 'TPL-4'), resolveItem(items, 'DV-4'), resolveItem(items, 'FM-5'), resolveItem(items, 'FM-2'), resolveItem(items, 'FX-2'), resolveItem(items, 'OV-3')].filter(Boolean);
 
-    console.log(`\n✦ ai-ui-kb 项目专属组件库选型建议（需求：「${reqText}」）\n`);
+    const facetDesc = [
+      flags.industry ? `行业=${flags.industry}` : '',
+      flags.audience ? `受众=${flags.audience}` : '',
+      flags.platform ? `终端=${flags.platform}` : '',
+      flags.density ? `密度=${flags.density}` : '',
+      flags.aesthetic ? `流派=${flags.aesthetic}` : ''
+    ].filter(Boolean).join(' · ');
+    console.log(`\n✦ ai-ui-kb 项目专属组件库选型建议（${[reqText ? `需求：「${reqText}」` : '', facetDesc].filter(Boolean).join(' | ')}）\n`);
     for (const it of finalKit) {
-      console.log(`  [${String(it.num).padEnd(5)}] ${it.name} (${it.aesthetic || 'universal'})`);
-      if (it.bestFor) console.log(`          适用：${it.bestFor}`);
-      if (it.reusableParts?.length) console.log(`          可拆模块：${it.reusableParts.join(' · ')}`);
+      const tags = `${(it.industries || []).join('/')} · ${(it.audiences || []).join('/')} · ${(it.platforms || []).join('/')}`;
+      console.log(`  [${String(it.num).padEnd(6)}] ${it.name} (${it.aesthetic || 'linear-minimal'} | ${it.density || 'medium'})`);
+      console.log(`           标签：${tags}`);
+      if (it.bestFor) console.log(`           适用：${it.bestFor}`);
+      if (it.reusableParts?.length) console.log(`           可拆模块：${it.reusableParts.join(' · ')}`);
     }
     const codes = finalKit.map((x) => x.num).join(' ');
     console.log('\n推荐配套生态（见 guidelines/ecosystem-standards.md）：');

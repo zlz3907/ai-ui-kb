@@ -1,8 +1,8 @@
 # ai-ui-kb · AI 视觉与 UI 知识库
 
 <p align="center">
-  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v3.1 · 208 套零凑数精选 · 全量明暗双态 CI 质检）</strong><br/>
-  <em>AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector — W3C DTCG Design Tokens + Curated Ecosystem Standards + 208 Handcrafted Zero-Dependency Dual-Theme Demos (13 Component Categories · 14 Flagship Business Blueprints)</em>
+  <strong>专治「AI 写界面塑料感 & 触控粗糙」的开源视觉与动效知识库（v3.2 · 208 套零凑数精选 · 5 维行业/受众标签体系 · 全量明暗双态 CI 质检）</strong><br/>
+  <em>AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector — W3C DTCG Design Tokens + 5-Dimension Taxonomy (Industry × Audience × Platform × Density × Aesthetic) + 208 Handcrafted Zero-Dependency Dual-Theme Demos</em>
 </p>
 
 <p align="center">
@@ -18,7 +18,7 @@
 ## 核心亮点
 
 - **208 套零依赖单文件精选范本（全量明暗双态 + 无头 Chrome 多断点质检）**：拒绝廉价换色凑数，每一套均为独立高频 UI/交互原型——覆盖 **W3C DTCG Design Tokens** + **生态标准推荐** + **表格与数据可视化 24（DV-1~24）** + **表单与日期输入 22（FM-1~22）** + **潮流微交互与动效 20（FX-1~20）** + **AI 专属组件 18（AI-1~18）** + **流行风格卡片 14（01~14）** + **动效按钮与微控件 14（CT-1~14）** + **手势弹层与反馈 12（OV-1~12）** + **导航与布局容器 12（NV-1~12）** + **系统态与管理原语 12（ST-1~12）** + **编辑器与代码画布 12（ED-1~12）** + **计费交易与财资 12（CM-1~12）** + **协同办公与看板 12（CL-1~12）** + **移动 H5 原生手势 10（MB-1~10）** + **14 套旗舰整页模板（Fey / 德系工业 / 瑞士年报 / Apple Bento / Linear / Stripe / Vercel / Attio / War Room / Mercury / Notion / Grafana / PostHog / Raycast）**。
-- **一句话生成项目专属组件库**：`registry.json` 内置每套组件的 `aesthetic / bestFor / avoidWhen / pairsWith / reusableParts` 结构化选型描述，配合全局 Agent Skill 与 `cli recommend` 命令，一句话即可为任意新/老项目自动挑出配套组件清单并一键初始化底座。
+- **5 维行业/受众受控标签体系 & 一句话项目选型**：`registry.json` 内置 **行业领域（8 类）× 受众角色（5 类）× 终端形态（4 类）× 信息密度（3 类）× 视觉流派（8 类）** 标准标签字典及每套组件的 `bestFor / avoidWhen / pairsWith / reusableParts`，支持展墙多维秒筛、CLI `--industry / --audience / --platform` 精准过滤与全局 Agent Skill 一句话选型。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
 - **开箱即用的 AI 集成**：内置 [`llms.txt`](./llms.txt)、[`guidelines/anti-patterns.md`](./guidelines/anti-patterns.md)（8 大反面教材红线）、可安装 [`skills/ai-ui-kb/SKILL.md`](./skills/ai-ui-kb/SKILL.md) 与零依赖 CLI [`bin/ai-ui-kb.mjs`](./bin/ai-ui-kb.mjs)。
@@ -96,11 +96,14 @@ ai-ui-kb/
 
 ### 3. 使用零依赖 CLI 拉取组件（Node 18+）
 ```bash
-# 查看全部 208 套组件与模板编号
-node bin/ai-ui-kb.mjs list
+# 查看 5 维行业/受众/终端/密度/流派标签字典
+node bin/ai-ui-kb.mjs taxonomy
 
-# 一句话智能选型（自动输出配套组件清单与落地命令）
-node bin/ai-ui-kb.mjs recommend "高管资金 BI 看板 + 审批工作流 + AI RAG 溯源"
+# 按行业与受众过滤列出匹配组件
+node bin/ai-ui-kb.mjs list --industry fintech --audience executive
+
+# 一句话智能选型（支持叠加 --industry / --audience / --platform）
+node bin/ai-ui-kb.mjs recommend "高管资金 BI 看板 + 审批工作流" --industry fintech --platform cockpit
 
 # 复制纯卡片片段（自动剥离 html/body 壳）+ Design Tokens
 node bin/ai-ui-kb.mjs add ai-01-thinking-stream --snippet --with-tokens --dir ./src/widgets

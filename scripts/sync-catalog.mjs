@@ -29,6 +29,246 @@ const CATEGORY_DEFS = [
   { id: 'h5-mobile',     dir: 'components/h5-mobile',     label: '移动 H5 原生手势', en: 'Mobile H5 Native',        guidePath: 'components/h5-mobile/README.md' },
 ];
 
+// Canonical 5-Dimension Selection Taxonomy
+const TAXONOMY = {
+  industries: [
+    { id: 'fintech',        label: '金融与财资',   en: 'Fintech & Treasury',     desc: '投行终端、司库对账、多币种结算、金融合规与实名认证' },
+    { id: 'enterprise-erp', label: '企业管理/ERP', en: 'Enterprise & ERP',       desc: '项目台账、预算审批、RBAC 权限审计、大客 CRM 商机' },
+    { id: 'ai-devtools',    label: 'AI 与研发工具', en: 'AI & Developer Tools',  desc: '大模型交互、Agent 编排、代码/SQL/正则/日志/CI 发布' },
+    { id: 'industrial-ops', label: '工业与运维监控', en: 'Industrial & SRE Ops', desc: 'GPU 算力集群、IoT 精密仪器、SLA 战情室与指标可观测' },
+    { id: 'commerce',       label: '电商与订阅计费', en: 'Commerce & Billing',   desc: 'SaaS 席位报价、收银台、电子发票、履约物流与优惠核销' },
+    { id: 'collab-saas',    label: '协同办公/知识库', en: 'Collab & Knowledge',  desc: '敏捷看板、周排班、OKR 对齐、Wiki 文档与异步站会' },
+    { id: 'consumer-media', label: 'C 端消费与营销', en: 'Consumer & Marketing', desc: '会员权益卡、品牌落地页、音视频氛围、故事流与票券' },
+    { id: 'universal',      label: '跨行业通用原语', en: 'Cross-Industry Core',  desc: '任意业务通用的高质感表单、按钮、弹层、导航与系统态' },
+  ],
+  audiences: [
+    { id: 'executive', label: '高管决策者', en: 'Executives (CEO/CFO)',   desc: '关注核心指标、利润沙盘、现金流与全局健康度' },
+    { id: 'operator',  label: '业务/运营/财务', en: 'Business & Finance Ops', desc: '高频处理台账、对账、计费、转化漏斗与审批工单' },
+    { id: 'developer', label: '研发与运维', en: 'Engineers & SRE / Data', desc: '偏好键盘流、高密度代码/日志/指标与精准参数调节' },
+    { id: 'employee',  label: '企业内部员工', en: 'Internal Staff / WeCom', desc: '企微/钉钉日常协同、打卡、审批、文档与移动端提单' },
+    { id: 'consumer',  label: 'C 端消费者', en: 'End Consumers',          desc: '注重直觉触控、流畅动效、购物体感与氛围视觉' },
+  ],
+  platforms: [
+    { id: 'desktop',   label: '桌面 Web',   en: 'Desktop Web',         desc: '中后台、工作台、复杂表单、多栏编辑器与数据表' },
+    { id: 'mobile-h5', label: '移动 H5',    en: 'Mobile H5 / MiniApp', desc: '手机端触控优先、安全区适配、单手操作手势' },
+    { id: 'wecom',     label: '企微/钉钉',  en: 'WeCom / DingTalk',    desc: '企业微信移动端 H5 与 PC 侧边栏审批/协同/巡检' },
+    { id: 'cockpit',   label: '大屏/驾驶舱', en: 'Executive Cockpit',  desc: '管理驾驶舱、金融盯盘终端、工业中控与 SLA 战情室' },
+  ],
+  density: [
+    { id: 'high',      label: '高密度效率型', en: 'High Density',      desc: '台账表格、财务对账、IDE 代码、监控日志等高信息量视图' },
+    { id: 'medium',    label: '均衡产品型',   en: 'Balanced Product',  desc: '现代 SaaS、表单输入、协同看板、移动端标准业务流' },
+    { id: 'editorial', label: '留白高定展示', en: 'Editorial & Airy',  desc: '瑞士年报、Bento 展板、品牌卡片、动效与营销首屏' },
+  ],
+  aesthetics: [
+    { id: 'linear-minimal',    label: 'Linear / Vercel 极简', en: 'Linear Minimal',    desc: '1px 细线、中性灰白/深碳、工程克制与键盘优先' },
+    { id: 'stripe-fintech',    label: 'Stripe / Mercury 金融', en: 'Stripe Fintech',   desc: '柔和蓝灰底、高信任感排印、清晰金额与账单层次' },
+    { id: 'swiss-editorial',   label: '瑞士印刷 / 社论',      en: 'Swiss Editorial',   desc: '暖纸米白、衬线×等宽字体、强网格与出版级留白' },
+    { id: 'fey-dark-terminal', label: 'Fey / Raycast 暗夜终端', en: 'Fey Dark Terminal', desc: '纯黑 OLED 基底、精密等宽指标与微弱聚光边界' },
+    { id: 'braun-industrial',  label: '博朗 × TE 德系工业',   en: 'Braun Industrial',  desc: '银铝/哑光黑机壳、物理旋钮、LED 点阵与安全橙刻度' },
+    { id: 'apple-bento',       label: '苹果 Bento / HIG',     en: 'Apple Bento',       desc: '大圆角同心网格、弹簧阻尼物理感与原生触控亲和' },
+    { id: 'spatial-glass',     label: '空间毛玻璃',           en: 'Spatial Glass',     desc: '通透半透明折射、微光边界与多层景深沉浸氛围' },
+    { id: 'expressive-craft',  label: '实体工艺 / 新粗野',    en: 'Expressive Craft',  desc: '黑金金属、陶瓷浮雕、锯齿票券、强对比个性表达' },
+  ],
+};
+
+function normalizeAesthetic(raw, item, catId) {
+  const s = String(raw || '').toLowerCase();
+  if (item.id === '01-glassmorphism-immersive' || s.includes('glass') || s.includes('spatial')) return 'spatial-glass';
+  if (s.includes('swiss') || s.includes('editorial') || s.includes('paper') || s.includes('attio') || s.includes('notion')) return 'swiss-editorial';
+  if (s.includes('braun') || s.includes('dieter') || s.includes('industrial') || s.includes('hardware') || s.includes('acoustic')) return 'braun-industrial';
+  if (s.includes('fey') || s.includes('telemetry') || s.includes('terminal') || s.includes('raycast') || s.includes('grafana') || s.includes('beam') || s.includes('dark-fintech') || s.includes('dark-linear') || s.includes('obsidian-linear') || item.themeSupport === 'dark-only') {
+    if (item.id === '06-obsidian-gold-vip') return 'expressive-craft';
+    return 'fey-dark-terminal';
+  }
+  if (s.includes('stripe') || s.includes('mercury') || s.includes('fintech') || s.includes('ramp') || s.includes('commerce') || s.includes('metered') || s.includes('ledger')) return 'stripe-fintech';
+  if (s.includes('apple') || s.includes('bento') || s.includes('hig') || s.includes('mobile') || s.includes('logistics') || s.includes('vault')) return 'apple-bento';
+  if (s.includes('brutal') || s.includes('ceramic') || s.includes('skeuomorphic') || s.includes('luxury')) return 'expressive-craft';
+  if (catId === 'h5-mobile') return 'apple-bento';
+  if (catId === 'h5-commerce') return 'stripe-fintech';
+  return 'linear-minimal';
+}
+
+const EXPLICIT_TAGS = {
+  // 14 Flagship Templates
+  'tpl-01-fey-financial-cockpit':      { industries: ['fintech'], audiences: ['executive', 'operator'], platforms: ['desktop', 'cockpit'], density: 'high', aesthetic: 'fey-dark-terminal' },
+  'tpl-02-industrial-telemetry-cockpit': { industries: ['industrial-ops'], audiences: ['developer', 'executive'], platforms: ['desktop', 'cockpit'], density: 'high', aesthetic: 'braun-industrial' },
+  'tpl-03-swiss-editorial-bi-sandbox': { industries: ['fintech', 'enterprise-erp'], audiences: ['executive', 'operator'], platforms: ['desktop', 'cockpit'], density: 'editorial', aesthetic: 'swiss-editorial' },
+  'tpl-04-spatial-bento-cockpit':      { industries: ['enterprise-erp', 'collab-saas'], audiences: ['executive', 'employee'], platforms: ['desktop', 'mobile-h5', 'cockpit'], density: 'editorial', aesthetic: 'apple-bento' },
+  'tpl-05-linear-sprint-workspace':    { industries: ['ai-devtools', 'collab-saas'], audiences: ['developer', 'employee'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
+  'tpl-06-stripe-revenue-billing-hub': { industries: ['fintech', 'commerce'], audiences: ['executive', 'operator'], platforms: ['desktop'], density: 'high', aesthetic: 'stripe-fintech' },
+  'tpl-07-vercel-deploy-observability': { industries: ['ai-devtools', 'industrial-ops'], audiences: ['developer'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
+  'tpl-08-attio-crm-deal-pipeline':    { industries: ['enterprise-erp', 'commerce'], audiences: ['operator', 'executive'], platforms: ['desktop'], density: 'medium', aesthetic: 'swiss-editorial' },
+  'tpl-09-warroom-sla-incident-cockpit': { industries: ['industrial-ops', 'ai-devtools'], audiences: ['developer', 'executive'], platforms: ['desktop', 'cockpit'], density: 'high', aesthetic: 'fey-dark-terminal' },
+  'tpl-10-mercury-treasury-accounts':  { industries: ['fintech', 'enterprise-erp'], audiences: ['executive', 'operator'], platforms: ['desktop'], density: 'high', aesthetic: 'stripe-fintech' },
+  'tpl-11-notion-knowledge-wiki':      { industries: ['collab-saas', 'enterprise-erp'], audiences: ['employee', 'developer'], platforms: ['desktop'], density: 'editorial', aesthetic: 'swiss-editorial' },
+  'tpl-12-grafana-metrics-explorer':   { industries: ['industrial-ops', 'ai-devtools'], audiences: ['developer'], platforms: ['desktop', 'cockpit'], density: 'high', aesthetic: 'fey-dark-terminal' },
+  'tpl-13-posthog-product-analytics':  { industries: ['commerce', 'collab-saas'], audiences: ['operator', 'executive'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
+  'tpl-14-raycast-ai-command-hub':     { industries: ['ai-devtools', 'collab-saas'], audiences: ['developer', 'employee'], platforms: ['desktop'], density: 'medium', aesthetic: 'fey-dark-terminal' },
+
+  // Signature cards (01..07)
+  '01-glassmorphism-immersive':        { industries: ['consumer-media'], audiences: ['consumer'], platforms: ['mobile-h5', 'desktop'], density: 'editorial', aesthetic: 'spatial-glass' },
+  '02-editorial-magazine':             { industries: ['consumer-media', 'collab-saas'], audiences: ['consumer', 'executive'], platforms: ['mobile-h5', 'desktop'], density: 'editorial', aesthetic: 'swiss-editorial' },
+  '03-bento-grid':                     { industries: ['consumer-media', 'enterprise-erp'], audiences: ['consumer', 'executive'], platforms: ['mobile-h5', 'desktop'], density: 'editorial', aesthetic: 'apple-bento' },
+  '04-soft-ceramic':                   { industries: ['industrial-ops', 'consumer-media'], audiences: ['consumer', 'operator'], platforms: ['mobile-h5'], density: 'editorial', aesthetic: 'expressive-craft' },
+  '05-skeuomorphic-ticket':            { industries: ['commerce', 'consumer-media'], audiences: ['consumer'], platforms: ['mobile-h5'], density: 'editorial', aesthetic: 'expressive-craft' },
+  '06-obsidian-gold-vip':              { industries: ['fintech', 'commerce', 'consumer-media'], audiences: ['consumer', 'executive'], platforms: ['mobile-h5'], density: 'editorial', aesthetic: 'expressive-craft' },
+  '07-neo-brutalist-interactive':      { industries: ['consumer-media', 'commerce'], audiences: ['consumer'], platforms: ['mobile-h5', 'desktop'], density: 'editorial', aesthetic: 'expressive-craft' },
+};
+
+function inferTaxonomy(item, catId) {
+  const override = EXPLICIT_TAGS[item.id];
+  if (override) return override;
+
+  const text = [
+    item.name, item.en, item.bestFor || '', ...(item.scenarios || []), ...(item.interactions || []), ...(item.reusableParts || [])
+  ].join(' ').toLowerCase();
+
+  const industries = new Set();
+  const audiences = new Set();
+  const platforms = new Set();
+  let density = 'medium';
+
+  // Category baselines
+  if (catId === 'h5-ai') {
+    industries.add('ai-devtools');
+    audiences.add('developer');
+    audiences.add('employee');
+    platforms.add('desktop');
+    platforms.add('mobile-h5');
+  } else if (catId === 'h5-editors') {
+    industries.add('ai-devtools');
+    industries.add('collab-saas');
+    audiences.add('developer');
+    audiences.add('operator');
+    platforms.add('desktop');
+    density = 'high';
+  } else if (catId === 'h5-commerce') {
+    industries.add('commerce');
+    audiences.add('operator');
+    audiences.add('consumer');
+    platforms.add('desktop');
+    platforms.add('mobile-h5');
+  } else if (catId === 'h5-collab') {
+    industries.add('collab-saas');
+    industries.add('enterprise-erp');
+    audiences.add('employee');
+    audiences.add('operator');
+    platforms.add('desktop');
+    platforms.add('wecom');
+  } else if (catId === 'h5-mobile') {
+    industries.add('consumer-media');
+    industries.add('universal');
+    audiences.add('consumer');
+    audiences.add('employee');
+    platforms.add('mobile-h5');
+    platforms.add('wecom');
+  } else if (catId === 'data-viz') {
+    industries.add('enterprise-erp');
+    audiences.add('operator');
+    audiences.add('executive');
+    platforms.add('desktop');
+    density = 'high';
+  } else if (catId === 'h5-forms') {
+    industries.add('universal');
+    industries.add('enterprise-erp');
+    audiences.add('operator');
+    audiences.add('employee');
+    platforms.add('desktop');
+    platforms.add('mobile-h5');
+  } else if (catId === 'h5-states') {
+    industries.add('universal');
+    industries.add('enterprise-erp');
+    audiences.add('developer');
+    audiences.add('operator');
+    platforms.add('desktop');
+  } else if (catId === 'h5-cards') {
+    industries.add('commerce');
+    industries.add('consumer-media');
+    audiences.add('executive');
+    audiences.add('consumer');
+    platforms.add('desktop');
+    platforms.add('mobile-h5');
+    density = 'editorial';
+  } else if (catId === 'motion-fx') {
+    industries.add('universal');
+    industries.add('consumer-media');
+    audiences.add('consumer');
+    audiences.add('developer');
+    platforms.add('desktop');
+    platforms.add('mobile-h5');
+    density = 'editorial';
+  } else {
+    industries.add('universal');
+    audiences.add('employee');
+    audiences.add('operator');
+    platforms.add('desktop');
+    platforms.add('mobile-h5');
+  }
+
+  // Keyword refinements (word-bounded to avoid false positives like "detail" matching "ai" or "表单" matching "表")
+  if (/金融|财资|财务|对账|账单|发票|货币|换汇|银行|k\s*线|\bohlc\b|\bkyc\b|司库|信用|资金|折算|含税|增值税/.test(text)) {
+    industries.add('fintech');
+    audiences.add('operator');
+    audiences.add('executive');
+  }
+  if (/\berp\b|台账|审批|预算|\brbac\b|权限矩阵|审计日志|多租户|签批|公章|合规|合同|\bcrm\b|商机/.test(text)) {
+    industries.add('enterprise-erp');
+    audiences.add('operator');
+    audiences.add('employee');
+  }
+  if (/\bgpu\b|算力|运维|监控|硬件|工业|\biot\b|\bsla\b|故障|遥测|终端日志|耗时分布|可用性|\buptime\b|集群|旋钮|\bled\b/.test(text)) {
+    industries.add('industrial-ops');
+    audiences.add('developer');
+    if (/驾驶舱|仪表|监控|大屏|遥测/.test(text)) platforms.add('cockpit');
+    density = 'high';
+  }
+  if (/\bai\b|\bagent\b|大模型|token\s*预算|\brag\b|\bprompt\b|语义检索|向量|盲测|评测|\bdiff\b|代码块|\bsql\b|\bjson\b|正则|\bwebhook\b|api\s*密钥|\bschema\b/.test(text)) {
+    industries.add('ai-devtools');
+    audiences.add('developer');
+  }
+  if (/电商|购物车|满减|优惠券|收银台|支付方式|物流|退款|定价|订阅|席位|\blicense\b|报价|结算/.test(text)) {
+    industries.add('commerce');
+  }
+  if (/看板泳道|日程排班|站会|\bokr\b|团队投票|会议纪要|协同讨论|行内批注|工单分诊|路线图|知识库/.test(text)) {
+    industries.add('collab-saas');
+    audiences.add('employee');
+  }
+  if (/企微|企业微信|钉钉|审批流|站会打卡|语音消息|通讯录|侧边栏/.test(text)) {
+    platforms.add('wecom');
+    platforms.add('mobile-h5');
+    audiences.add('employee');
+  }
+  if (/高管|\bceo\b|\bcfo\b|\bkpi\b|营收|毛利|转化漏斗|同期群|\broi\b|驾驶舱/.test(text)) {
+    audiences.add('executive');
+    if (catId === 'data-viz') platforms.add('cockpit');
+  }
+  if (/数据表|透视表|审批表|预算表|矩阵|台账|日志流|代码块|\bsql\b|\bjson\b|k\s*线|箱线|甘特|\brbac\b|审计|密钥|\bwebhook\b|分诊|负荷/.test(text)) {
+    density = 'high';
+  }
+  if (/杂志|年报|bento|毛玻璃|证言|故事|遮罩|跑马灯|3d|聚光灯|空态|404|里程表|等轴/.test(text)) {
+    density = 'editorial';
+  }
+
+  // Keep tags clean & concise (max 3 per facet)
+  const cleanSet = (set, fallback) => {
+    const arr = Array.from(set);
+    if (arr.length > 1 && arr.includes('universal')) {
+      const filtered = arr.filter((x) => x !== 'universal');
+      if (filtered.length <= 2) return filtered.concat('universal');
+      return filtered.slice(0, 3);
+    }
+    return arr.length ? arr.slice(0, 3) : fallback;
+  };
+
+  return {
+    industries: cleanSet(industries, ['universal']),
+    audiences: cleanSet(audiences, ['operator']),
+    platforms: cleanSet(platforms, ['desktop']),
+    density,
+    aesthetic: normalizeAesthetic(item.aesthetic, item, catId),
+  };
+}
+
 const regPath = path.join(ROOT, 'registry.json');
 const existing = JSON.parse(fs.readFileSync(regPath, 'utf8'));
 
@@ -62,7 +302,7 @@ function listHtml(relDir) {
     .map((f) => `${relDir}/${f}`);
 }
 
-function normalizeItem(meta, relFile) {
+function normalizeItem(meta, relFile, catId) {
   const base = existingByFile.get(relFile) || {};
   const merged = { ...base, ...meta, file: relFile };
   if (!merged.themeSupport) {
@@ -74,6 +314,12 @@ function normalizeItem(meta, relFile) {
   if (!merged.scenarios) merged.scenarios = [];
   if (!merged.tokens) merged.tokens = ['--kb-accent-indigo', '--kb-border-subtle', '--kb-font-mono'];
   if (!merged.interactions) merged.interactions = [];
+  const tax = inferTaxonomy(merged, catId);
+  merged.industries = tax.industries;
+  merged.audiences = tax.audiences;
+  merged.platforms = tax.platforms;
+  merged.density = tax.density;
+  merged.aesthetic = tax.aesthetic;
   delete merged.category;
   return merged;
 }
@@ -90,7 +336,7 @@ for (const def of CATEGORY_DEFS) {
     if (!parsed && !ex) {
       throw new Error(`File ${relFile} has neither AI_UI_KB_META nor existing registry entry`);
     }
-    items.push(normalizeItem(parsed || ex, relFile));
+    items.push(normalizeItem(parsed || ex, relFile, def.id));
   }
   totalComps += items.length;
   newCategories.push({
@@ -111,7 +357,7 @@ const tplItems = tplFiles.map((relFile) => {
   if (!parsed && !ex) {
     throw new Error(`Template ${relFile} missing metadata`);
   }
-  return normalizeItem(parsed || ex, relFile);
+  return normalizeItem(parsed || ex, relFile, 'templates');
 });
 tplItems.sort((a, b) => {
   const na = parseInt(String(a.num || '99').replace(/\D/g, ''), 10) || 99;
@@ -121,7 +367,8 @@ tplItems.sort((a, b) => {
 
 const totalAll = totalComps + tplItems.length;
 
-existing.schemaVersion = '3.1.0';
+existing.schemaVersion = '3.2.0';
+existing.taxonomy = TAXONOMY;
 const compLayer = existing.architecture.find((x) => x.id === 'components');
 compLayer.label = `组件库（${totalComps} 套）`;
 compLayer.summary = `${totalComps} 套零依赖精选基准件：` + newCategories.map((c) => `${c.label} ${c.items.length}`).join(' + ') + '。';
@@ -138,12 +385,19 @@ fs.writeFileSync(regPath, JSON.stringify(existing, null, 2) + '\n', 'utf8');
 const llmsLines = [
   '# ai-ui-kb — AI Visual & UI Knowledge Base',
   '',
-  `> AI 视觉与移动端/Web UI 知识库（v3.1 · ${totalAll} 套零依赖精选范本：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰业务整页模板 + 全量明暗双态适配 + W3C DTCG Design Tokens + 生态标准推荐 + AI 一句话项目选型 Skill & CLI + 无头 Chrome 全量像素质检）。`,
+  `> AI 视觉与移动端/Web UI 知识库（v3.2 · ${totalAll} 套零依赖精选范本：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰业务整页模板 + 5 维行业/受众/终端/密度/流派标签体系 + 全量明暗双态适配 + W3C DTCG Design Tokens + 生态标准推荐 + AI 一句话项目选型 Skill & CLI + 无头 Chrome 全量像素质检）。`,
   '',
   'Repository: https://github.com/zlz3907/ai-ui-kb',
   'Live Workbench (GitHub Pages): https://zlz3907.github.io/ai-ui-kb/',
   `Raw Base URL: ${RAW_BASE}`,
   'License: MIT',
+  '',
+  '## 5-Dimension Selection Taxonomy (in `registry.json` -> `taxonomy`)',
+  `- **Industries**: ${TAXONOMY.industries.map((x) => `\`${x.id}\` (${x.label})`).join(' · ')}`,
+  `- **Audiences**: ${TAXONOMY.audiences.map((x) => `\`${x.id}\` (${x.label})`).join(' · ')}`,
+  `- **Platforms**: ${TAXONOMY.platforms.map((x) => `\`${x.id}\` (${x.label})`).join(' · ')}`,
+  `- **Density**: ${TAXONOMY.density.map((x) => `\`${x.id}\` (${x.label})`).join(' · ')}`,
+  `- **Aesthetics**: ${TAXONOMY.aesthetics.map((x) => `\`${x.id}\` (${x.label})`).join(' · ')}`,
   '',
   '## Core Principles for AI Agents',
   '- Treat `tokens/tokens.css`, `registry.json`, and `components/**/*.html` as the canonical visual & interaction source of truth.',
@@ -198,7 +452,7 @@ llmsLines.push(
 
 fs.writeFileSync(path.join(ROOT, 'llms.txt'), llmsLines.join('\n'), 'utf8');
 
-console.log(`✓ Synced registry.json (v3.1.0) & llms.txt: ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates)`);
+console.log(`✓ Synced registry.json (v3.2.0) & llms.txt: ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates) with 5-dim taxonomy`);
 for (const c of newCategories) {
   console.log(`  - ${c.label.padEnd(10)} (${c.id.padEnd(13)}): ${c.items.length}`);
 }

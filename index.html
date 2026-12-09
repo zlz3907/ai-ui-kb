@@ -674,6 +674,67 @@
       background: var(--wb-bg-subtle);
     }
 
+    .tax-filter-bar {
+      padding: 12px 32px;
+      border-bottom: 1px solid var(--wb-border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: var(--wb-bg);
+    }
+
+    .tax-label {
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--wb-text-3);
+      letter-spacing: 0.03em;
+      white-space: nowrap;
+      margin-right: 4px;
+    }
+
+    .tax-select {
+      height: 30px;
+      padding: 0 26px 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
+      color: var(--wb-text-1);
+      font-size: 12px;
+      font-family: inherit;
+      font-weight: 500;
+      cursor: pointer;
+      outline: none;
+      max-width: 100%;
+    }
+
+    .tax-select.is-active {
+      border-color: var(--wb-accent);
+      background: color-mix(in srgb, var(--wb-accent) 10%, var(--wb-bg));
+      color: var(--wb-accent);
+      font-weight: 600;
+    }
+
+    .tax-reset {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--wb-border);
+      background: transparent;
+      color: var(--wb-text-2);
+      font-size: 12px;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .tax-reset:hover { color: var(--wb-text-1); border-color: var(--wb-border-strong); }
+
+    @media (max-width: 768px) {
+      .overview-band, .tax-filter-bar { padding: 12px 16px; }
+    }
+
     .llms-inline {
       font-family: var(--kb-font-mono);
       font-size: 12px;
@@ -1437,7 +1498,7 @@
         <a class="brand" href="#overview">
           <span class="brand-mark">KB</span>
           <span>ai-ui-kb</span>
-          <span class="ver-pill">v3.1</span>
+          <span class="ver-pill">v3.2</span>
         </a>
         <button class="icon-btn" id="themeBtn" type="button" aria-label="切换明暗主题" title="切换明暗主题">🌙</button>
       </div>
@@ -1590,6 +1651,11 @@
         route: 'overview', // overview | card:<id> | tokens | anti-patterns | interactions | adapters | ai | roadmap:<id>
         overviewCat: 'all',
         overviewLimit: 12,
+        filterIndustry: 'all',
+        filterAudience: 'all',
+        filterPlatform: 'all',
+        filterDensity: 'all',
+        filterAesthetic: 'all',
         stageMode: 'canvas', // canvas | phone
         viewTab: 'preview', // preview | code
         codeTab: 'snippet', // snippet | full | vue3
@@ -1598,6 +1664,16 @@
         cart: new Set(),
         targetStack: 'vue3-tw4' // vue3-tw4 | react-tw | vanilla
       };
+
+      function getTaxonomy() {
+        return REGISTRY.taxonomy || { industries: [], audiences: [], platforms: [], density: [], aesthetics: [] };
+      }
+
+      function taxLabel(group, id) {
+        const list = getTaxonomy()[group] || [];
+        const hit = list.find((x) => x.id === id);
+        return hit ? hit.label : id;
+      }
 
       const sidebarNav = document.getElementById('sidebarNav');
       const mainPane = document.getElementById('mainPane');
@@ -2028,22 +2104,50 @@
         };
 
         const q = state.search.trim().toLowerCase();
+        const tax = getTaxonomy();
+        const hasTaxFilter =
+          state.filterIndustry !== 'all' ||
+          state.filterAudience !== 'all' ||
+          state.filterPlatform !== 'all' ||
+          state.filterDensity !== 'all' ||
+          state.filterAesthetic !== 'all';
+
         const filteredItems = (state.overviewCat === 'all'
           ? ALL_ITEMS
           : ALL_ITEMS.filter((it) => it.categoryId === state.overviewCat)
         ).filter((c) => {
+          if (state.filterIndustry !== 'all' && !(c.industries || []).includes(state.filterIndustry)) return false;
+          if (state.filterAudience !== 'all' && !(c.audiences || []).includes(state.filterAudience)) return false;
+          if (state.filterPlatform !== 'all' && !(c.platforms || []).includes(state.filterPlatform)) return false;
+          if (state.filterDensity !== 'all' && c.density !== state.filterDensity) return false;
+          if (state.filterAesthetic !== 'all' && c.aesthetic !== state.filterAesthetic) return false;
           if (!q) return true;
-          return (c.num + ' ' + c.name + ' ' + c.en + ' ' + (c.scenarios || []).join(' ') + ' ' + (c.bestFor || '') + ' ' + (c.reusableParts || []).join(' ') + ' ' + c.categoryLabel).toLowerCase().includes(q);
+          const taxWords = [
+            ...(c.industries || []).map((id) => taxLabel('industries', id) + ' ' + id),
+            ...(c.audiences || []).map((id) => taxLabel('audiences', id) + ' ' + id),
+            ...(c.platforms || []).map((id) => taxLabel('platforms', id) + ' ' + id),
+            taxLabel('density', c.density || ''),
+            taxLabel('aesthetics', c.aesthetic || '')
+          ].join(' ');
+          return (c.num + ' ' + c.name + ' ' + c.en + ' ' + (c.scenarios || []).join(' ') + ' ' + (c.bestFor || '') + ' ' + (c.reusableParts || []).join(' ') + ' ' + c.categoryLabel + ' ' + taxWords).toLowerCase().includes(q);
         });
         const shownItems = filteredItems.slice(0, state.overviewLimit);
         const remaining = Math.max(0, filteredItems.length - shownItems.length);
 
+        const renderTaxSelect = (id, label, list, val) =>
+          '<select class="tax-select' + (val !== 'all' ? ' is-active' : '') + '" id="' + id + '" aria-label="' + label + '">' +
+            '<option value="all">' + label + '：全部</option>' +
+            (list || []).map((opt) =>
+              '<option value="' + opt.id + '"' + (val === opt.id ? ' selected' : '') + '>' + label + ' · ' + opt.label + '</option>'
+            ).join('') +
+          '</select>';
+
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
-              '<p class="breadcrumb">AI-UI-KB v3.1 / ' + ALL_ITEMS.length + ' CURATED ZERO-DEPENDENCY DEMOS · DUAL THEME · AI KIT SELECTOR</p>' +
+              '<p class="breadcrumb">AI-UI-KB v3.2 / ' + ALL_ITEMS.length + ' CURATED DEMOS · 5-DIM TAXONOMY · DUAL THEME · AI KIT SELECTOR</p>' +
               '<h1 class="view-title">AI 视觉与 UI 知识库</h1>' +
-              '<p class="view-sub">高审美共识驱动的个人与项目视觉知识库：收录 <strong>' + ALL_ITEMS.length + ' 套零依赖精选范本</strong>（全量支持明暗双态与无头 Chrome 像素质检），覆盖表单日期、多维表格、BI 驾驶舱、AI 协同、动效与系统态原语。</p>' +
+              '<p class="view-sub">高审美共识驱动的个人与项目视觉知识库：收录 <strong>' + ALL_ITEMS.length + ' 套零依赖精选范本</strong>（全量 5 维行业/受众/终端/密度/流派标签 + 明暗双态 + 无头 Chrome 像素质检），支持按行业受众秒级筛选与 AI 一句话项目选型。</p>' +
             '</div>' +
             '<div class="action-group">' +
               '<button class="btn btn-primary" type="button" id="ovCopyLlms">复制 llms.txt 链接</button>' +
@@ -2071,12 +2175,30 @@
             '<span style="font-size:12px;color:var(--wb-text-3);">当前展示 ' + shownItems.length + ' / ' + filteredItems.length + ' 套（按需分批加载以保持 60fps 流畅）</span>' +
           '</section>' +
 
-          '<section class="wall-grid" aria-label="去盒化组件展墙">' +
+          '<section class="tax-filter-bar" aria-label="5 维行业受众标签筛选">' +
+            '<span class="tax-label">5 维选型筛选</span>' +
+            renderTaxSelect('taxInd', '行业', tax.industries, state.filterIndustry) +
+            renderTaxSelect('taxAud', '受众', tax.audiences, state.filterAudience) +
+            renderTaxSelect('taxPlat', '终端', tax.platforms, state.filterPlatform) +
+            renderTaxSelect('taxDens', '密度', tax.density, state.filterDensity) +
+            renderTaxSelect('taxAes', '流派', tax.aesthetics, state.filterAesthetic) +
+            (hasTaxFilter ? '<button type="button" class="tax-reset" id="taxResetBtn">重置筛选 ✕</button>' : '') +
+          '</section>' +
+
+          (shownItems.length === 0
+            ? '<div style="padding:56px 24px;text-align:center;color:var(--wb-text-2);border-bottom:1px solid var(--wb-border);">' +
+                '<p style="font-size:15px;font-weight:650;color:var(--wb-text-1);">当前筛选组合下暂无匹配范本</p>' +
+                '<p style="margin-top:6px;font-size:12.5px;color:var(--wb-text-3);">可放宽行业/受众/终端筛选条件，或点击下方按钮重置。</p>' +
+                '<button type="button" class="btn btn-primary" id="emptyResetBtn" style="margin-top:14px;">清空全部筛选条件</button>' +
+              '</div>'
+            : '<section class="wall-grid" aria-label="去盒化组件展墙">' +
             shownItems.map((c) => {
               const curTheme = getTheme();
               const bgLight = c.stageBg;
               const bgDark = getStageBg(c, 'dark');
               const bgNow = getStageBg(c, curTheme);
+              const indTag = (c.industries || []).slice(0, 1).map((id) => taxLabel('industries', id)).join('');
+              const audTag = (c.audiences || []).slice(0, 1).map((id) => taxLabel('audiences', id)).join('');
               return (
                 '<article class="wall-cell' + (c.layout === 'wide' ? ' is-wide' : '') + '">' +
                   '<div class="wall-viewport" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
@@ -2085,7 +2207,7 @@
                   '<div class="wall-caption">' +
                     '<div>' +
                       '<div class="wall-title"><span class="nav-num">' + c.num + '</span>' + c.name + '</div>' +
-                      '<div class="wall-sub">' + c.categoryLabel + ' · ' + (c.scenarios || []).slice(0, 2).join(' / ') + '</div>' +
+                      '<div class="wall-sub">' + c.categoryLabel + (indTag ? ' · ' + indTag : '') + (audTag ? ' · ' + audTag : '') + ' · ' + (c.scenarios || []).slice(0, 1).join('') + '</div>' +
                     '</div>' +
                     '<div class="wall-actions">' +
                       '<button class="btn ' + (state.cart.has(c.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (state.cart.has(c.id) ? '✓ 已选' : '+ 选品') + '</button>' +
@@ -2095,7 +2217,7 @@
                 '</article>'
               );
             }).join('') +
-          '</section>' +
+          '</section>') +
 
           (remaining > 0
             ? '<div style="padding:24px 32px 36px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;border-bottom:1px solid var(--wb-border);">' +
@@ -2114,6 +2236,29 @@
             renderOverview();
           });
         });
+        const bindTax = (elId, key) => {
+          const sel = document.getElementById(elId);
+          if (sel) sel.addEventListener('change', () => { state[key] = sel.value; state.overviewLimit = 12; renderOverview(); });
+        };
+        bindTax('taxInd', 'filterIndustry');
+        bindTax('taxAud', 'filterAudience');
+        bindTax('taxPlat', 'filterPlatform');
+        bindTax('taxDens', 'filterDensity');
+        bindTax('taxAes', 'filterAesthetic');
+        const resetAllTax = () => {
+          state.filterIndustry = 'all';
+          state.filterAudience = 'all';
+          state.filterPlatform = 'all';
+          state.filterDensity = 'all';
+          state.filterAesthetic = 'all';
+          state.overviewCat = 'all';
+          state.overviewLimit = 12;
+          renderOverview();
+        };
+        const resetBtn = document.getElementById('taxResetBtn');
+        if (resetBtn) resetBtn.addEventListener('click', resetAllTax);
+        const emptyResetBtn = document.getElementById('emptyResetBtn');
+        if (emptyResetBtn) emptyResetBtn.addEventListener('click', resetAllTax);
         const moreBtn = document.getElementById('loadMoreBtn');
         if (moreBtn) {
           moreBtn.addEventListener('click', () => {
@@ -2217,7 +2362,15 @@
 
           '<section class="spec-strip">' +
             '<div class="spec-col">' +
-              '<p class="spec-label">适用场景与选型边界</p>' +
+              '<p class="spec-label">5 维行业 / 受众 / 终端 / 密度 / 流派标签（点击反查同类）</p>' +
+              '<div class="spec-pills">' +
+                (card.industries || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterIndustry:' + id + '">行业 · ' + escapeHtml(taxLabel('industries', id)) + '</button>').join('') +
+                (card.audiences || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterAudience:' + id + '">受众 · ' + escapeHtml(taxLabel('audiences', id)) + '</button>').join('') +
+                (card.platforms || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterPlatform:' + id + '">终端 · ' + escapeHtml(taxLabel('platforms', id)) + '</button>').join('') +
+                (card.density ? '<button type="button" class="pill" data-jump-tax="filterDensity:' + card.density + '">密度 · ' + escapeHtml(taxLabel('density', card.density)) + '</button>' : '') +
+                (card.aesthetic ? '<button type="button" class="pill pill-mono" data-jump-tax="filterAesthetic:' + card.aesthetic + '">流派 · ' + escapeHtml(taxLabel('aesthetics', card.aesthetic)) + '</button>' : '') +
+              '</div>' +
+              '<p class="spec-label" style="margin-top:12px;">适用场景与选型边界</p>' +
               '<div class="spec-pills">' + card.scenarios.map((s) => '<span class="pill">' + s + '</span>').join('') + '</div>' +
               (card.bestFor ? '<p style="margin-top:10px;font-size:12px;color:var(--wb-text-2);line-height:1.5;"><strong>推荐：</strong>' + escapeHtml(card.bestFor) + '</p>' : '') +
               (card.avoidWhen ? '<p style="margin-top:4px;font-size:12px;color:var(--wb-danger);line-height:1.5;"><strong>慎用：</strong>' + escapeHtml(card.avoidWhen) + '</p>' : '') +
@@ -2915,6 +3068,20 @@
           if (state.openGroups.has(id)) state.openGroups.delete(id);
           else state.openGroups.add(id);
           renderSidebar();
+          return;
+        }
+        const jumpTax = e.target.closest('[data-jump-tax]');
+        if (jumpTax) {
+          const [key, val] = jumpTax.dataset.jumpTax.split(':');
+          state.filterIndustry = 'all';
+          state.filterAudience = 'all';
+          state.filterPlatform = 'all';
+          state.filterDensity = 'all';
+          state.filterAesthetic = 'all';
+          state.overviewCat = 'all';
+          state.overviewLimit = 12;
+          if (key && val) state[key] = val;
+          navigate('overview');
           return;
         }
         const trigger = e.target.closest('[data-route]');
