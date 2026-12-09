@@ -186,7 +186,7 @@ function buildStackLabel(stack) {
 
 function printHelp() {
   console.log(`
-ai-ui-kb CLI v3.2 (Zero-Dependency)
+ai-ui-kb CLI v3.3 (Zero-Dependency)
 
 Usage:
   npx github:zlz3907/ai-ui-kb taxonomy
@@ -285,7 +285,7 @@ async function main() {
       const pairs = [
         [['bi', '看板', '驾驶舱', '营收', '资金', '财务', 'ceo', 'cfo', '财资', '账单'], ['tpl-01', 'tpl-03', 'tpl-04', 'tpl-06', 'tpl-10', 'tpl-13', 'dv-07', 'dv-09', 'dv-17', 'fm-05']],
         [['工业', '硬件', 'gpu', '算力', '运维', '工厂', 'iot', '监控', 'sla', '故障', '告警', 'grafana'], ['tpl-02', 'tpl-07', 'tpl-09', 'tpl-12', 'dv-03', 'dv-01', 'dv-14', 'dv-20', 'dv-24', 'ct-02', 'nv-11']],
-        [['erp', '台账', '审批', '预算', '表格', '中后台', 'crm', '商机', '研发', '迭代', '知识库', 'wiki'], ['tpl-05', 'tpl-08', 'tpl-11', 'dv-05', 'dv-04', 'dv-06', 'fm-02', 'fm-05', 'ov-04', 'fx-02', 'st-06']],
+        [['erp', '台账', '审批', '预算', '表格', '中后台', 'crm', '商机', '研发', '迭代', '知识库', 'wiki', 'devexpress', 'dev', '分组', '汇总', '合并', '科目', '树', '筛选器', '列设置', '固定列'], ['tpl-15', 'dv-25', 'dv-26', 'fm-23', 'tpl-05', 'tpl-08', 'tpl-11', 'dv-05', 'dv-04', 'dv-06', 'fm-02', 'fm-05', 'ov-04', 'fx-02', 'st-06']],
         [['企微', '企业微信', '手机', 'h5', '移动'], ['ai-04', 'dv-03', 'nv-01', 'nv-12', 'ov-01', 'ov-03', 'mb-']],
         [['ai', '智能', 'agent', '对话', '思考', '模型', '提示词', '评测', 'diff', 'rag', 'raycast'], ['tpl-14', 'ai-01', 'ai-02', 'ai-04', 'ai-05', 'ai-06', 'ai-07', 'ai-09', 'ai-13', 'ai-14', 'ai-15', 'fx-05']],
         [['表单', 'input', 'radio', 'checkbox', '上传', '日期', '日历', '筛选', '标签', '签名', 'cron', '预约'], ['fm-01', 'fm-02', 'fm-03', 'fm-04', 'fm-05', 'fm-06', 'fm-10', 'fm-12', 'fm-13', 'fm-15']],

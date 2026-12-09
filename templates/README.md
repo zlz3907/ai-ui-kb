@@ -1,6 +1,6 @@
-# 旗舰整页业务模板（`templates/` · 14 套）
+# 旗舰整页业务模板（`templates/` · 15 套）
 
-14 套具备极高视觉辨识度、零 AI 塑料味的真实业务整页样板，覆盖金融终端、德系工业仪表、瑞士年报沙盘、Apple Bento、Linear 研发、Stripe 财务、Vercel 发布、Attio 商机、故障战情室、Mercury 企业司库、Notion 知识库、Grafana 指标观测、PostHog 增长分析与 Raycast AI 中枢（全部通过无头 Chrome 明暗双态与 320px/373px 质检）。
+15 套具备极高视觉辨识度、零 AI 塑料味的真实业务整页样板，覆盖金融终端、德系工业仪表、瑞士年报沙盘、Apple Bento、Linear 研发、Stripe 财务、Vercel 发布、Attio 商机、故障战情室、Mercury 企业司库、Notion 知识库、Grafana 指标观测、PostHog 增长分析、Raycast AI 中枢与 DevExpress 级高密度 ERP 单据工作台（全部通过无头 Chrome 明暗双态与 320px/373px 质检）。
 
 | 编号 | 文件名 | 模板名称 | 视觉流派与标杆 | 主题支持 |
 | --- | --- | --- | --- | --- |
@@ -18,3 +18,4 @@
 | **TPL-12** | `grafana-metrics-explorer.html` | **Grafana × Datadog 极客级实时指标观测台** | Grafana PromQL & Telemetry | 暗色专属 |
 | **TPL-13** | `posthog-product-analytics.html` | **PostHog 风格产品增长漏斗与留存工作台** | PostHog Funnels & Cohorts | 明暗双态 |
 | **TPL-14** | `raycast-ai-command-hub.html` | **Raycast × Arc AI 桌面指令启动中枢** | Raycast Command Palette & AI | 暗色专属 |
+| **TPL-15** | `erp-power-grid-workbench.html` | **现代高密度 ERP 单据与多维分组工作台** | DevExpress XtraGrid 现代重构 × Linear | 明暗双态 |

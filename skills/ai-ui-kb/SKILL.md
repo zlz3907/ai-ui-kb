@@ -2,21 +2,21 @@
 name: ai-ui-kb
 description: >-
   Personal high-craft Visual & UI Knowledge Base and Project UI-Kit Architect skill
-  (zlz3907/ai-ui-kb, v3.2 · 208 curated demos with 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy). Use whenever: (1) the user asks to
+  (zlz3907/ai-ui-kb, v3.3 · 212 curated demos with 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy & DevExpress-grade ERP Power Grid suite). Use whenever: (1) the user asks to
   select/recommend a tailored set of UI components & ecosystem libraries for a project
   from one sentence of requirements ("帮我选一套适合这个项目的组件库"), or (2) designing,
-  generating, or refactoring BI dashboards, executive cockpits, ERP tables, full-spectrum
+  generating, or refactoring BI dashboards, executive cockpits, DevExpress-grade ERP power grids/trees/filter editors, full-spectrum
   forms/date-pickers, editors/code canvases, commerce/billing flows, collab/kanban tools,
   mobile H5 gestures, AI-native workflows, controls, overlays, navigation, or system states
   in Vue 3 + Tailwind v4, React + Tailwind, or Vanilla with full Light/Dark theme support.
 ---
 
-# ai-ui-kb — Visual Consensus & Project UI-Kit Architect Skill (v3.2 · 208 Demos · 5-Dim Taxonomy)
+# ai-ui-kb — Visual Consensus & Project UI-Kit Architect Skill (v3.3 · 212 Demos · 5-Dim Taxonomy)
 
 This skill connects any coding session to the user's curated open-source visual knowledge base (**`zlz3907/ai-ui-kb`**, local path `/Users/zhonglizhi/workspace/ai-ui-kb`, remote `https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/`).
 
 ## Source of Truth Files
-- **Structured Selection Manifest (208 Demos + 5-Dim Taxonomy)**: `registry.json` — includes top-level `taxonomy` dictionary (`industries`, `audiences`, `platforms`, `density`, `aesthetics`) and every component/template carries `industries[]`, `audiences[]`, `platforms[]`, `density`, normalized `aesthetic`, `bestFor`, `avoidWhen`, `pairsWith`, `reusableParts`, `themeSupport` (`dual` | `dark-only`), `scenarios`, `tokens`, and `interactions`.
+- **Structured Selection Manifest (212 Demos + 5-Dim Taxonomy)**: `registry.json` — includes top-level `taxonomy` dictionary (`industries`, `audiences`, `platforms`, `density`, `aesthetics`) and every component/template carries `industries[]`, `audiences[]`, `platforms[]`, `density`, normalized `aesthetic`, `bestFor`, `avoidWhen`, `pairsWith`, `reusableParts`, `themeSupport` (`dual` | `dark-only`), `scenarios`, `tokens`, and `interactions`.
 - **Curated External Ecosystem Standards**: `guidelines/ecosystem-standards.md` (Icons: Tabler / Lucide / Phosphor / Iconify; Headless Tables: TanStack Table v8; Forms & Primitives: Reka UI / Radix / Zod; Charts: Inline SVG / ECharts; Motion).
 - **W3C DTCG Design Tokens**: `tokens/tokens.css` & `tokens/design-tokens.json`.
 - **10 Mandatory Anti-Patterns**: `guidelines/anti-patterns.md`.
@@ -43,9 +43,9 @@ Trigger this mode whenever the user describes a project's domain/goals and asks 
 
 ---
 
-## Mode B: Complete v3.1 Catalog Map (208 Zero-Dependency CI-Verified Demos)
+## Mode B: Complete v3.3 Catalog Map (212 Zero-Dependency CI-Verified Demos)
 
-### 14 Flagship Full-Page Blueprints (`templates/TPL-1..TPL-14`)
+### 15 Flagship Full-Page Blueprints (`templates/TPL-1..TPL-15`)
 - **`TPL-1`**: Fey 精密暗夜金融终端驾驶舱 (`fey-financial-cockpit.html`, dark-only)
 - **`TPL-2`**: 德系工业精密仪器驾驶舱 (`industrial-telemetry-cockpit.html`, Braun × Teenage Engineering, dual)
 - **`TPL-3`**: 瑞士金融年报 · What-If 经营沙盘 (`swiss-editorial-bi-sandbox.html`, dual)
@@ -60,10 +60,11 @@ Trigger this mode whenever the user describes a project's domain/goals and asks 
 - **`TPL-12`**: Grafana × Datadog 极客级实时指标观测台 (`grafana-metrics-explorer.html`, dark-only)
 - **`TPL-13`**: PostHog 风格产品增长漏斗与留存工作台 (`posthog-product-analytics.html`, dual)
 - **`TPL-14`**: Raycast × Arc AI 桌面指令启动中枢 (`raycast-ai-command-hub.html`, dark-only)
+- **`TPL-15`**: 现代高密度 ERP 单据与多维分组工作台 (`erp-power-grid-workbench.html`, DevExpress XtraGrid 现代重构, dual)
 
-### 13 Deep Component Categories (194 Demos)
-- **表单与日期输入 (`components/h5-forms/` · `FM-1..22`)**: 呼吸表单、多选 Combobox、金额/Textarea/OTP、Radio/Checkbox/Select/上传、日期范围选择器、行内双击即改、银行卡/税号掩码、国际区号手机、色彩 Token 选择器、Cron 定时构建器、`@成员 /指令` 编辑器、多步骤 Wizard、手写电子签批公章、多级级联选择器、时段预约矩阵、URL Slug & KV 构造器、双向穿梭权限选择、跨时区日期时间联动、AND/OR 规则查询构造器、图片比例裁剪框、智能地址粘贴拆分、金融 KYC 实名步进。
-- **表格与数据可视化 (`components/data-viz/` · `DV-1..24`)**: 部署拓扑、智能数据表、GPU 监控、行内编辑透视表、ERP 批处理审批表、树形层级预算表、固定首列财务账单、方案差异对比矩阵、转化漏斗图、同期群留存热力阵、雷达能力对比图、资金流向桑基图、里程碑甘特图、实时终端日志流、Stephen Few 子弹图、矩形树图、金融 K 线 OHLC、箱线分位分布、堆叠面积 100% 占比、弧形遥测仪表组、网格区域气泡地图、相关性系数热力矩阵、高密度 Sparkline 墙、耗时分布直方图与 SLA 门禁线。
+### 13 Deep Component Categories (197 Demos)
+- **表单与日期输入 (`components/h5-forms/` · `FM-1..23`)**: 呼吸表单、多选 Combobox、金额/Textarea/OTP、Radio/Checkbox/Select/上传、日期范围选择器、行内双击即改、银行卡/税号掩码、国际区号手机、色彩 Token 选择器、Cron 定时构建器、`@成员 /指令` 编辑器、多步骤 Wizard、手写电子签批公章、多级级联选择器、时段预约矩阵、URL Slug & KV 构造器、双向穿梭权限选择、跨时区日期时间联动、AND/OR 规则查询构造器、图片比例裁剪框、智能地址粘贴拆分、金融 KYC 实名步进、**16 运算符树状嵌套高级筛选编辑器 (`FM-23` Filter Editor)**。
+- **表格与数据可视化 (`components/data-viz/` · `DV-1..26`)**: 部署拓扑、智能数据表、GPU 监控、行内编辑透视表、ERP 批处理审批表、树形层级预算表、固定首列财务账单、方案差异对比矩阵、转化漏斗图、同期群留存热力阵、雷达能力对比图、资金流向桑基图、里程碑甘特图、实时终端日志流、Stephen Few 子弹图、矩形树图、金融 K 线 OHLC、箱线分位分布、堆叠面积 100% 占比、弧形遥测仪表组、网格区域气泡地图、相关性系数热力矩阵、高密度 Sparkline 墙、耗时分布直方图与 SLA 门禁线、**DevExpress 风格拖拽分组/同值合并/动态汇总超级表 (`DV-25`)**、**高密度紧凑型会计科目与分类树 (`DV-26`)**。
 - **动效按钮与微控件 (`components/h5-controls/` · `CT-1..14`)**: 流光/变形按钮、长按防误触/步进器/Split/LED、一键复制变形、双滑块直方图调节器、德系旋转旋钮、Speed Dial FAB、表态点赞胶囊、物理键帽工具条、视图密度多态切换、NPS 满意度量表、可中止异步进度按钮、条件筛选栏重置、高危输入解锁按钮、磁吸微光 CTA。
 - **流行风格卡片 (`components/h5-cards/` · `01..14`)**: 毛玻璃、杂志编辑、轻 Bento、陶瓷浮雕、锯齿票券、曜石黑金、新粗野、定价对比卡、KPI 迷你趋势卡组、企业虚拟金融卡、更新日志卡、插件集成市场卡、合同文件预览卡、客户证言 ROI 案例卡。
 - **潮流微交互与动效 (`components/motion-fx/` · `FX-1..20`)**: 聚光灯 Bento、⌘K 命令面板、滚轮数字、液态玻璃 2.0、BlurText 动态流、3D 堆叠切卡、双轨无缝跑马灯、macOS 磁吸 Dock、字符解码动效、弹簧手风琴、优化前后拖拽对比幕布、阅读进度与吸顶目录、多人协同光标、光束脉冲流向图、指针聚光灯描边网格、液态弹簧胶囊切换、等轴测架构分层栈、机械翻页里程表、阻尼下拉刷新容器、杂志级动态排版遮罩切入。

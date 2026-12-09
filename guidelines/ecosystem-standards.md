@@ -25,14 +25,20 @@
 
 ## 2. 表格库推荐（Headless Logic + `ai-ui-kb` 视觉壳）
 
-传统 UI 库表格（Element / AntD 默认样式）往往边框厚重、行高僵硬、缺少键盘导航与行内编辑流畅感。
+传统 UI 库表格（Element / AntD 默认样式）往往边框厚重、行高僵硬、缺少键盘导航与行内编辑流畅感；而在国内重度 ERP（尤其是从 **DevExpress WinForms XtraGrid** 迁往 Web 的项目）中，老客户高度依赖**拖拽列分组、分组小计切换、列自定义、同值合并、高级树状 Filter Editor 与十万行紧凑科目树**。
 
-- **逻辑内核首选**：**`@tanstack/vue-table` / `@tanstack/react-table` (TanStack Table v8)**
-  - 完全无样式（Headless），原生支持多列排序、分组聚合（Group By）、列显隐、固定列、虚拟滚动（配合 `@tanstack/vue-virtual`）。
-- **视觉皮肤套用**：
-  - 高密度 ERP 审批台账 → 套 **`TPL-1`**（紧凑/舒适密度切换 + 悬浮批量操作条 + 右侧审批抽屉）
-  - 服务监控/指标表 → 套 **`DV-2`**（状态呼吸胶囊 + 行内 SVG Sparkline）
-  - 行内编辑/分组透视表 → 套 **`DV-4`**（点击单元格即编辑 + 按字段分组 + 底部汇总栏）
+- **按复杂度分 3 档选内核**：
+  1. **通用高质感 SaaS / BI 表（首选）**：**`@tanstack/vue-table` / `@tanstack/react-table` (TanStack Table v8)** + `@tanstack/vue-virtual`
+     - 完全无样式（Headless），原生支持多列排序、分组聚合（Group By）、列显隐/顺序、固定列与虚拟滚动。
+  2. **重度国内 ERP（Vue 3 替代 DevExpress 性价比首选）**：**`vxe-table` v4**（开源/企业版）
+     - 原生覆盖行内编辑、列宽拖拽、列设置（显隐/顺序/固定列）、单元格合并、树形虚拟表格、表尾汇总与 Excel 级键盘体验，用 `tokens.css` 覆写其默认样式即可摆脱老旧灰框感。
+  3. **跨框架金融/超重型 DevExpress 同级旗舰**：**`AG Grid Enterprise`**（或商业版 `DevExtreme DataGrid`）
+     - 开箱即带拖拽列头 Row Grouping、动态聚合切换（SUM/AVG/COUNT/MIN/MAX）、Column Chooser 侧面板与高级 Filter Builder。
+- **视觉皮肤与交互基准套用**：
+  - **DevExpress 风格拖拽分组 + 动态汇总 + 同值合并超级表** → 套 **`DV-25`** & **`TPL-15`**（完整 ERP 单据工作台）
+  - **大数据量紧凑型会计科目 / 商品分类树** → 套 **`DV-26`**（24–28px 紧凑行高 + 路径搜索展开 + 三态勾选余额汇总）
+  - **16 运算符树状嵌套高级筛选器（Filter Editor）** → 套 **`FM-23`**（`And / Or / Not` 嵌套树 + `Begins with / Between / Is any of` 16 种运算符）
+  - **ERP 批处理审批台账 / 行内编辑透视表 / 固定首列财务账单** → 套 **`DV-5`** / **`DV-4`** / **`DV-7`**
 
 ---
 

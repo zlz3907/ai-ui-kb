@@ -104,6 +104,10 @@ const EXPLICIT_TAGS = {
   'tpl-12-grafana-metrics-explorer':   { industries: ['industrial-ops', 'ai-devtools'], audiences: ['developer'], platforms: ['desktop', 'cockpit'], density: 'high', aesthetic: 'fey-dark-terminal' },
   'tpl-13-posthog-product-analytics':  { industries: ['commerce', 'collab-saas'], audiences: ['operator', 'executive'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
   'tpl-14-raycast-ai-command-hub':     { industries: ['ai-devtools', 'collab-saas'], audiences: ['developer', 'employee'], platforms: ['desktop'], density: 'medium', aesthetic: 'fey-dark-terminal' },
+  'tpl-15-erp-power-grid-workbench':   { industries: ['enterprise-erp', 'fintech', 'commerce'], audiences: ['operator', 'employee'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
+  'dv-25-power-grid-group-summary':    { industries: ['enterprise-erp', 'fintech', 'commerce'], audiences: ['operator', 'executive'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
+  'dv-26-compact-account-category-tree': { industries: ['enterprise-erp', 'fintech'], audiences: ['operator', 'employee'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
+  'fm-23-tree-filter-editor-builder':  { industries: ['enterprise-erp', 'ai-devtools', 'fintech'], audiences: ['operator', 'developer'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
 
   // Signature cards (01..07)
   '01-glassmorphism-immersive':        { industries: ['consumer-media'], audiences: ['consumer'], platforms: ['mobile-h5', 'desktop'], density: 'editorial', aesthetic: 'spatial-glass' },
@@ -367,7 +371,7 @@ tplItems.sort((a, b) => {
 
 const totalAll = totalComps + tplItems.length;
 
-existing.schemaVersion = '3.2.0';
+existing.schemaVersion = '3.3.0';
 existing.taxonomy = TAXONOMY;
 const compLayer = existing.architecture.find((x) => x.id === 'components');
 compLayer.label = `组件库（${totalComps} 套）`;
@@ -385,7 +389,7 @@ fs.writeFileSync(regPath, JSON.stringify(existing, null, 2) + '\n', 'utf8');
 const llmsLines = [
   '# ai-ui-kb — AI Visual & UI Knowledge Base',
   '',
-  `> AI 视觉与移动端/Web UI 知识库（v3.2 · ${totalAll} 套零依赖精选范本：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰业务整页模板 + 5 维行业/受众/终端/密度/流派标签体系 + 全量明暗双态适配 + W3C DTCG Design Tokens + 生态标准推荐 + AI 一句话项目选型 Skill & CLI + 无头 Chrome 全量像素质检）。`,
+  `> AI 视觉与移动端/Web UI 知识库（v3.3 · ${totalAll} 套零依赖精选范本：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰业务整页模板 + 5 维行业/受众/终端/密度/流派标签体系 + DevExpress 级 ERP 超级表格套件 + 全量明暗双态适配 + W3C DTCG Design Tokens + 生态标准推荐 + AI 一句话项目选型 Skill & CLI + 无头 Chrome 全量像素质检）。`,
   '',
   'Repository: https://github.com/zlz3907/ai-ui-kb',
   'Live Workbench (GitHub Pages): https://zlz3907.github.io/ai-ui-kb/',
@@ -452,7 +456,7 @@ llmsLines.push(
 
 fs.writeFileSync(path.join(ROOT, 'llms.txt'), llmsLines.join('\n'), 'utf8');
 
-console.log(`✓ Synced registry.json (v3.2.0) & llms.txt: ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates) with 5-dim taxonomy`);
+console.log(`✓ Synced registry.json (v3.3.0) & llms.txt: ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates) with 5-dim taxonomy`);
 for (const c of newCategories) {
   console.log(`  - ${c.label.padEnd(10)} (${c.id.padEnd(13)}): ${c.items.length}`);
 }

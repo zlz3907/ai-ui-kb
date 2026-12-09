@@ -1,0 +1,1362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-26 · 高密度紧凑型分类与会计科目树 — Compact Accounting & Category Tree | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-26-compact-account-category-tree",
+    "num": "DV-26",
+    "category": "data-viz",
+    "name": "高密度紧凑型分类与会计科目树",
+    "en": "Compact Accounting & Category Tree",
+    "layout": "wide",
+    "stageBg": "#f4f5f7",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "bestFor": "财务总账会计科目（COA）、ERP 物料/备件多级类目与组织成本中心等高密度分层数据浏览与汇总勾选",
+    "avoidWhen": "层级扁平（不足 2 级）或每个节点需要展示大面积图文卡片详情",
+    "scenarios": ["财务总账会计科目树与余额汇总", "ERP 商品与工业配件多级类目管理", "多维度成本中心与预算科目批量勾选"],
+    "interactions": ["切换会计科目 (COA) 与商品配件分类两套真实业务数据集", "切换 28px 紧凑 / 24px 超密行高及 L1 / L2 / 全展 / 全折层级控制", "输入编码或关键字即时模糊检索，自动展开匹配祖先路径并高亮命中字符", "父子节点三态复选框（全选/半选/未选）联动底栏实时汇总末级数量与余额", "在当前选中节点下方行内快速新增子科目并自动递增编码、联动父级金额汇总"],
+    "tokens": ["--kb-accent-indigo", "--kb-accent-emerald", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["DV-25", "FM-23"],
+    "reusableParts": ["垂直细线缩进参考线高密度树行", "三态级联勾选与底栏汇总条", "树节点行内新增子项编辑器", "祖先链自动展开模糊检索器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --surface-3: #f1f5f9;
+      --ink: #0f172a;
+      --ink-2: #334155;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --line-strong: #cbd5e1;
+      --guide: rgba(15, 23, 42, 0.11);
+      --guide-active: rgba(79, 70, 229, 0.35);
+      --accent: #4f46e5;
+      --accent-soft: rgba(79, 70, 229, 0.09);
+      --accent-border: rgba(79, 70, 229, 0.3);
+      --emerald: #059669;
+      --emerald-soft: rgba(5, 150, 105, 0.11);
+      --amber: #d97706;
+      --amber-soft: rgba(217, 119, 6, 0.12);
+      --rose: #e11d48;
+      --rose-soft: rgba(225, 29, 72, 0.11);
+      --hl-bg: #fef08a;
+      --hl-ink: #713f12;
+      --row-hover: #f8fafc;
+      --row-selected: rgba(79, 70, 229, 0.07);
+      --row-h: 28px;
+      --row-fs: 12px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #12161f;
+      --surface-2: #181d29;
+      --surface-3: #1f2636;
+      --ink: #f1f5f9;
+      --ink-2: #cbd5e1;
+      --muted: #94a3b8;
+      --line: rgba(255, 255, 255, 0.09);
+      --line-strong: rgba(255, 255, 255, 0.16);
+      --guide: rgba(255, 255, 255, 0.11);
+      --guide-active: rgba(129, 140, 248, 0.42);
+      --accent: #818cf8;
+      --accent-soft: rgba(129, 140, 248, 0.14);
+      --accent-border: rgba(129, 140, 248, 0.36);
+      --emerald: #34d399;
+      --emerald-soft: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-soft: rgba(251, 191, 36, 0.14);
+      --rose: #fb7185;
+      --rose-soft: rgba(251, 113, 133, 0.14);
+      --hl-bg: rgba(250, 204, 21, 0.28);
+      --hl-ink: #fef08a;
+      --row-hover: #192030;
+      --row-selected: rgba(129, 140, 248, 0.13);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { max-width: 100%; overflow-x: hidden; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.4;
+      padding: 20px;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    html.is-embed body { padding: 10px; min-height: auto; }
+    html.is-phone body { padding: 8px; }
+
+    .shell {
+      max-width: 960px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .shell.is-ultra {
+      --row-h: 24px;
+      --row-fs: 11.5px;
+    }
+
+    /* Top Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--line);
+      background: var(--surface);
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .badge-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .title-text {
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Segmented Tabs */
+    .seg-tabs {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      border-radius: 7px;
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      gap: 2px;
+      flex-wrap: nowrap;
+      max-width: 100%;
+    }
+    .seg-tab {
+      height: 24px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .seg-tab:hover { color: var(--ink); }
+    .seg-tab.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    /* Controls Bar */
+    .ctrl-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 14px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line);
+    }
+    .search-box {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 180px;
+      min-width: 0;
+      height: 28px;
+      padding: 0 8px;
+      background: var(--surface);
+      border: 1px solid var(--line-strong);
+      border-radius: 6px;
+    }
+    .search-box:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .search-input {
+      width: 100%;
+      min-width: 0;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+    }
+    .search-clear {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 16px;
+      height: 16px;
+      border: none;
+      border-radius: 3px;
+      background: var(--surface-3);
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 11px;
+      flex-shrink: 0;
+    }
+    .search-clear.is-show { display: inline-flex; }
+
+    .btn-group {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      overflow: hidden;
+      background: var(--surface);
+      flex-shrink: 0;
+    }
+    .g-btn {
+      height: 26px;
+      padding: 0 8px;
+      border: none;
+      border-right: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 110ms ease, color 110ms ease;
+    }
+    .g-btn:last-child { border-right: none; }
+    .g-btn:hover { background: var(--surface-2); color: var(--ink); }
+    .g-btn.is-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--line);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .btn:hover { background: var(--surface-3); border-color: var(--line-strong); color: var(--ink); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { filter: brightness(1.06); background: var(--accent); color: #ffffff; }
+
+    /* Column Header Strip */
+    .tree-scroll {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 430px;
+      background: var(--surface);
+    }
+    .tree-canvas {
+      min-width: 560px;
+      width: 100%;
+    }
+    .tree-col-head {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 28px;
+      padding: 0 12px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--line-strong);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+    .col-right-labels {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+    .col-r-tag { width: 52px; text-align: center; white-space: nowrap; }
+    .col-r-val { width: 132px; text-align: right; white-space: nowrap; }
+
+    /* Tree Rows */
+    .tree-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: var(--row-h);
+      padding: 0 12px 0 8px;
+      border-bottom: 1px solid var(--line);
+      font-size: var(--row-fs);
+      cursor: pointer;
+      user-select: none;
+      position: relative;
+      transition: background 90ms ease;
+    }
+    .tree-row:hover { background: var(--row-hover); }
+    .tree-row.is-selected {
+      background: var(--row-selected);
+    }
+    .tree-row.is-selected::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 2.5px;
+      background: var(--accent);
+    }
+    .tree-row.is-branch .node-name { font-weight: 600; }
+
+    .row-left {
+      display: flex;
+      align-items: center;
+      height: 100%;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    /* Vertical Indent Guides */
+    .guides {
+      display: inline-flex;
+      align-items: stretch;
+      height: 100%;
+      flex-shrink: 0;
+    }
+    .guide-slot {
+      width: 18px;
+      height: 100%;
+      position: relative;
+      flex-shrink: 0;
+    }
+    .guide-slot::before {
+      content: "";
+      position: absolute;
+      left: 8px;
+      top: 0;
+      bottom: 0;
+      width: 1px;
+      background: var(--guide);
+    }
+    .tree-row:hover .guide-slot::before,
+    .tree-row.is-selected .guide-slot::before {
+      background: var(--guide-active);
+    }
+
+    /* Tri-State Checkbox */
+    .chk-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 14px;
+      height: 14px;
+      margin-right: 6px;
+      border-radius: 3.5px;
+      border: 1.25px solid var(--line-strong);
+      background: var(--surface);
+      color: #ffffff;
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background 100ms ease, border-color 100ms ease;
+    }
+    .chk-btn:hover { border-color: var(--accent); }
+    .chk-btn.is-checked, .chk-btn.is-indeterminate {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Chevron / Leaf dot */
+    .exp-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      margin-right: 4px;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+    }
+    .exp-btn:hover { background: var(--surface-3); color: var(--ink); }
+    .exp-btn svg { transition: transform 120ms ease; }
+    .exp-btn.is-collapsed svg { transform: rotate(-90deg); }
+    .leaf-spacer {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      height: 18px;
+      margin-right: 4px;
+      flex-shrink: 0;
+    }
+    .leaf-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--line-strong);
+    }
+
+    .node-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 0 5px;
+      height: 18px;
+      line-height: 18px;
+      border-radius: 4px;
+      margin-right: 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .node-name {
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .leaf-badge {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      background: var(--surface-2);
+      border: 1px solid var(--line);
+      padding: 0 5px;
+      height: 16px;
+      line-height: 14px;
+      border-radius: 99px;
+      margin-left: 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .row-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+      margin-left: 10px;
+    }
+    .dir-tag {
+      width: 52px;
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dir-tag.debit { background: var(--emerald-soft); color: var(--emerald); }
+    .dir-tag.credit { background: var(--amber-soft); color: var(--amber); }
+    .dir-tag.sku { background: var(--surface-3); color: var(--muted); }
+
+    .node-val {
+      width: 132px;
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tree-row.is-branch .node-val {
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    mark.hl {
+      background: var(--hl-bg);
+      color: var(--hl-ink);
+      padding: 0 1px;
+      border-radius: 2px;
+      font-weight: 600;
+    }
+
+    /* Inline Quick Creator Row */
+    .creator-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 6px 12px;
+      background: var(--accent-soft);
+      border-bottom: 1px solid var(--accent-border);
+    }
+    .creator-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .c-input {
+      height: 24px;
+      padding: 0 7px;
+      border: 1px solid var(--line-strong);
+      border-radius: 5px;
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      outline: none;
+    }
+    .c-input:focus { border-color: var(--accent); }
+    .c-input.mono { font-family: var(--font-mono); width: 92px; }
+    .c-input.name { width: 150px; }
+    .c-input.num { font-family: var(--font-mono); width: 100px; text-align: right; }
+    .c-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .c-btn.ok { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* Sticky Rollup Footer */
+    .footer-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 10px 14px;
+      background: var(--surface-2);
+      border-top: 1px solid var(--line-strong);
+    }
+    .rollup-metrics {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .metric {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .metric-k { font-size: 11px; color: var(--muted); }
+    .metric-v {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .metric-v.accent { color: var(--accent); }
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .empty-tree {
+      padding: 28px 14px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 520px) {
+      .topbar, .ctrl-bar, .footer-bar { padding-left: 10px; padding-right: 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (e) {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <div class="shell" id="shell">
+    <!-- Top Header -->
+    <div class="topbar">
+      <div class="title-group">
+        <span class="badge-num">DV-26</span>
+        <span class="title-text">紧凑型分类与会计科目树</span>
+      </div>
+      <div class="seg-tabs" role="tablist" aria-label="切换数据集">
+        <button type="button" class="seg-tab is-active" data-ds="coa" role="tab" aria-selected="true">会计科目 (COA)</button>
+        <button type="button" class="seg-tab" data-ds="sku" role="tab" aria-selected="false">商品与配件分类</button>
+      </div>
+    </div>
+
+    <!-- Search + Depth + Density + Add Child Controls -->
+    <div class="ctrl-bar">
+      <div class="search-box">
+        <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--muted);flex-shrink:0"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>
+        <input type="text" class="search-input" id="searchInput" placeholder="模糊搜索编码或名称（如 1002 / 招行 / 伺服）..." />
+        <button type="button" class="search-clear" id="btnSearchClear" aria-label="清空搜索">×</button>
+      </div>
+
+      <div class="btn-group" role="group" aria-label="快速展开层级">
+        <button type="button" class="g-btn" data-depth="1" title="仅展开至第 1 级">L1</button>
+        <button type="button" class="g-btn is-active" data-depth="2" title="展开至第 2 级">L2</button>
+        <button type="button" class="g-btn" data-depth="all" title="全部展开">全展</button>
+        <button type="button" class="g-btn" data-depth="0" title="全部折叠">全折</button>
+      </div>
+
+      <div class="btn-group" role="group" aria-label="行高密度切换">
+        <button type="button" class="g-btn is-active" data-density="compact">28px</button>
+        <button type="button" class="g-btn" data-density="ultra">24px</button>
+      </div>
+
+      <button type="button" class="btn btn-primary" id="btnAddChild">+ 新增子科目</button>
+    </div>
+
+    <!-- Tree Scroll Container -->
+    <div class="tree-scroll" id="treeScroll">
+      <div class="tree-canvas">
+        <div class="tree-col-head">
+          <span id="colLeftLabel">科目编码 · 科目名称 · 末级数</span>
+          <div class="col-right-labels">
+            <span class="col-r-tag" id="colTagLabel">方向</span>
+            <span class="col-r-val" id="colValLabel">期末余额 (CNY)</span>
+          </div>
+        </div>
+        <div id="treeBody" role="tree"></div>
+      </div>
+    </div>
+
+    <!-- Sticky Footer Rollup -->
+    <div class="footer-bar">
+      <div class="rollup-metrics">
+        <span class="metric">
+          <span class="metric-k">当前选中</span>
+          <span class="metric-v" id="selNodeText" style="font-size:12px;font-weight:600">—</span>
+        </span>
+        <span class="metric">
+          <span class="metric-k">已勾选末级</span>
+          <span class="metric-v" id="checkedLeafCount">0 / 0</span>
+        </span>
+        <span class="metric">
+          <span class="metric-k" id="rollupLabel">勾选余额汇总</span>
+          <span class="metric-v accent" id="checkedRollupSum">¥0.00</span>
+        </span>
+      </div>
+      <div class="footer-actions">
+        <button type="button" class="btn" id="btnSelectAll">全选末级</button>
+        <button type="button" class="btn" id="btnClearSel">清空勾选</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var INITIAL_DATASETS = {
+        coa: {
+          unit: 'currency',
+          addBtnLabel: '+ 新增子科目',
+          colLeftLabel: '科目编码 · 科目名称 · 末级数',
+          colTagLabel: '方向',
+          colValLabel: '期末余额 (CNY)',
+          rollupLabel: '勾选余额汇总',
+          defaultSelected: 'coa-1002',
+          defaultChecked: ['coa-1001-01', 'coa-1002-01', 'coa-1002-02', 'coa-1122-01'],
+          nodes: [
+            {
+              id: 'coa-1', code: '1', name: '资产类', tag: '借方', tagType: 'debit',
+              children: [
+                {
+                  id: 'coa-1001', code: '1001', name: '库存现金', tag: '借方', tagType: 'debit',
+                  children: [
+                    { id: 'coa-1001-01', code: '1001.01', name: '人民币现金', tag: '借方', tagType: 'debit', value: 128450.00 },
+                    { id: 'coa-1001-02', code: '1001.02', name: '外币备用金', tag: '借方', tagType: 'debit', value: 46200.50 }
+                  ]
+                },
+                {
+                  id: 'coa-1002', code: '1002', name: '银行存款', tag: '借方', tagType: 'debit',
+                  children: [
+                    { id: 'coa-1002-01', code: '1002.01', name: '招行基本户', tag: '借方', tagType: 'debit', value: 3842600.00 },
+                    { id: 'coa-1002-02', code: '1002.02', name: '工行一般户', tag: '借方', tagType: 'debit', value: 1295400.80 },
+                    { id: 'coa-1002-03', code: '1002.03', name: '建行结算专户', tag: '借方', tagType: 'debit', value: 642180.00 }
+                  ]
+                },
+                {
+                  id: 'coa-1122', code: '1122', name: '应收账款', tag: '借方', tagType: 'debit',
+                  children: [
+                    { id: 'coa-1122-01', code: '1122.01', name: '华东精工大客户', tag: '借方', tagType: 'debit', value: 986500.00 },
+                    { id: 'coa-1122-02', code: '1122.02', name: '星河汽配连锁', tag: '借方', tagType: 'debit', value: 534200.00 },
+                    { id: 'coa-1122-03', code: '1122.03', name: '海外出口应收', tag: '借方', tagType: 'debit', value: 418900.00 }
+                  ]
+                },
+                {
+                  id: 'coa-1405', code: '1405', name: '库存商品', tag: '借方', tagType: 'debit',
+                  children: [
+                    { id: 'coa-1405-01', code: '1405.01', name: '整机动力总成仓', tag: '借方', tagType: 'debit', value: 1620000.00 },
+                    { id: 'coa-1405-02', code: '1405.02', name: '常备易损配件仓', tag: '借方', tagType: 'debit', value: 385400.00 }
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'coa-2', code: '2', name: '负债类', tag: '贷方', tagType: 'credit',
+              children: [
+                {
+                  id: 'coa-2202', code: '2202', name: '应付账款', tag: '贷方', tagType: 'credit',
+                  children: [
+                    { id: 'coa-2202-01', code: '2202.01', name: '上游钢材及电机供应商', tag: '贷方', tagType: 'credit', value: 742800.00 },
+                    { id: 'coa-2202-02', code: '2202.02', name: '干线物流承运商结算', tag: '贷方', tagType: 'credit', value: 168500.00 }
+                  ]
+                },
+                {
+                  id: 'coa-2221', code: '2221', name: '应交税费', tag: '贷方', tagType: 'credit',
+                  children: [
+                    { id: 'coa-2221-01', code: '2221.01', name: '应交增值税（销项）', tag: '贷方', tagType: 'credit', value: 214320.40 },
+                    { id: 'coa-2221-02', code: '2221.02', name: '应交企业所得税', tag: '贷方', tagType: 'credit', value: 312000.00 }
+                  ]
+                }
+              ]
+            },
+            {
+              id: 'coa-6', code: '6', name: '损益类', tag: '贷方', tagType: 'credit',
+              children: [
+                {
+                  id: 'coa-6001', code: '6001', name: '主营业务收入', tag: '贷方', tagType: 'credit',
+                  children: [
+                    { id: 'coa-6001-01', code: '6001.01', name: '工业设备整机销售', tag: '贷方', tagType: 'credit', value: 5280000.00 },
+                    { id: 'coa-6001-02', code: '6001.02', name: '原厂配件与维保服务', tag: '贷方', tagType: 'credit', value: 1145000.00 }
+                  ]
+                },
+                {
+                  id: 'coa-6401', code: '6401', name: '主营业务成本', tag: '借方', tagType: 'debit',
+                  children: [
+                    { id: 'coa-6401-01', code: '6401.01', name: '整机物料采购成本', tag: '借方', tagType: 'debit', value: 3190400.00 },
+                    { id: 'coa-6401-02', code: '6401.02', name: '现场交付与售后成本', tag: '借方', tagType: 'debit', value: 428600.00 }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        sku: {
+          unit: 'sku',
+          addBtnLabel: '+ 新增子分类',
+          colLeftLabel: '分类编码 · 商品与配件类目 · 末级数',
+          colTagLabel: '属性',
+          colValLabel: '在库 SKU 数',
+          rollupLabel: '勾选 SKU 汇总',
+          defaultSelected: 'sku-01',
+          defaultChecked: ['sku-01-01-01', 'sku-01-01-02', 'sku-01-02', 'sku-02-01'],
+          nodes: [
+            {
+              id: 'sku-01', code: 'CAT-01', name: '动力传动系统', tag: '核心件', tagType: 'sku',
+              children: [
+                {
+                  id: 'sku-01-01', code: 'CAT-01.01', name: '伺服与步进电机', tag: '总成', tagType: 'sku',
+                  children: [
+                    { id: 'sku-01-01-01', code: 'CAT-01.01.01', name: '交流永磁伺服电机', tag: 'A类', tagType: 'debit', value: 186 },
+                    { id: 'sku-01-01-02', code: 'CAT-01.01.02', name: '闭环步进驱动套件', tag: 'A类', tagType: 'debit', value: 142 }
+                  ]
+                },
+                { id: 'sku-01-02', code: 'CAT-01.02', name: '行星精密减速机', tag: 'A类', tagType: 'debit', value: 214 },
+                { id: 'sku-01-03', code: 'CAT-01.03', name: '高扭矩联轴器组件', tag: 'B类', tagType: 'sku', value: 328 }
+              ]
+            },
+            {
+              id: 'sku-02', code: 'CAT-02', name: '液压与气动元件', tag: '流体', tagType: 'sku',
+              children: [
+                { id: 'sku-02-01', code: 'CAT-02.01', name: '高压比例电磁阀', tag: 'A类', tagType: 'debit', value: 164 },
+                { id: 'sku-02-02', code: 'CAT-02.02', name: '双作用气缸执行器', tag: 'B类', tagType: 'sku', value: 295 },
+                { id: 'sku-02-03', code: 'CAT-02.03', name: '氟橡胶密封件维修包', tag: '耗材', tagType: 'credit', value: 640 }
+              ]
+            },
+            {
+              id: 'sku-03', code: 'CAT-03', name: '工业传感与控制', tag: '电控', tagType: 'sku',
+              children: [
+                { id: 'sku-03-01', code: 'CAT-03.01', name: '激光测距与光电传感器', tag: 'A类', tagType: 'debit', value: 248 },
+                { id: 'sku-03-02', code: 'CAT-03.02', name: 'PLC 扩展 I/O 模块', tag: 'A类', tagType: 'debit', value: 118 },
+                { id: 'sku-03-03', code: 'CAT-03.03', name: '绝对值旋转编码器', tag: 'B类', tagType: 'sku', value: 96 }
+              ]
+            },
+            {
+              id: 'sku-04', code: 'CAT-04', name: '通用紧固与润滑耗材', tag: '标准件', tagType: 'sku',
+              children: [
+                { id: 'sku-04-01', code: 'CAT-04.01', name: '12.9 级高强不锈钢螺栓', tag: '耗材', tagType: 'credit', value: 1240 },
+                { id: 'sku-04-02', code: 'CAT-04.02', name: '直线导轨合成润滑脂', tag: '耗材', tagType: 'credit', value: 84 }
+              ]
+            }
+          ]
+        }
+      };
+
+      function deepClone(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      var state = {
+        dsKey: 'coa',
+        data: deepClone(INITIAL_DATASETS),
+        density: 'compact',
+        depthMode: '2',
+        search: '',
+        expanded: {},
+        checkedLeaves: {},
+        selectedId: INITIAL_DATASETS.coa.defaultSelected,
+        addingUnderId: null
+      };
+
+      function initDatasetState(dsKey) {
+        var ds = state.data[dsKey];
+        if (!state.expanded[dsKey]) {
+          var exp = {};
+          (function walk(nodes, depth) {
+            nodes.forEach(function (n) {
+              if (n.children && n.children.length) {
+                if (depth < 2) exp[n.id] = true;
+                walk(n.children, depth + 1);
+              }
+            });
+          })(ds.nodes, 0);
+          state.expanded[dsKey] = exp;
+        }
+        if (!state.checkedLeaves[dsKey]) {
+          var chk = {};
+          ds.defaultChecked.forEach(function (id) { chk[id] = true; });
+          state.checkedLeaves[dsKey] = chk;
+        }
+        state.selectedId = ds.defaultSelected;
+        state.addingUnderId = null;
+      }
+
+      initDatasetState('coa');
+      initDatasetState('sku');
+      state.selectedId = state.data.coa.defaultSelected;
+
+      var elShell = document.getElementById('shell');
+      var elTreeBody = document.getElementById('treeBody');
+      var elSearchInput = document.getElementById('searchInput');
+      var elBtnSearchClear = document.getElementById('btnSearchClear');
+      var elBtnAddChild = document.getElementById('btnAddChild');
+      var elColLeftLabel = document.getElementById('colLeftLabel');
+      var elColTagLabel = document.getElementById('colTagLabel');
+      var elColValLabel = document.getElementById('colValLabel');
+      var elRollupLabel = document.getElementById('rollupLabel');
+      var elSelNodeText = document.getElementById('selNodeText');
+      var elCheckedLeafCount = document.getElementById('checkedLeafCount');
+      var elCheckedRollupSum = document.getElementById('checkedRollupSum');
+
+      function escHtml(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function fmtVal(val, unit) {
+        if (unit === 'currency') {
+          return '¥' + Number(val).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        return Math.round(Number(val)).toLocaleString('zh-CN') + ' SKU';
+      }
+
+      function isLeaf(node) {
+        return !node.children || node.children.length === 0;
+      }
+
+      function computeNodeStats(node, checkedMap) {
+        if (isLeaf(node)) {
+          var isChk = !!checkedMap[node.id];
+          return {
+            leafCount: 1,
+            checkedCount: isChk ? 1 : 0,
+            totalVal: Number(node.value) || 0,
+            checkState: isChk ? 'checked' : 'unchecked'
+          };
+        }
+        var leafCount = 0;
+        var checkedCount = 0;
+        var totalVal = 0;
+        node.children.forEach(function (ch) {
+          var st = computeNodeStats(ch, checkedMap);
+          leafCount += st.leafCount;
+          checkedCount += st.checkedCount;
+          totalVal += st.totalVal;
+        });
+        var checkState = 'unchecked';
+        if (checkedCount > 0 && checkedCount === leafCount) checkState = 'checked';
+        else if (checkedCount > 0) checkState = 'indeterminate';
+        return { leafCount: leafCount, checkedCount: checkedCount, totalVal: totalVal, checkState: checkState };
+      }
+
+      function findNodeById(nodes, id) {
+        for (var i = 0; i < nodes.length; i++) {
+          if (nodes[i].id === id) return nodes[i];
+          if (nodes[i].children) {
+            var found = findNodeById(nodes[i].children, id);
+            if (found) return found;
+          }
+        }
+        return null;
+      }
+
+      function collectLeaves(node, out) {
+        if (isLeaf(node)) { out.push(node); return; }
+        node.children.forEach(function (ch) { collectLeaves(ch, out); });
+      }
+
+      // Fuzzy match (substring OR ordered subsequence across code + name)
+      function fuzzyMatch(text, query) {
+        var q = query.trim().toLowerCase();
+        if (!q) return true;
+        var t = text.toLowerCase();
+        if (t.indexOf(q) !== -1) return true;
+        var ti = 0;
+        for (var qi = 0; qi < q.length; qi++) {
+          var idx = t.indexOf(q[qi], ti);
+          if (idx === -1) return false;
+          ti = idx + 1;
+        }
+        return true;
+      }
+
+      function highlightMatch(text, query) {
+        var q = query.trim();
+        if (!q) return escHtml(text);
+        var lowerT = text.toLowerCase();
+        var lowerQ = q.toLowerCase();
+        var exactIdx = lowerT.indexOf(lowerQ);
+        if (exactIdx !== -1) {
+          return escHtml(text.slice(0, exactIdx))
+            + '<mark class="hl">' + escHtml(text.slice(exactIdx, exactIdx + q.length)) + '</mark>'
+            + escHtml(text.slice(exactIdx + q.length));
+        }
+        // Highlight fuzzy ordered chars
+        var out = '';
+        var qi = 0;
+        for (var i = 0; i < text.length; i++) {
+          if (qi < lowerQ.length && lowerT[i] === lowerQ[qi]) {
+            out += '<mark class="hl">' + escHtml(text[i]) + '</mark>';
+            qi++;
+          } else {
+            out += escHtml(text[i]);
+          }
+        }
+        return out;
+      }
+
+      function annotateSearch(nodes, query) {
+        var matchedMap = {};
+        var autoExpand = {};
+        if (!query.trim()) return { matchedMap: null, autoExpand: {} };
+
+        function walk(list) {
+          var anyHit = false;
+          list.forEach(function (n) {
+            var selfHit = fuzzyMatch(n.code + ' ' + n.name, query);
+            var childHit = n.children && n.children.length ? walk(n.children) : false;
+            if (selfHit || childHit) {
+              matchedMap[n.id] = true;
+              if (childHit) autoExpand[n.id] = true;
+              anyHit = true;
+            }
+          });
+          return anyHit;
+        }
+        walk(nodes);
+        return { matchedMap: matchedMap, autoExpand: autoExpand };
+      }
+
+      function suggestNextChildCode(parentNode) {
+        var children = parentNode.children || [];
+        var nextNum = children.length + 1;
+        var pad = nextNum < 10 ? '0' + nextNum : String(nextNum);
+        if (parentNode.code.length === 1 && /^\d$/.test(parentNode.code)) {
+          return parentNode.code + '90' + nextNum;
+        }
+        return parentNode.code + '.' + pad;
+      }
+
+      function renderCheckboxSvg(st) {
+        if (st === 'checked') {
+          return '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.2 6.2L4.8 8.8L9.8 3.2"/></svg>';
+        }
+        if (st === 'indeterminate') {
+          return '<svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 6h7"/></svg>';
+        }
+        return '';
+      }
+
+      function render() {
+        var ds = state.data[state.dsKey];
+        var expMap = state.expanded[state.dsKey];
+        var chkMap = state.checkedLeaves[state.dsKey];
+        var q = state.search.trim();
+
+        elShell.classList.toggle('is-ultra', state.density === 'ultra');
+        elBtnSearchClear.classList.toggle('is-show', q.length > 0);
+        elBtnAddChild.textContent = ds.addBtnLabel;
+        elColLeftLabel.textContent = ds.colLeftLabel;
+        elColTagLabel.textContent = ds.colTagLabel;
+        elColValLabel.textContent = ds.colValLabel;
+        elRollupLabel.textContent = ds.rollupLabel;
+
+        var searchRes = annotateSearch(ds.nodes, q);
+        var html = '';
+        var visibleRows = 0;
+
+        function renderNodes(list, depth) {
+          list.forEach(function (node) {
+            if (searchRes.matchedMap && !searchRes.matchedMap[node.id]) return;
+            visibleRows++;
+
+            var branch = !isLeaf(node);
+            var isExp = q ? (!!searchRes.autoExpand[node.id] || !!expMap[node.id]) : !!expMap[node.id];
+            var stats = computeNodeStats(node, chkMap);
+            var isSelected = state.selectedId === node.id;
+
+            var guides = '<span class="guides">';
+            for (var g = 0; g < depth; g++) guides += '<span class="guide-slot"></span>';
+            guides += '</span>';
+
+            var chkCls = 'chk-btn' + (stats.checkState === 'checked' ? ' is-checked' : stats.checkState === 'indeterminate' ? ' is-indeterminate' : '');
+            var expControl = branch
+              ? '<button type="button" class="exp-btn' + (isExp ? '' : ' is-collapsed') + '" data-toggle="' + escHtml(node.id) + '" aria-label="展开或折叠">'
+                + '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4.5 6l3.5 4 3.5-4"/></svg>'
+                + '</button>'
+              : '<span class="leaf-spacer"><span class="leaf-dot"></span></span>';
+
+            var leafPill = branch ? '<span class="leaf-badge">' + stats.leafCount + ' 末级</span>' : '';
+            var rowCls = 'tree-row' + (branch ? ' is-branch' : '') + (isSelected ? ' is-selected' : '');
+
+            html += '<div class="' + rowCls + '" role="treeitem" aria-expanded="' + (branch ? String(isExp) : 'false') + '" data-node-id="' + escHtml(node.id) + '">'
+              + '<div class="row-left">'
+              + guides
+              + '<button type="button" class="' + chkCls + '" data-check="' + escHtml(node.id) + '" aria-label="勾选节点">' + renderCheckboxSvg(stats.checkState) + '</button>'
+              + expControl
+              + '<span class="node-code">' + highlightMatch(node.code, q) + '</span>'
+              + '<span class="node-name">' + highlightMatch(node.name, q) + '</span>'
+              + leafPill
+              + '</div>'
+              + '<div class="row-right">'
+              + '<span class="dir-tag ' + escHtml(node.tagType || 'sku') + '">' + escHtml(node.tag || '—') + '</span>'
+              + '<span class="node-val">' + fmtVal(stats.totalVal, ds.unit) + '</span>'
+              + '</div>'
+              + '</div>';
+
+            if (branch && isExp) {
+              renderNodes(node.children, depth + 1);
+            }
+
+            if (state.addingUnderId === node.id) {
+              var suggested = suggestNextChildCode(node);
+              var padLeft = 12 + (depth + 1) * 18;
+              html += '<form class="creator-row" id="inlineCreatorForm" style="padding-left:' + Math.min(padLeft, 96) + 'px">'
+                + '<span class="creator-label">↳ 新增至 ' + escHtml(node.code) + '</span>'
+                + '<input type="text" class="c-input mono" id="newCode" value="' + escHtml(suggested) + '" placeholder="编码" required />'
+                + '<input type="text" class="c-input name" id="newName" placeholder="' + (ds.unit === 'currency' ? '新子科目名称（如 农行专户）' : '新子分类名称') + '" required />'
+                + '<input type="number" step="' + (ds.unit === 'currency' ? '0.01' : '1') + '" min="0" class="c-input num" id="newVal" value="' + (ds.unit === 'currency' ? '150000' : '45') + '" placeholder="初始值" />'
+                + '<button type="submit" class="c-btn ok">确认添加</button>'
+                + '<button type="button" class="c-btn" id="btnCancelAdd">取消</button>'
+                + '</form>';
+            }
+          });
+        }
+
+        renderNodes(ds.nodes, 0);
+
+        if (visibleRows === 0) {
+          elTreeBody.innerHTML = '<div class="empty-tree">未找到匹配 “' + escHtml(q) + '” 的科目或分类节点</div>';
+        } else {
+          elTreeBody.innerHTML = html;
+        }
+
+        // Compute global footer rollup
+        var allLeaves = [];
+        ds.nodes.forEach(function (root) { collectLeaves(root, allLeaves); });
+        var checkedCnt = 0;
+        var checkedSum = 0;
+        allLeaves.forEach(function (lf) {
+          if (chkMap[lf.id]) {
+            checkedCnt++;
+            checkedSum += Number(lf.value) || 0;
+          }
+        });
+
+        var selNode = findNodeById(ds.nodes, state.selectedId);
+        elSelNodeText.textContent = selNode ? (selNode.code + ' ' + selNode.name) : '未选择';
+        elCheckedLeafCount.textContent = checkedCnt + ' / ' + allLeaves.length;
+        elCheckedRollupSum.textContent = fmtVal(checkedSum, ds.unit);
+
+        if (state.addingUnderId) {
+          var nameInp = document.getElementById('newName');
+          if (nameInp) nameInp.focus();
+        }
+      }
+
+      // Dataset tabs
+      document.querySelectorAll('.seg-tab[data-ds]').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var key = this.getAttribute('data-ds');
+          if (key === state.dsKey) return;
+          state.dsKey = key;
+          state.addingUnderId = null;
+          state.selectedId = state.data[key].defaultSelected;
+          document.querySelectorAll('.seg-tab[data-ds]').forEach(function (t) {
+            var active = t.getAttribute('data-ds') === key;
+            t.classList.toggle('is-active', active);
+            t.setAttribute('aria-selected', String(active));
+          });
+          render();
+        });
+      });
+
+      // Depth buttons
+      document.querySelectorAll('[data-depth]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var mode = this.getAttribute('data-depth');
+          state.depthMode = mode;
+          var ds = state.data[state.dsKey];
+          var exp = {};
+          var maxD = mode === 'all' ? 99 : Number(mode);
+          (function walk(nodes, depth) {
+            nodes.forEach(function (n) {
+              if (n.children && n.children.length) {
+                if (depth < maxD) exp[n.id] = true;
+                walk(n.children, depth + 1);
+              }
+            });
+          })(ds.nodes, 0);
+          state.expanded[state.dsKey] = exp;
+          document.querySelectorAll('[data-depth]').forEach(function (b) {
+            b.classList.toggle('is-active', b.getAttribute('data-depth') === mode);
+          });
+          render();
+        });
+      });
+
+      // Density buttons
+      document.querySelectorAll('[data-density]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var d = this.getAttribute('data-density');
+          state.density = d;
+          document.querySelectorAll('[data-density]').forEach(function (b) {
+            b.classList.toggle('is-active', b.getAttribute('data-density') === d);
+          });
+          render();
+        });
+      });
+
+      // Search
+      elSearchInput.addEventListener('input', function () {
+        state.search = this.value;
+        render();
+      });
+      elBtnSearchClear.addEventListener('click', function () {
+        state.search = '';
+        elSearchInput.value = '';
+        render();
+        elSearchInput.focus();
+      });
+
+      // Add child under selected node
+      elBtnAddChild.addEventListener('click', function () {
+        var ds = state.data[state.dsKey];
+        if (!state.selectedId) state.selectedId = ds.nodes[0].id;
+        state.expanded[state.dsKey][state.selectedId] = true;
+        state.addingUnderId = state.selectedId;
+        render();
+      });
+
+      // Tree body interactions
+      elTreeBody.addEventListener('click', function (e) {
+        var cancelBtn = e.target.closest('#btnCancelAdd');
+        if (cancelBtn) {
+          state.addingUnderId = null;
+          render();
+          return;
+        }
+        var chkBtn = e.target.closest('[data-check]');
+        if (chkBtn) {
+          e.stopPropagation();
+          var cid = chkBtn.getAttribute('data-check');
+          var ds = state.data[state.dsKey];
+          var node = findNodeById(ds.nodes, cid);
+          if (!node) return;
+          var chkMap = state.checkedLeaves[state.dsKey];
+          var stats = computeNodeStats(node, chkMap);
+          var shouldCheck = stats.checkState !== 'checked';
+          var leaves = [];
+          collectLeaves(node, leaves);
+          leaves.forEach(function (lf) {
+            if (shouldCheck) chkMap[lf.id] = true;
+            else delete chkMap[lf.id];
+          });
+          render();
+          return;
+        }
+        var expBtn = e.target.closest('[data-toggle]');
+        if (expBtn) {
+          e.stopPropagation();
+          var tid = expBtn.getAttribute('data-toggle');
+          var expMap = state.expanded[state.dsKey];
+          expMap[tid] = !expMap[tid];
+          render();
+          return;
+        }
+        var row = e.target.closest('.tree-row[data-node-id]');
+        if (row) {
+          state.selectedId = row.getAttribute('data-node-id');
+          render();
+        }
+      });
+
+      elTreeBody.addEventListener('dblclick', function (e) {
+        var row = e.target.closest('.tree-row.is-branch[data-node-id]');
+        if (!row) return;
+        var nid = row.getAttribute('data-node-id');
+        var expMap = state.expanded[state.dsKey];
+        expMap[nid] = !expMap[nid];
+        render();
+      });
+
+      elTreeBody.addEventListener('submit', function (e) {
+        if (e.target.id !== 'inlineCreatorForm') return;
+        e.preventDefault();
+        var code = (document.getElementById('newCode').value || '').trim();
+        var name = (document.getElementById('newName').value || '').trim();
+        var val = parseFloat(document.getElementById('newVal').value) || 0;
+        if (!code || !name) return;
+
+        var ds = state.data[state.dsKey];
+        var parent = findNodeById(ds.nodes, state.addingUnderId);
+        if (!parent) return;
+
+        var chkMap = state.checkedLeaves[state.dsKey];
+        var parentWasCheckedLeaf = isLeaf(parent) && !!chkMap[parent.id];
+        if (!parent.children) {
+          parent.children = [];
+          delete parent.value;
+          delete chkMap[parent.id];
+        }
+        var newId = state.dsKey + '-custom-' + Date.now();
+        parent.children.push({
+          id: newId,
+          code: code,
+          name: name,
+          tag: parent.tag || (ds.unit === 'currency' ? '借方' : '新增'),
+          tagType: parent.tagType || 'debit',
+          value: Math.max(0, val)
+        });
+        state.expanded[state.dsKey][parent.id] = true;
+        if (parentWasCheckedLeaf) chkMap[newId] = true;
+        state.selectedId = newId;
+        state.addingUnderId = null;
+        render();
+      });
+
+      elTreeBody.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && state.addingUnderId) {
+          state.addingUnderId = null;
+          render();
+        }
+      });
+
+      // Footer bulk check buttons
+      document.getElementById('btnSelectAll').addEventListener('click', function () {
+        var ds = state.data[state.dsKey];
+        var leaves = [];
+        ds.nodes.forEach(function (r) { collectLeaves(r, leaves); });
+        var chk = {};
+        leaves.forEach(function (lf) { chk[lf.id] = true; });
+        state.checkedLeaves[state.dsKey] = chk;
+        render();
+      });
+
+      document.getElementById('btnClearSel').addEventListener('click', function () {
+        state.checkedLeaves[state.dsKey] = {};
+        render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
