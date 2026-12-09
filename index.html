@@ -227,6 +227,7 @@
       border-radius: 8px;
       font-size: 13px;
       font-weight: 650;
+      text-align: left;
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -270,7 +271,9 @@
       font-family: var(--kb-font-mono);
       font-size: 10px;
       font-weight: 700;
-      padding: 1px 5px;
+      min-width: 26px;
+      text-align: center;
+      padding: 1px 4px;
       border-radius: 4px;
       background: color-mix(in srgb, var(--wb-accent) 11%, transparent);
       color: var(--wb-accent);
@@ -282,6 +285,9 @@
     .cat-count {
       font-family: var(--kb-font-mono);
       font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      min-width: 26px;
+      text-align: center;
       color: var(--wb-text-3);
       background: var(--wb-bg);
       border: 1px solid var(--wb-border);
@@ -2195,8 +2201,8 @@
       function renderSidebar() {
         const q = state.search.trim().toLowerCase();
 
-        const itemBtn = (route, label, extra = '', cls = '') =>
-          '<button type="button" class="nav-item ' + cls + (state.route === route ? ' active' : '') + '" data-route="' + route + '">' +
+        const itemBtn = (route, label, extra = '', cls = '', titleAttr = '') =>
+          '<button type="button" class="nav-item ' + cls + (state.route === route ? ' active' : '') + '" data-route="' + route + '"' + (titleAttr ? ' title="' + escapeHtml(titleAttr) + '"' : '') + '>' +
             '<span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + label + '</span>' + extra +
           '</button>';
 
@@ -2211,12 +2217,12 @@
           const isOpen = Boolean(q) || state.openGroups.has(cat.id);
           return (
             '<div class="cat-folder ' + (isOpen ? 'open' : '') + '">' +
-              '<button type="button" class="cat-toggle" data-toggle-cat="' + cat.id + '" aria-expanded="' + isOpen + '">' +
+              '<button type="button" class="cat-toggle" data-toggle-cat="' + cat.id + '" aria-expanded="' + isOpen + '" title="' + escapeHtml((pfx ? pfx + ' · ' : '') + catTitle(cat)) + '">' +
                 '<span class="cat-left"><span class="cat-chev">▸</span>' + (pfx ? '<span class="cat-code">' + pfx + '</span>' : '') + '<span class="cat-label-txt">' + catTitle(cat) + '</span></span>' +
                 '<span class="cat-count">' + list.length + '</span>' +
               '</button>' +
               '<div class="cat-children">' +
-                list.map((c) => itemBtn('card:' + c.id, '<span class="nav-num">' + c.num + '</span>' + itemTitle(c))).join('') +
+                list.map((c) => itemBtn('card:' + c.id, '<span class="nav-num">' + c.num + '</span>' + itemTitle(c), '', '', c.num + ' ' + itemTitle(c))).join('') +
               '</div>' +
             '</div>'
           );
@@ -2254,7 +2260,7 @@
             ? '<div>' +
                 '<div class="nav-group-label"><span>' + t('nav.groupTemplates') + '</span><span>' + tplList.length + '</span></div>' +
                 '<div class="nav-list">' +
-                  tplList.map((c) => itemBtn('card:' + c.id, '<span class="nav-num">' + c.num + '</span>' + itemTitle(c))).join('') +
+                  tplList.map((c) => itemBtn('card:' + c.id, '<span class="nav-num">' + c.num + '</span>' + itemTitle(c), '', '', c.num + ' ' + itemTitle(c))).join('') +
                 '</div>' +
               '</div>'
             : '') +
