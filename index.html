@@ -229,6 +229,19 @@
 
     .cat-folder.open .cat-chev { transform: rotate(90deg); color: var(--wb-accent); }
 
+    .cat-code {
+      font-family: var(--kb-font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--wb-accent) 11%, transparent);
+      color: var(--wb-accent);
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
     .cat-count {
       font-family: var(--kb-font-mono);
       font-size: 10.5px;
@@ -2013,17 +2026,26 @@
         const tplCat = READY_CATS.find((c) => c.id === 'templates');
         const totalCompCount = compCats.reduce((sum, c) => sum + c.items.length, 0);
 
+        const CAT_PREFIX_MAP = {
+          'h5-cards': 'CD', 'motion-fx': 'FX', 'h5-forms': 'FM', 'data-viz': 'DV',
+          'h5-controls': 'CT', 'h5-ai': 'AI', 'h5-overlays': 'OV', 'h5-navigation': 'NV',
+          'h5-states': 'ST', 'h5-editors': 'ED', 'h5-commerce': 'CM', 'h5-collab': 'CL',
+          'h5-mobile': 'MB', 'templates': 'TPL'
+        };
+        const catPrefix = (cat) => (cat && cat.prefix) || CAT_PREFIX_MAP[cat && cat.id] || '';
+
         const compFolders = compCats.map((cat) => {
+          const pfx = catPrefix(cat);
           const list = cat.items.filter((c) => {
             if (!q) return true;
-            return (c.name + ' ' + c.en + ' ' + c.scenarios.join(' ') + ' ' + cat.label).toLowerCase().includes(q);
+            return (pfx + ' ' + c.num + ' ' + c.name + ' ' + c.en + ' ' + c.scenarios.join(' ') + ' ' + cat.label).toLowerCase().includes(q);
           });
           if (q && !list.length) return '';
           const isOpen = Boolean(q) || state.openGroups.has(cat.id);
           return (
             '<div class="cat-folder ' + (isOpen ? 'open' : '') + '">' +
               '<button type="button" class="cat-toggle" data-toggle-cat="' + cat.id + '" aria-expanded="' + isOpen + '">' +
-                '<span class="cat-left"><span class="cat-chev">▸</span><span>' + cat.label + '</span></span>' +
+                '<span class="cat-left"><span class="cat-chev">▸</span>' + (pfx ? '<span class="cat-code">' + pfx + '</span>' : '') + '<span>' + cat.label + '</span></span>' +
                 '<span class="cat-count">' + list.length + '</span>' +
               '</button>' +
               '<div class="cat-children">' +
@@ -2063,7 +2085,7 @@
 
           (tplList.length
             ? '<div>' +
-                '<div class="nav-group-label"><span>03 · 整页业务模板</span><span>' + tplList.length + '</span></div>' +
+                '<div class="nav-group-label"><span>03 · TPL · 整页业务模板</span><span>' + tplList.length + '</span></div>' +
                 '<div class="nav-list">' +
                   tplList.map((c) => itemBtn('card:' + c.id, '<span class="nav-num">' + c.num + '</span>' + c.name)).join('') +
                 '</div>' +
@@ -2168,9 +2190,10 @@
           '<section class="overview-band">' +
             '<div class="seg-group" role="tablist" aria-label="按品类筛选展墙">' +
               '<button type="button" class="seg-btn ' + (state.overviewCat === 'all' ? 'active' : '') + '" data-ocat="all">全部 (' + ALL_ITEMS.length + ')</button>' +
-              READY_CATS.map((cat) =>
-                '<button type="button" class="seg-btn ' + (state.overviewCat === cat.id ? 'active' : '') + '" data-ocat="' + cat.id + '">' + cat.label + ' (' + cat.items.length + ')</button>'
-              ).join('') +
+              READY_CATS.map((cat) => {
+                const pfx = cat.prefix || (cat.id === 'templates' ? 'TPL' : '');
+                return '<button type="button" class="seg-btn ' + (state.overviewCat === cat.id ? 'active' : '') + '" data-ocat="' + cat.id + '">' + (pfx ? pfx + ' · ' : '') + cat.label + ' (' + cat.items.length + ')</button>';
+              }).join('') +
             '</div>' +
             '<span style="font-size:12px;color:var(--wb-text-3);">当前展示 ' + shownItems.length + ' / ' + filteredItems.length + ' 套（按需分批加载以保持 60fps 流畅）</span>' +
           '</section>' +
@@ -3157,7 +3180,7 @@
         READY_CATS = [
           ...compLayer.categories.filter((c) => c.status === 'ready'),
           ...(tplLayer && tplLayer.status === 'ready'
-            ? [{ id: 'templates', label: '整页模板', en: 'Templates', status: 'ready', items: tplLayer.items || [] }]
+            ? [{ id: 'templates', prefix: 'TPL', label: '整页模板', en: 'Templates', status: 'ready', items: tplLayer.items || [] }]
             : [])
         ];
         ALL_ITEMS = READY_CATS.flatMap((cat) =>

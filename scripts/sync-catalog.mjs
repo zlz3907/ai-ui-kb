@@ -14,19 +14,19 @@ const ROOT = path.resolve(__dirname, '..');
 const RAW_BASE = 'https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/';
 
 const CATEGORY_DEFS = [
-  { id: 'h5-cards',      dir: 'components/h5-cards',      label: '流行风格卡片',     en: 'H5 Cards',                guidePath: 'components/h5-cards/README.md' },
-  { id: 'motion-fx',     dir: 'components/motion-fx',     label: '潮流微交互与动效', en: 'Trending Motion & FX',    guidePath: 'components/motion-fx/README.md' },
-  { id: 'h5-forms',      dir: 'components/h5-forms',      label: '表单与日期输入',   en: 'Forms & Date Pickers',    guidePath: 'components/h5-forms/README.md' },
-  { id: 'data-viz',      dir: 'components/data-viz',      label: '表格与数据可视化', en: 'Tables & Data-Viz',       guidePath: 'components/data-viz/README.md' },
-  { id: 'h5-controls',   dir: 'components/h5-controls',   label: '动效按钮与微控件', en: 'Buttons & Controls',      guidePath: 'components/h5-controls/README.md' },
-  { id: 'h5-ai',         dir: 'components/h5-ai',         label: 'AI 专属组件',      en: 'AI-Native UI',            guidePath: 'components/h5-ai/README.md' },
-  { id: 'h5-overlays',   dir: 'components/h5-overlays',   label: '手势弹层与反馈',   en: 'Overlays & Feedback',     guidePath: 'components/h5-overlays/README.md' },
-  { id: 'h5-navigation', dir: 'components/h5-navigation', label: '导航与布局容器',   en: 'Navigation & Layout',     guidePath: 'components/h5-navigation/README.md' },
-  { id: 'h5-states',     dir: 'components/h5-states',     label: '系统态与管理原语', en: 'States, Auth & Admin',    guidePath: 'components/h5-states/README.md' },
-  { id: 'h5-editors',    dir: 'components/h5-editors',    label: '编辑器与代码画布', en: 'Editors & Code Canvas',   guidePath: 'components/h5-editors/README.md' },
-  { id: 'h5-commerce',   dir: 'components/h5-commerce',   label: '计费交易与财资',   en: 'Commerce & Billing',      guidePath: 'components/h5-commerce/README.md' },
-  { id: 'h5-collab',     dir: 'components/h5-collab',     label: '协同办公与看板',   en: 'Collab & Workflows',      guidePath: 'components/h5-collab/README.md' },
-  { id: 'h5-mobile',     dir: 'components/h5-mobile',     label: '移动 H5 原生手势', en: 'Mobile H5 Native',        guidePath: 'components/h5-mobile/README.md' },
+  { id: 'h5-cards',      prefix: 'CD', dir: 'components/h5-cards',      label: '流行风格卡片',     en: 'H5 Cards',                guidePath: 'components/h5-cards/README.md' },
+  { id: 'motion-fx',     prefix: 'FX', dir: 'components/motion-fx',     label: '潮流微交互与动效', en: 'Trending Motion & FX',    guidePath: 'components/motion-fx/README.md' },
+  { id: 'h5-forms',      prefix: 'FM', dir: 'components/h5-forms',      label: '表单与日期输入',   en: 'Forms & Date Pickers',    guidePath: 'components/h5-forms/README.md' },
+  { id: 'data-viz',      prefix: 'DV', dir: 'components/data-viz',      label: '表格与数据可视化', en: 'Tables & Data-Viz',       guidePath: 'components/data-viz/README.md' },
+  { id: 'h5-controls',   prefix: 'CT', dir: 'components/h5-controls',   label: '动效按钮与微控件', en: 'Buttons & Controls',      guidePath: 'components/h5-controls/README.md' },
+  { id: 'h5-ai',         prefix: 'AI', dir: 'components/h5-ai',         label: 'AI 专属组件',      en: 'AI-Native UI',            guidePath: 'components/h5-ai/README.md' },
+  { id: 'h5-overlays',   prefix: 'OV', dir: 'components/h5-overlays',   label: '手势弹层与反馈',   en: 'Overlays & Feedback',     guidePath: 'components/h5-overlays/README.md' },
+  { id: 'h5-navigation', prefix: 'NV', dir: 'components/h5-navigation', label: '导航与布局容器',   en: 'Navigation & Layout',     guidePath: 'components/h5-navigation/README.md' },
+  { id: 'h5-states',     prefix: 'ST', dir: 'components/h5-states',     label: '系统态与管理原语', en: 'States, Auth & Admin',    guidePath: 'components/h5-states/README.md' },
+  { id: 'h5-editors',    prefix: 'ED', dir: 'components/h5-editors',    label: '编辑器与代码画布', en: 'Editors & Code Canvas',   guidePath: 'components/h5-editors/README.md' },
+  { id: 'h5-commerce',   prefix: 'CM', dir: 'components/h5-commerce',   label: '计费交易与财资',   en: 'Commerce & Billing',      guidePath: 'components/h5-commerce/README.md' },
+  { id: 'h5-collab',     prefix: 'CL', dir: 'components/h5-collab',     label: '协同办公与看板',   en: 'Collab & Workflows',      guidePath: 'components/h5-collab/README.md' },
+  { id: 'h5-mobile',     prefix: 'MB', dir: 'components/h5-mobile',     label: '移动 H5 原生手势', en: 'Mobile H5 Native',        guidePath: 'components/h5-mobile/README.md' },
 ];
 
 // Canonical 5-Dimension Selection Taxonomy
@@ -345,6 +345,7 @@ for (const def of CATEGORY_DEFS) {
   totalComps += items.length;
   newCategories.push({
     id: def.id,
+    prefix: def.prefix,
     label: def.label,
     en: def.en,
     status: 'ready',

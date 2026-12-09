@@ -3,35 +3,65 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>FM-05 · 快捷区间与高质感日历范围选择器 — Precision Date Range Picker | ai-ui-kb</title>
-  <!--
-    ai-ui-kb Component Metadata
-    id: fm-05-precision-date-range-picker
-    category: h5-forms
-    name: 快捷区间与高质感日历范围选择器
-    layout: compact
-    scenarios: BI 看板统计时间跨度、ERP 单据日期区间筛选、财务结账周期与截止时点选择
-    interactions: 左侧快捷区间一键吸附（今日/近7日/近30日/本季度）、日历连续范围胶囊高亮与点击起止点重选、月份翻页、天差实时统计与截止时点切换
-    dependencies: Zero (Single-file HTML/CSS/JS/SVG)
+  <title>FM-5 · 快捷区间与跨年/跨月日期范围选择器 — Precision Date & Month Range Picker | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-05-precision-date-range-picker",
+    "num": "FM-5",
+    "name": "快捷区间与跨年/跨月日期范围选择器",
+    "en": "Precision Date & Month Range Picker",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "bestFor": "所有 BI 看板、ERP 单据台账、财务结算页的跨年/跨月日期范围筛选与整月范围快选",
+    "avoidWhen": "仅需选择单个生日或单一日期的极简 C 端表单",
+    "scenarios": ["BI 统计时间跨度", "ERP 单据日期区间筛选", "财务跨月/跨年结账周期"],
+    "interactions": ["日范围/月范围双模式切换", "顶栏直输 YYYY-MM-DD 与快捷键确认", "点击年份/月份面板直跳任意跨年区间", "翻年(«/»)与翻月(‹/›) + 跨月悬浮范围预览", "企业高频预设（今日/近7日/近30日/本月/上月/本季度/去年）"],
+    "tokens": ["--kb-accent-indigo", "--kb-border-subtle", "--kb-font-mono"],
+    "pairsWith": ["TPL-15", "DV-25", "DV-7", "FM-23"],
+    "reusableParts": ["顶栏直输起止日期槽", "日范围/月范围双模切换器", "可下钻年/月网格选择器", "跨月范围胶囊高亮日历", "企业快捷区间侧栏"]
+  }
   -->
   <style>
     :root {
       --bg: #f3f5f8;
       --surface: #ffffff;
       --subtle: #f8fafc;
+      --hover: #edf1f7;
       --ink: #0f172a;
       --ink-2: #475569;
       --muted: #64748b;
-      --border: rgba(15, 23, 42, 0.1);
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.22);
       --indigo: #4f46e5;
       --indigo-soft: rgba(79, 70, 229, 0.11);
-      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
-      --font-mono: "SF Mono", ui-monospace, Menlo, monospace;
+      --indigo-hover: rgba(79, 70, 229, 0.08);
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Segoe UI", sans-serif;
+      --font-mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #090b10;
+      --surface: #121620;
+      --subtle: #181e2c;
+      --hover: #21293b;
+      --ink: #f1f5f9;
+      --ink-2: #a8b3c7;
+      --muted: #7c879c;
+      --border: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --indigo: #818cf8;
+      --indigo-soft: rgba(129, 140, 248, 0.19);
+      --indigo-hover: rgba(129, 140, 248, 0.12);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
     html, body {
+      max-width: 100%;
+      overflow-x: hidden;
       min-height: 100vh;
       min-height: 100dvh;
       background: var(--bg);
@@ -44,29 +74,34 @@
       display: grid;
       grid-template-columns: minmax(0, 1fr);
       place-items: center;
-      padding: 20px 14px;
+      padding: 18px 14px;
     }
 
-    html.is-embed body { padding: 12px; }
-    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed, html.is-embed body { min-height: 0; height: auto; }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; place-items: start center; }
 
     .stage {
       width: 100%;
       min-width: 0;
-      max-width: 540px;
+      max-width: 580px;
     }
 
     .picker {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 20px;
+      border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 22px 46px -24px rgba(15, 23, 42, 0.18);
+      box-shadow: 0 20px 44px -24px rgba(15, 23, 42, 0.18);
     }
 
-    /* Top Range Summary Bar */
+    html[data-theme="dark"] .picker {
+      box-shadow: 0 24px 52px -24px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Top bar: direct date inputs + Day/Month mode switch */
     .pk-top {
-      padding: 13px 16px;
+      padding: 12px 14px;
       border-bottom: 1px solid var(--border);
       background: var(--subtle);
       display: flex;
@@ -76,19 +111,90 @@
       gap: 8px;
     }
 
-    .range-read {
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      font-weight: 800;
+    .date-inputs {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .date-input {
+      width: 112px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
       color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 650;
       font-variant-numeric: tabular-nums;
+      outline: none;
+      transition: border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .date-input:focus {
+      border-color: var(--indigo);
+      box-shadow: 0 0 0 2.5px var(--indigo-soft);
+    }
+
+    .date-input.is-picking {
+      border-color: var(--indigo);
+      background: var(--indigo-hover);
+    }
+
+    .date-sep {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted);
+      user-select: none;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .mode-seg {
+      display: inline-flex;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .mode-btn.active {
+      background: var(--ink);
+      color: var(--surface);
     }
 
     .days-pill {
       font-family: var(--font-mono);
       font-size: 11px;
       font-weight: 700;
-      padding: 3px 8px;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 8px;
       border-radius: 999px;
       background: var(--indigo-soft);
       color: var(--indigo);
@@ -96,19 +202,19 @@
       flex-shrink: 0;
     }
 
-    /* Main Split: Left Quick Presets + Right Calendar */
+    /* Main split: Presets + Calendar */
     .pk-body {
       display: grid;
-      grid-template-columns: 140px minmax(0, 1fr);
+      grid-template-columns: 136px minmax(0, 1fr);
     }
 
     .preset-rail {
-      padding: 12px 10px;
+      padding: 10px 8px;
       border-right: 1px solid var(--border);
-      background: #fbfcfd;
+      background: var(--subtle);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
 
     .pr-btn {
@@ -118,22 +224,22 @@
       color: var(--ink-2);
       font: inherit;
       font-size: 12px;
-      font-weight: 650;
-      padding: 7px 10px;
-      border-radius: 8px;
+      font-weight: 600;
+      padding: 6px 9px;
+      border-radius: 7px;
       text-align: left;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
-      transition: background 130ms ease, color 130ms ease;
+      transition: background 120ms ease, color 120ms ease;
     }
 
-    .pr-btn:hover { background: #edf0f5; color: var(--ink); }
-    .pr-btn.active { background: var(--ink); color: #ffffff; }
+    .pr-btn:hover { background: var(--hover); color: var(--ink); }
+    .pr-btn.active { background: var(--ink); color: var(--surface); }
 
     .cal-pane {
-      padding: 14px 16px;
+      padding: 12px 14px;
       min-width: 0;
     }
 
@@ -141,37 +247,70 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      gap: 6px;
+      margin-bottom: 10px;
     }
 
-    .cal-month {
-      font-family: var(--font-mono);
-      font-size: 13.5px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
+    .nav-pair {
+      display: inline-flex;
+      gap: 4px;
+      flex-shrink: 0;
     }
 
     .nav-btn {
-      width: 30px;
-      height: 30px;
-      border-radius: 8px;
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--ink);
-      font-size: 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
+      display: grid;
+      place-items: center;
       white-space: nowrap;
       flex-shrink: 0;
       -webkit-tap-highlight-color: transparent;
     }
 
-    .nav-btn:hover { background: var(--subtle); }
+    .nav-btn:hover { background: var(--hover); border-color: var(--border-strong); }
 
+    .cal-title-btns {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .ym-btn {
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+      padding: 4px 7px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ym-btn:hover, .ym-btn.active {
+      background: var(--hover);
+      border-color: var(--border);
+      color: var(--indigo);
+    }
+
+    /* Day Grid */
     .wk-row, .day-grid {
       display: grid;
       grid-template-columns: repeat(7, minmax(0, 1fr));
-      row-gap: 4px;
+      row-gap: 3px;
     }
 
     .wk {
@@ -180,27 +319,39 @@
       font-size: 10.5px;
       font-weight: 700;
       color: var(--muted);
-      padding-bottom: 6px;
+      padding-bottom: 4px;
     }
 
     .day-cell {
       appearance: none;
       border: none;
       background: transparent;
-      height: 34px;
+      height: 32px;
       font-family: var(--font-mono);
       font-size: 12px;
-      font-weight: 650;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
       color: var(--ink);
       cursor: pointer;
-      border-radius: 8px;
+      border-radius: 7px;
+      position: relative;
       -webkit-tap-highlight-color: transparent;
-      transition: background 110ms ease, color 110ms ease;
+      transition: background 90ms ease, color 90ms ease;
     }
 
-    .day-cell:hover:not(.empty) { background: #edf0f5; }
+    .day-cell:hover:not(.empty) { background: var(--hover); }
     .day-cell.empty { cursor: default; }
+    .day-cell.is-today::after {
+      content: "";
+      position: absolute;
+      bottom: 3px;
+      left: 50%;
+      width: 4px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--indigo);
+      transform: translateX(-50%);
+    }
 
     .day-cell.in-range {
       background: var(--indigo-soft);
@@ -208,25 +359,61 @@
       border-radius: 0;
     }
 
+    .day-cell.in-preview {
+      background: var(--indigo-hover);
+      color: var(--indigo);
+      border-radius: 0;
+      box-shadow: inset 0 1px 0 rgba(79, 70, 229, 0.22), inset 0 -1px 0 rgba(79, 70, 229, 0.22);
+    }
+
     .day-cell.is-start {
       background: var(--ink);
-      color: #ffffff;
-      border-radius: 9px 0 0 9px;
+      color: var(--surface);
+      border-radius: 8px 0 0 8px;
       font-weight: 800;
     }
 
     .day-cell.is-end {
       background: var(--ink);
-      color: #ffffff;
-      border-radius: 0 9px 9px 0;
+      color: var(--surface);
+      border-radius: 0 8px 8px 0;
       font-weight: 800;
     }
 
-    .day-cell.is-start.is-end { border-radius: 9px; }
+    .day-cell.is-start.is-end { border-radius: 8px; }
+    .day-cell.is-start.is-today::after, .day-cell.is-end.is-today::after { background: var(--surface); }
 
-    /* Bottom Cutoff Time Bar */
+    /* Month / Year 3x4 Picker Grid */
+    .ym-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 6px 0;
+    }
+
+    .ym-cell {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 650;
+      font-variant-numeric: tabular-nums;
+      height: 42px;
+      border-radius: 9px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 110ms ease, border-color 110ms ease, color 110ms ease;
+    }
+
+    .ym-cell:hover { background: var(--hover); border-color: var(--border-strong); }
+    .ym-cell.in-range { background: var(--indigo-soft); border-color: transparent; color: var(--indigo); }
+    .ym-cell.is-selected { background: var(--ink); color: var(--surface); border-color: transparent; font-weight: 800; }
+
+    /* Footer: Status + Cutoff Time */
     .pk-foot {
-      padding: 11px 16px;
+      padding: 10px 14px;
       border-top: 1px solid var(--border);
       background: var(--subtle);
       display: flex;
@@ -235,6 +422,14 @@
       justify-content: space-between;
       gap: 8px;
     }
+
+    .status-tip {
+      font-size: 11.5px;
+      color: var(--muted);
+      min-width: 0;
+    }
+
+    .status-tip strong { color: var(--indigo); font-weight: 700; }
 
     .time-pills {
       display: inline-flex;
@@ -251,7 +446,7 @@
       font-size: 11px;
       font-weight: 700;
       padding: 4px 8px;
-      border-radius: 7px;
+      border-radius: 6px;
       cursor: pointer;
       white-space: nowrap;
       flex-shrink: 0;
@@ -260,7 +455,7 @@
     .t-btn.active { background: var(--indigo); color: #ffffff; border-color: transparent; }
 
     .hint {
-      margin-top: 12px;
+      margin-top: 10px;
       text-align: center;
       font-size: 12px;
       color: var(--muted);
@@ -268,39 +463,31 @@
 
     html.is-embed .hint { display: none; }
 
-    @media (max-width: 480px) {
+    @media (max-width: 500px) {
       .pk-body { grid-template-columns: minmax(0, 1fr); }
       .preset-rail {
         flex-direction: row;
         flex-wrap: wrap;
         border-right: none;
         border-bottom: 1px solid var(--border);
-        padding: 10px 12px;
+        padding: 8px 10px;
       }
-      .cal-pane { padding: 12px; }
+      .date-input { width: 102px; font-size: 11.5px; }
     }
-  
-    /* Native Dark Theme Support */
-    html[data-theme="dark"] {
-      --bg: #090b10; --surface: #121620; --subtle: #191f2d; --ink: #f3f4f6;
-      --ink-2: #a1a8b8; --muted: #7c8599; --border: rgba(255,255,255,0.11); --indigo: #818cf8;
-      --indigo-soft: rgba(129,140,248,0.18);
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
     }
-    html[data-theme="dark"] .preset-rail { background: #141925; }
-    html[data-theme="dark"] .pr-btn:hover, html[data-theme="dark"] .day-cell:hover:not(.empty) { background: #222a3d; }
-    html[data-theme="dark"] .pr-btn.active, html[data-theme="dark"] .day-cell.is-start, html[data-theme="dark"] .day-cell.is-end { background: #f3f4f6; color: #090b10; }
-  
   </style>
   <script>
     (function () {
       var p = new URLSearchParams(location.search);
       if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
       if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
-      var t = p.get("theme");
-      if (t === "dark" || t === "light") document.documentElement.setAttribute("data-theme", t);
-      window.addEventListener("message", function (ev) {
-        if (ev.data && ev.data.type === "ai-ui-kb-theme") {
-          document.documentElement.setAttribute("data-theme", ev.data.theme);
+      if (p.get('theme') === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme === 'dark' ? 'dark' : 'light');
         }
       });
     })();
@@ -308,36 +495,56 @@
 </head>
 <body>
   <main class="stage">
-    <section class="picker" aria-label="快捷区间与高质感日历范围选择器">
+    <section class="picker" aria-label="快捷区间与跨年跨月日期范围选择器">
       <header class="pk-top">
-        <span class="range-read" id="rangeRead">2026-12-02 → 2026-12-15</span>
-        <span class="days-pill" id="daysPill">共 14 天</span>
+        <div class="date-inputs">
+          <input type="text" class="date-input" id="startInput" value="2025-03-01" aria-label="开始日期" placeholder="YYYY-MM-DD" />
+          <span class="date-sep">→</span>
+          <input type="text" class="date-input" id="endInput" value="2025-08-31" aria-label="结束日期" placeholder="YYYY-MM-DD" />
+        </div>
+        <div class="top-right">
+          <div class="mode-seg" id="modeSeg" role="tablist" aria-label="选择粒度">
+            <button type="button" class="mode-btn active" data-mode="day">按日选</button>
+            <button type="button" class="mode-btn" data-mode="month">按月范围</button>
+          </div>
+          <span class="days-pill" id="daysPill">共 184 天</span>
+        </div>
       </header>
 
       <div class="pk-body">
         <aside class="preset-rail" id="presetRail" aria-label="快捷日期区间">
           <button type="button" class="pr-btn" data-pre="today">今日 (1D)</button>
           <button type="button" class="pr-btn" data-pre="7d">近 7 日</button>
-          <button type="button" class="pr-btn active" data-pre="14d">近 14 日</button>
+          <button type="button" class="pr-btn" data-pre="30d">近 30 日</button>
           <button type="button" class="pr-btn" data-pre="mtd">本月至今</button>
-          <button type="button" class="pr-btn" data-pre="month">整月结算</button>
+          <button type="button" class="pr-btn" data-pre="lastMonth">上月整月</button>
+          <button type="button" class="pr-btn" data-pre="quarter">本季度</button>
+          <button type="button" class="pr-btn" data-pre="lastYearMarAug">去年 3–8 月</button>
+          <button type="button" class="pr-btn" data-pre="lastYear">去年全年</button>
         </aside>
 
         <div class="cal-pane">
           <div class="cal-nav">
-            <button type="button" class="nav-btn" id="prevMo" aria-label="上个月">‹</button>
-            <span class="cal-month" id="calMonth">2026 年 12 月</span>
-            <button type="button" class="nav-btn" id="nextMo" aria-label="下个月">›</button>
+            <div class="nav-pair">
+              <button type="button" class="nav-btn" id="prevYr" title="上一年" aria-label="上一年">«</button>
+              <button type="button" class="nav-btn" id="prevMo" title="上一月" aria-label="上一月">‹</button>
+            </div>
+            <div class="cal-title-btns">
+              <button type="button" class="ym-btn" id="yearToggle" title="点击切换年份面板">2025 年</button>
+              <button type="button" class="ym-btn" id="monthToggle" title="点击切换月份面板">03 月</button>
+            </div>
+            <div class="nav-pair">
+              <button type="button" class="nav-btn" id="nextMo" title="下一月" aria-label="下一月">›</button>
+              <button type="button" class="nav-btn" id="nextYr" title="下一年" aria-label="下一年">»</button>
+            </div>
           </div>
-          <div class="wk-row">
-            <span class="wk">一</span><span class="wk">二</span><span class="wk">三</span><span class="wk">四</span><span class="wk">五</span><span class="wk">六</span><span class="wk">日</span>
-          </div>
-          <div class="day-grid" id="dayGrid"></div>
+
+          <div id="calendarView"></div>
         </div>
       </div>
 
       <footer class="pk-foot">
-        <span style="font-family:var(--font-mono);font-size:11px;color:var(--muted);">截止口径时点</span>
+        <span class="status-tip" id="statusTip">支持点击年份/月份直跳，或切「按月范围」一键选跨月区间</span>
         <div class="time-pills" id="timePills">
           <button type="button" class="t-btn" data-tm="00:00">00:00</button>
           <button type="button" class="t-btn" data-tm="09:00">09:00</button>
@@ -346,91 +553,334 @@
       </footer>
     </section>
 
-    <p class="hint">专为 BI 看板与 ERP 筛选打造的日期范围选择器：左侧快捷预设吸附 + 连续胶囊区间高亮 + 截止时点口径。</p>
+    <p class="hint">可点年份/月份网格快速跨年、切换「按月范围」直接点 3月→8月，或顶栏直输 YYYY-MM-DD 回车生效。</p>
   </main>
 
   <script>
     (function () {
-      let viewY = 2026, viewM = 11; // 0-indexed: 11 = Dec
-      let start = new Date(2026, 11, 2);
-      let end = new Date(2026, 11, 15);
-      let cutoff = '23:59';
+      var TODAY = new Date(2026, 11, 9);
+      var state = {
+        mode: 'day',          // 'day' | 'month'
+        panel: 'days',        // 'days' | 'months' | 'years'
+        viewY: 2025,
+        viewM: 2,             // 0-indexed: 2 = March
+        start: new Date(2025, 2, 1),
+        end: new Date(2025, 7, 31),
+        picking: false,       // true after clicking start, waiting for end
+        hoverKey: null,
+        cutoff: '23:59',
+        activePreset: 'lastYearMarAug'
+      };
 
-      const fmt = (d) => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      const dayKey = (d) => d.getFullYear() * 10000 + d.getMonth() * 100 + d.getDate();
+      var elStart = document.getElementById('startInput');
+      var elEnd = document.getElementById('endInput');
+      var elDays = document.getElementById('daysPill');
+      var elYearBtn = document.getElementById('yearToggle');
+      var elMonthBtn = document.getElementById('monthToggle');
+      var elPrevMo = document.getElementById('prevMo');
+      var elNextMo = document.getElementById('nextMo');
+      var elCalView = document.getElementById('calendarView');
+      var elStatus = document.getElementById('statusTip');
 
-      function render() {
-        document.getElementById('calMonth').textContent = viewY + ' 年 ' + String(viewM + 1).padStart(2, '0') + ' 月';
-        const sTxt = fmt(start);
-        const eTxt = end ? fmt(end) : '请选择结束日';
-        document.getElementById('rangeRead').textContent = sTxt + ' → ' + eTxt + ' · ' + cutoff;
-        const diffDays = end ? Math.round((end - start) / 86400000) + 1 : 1;
-        document.getElementById('daysPill').textContent = '共 ' + diffDays + ' 天';
+      function pad2(n) { return String(n).padStart(2, '0'); }
+      function fmt(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+      function dayKey(d) { return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+      function monthKey(y, m) { return y * 100 + (m + 1); }
 
-        const firstDay = new Date(viewY, viewM, 1);
-        const lead = (firstDay.getDay() + 6) % 7; // Mon=0
-        const total = new Date(viewY, viewM + 1, 0).getDate();
-        const sk = dayKey(start);
-        const ek = end ? dayKey(end) : sk;
-
-        let html = '';
-        for (let i = 0; i < lead; i++) html += '<span class="day-cell empty"></span>';
-        for (let d = 1; d <= total; d++) {
-          const cur = new Date(viewY, viewM, d);
-          const ck = dayKey(cur);
-          let cls = 'day-cell';
-          if (ck === sk) cls += ' is-start';
-          if (ck === ek) cls += ' is-end';
-          if (ck > sk && ck < ek) cls += ' in-range';
-          html += '<button type="button" class="' + cls + '" data-day="' + d + '">' + d + '</button>';
-        }
-        document.getElementById('dayGrid').innerHTML = html;
+      function parseYmd(str) {
+        var m = String(str || '').trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+        if (!m) return null;
+        var y = +m[1], mo = +m[2] - 1, da = +m[3];
+        var dt = new Date(y, mo, da);
+        if (dt.getFullYear() !== y || dt.getMonth() !== mo || dt.getDate() !== da) return null;
+        return dt;
       }
 
-      document.getElementById('dayGrid').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-day]');
-        if (!b) return;
-        const picked = new Date(viewY, viewM, Number(b.dataset.day));
-        document.querySelectorAll('#presetRail .pr-btn').forEach((x) => x.classList.remove('active'));
-        if (!end || dayKey(start) !== dayKey(end) && end !== null) {
-          start = picked;
-          end = null;
+      function renderHeader() {
+        elStart.value = fmt(state.start);
+        elEnd.value = state.end ? fmt(state.end) : '';
+        elStart.classList.toggle('is-picking', false);
+        elEnd.classList.toggle('is-picking', state.picking);
+
+        if (state.end) {
+          var diff = Math.round((state.end - state.start) / 86400000) + 1;
+          var months = (state.end.getFullYear() - state.start.getFullYear()) * 12 + (state.end.getMonth() - state.start.getMonth()) + 1;
+          elDays.textContent = diff >= 60 ? ('共 ' + diff + ' 天 · ' + months + ' 月') : ('共 ' + diff + ' 天');
+          elStatus.innerHTML = '已选 <strong>' + fmt(state.start) + ' → ' + fmt(state.end) + '</strong> · ' + state.cutoff;
         } else {
-          if (picked < start) { end = start; start = picked; }
-          else end = picked;
+          elDays.textContent = '待选结束日';
+          elStatus.innerHTML = '起点 <strong>' + fmt(state.start) + '</strong>，可翻年/翻月后点击结束日期';
+        }
+
+        document.querySelectorAll('#modeSeg .mode-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-mode') === state.mode);
+        });
+        document.querySelectorAll('#presetRail .pr-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-pre') === state.activePreset);
+        });
+      }
+
+      function renderCalendar() {
+        var effectivePanel = state.mode === 'month' && state.panel === 'days' ? 'months' : state.panel;
+        elYearBtn.textContent = effectivePanel === 'years'
+          ? ((Math.floor(state.viewY / 12) * 12) + ' – ' + (Math.floor(state.viewY / 12) * 12 + 11))
+          : (state.viewY + ' 年');
+        elYearBtn.classList.toggle('active', effectivePanel === 'years');
+
+        var showMonthToggle = state.mode === 'day';
+        elMonthBtn.style.display = showMonthToggle ? '' : 'none';
+        elMonthBtn.textContent = pad2(state.viewM + 1) + ' 月';
+        elMonthBtn.classList.toggle('active', effectivePanel === 'months' && state.mode === 'day');
+
+        elPrevMo.style.display = effectivePanel === 'days' ? '' : 'none';
+        elNextMo.style.display = effectivePanel === 'days' ? '' : 'none';
+
+        if (effectivePanel === 'years') {
+          var baseY = Math.floor(state.viewY / 12) * 12;
+          var sY = state.start.getFullYear();
+          var eY = state.end ? state.end.getFullYear() : sY;
+          var yHtml = '<div class="ym-grid">';
+          for (var i = 0; i < 12; i++) {
+            var y = baseY + i;
+            var cls = 'ym-cell';
+            if (y === state.viewY) cls += ' is-selected';
+            else if (y >= sY && y <= eY) cls += ' in-range';
+            yHtml += '<button type="button" class="' + cls + '" data-pick-year="' + y + '">' + y + ' 年</button>';
+          }
+          yHtml += '</div>';
+          elCalView.innerHTML = yHtml;
+          return;
+        }
+
+        if (effectivePanel === 'months') {
+          var smk = monthKey(state.start.getFullYear(), state.start.getMonth());
+          var emk = state.end ? monthKey(state.end.getFullYear(), state.end.getMonth()) : smk;
+          var mHtml = '<div class="ym-grid">';
+          for (var m = 0; m < 12; m++) {
+            var mk = monthKey(state.viewY, m);
+            var mCls = 'ym-cell';
+            if (state.mode === 'month') {
+              if (mk === smk || mk === emk) mCls += ' is-selected';
+              else if (state.end && mk > smk && mk < emk) mCls += ' in-range';
+            } else {
+              if (m === state.viewM) mCls += ' is-selected';
+              else if (mk >= smk && mk <= emk) mCls += ' in-range';
+            }
+            mHtml += '<button type="button" class="' + mCls + '" data-pick-month="' + m + '">' + (m + 1) + ' 月</button>';
+          }
+          mHtml += '</div>';
+          elCalView.innerHTML = mHtml;
+          return;
+        }
+
+        // Day Grid
+        var firstDay = new Date(state.viewY, state.viewM, 1);
+        var lead = (firstDay.getDay() + 6) % 7;
+        var total = new Date(state.viewY, state.viewM + 1, 0).getDate();
+        var sk = dayKey(state.start);
+        var ek = state.end ? dayKey(state.end) : null;
+        var tk = dayKey(TODAY);
+        var pvMin = null, pvMax = null;
+        if (state.picking && state.hoverKey !== null) {
+          pvMin = Math.min(sk, state.hoverKey);
+          pvMax = Math.max(sk, state.hoverKey);
+        }
+
+        var dHtml = '<div class="wk-row"><span class="wk">一</span><span class="wk">二</span><span class="wk">三</span><span class="wk">四</span><span class="wk">五</span><span class="wk">六</span><span class="wk">日</span></div><div class="day-grid">';
+        for (var k = 0; k < lead; k++) dHtml += '<span class="day-cell empty"></span>';
+        for (var d = 1; d <= total; d++) {
+          var ck = state.viewY * 10000 + (state.viewM + 1) * 100 + d;
+          var cls = 'day-cell';
+          if (ck === tk) cls += ' is-today';
+          if (ek !== null) {
+            if (ck === sk) cls += ' is-start';
+            if (ck === ek) cls += ' is-end';
+            if (ck > sk && ck < ek) cls += ' in-range';
+          } else {
+            if (ck === sk) cls += ' is-start is-end';
+            else if (pvMin !== null && ck >= pvMin && ck <= pvMax) cls += ' in-preview';
+          }
+          dHtml += '<button type="button" class="' + cls + '" data-day="' + d + '" data-key="' + ck + '">' + d + '</button>';
+        }
+        dHtml += '</div>';
+        elCalView.innerHTML = dHtml;
+      }
+
+      function render() {
+        renderHeader();
+        renderCalendar();
+      }
+
+      // Calendar click delegation
+      elCalView.addEventListener('click', function (e) {
+        var yrBtn = e.target.closest('[data-pick-year]');
+        if (yrBtn) {
+          state.viewY = Number(yrBtn.getAttribute('data-pick-year'));
+          state.panel = state.mode === 'month' ? 'months' : 'months';
+          render();
+          return;
+        }
+        var moBtn = e.target.closest('[data-pick-month]');
+        if (moBtn) {
+          var pickedM = Number(moBtn.getAttribute('data-pick-month'));
+          if (state.mode === 'day') {
+            state.viewM = pickedM;
+            state.panel = 'days';
+            render();
+            return;
+          }
+          // Month-range selection mode!
+          state.activePreset = '';
+          var mStart = new Date(state.viewY, pickedM, 1);
+          var mEnd = new Date(state.viewY, pickedM + 1, 0);
+          if (!state.picking) {
+            state.start = mStart;
+            state.end = null;
+            state.picking = true;
+          } else {
+            if (mStart < state.start) {
+              var oldS = state.start;
+              state.start = mStart;
+              state.end = new Date(oldS.getFullYear(), oldS.getMonth() + 1, 0);
+            } else {
+              state.end = mEnd;
+            }
+            state.picking = false;
+          }
+          render();
+          return;
+        }
+        var dayBtn = e.target.closest('[data-day]');
+        if (dayBtn) {
+          var picked = new Date(state.viewY, state.viewM, Number(dayBtn.getAttribute('data-day')));
+          state.activePreset = '';
+          if (!state.picking) {
+            state.start = picked;
+            state.end = null;
+            state.picking = true;
+            state.hoverKey = null;
+          } else {
+            if (picked < state.start) {
+              state.end = state.start;
+              state.start = picked;
+            } else {
+              state.end = picked;
+            }
+            state.picking = false;
+            state.hoverKey = null;
+          }
+          render();
+        }
+      });
+
+      // Hover range preview while picking end date
+      elCalView.addEventListener('mouseover', function (e) {
+        if (!state.picking || state.mode !== 'day') return;
+        var dayBtn = e.target.closest('[data-key]');
+        if (!dayBtn) return;
+        var k = Number(dayBtn.getAttribute('data-key'));
+        if (k !== state.hoverKey) {
+          state.hoverKey = k;
+          renderCalendar();
+        }
+      });
+
+      // Year & Month navigation
+      elPrevMo.addEventListener('click', function () {
+        state.viewM--;
+        if (state.viewM < 0) { state.viewM = 11; state.viewY--; }
+        render();
+      });
+      elNextMo.addEventListener('click', function () {
+        state.viewM++;
+        if (state.viewM > 11) { state.viewM = 0; state.viewY++; }
+        render();
+      });
+      document.getElementById('prevYr').addEventListener('click', function () {
+        state.viewY -= (state.panel === 'years' ? 12 : 1);
+        render();
+      });
+      document.getElementById('nextYr').addEventListener('click', function () {
+        state.viewY += (state.panel === 'years' ? 12 : 1);
+        render();
+      });
+
+      elYearBtn.addEventListener('click', function () {
+        state.panel = state.panel === 'years' ? (state.mode === 'month' ? 'months' : 'days') : 'years';
+        render();
+      });
+      elMonthBtn.addEventListener('click', function () {
+        state.panel = state.panel === 'months' ? 'days' : 'months';
+        render();
+      });
+
+      // Mode switch: Day vs Month Range
+      document.getElementById('modeSeg').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-mode]');
+        if (!b) return;
+        state.mode = b.getAttribute('data-mode');
+        state.panel = state.mode === 'month' ? 'months' : 'days';
+        state.picking = false;
+        if (!state.end) state.end = new Date(state.start.getFullYear(), state.start.getMonth() + 1, 0);
+        render();
+      });
+
+      // Direct YYYY-MM-DD input commit
+      function commitInputs() {
+        var s = parseYmd(elStart.value);
+        var e = parseYmd(elEnd.value);
+        if (s && e) {
+          if (e < s) { var tmp = s; s = e; e = tmp; }
+          state.start = s;
+          state.end = e;
+          state.picking = false;
+          state.activePreset = '';
+          state.viewY = s.getFullYear();
+          state.viewM = s.getMonth();
         }
         render();
-      });
+      }
+      elStart.addEventListener('change', commitInputs);
+      elEnd.addEventListener('change', commitInputs);
+      elStart.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') commitInputs(); });
+      elEnd.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') commitInputs(); });
 
-      document.getElementById('prevMo').addEventListener('click', () => {
-        viewM--; if (viewM < 0) { viewM = 11; viewY--; }
-        render();
-      });
-      document.getElementById('nextMo').addEventListener('click', () => {
-        viewM++; if (viewM > 11) { viewM = 0; viewY++; }
-        render();
-      });
-
-      document.getElementById('presetRail').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-pre]');
+      // Presets
+      document.getElementById('presetRail').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-pre]');
         if (!b) return;
-        document.querySelectorAll('#presetRail .pr-btn').forEach((x) => x.classList.toggle('active', x === b));
-        viewY = 2026; viewM = 11;
-        const k = b.dataset.pre;
-        if (k === 'today') { start = new Date(2026, 11, 9); end = new Date(2026, 11, 9); }
-        else if (k === '7d') { start = new Date(2026, 11, 3); end = new Date(2026, 11, 9); }
-        else if (k === '14d') { start = new Date(2026, 11, 2); end = new Date(2026, 11, 15); }
-        else if (k === 'mtd') { start = new Date(2026, 11, 1); end = new Date(2026, 11, 9); }
-        else { start = new Date(2026, 11, 1); end = new Date(2026, 11, 31); }
+        var k = b.getAttribute('data-pre');
+        state.activePreset = k;
+        state.picking = false;
+        var y = TODAY.getFullYear(), m = TODAY.getMonth(), d = TODAY.getDate();
+        if (k === 'today') { state.start = new Date(y, m, d); state.end = new Date(y, m, d); }
+        else if (k === '7d') { state.start = new Date(y, m, d - 6); state.end = new Date(y, m, d); }
+        else if (k === '30d') { state.start = new Date(y, m, d - 29); state.end = new Date(y, m, d); }
+        else if (k === 'mtd') { state.start = new Date(y, m, 1); state.end = new Date(y, m, d); }
+        else if (k === 'lastMonth') { state.start = new Date(y, m - 1, 1); state.end = new Date(y, m, 0); }
+        else if (k === 'quarter') {
+          var qStart = Math.floor(m / 3) * 3;
+          state.start = new Date(y, qStart, 1);
+          state.end = new Date(y, qStart + 3, 0);
+        } else if (k === 'lastYearMarAug') {
+          state.start = new Date(y - 1, 2, 1);
+          state.end = new Date(y - 1, 7, 31);
+        } else if (k === 'lastYear') {
+          state.start = new Date(y - 1, 0, 1);
+          state.end = new Date(y - 1, 11, 31);
+        }
+        state.viewY = state.start.getFullYear();
+        state.viewM = state.start.getMonth();
+        if (state.mode === 'day') state.panel = 'days';
         render();
       });
 
-      document.getElementById('timePills').addEventListener('click', (e) => {
-        const b = e.target.closest('[data-tm]');
+      document.getElementById('timePills').addEventListener('click', function (e) {
+        var b = e.target.closest('[data-tm]');
         if (!b) return;
-        cutoff = b.dataset.tm;
-        document.querySelectorAll('#timePills .t-btn').forEach((x) => x.classList.toggle('active', x === b));
-        render();
+        state.cutoff = b.getAttribute('data-tm');
+        document.querySelectorAll('#timePills .t-btn').forEach(function (x) { x.classList.toggle('active', x === b); });
+        renderHeader();
       });
 
       render();

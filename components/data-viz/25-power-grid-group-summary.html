@@ -1208,7 +1208,7 @@
       function renderGroupBar() {
         elGroupBar.classList.toggle('is-hidden', !state.showGroupBar);
         if (!state.groupBy.length) {
-          elGroupChips.innerHTML = '<span class="group-placeholder">拖拽任意列标题到此处（或点列头 ⋮ 选择“按此列分组”），最多支持 2 级嵌套</span>';
+          elGroupChips.innerHTML = '<span class="group-placeholder">拖拽任意列标题到此处（或点列头 ⋮ 选择“按此列分组”），支持多级无限嵌套分组（L1 → L2 → L3…）</span>';
         } else {
           var html = '';
           state.groupBy.forEach(function (key, idx) {
@@ -1218,8 +1218,11 @@
             html += '<span class="group-chip" data-group-key="' + escHtml(key) + '">'
               + '<span class="group-chip-idx">L' + (idx + 1) + '</span>'
               + '<span>' + escHtml(col.label) + '</span>'
-              + (state.groupBy.length > 1
-                ? '<button type="button" class="chip-act" data-act="swap-group" title="交换分组层级">⇄</button>'
+              + (idx > 0
+                ? '<button type="button" class="chip-act" data-act="move-group-left" data-idx="' + idx + '" title="提升分组层级">←</button>'
+                : '')
+              + (idx < state.groupBy.length - 1
+                ? '<button type="button" class="chip-act" data-act="move-group-right" data-idx="' + idx + '" title="降低分组层级">→</button>'
                 : '')
               + '<button type="button" class="chip-act" data-act="remove-group" data-key="' + escHtml(key) + '" title="移除分组">×</button>'
               + '</span>';
@@ -1533,11 +1536,7 @@
         if (!colKey) return;
         var idx = state.groupBy.indexOf(colKey);
         if (idx !== -1) return;
-        if (state.groupBy.length >= 2) {
-          state.groupBy[1] = colKey;
-        } else {
-          state.groupBy.push(colKey);
-        }
+        state.groupBy.push(colKey);
         state.showGroupBar = true;
         document.getElementById('btnToggleGroup').classList.add('is-active');
         document.getElementById('btnToggleGroup').setAttribute('aria-pressed', 'true');
@@ -1624,10 +1623,24 @@
           state.groupBy = state.groupBy.filter(function (g) { return g !== k; });
           state.collapsedGroups = {};
           render();
-        } else if (act === 'swap-group' && state.groupBy.length === 2) {
-          state.groupBy = [state.groupBy[1], state.groupBy[0]];
-          state.collapsedGroups = {};
-          render();
+        } else if (act === 'move-group-left') {
+          var iL = parseInt(btn.getAttribute('data-idx'), 10);
+          if (iL > 0) {
+            var tmpL = state.groupBy[iL - 1];
+            state.groupBy[iL - 1] = state.groupBy[iL];
+            state.groupBy[iL] = tmpL;
+            state.collapsedGroups = {};
+            render();
+          }
+        } else if (act === 'move-group-right') {
+          var iR = parseInt(btn.getAttribute('data-idx'), 10);
+          if (iR >= 0 && iR < state.groupBy.length - 1) {
+            var tmpR = state.groupBy[iR + 1];
+            state.groupBy[iR + 1] = state.groupBy[iR];
+            state.groupBy[iR] = tmpR;
+            state.collapsedGroups = {};
+            render();
+          }
         }
       });
 
