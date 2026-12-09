@@ -51,14 +51,30 @@ function findChrome() {
   return null;
 }
 
-// 1. Validate JSON files
-for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json']) {
+// 1. Validate JSON files & i18n dictionary key parity
+for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json', 'i18n/zh.json', 'i18n/en.json']) {
   JSON.parse(fs.readFileSync(path.join(ROOT, jf), 'utf8'));
 }
-console.log('✓ JSON files valid');
+{
+  const zhDict = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/zh.json'), 'utf8'));
+  const enDict = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/en.json'), 'utf8'));
+  const flatKeys = (obj, pfx = '') => Object.entries(obj).flatMap(([k, v]) => {
+    const p = pfx ? `${pfx}.${k}` : k;
+    return v && typeof v === 'object' && !Array.isArray(v) ? flatKeys(v, p) : [p];
+  });
+  const zk = new Set(flatKeys(zhDict));
+  const ek = new Set(flatKeys(enDict));
+  const missingEn = [...zk].filter((k) => !ek.has(k));
+  const missingZh = [...ek].filter((k) => !zk.has(k));
+  if (missingEn.length || missingZh.length) {
+    throw new Error(`i18n key mismatch — missing in en.json: [${missingEn.join(', ')}], missing in zh.json: [${missingZh.join(', ')}]`);
+  }
+}
+console.log('✓ JSON files & i18n key parity (zh/en) valid');
 
 // 2. Validate standalone JS/MJS files
 for (const jsf of [
+  'i18n/i18n.js',
   'bin/ai-ui-kb.mjs',
   'adapters/headless/interactions.js',
   'adapters/tailwind/tailwind.preset.js',
@@ -208,6 +224,30 @@ const checkIndex = ${JSON.stringify(checkIndex)};
         if (rogueBtns.length > 0) issues.push({ type: 'unescaped-html-button-in-table', count: rogueBtns.length });
       }
       if (issues.length) report.push({ target: 'index.html' + hash + '@' + w, issues });
+      ifr.remove();
+    }
+    // Bilingual EN i18n completeness + zero-CJK-leak + layout regression check
+    for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench']]) {
+      const ifr = document.createElement('iframe');
+      ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
+      ifr.src = '/index.html?lang=en' + hash;
+      document.body.appendChild(ifr);
+      await new Promise(res => { ifr.onload = () => setTimeout(res, 220); });
+      const d = ifr.contentDocument;
+      const win = ifr.contentWindow;
+      const issues = [];
+      if (d.documentElement.scrollWidth > w + 1) issues.push({ type: 'en-index-overflow-x', sw: d.documentElement.scrollWidth, w });
+      const chromeText = ((d.getElementById('sidebar')?.innerText || '') + '\\n' + (d.getElementById('mainPane')?.innerText || ''))
+        .replace(/(^|\\s)中(\\s|$)/g, ' ');
+      const cjkLeaks = chromeText.match(/[\\u4e00-\\u9fa5]+/g) || [];
+      if (cjkLeaks.length) issues.push({ type: 'en-cjk-leak', samples: [...new Set(cjkLeaks)].slice(0, 6) });
+      for (const el of d.querySelectorAll('.seg-btn, .btn, .cat-toggle')) {
+        const cs = win.getComputedStyle(el);
+        if (cs.display === 'none') continue;
+        const r = el.getBoundingClientRect();
+        if (r.height > 44) issues.push({ type: 'en-btn-wrapped', sel: el.className, h: Math.round(r.height) });
+      }
+      if (issues.length) report.push({ target: 'index.html?lang=en' + hash + '@' + w, issues });
       ifr.remove();
     }
     // Regression guard: ensure auto-fit iframes for templates without .stage never enter a 100vh ResizeObserver runaway loop

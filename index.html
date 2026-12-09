@@ -243,6 +243,15 @@
       align-items: center;
       gap: 6px;
       min-width: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .cat-label-txt {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .cat-chev {
@@ -394,6 +403,11 @@
       align-items: flex-end;
       justify-content: space-between;
       gap: 16px;
+    }
+
+    .view-head > div:first-child {
+      min-width: 0;
+      flex: 1 1 320px;
     }
 
     .breadcrumb {
@@ -654,6 +668,7 @@
     .spec-col {
       padding: 20px 28px;
       border-right: 1px solid var(--wb-border);
+      min-width: 0;
     }
 
     .spec-col:last-child { border-right: none; }
@@ -681,6 +696,10 @@
       background: var(--wb-bg-subtle);
       border: 1px solid var(--wb-border);
       color: var(--wb-text-2);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .pill-mono {
@@ -697,8 +716,21 @@
     .pager {
       padding: 18px 32px 28px;
       display: flex;
+      flex-wrap: wrap;
       justify-content: space-between;
       gap: 12px;
+    }
+
+    .pager .btn {
+      min-width: 0;
+      max-width: calc(50% - 6px);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 640px) {
+      .pager .btn { max-width: 100%; width: 100%; }
     }
 
     /* ========================================================================
@@ -736,7 +768,7 @@
 
     .tax-select {
       height: 30px;
-      padding: 0 26px 0 10px;
+      padding: 0 24px 0 10px;
       border-radius: 7px;
       border: 1px solid var(--wb-border);
       background: var(--wb-bg-subtle);
@@ -746,7 +778,13 @@
       font-weight: 500;
       cursor: pointer;
       outline: none;
-      max-width: 100%;
+      max-width: 154px;
+      flex: 0 1 154px;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 768px) {
+      .tax-select { max-width: calc(50% - 4px); flex: 1 1 140px; }
     }
 
     .tax-select.is-active {
@@ -913,8 +951,18 @@
       font-weight: 750;
       margin-bottom: 12px;
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
+      gap: 6px 12px;
+      line-height: 1.35;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      border-radius: 8px;
     }
 
     .swatch-row {
@@ -1048,6 +1096,16 @@
       line-height: 1.5;
     }
 
+    .dt-tier-desc code {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .spec-table td:first-child {
+      min-width: 140px;
+    }
+
     .neutral-ramp {
       display: grid;
       grid-template-columns: repeat(11, minmax(0, 1fr));
@@ -1108,7 +1166,7 @@
 
     .type-row {
       display: grid;
-      grid-template-columns: 168px minmax(0, 1fr) 170px;
+      grid-template-columns: 184px minmax(0, 1fr) 152px;
       align-items: center;
       gap: 16px;
       padding: 14px 4px;
@@ -1156,7 +1214,7 @@
 
     .space-row {
       display: grid;
-      grid-template-columns: 146px 56px minmax(0, 1fr) 210px;
+      grid-template-columns: 146px 52px minmax(72px, 1fr) minmax(190px, 280px);
       align-items: center;
       gap: 12px;
       padding: 9px 6px;
@@ -1292,13 +1350,16 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
+      line-height: 1.55;
     }
 
     .spec-table th,
     .spec-table td {
       text-align: left;
+      vertical-align: top;
       padding: 11px 12px;
       border-bottom: 1px solid var(--wb-border);
+      overflow-wrap: anywhere;
     }
 
     .spec-table th {
@@ -1503,6 +1564,9 @@
     @media (max-width: 1040px) {
       .wall-grid { grid-template-columns: minmax(0, 1fr); }
       .ia-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .ia-cell { border-bottom: 1px solid var(--wb-border); }
+      .ia-cell:nth-child(2n) { border-right: none; }
+      .ia-cell:last-child { grid-column: 1 / -1; border-right: none; border-bottom: none; }
       .spec-strip { grid-template-columns: minmax(0, 1fr); }
       .spec-col { border-right: none; border-bottom: 1px solid var(--wb-border); }
     }
@@ -1567,9 +1631,10 @@
     <main class="main-pane" id="mainPane"></main>
   </div>
 
-  <aside class="cart-dock" id="cartDock" aria-label="选品蓝图拼装浮条"></aside>
+  <aside class="cart-dock" id="cartDock" aria-label="Blueprint Kit Cart"></aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+  <script src="./i18n/i18n.js"></script>
   <script>
     (function () {
       const RAW_BASE = 'https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/';
@@ -1693,22 +1758,19 @@
       let PLANNED_CATS = [];
       const sourceCache = new Map();
 
-      // Detect initial language: ?lang=en|zh > localStorage > browser language
-      const detectInitialLang = () => {
-        try {
-          const qp = new URLSearchParams(location.search).get('lang');
-          if (qp === 'en' || qp === 'zh') return qp;
-          const saved = localStorage.getItem('ai-ui-kb-lang');
-          if (saved === 'en' || saved === 'zh') return saved;
-          const nav = String(navigator.language || '').toLowerCase();
-          if (nav && !nav.startsWith('zh')) return 'en';
-        } catch {}
-        return 'zh';
+      const I18N = window.AiUiI18n || {
+        init: async () => 'zh',
+        t: (k) => k,
+        getLocale: () => 'zh',
+        isEn: () => false,
+        setLocale: (l) => l,
+        toggleLocale: () => 'zh',
+        onChange: () => {}
       };
 
       // View state
       let state = {
-        lang: detectInitialLang(), // zh | en
+        lang: I18N.getLocale(), // zh | en
         route: 'overview', // overview | card:<id> | tokens | anti-patterns | interactions | adapters | ai | roadmap:<id>
         overviewCat: 'all',
         overviewLimit: 12,
@@ -1726,10 +1788,10 @@
         targetStack: 'vue3-tw4' // vue3-tw4 | react-tw | vanilla
       };
 
-      const isEn = () => state.lang === 'en';
-      const L = (zh, en) => (isEn() ? en : zh);
+      const isEn = () => I18N.isEn();
+      const t = (key, params) => I18N.t(key, params);
       const itemTitle = (c) => (isEn() ? (c.en || c.name) : c.name);
-      const itemSubTitle = (c) => (isEn() ? c.name : c.en);
+      const itemSubTitle = (c, catLabel) => (isEn() ? (c.num + (catLabel ? ' · ' + catLabel : '')) : (c.en || c.num));
       const catTitle = (cat) => (isEn() ? (cat.en || cat.label) : cat.label);
 
       function getTaxonomy() {
@@ -1744,17 +1806,17 @@
       }
 
       function syncLangChrome() {
-        document.documentElement.lang = isEn() ? 'en' : 'zh-CN';
-        document.title = isEn()
-          ? 'ai-ui-kb · AI-Native Visual & UI Knowledge Base Workbench'
-          : 'ai-ui-kb · AI 视觉与 UI 知识库工作台';
-        const btnTxt = isEn() ? '中' : 'EN';
+        state.lang = I18N.getLocale();
+        const btnTxt = t('meta.langSwitchLabel');
         const lb1 = document.getElementById('langBtn');
         const lb2 = document.getElementById('mobileLangBtn');
-        if (lb1) lb1.textContent = btnTxt;
-        if (lb2) lb2.textContent = btnTxt;
+        if (lb1) lb1.textContent = btnTxt !== 'meta.langSwitchLabel' ? btnTxt : (isEn() ? '中' : 'EN');
+        if (lb2) lb2.textContent = btnTxt !== 'meta.langSwitchLabel' ? btnTxt : (isEn() ? '中' : 'EN');
         if (searchInput) {
-          searchInput.placeholder = L('搜编号(DV-25/TPL-15)、名称、行业...', 'Search code (DV-25/TPL-15), name, industry...');
+          const ph = t('nav.searchPlaceholder');
+          if (ph && ph !== 'nav.searchPlaceholder') searchInput.placeholder = ph;
+          const ar = t('nav.searchAria');
+          if (ar && ar !== 'nav.searchAria') searchInput.setAttribute('aria-label', ar);
         }
       }
 
@@ -1770,7 +1832,7 @@
       function stackLabel(st) {
         if (st === 'vue3-tw4') return 'Vue 3 (<script setup lang="ts">) + Tailwind CSS v4';
         if (st === 'react-tw') return 'React + TypeScript + Tailwind CSS';
-        return L('零依赖原生 HTML / CSS3 / JS', 'Zero-Dependency Vanilla HTML / CSS3 / JS');
+        return t('cart.stackVanillaLabel');
       }
 
       function buildBlueprintPrompt(items, stack) {
@@ -1814,20 +1876,20 @@
           '<div class="cart-top">' +
             '<div class="cart-chips">' +
               picked.map((c) =>
-                '<button type="button" class="cart-chip" data-cart-toggle="' + c.id + '" title="' + L('点击移出选品篮', 'Remove from kit') + '">' + c.num + ' ' + itemTitle(c) + ' ×</button>'
+                '<button type="button" class="cart-chip" data-cart-toggle="' + c.id + '" title="' + t('cart.removeTitle') + '">' + c.num + ' ' + itemTitle(c) + ' ×</button>'
               ).join('') +
             '</div>' +
-            '<button type="button" class="cart-btn" id="cartClearBtn" style="padding:3px 8px;font-size:11px;">' + L('清空', 'Clear') + '</button>' +
+            '<button type="button" class="cart-btn" id="cartClearBtn" style="padding:3px 8px;font-size:11px;">' + t('cart.clear') + '</button>' +
           '</div>' +
           '<div class="cart-bar">' +
-            '<div class="cart-stacks" role="tablist" aria-label="' + L('目标技术栈', 'Target stack') + '">' +
-              [['vue3-tw4', 'Vue 3 + TW4'], ['react-tw', 'React + TW'], ['vanilla', L('原生 H5', 'Vanilla')]].map(([k, lb]) =>
+            '<div class="cart-stacks" role="tablist" aria-label="' + t('cart.stackAria') + '">' +
+              [['vue3-tw4', 'Vue 3 + TW4'], ['react-tw', 'React + TW'], ['vanilla', t('cart.stackVanilla')]].map(([k, lb]) =>
                 '<button type="button" class="cart-st-btn ' + (state.targetStack === k ? 'active' : '') + '" data-cart-stack="' + k + '">' + lb + '</button>'
               ).join('') +
             '</div>' +
             '<div class="cart-ops">' +
-              '<button type="button" class="cart-btn" id="cartCopyCli">' + L('复制 npx 命令', 'Copy npx CLI') + '</button>' +
-              '<button type="button" class="cart-btn primary" id="cartCopyPrompt">' + L('一键复制 AI 施工蓝图', 'Copy AI Blueprint') + ' (' + picked.length + ')</button>' +
+              '<button type="button" class="cart-btn" id="cartCopyCli">' + t('cart.copyCli') + '</button>' +
+              '<button type="button" class="cart-btn primary" id="cartCopyPrompt">' + t('cart.copyPrompt', { count: picked.length }) + '</button>' +
             '</div>' +
           '</div>';
 
@@ -1837,10 +1899,10 @@
           renderMain();
         };
         document.getElementById('cartCopyCli').onclick = () => {
-          copyText(buildNpxCommand(picked, state.targetStack), L('已复制 ' + picked.length + ' 个组件的 npx 拉取命令', 'Copied npx add command for ' + picked.length + ' items'));
+          copyText(buildNpxCommand(picked, state.targetStack), t('cart.copiedCli', { count: picked.length }));
         };
         document.getElementById('cartCopyPrompt').onclick = () => {
-          copyText(buildBlueprintPrompt(picked, state.targetStack), L('已复制【' + stackLabel(state.targetStack) + '】AI 施工蓝图', 'Copied AI Blueprint Prompt (' + stackLabel(state.targetStack) + ')'));
+          copyText(buildBlueprintPrompt(picked, state.targetStack), t('cart.copiedPrompt', { stack: stackLabel(state.targetStack) }));
         };
       }
 
@@ -1954,11 +2016,11 @@
         const js = scripts.map((s) => s.textContent.trim()).filter(Boolean).join('\n\n');
 
         return (
-          '<!-- 1. 组件局部样式（已剔除 html/body 壳子，可直接嵌入现有页面） -->\n' +
+          t('stage.snippetComment1') + '\n' +
           '<style>\n' + css + '\n</style>\n\n' +
-          '<!-- 2. 组件 HTML 结构 -->\n' +
+          t('stage.snippetComment2') + '\n' +
           htmlMarkup + '\n\n' +
-          (js ? '<!-- 3. 交互脚本（零依赖原生 JS） -->\n<script>\n' + js + '\n<\/script>' : '')
+          (js ? t('stage.snippetComment3') + '\n<script>\n' + js + '\n<\/script>' : '')
         );
       }
 
@@ -2150,7 +2212,7 @@
           return (
             '<div class="cat-folder ' + (isOpen ? 'open' : '') + '">' +
               '<button type="button" class="cat-toggle" data-toggle-cat="' + cat.id + '" aria-expanded="' + isOpen + '">' +
-                '<span class="cat-left"><span class="cat-chev">▸</span>' + (pfx ? '<span class="cat-code">' + pfx + '</span>' : '') + '<span>' + catTitle(cat) + '</span></span>' +
+                '<span class="cat-left"><span class="cat-chev">▸</span>' + (pfx ? '<span class="cat-code">' + pfx + '</span>' : '') + '<span class="cat-label-txt">' + catTitle(cat) + '</span></span>' +
                 '<span class="cat-count">' + list.length + '</span>' +
               '</button>' +
               '<div class="cat-children">' +
@@ -2167,30 +2229,30 @@
         sidebarNav.innerHTML =
           '<div>' +
             '<div class="nav-list">' +
-              itemBtn('overview', L('✦ 总览与去盒化展墙', '✦ Overview & Gallery') + ' (' + ALL_ITEMS.length + ')') +
+              itemBtn('overview', t('nav.overview') + ' (' + ALL_ITEMS.length + ')') +
             '</div>' +
           '</div>' +
 
           '<div>' +
-            '<div class="nav-group-label"><span>' + L('01 · 规范与底座', '01 · FOUNDATIONS') + '</span></div>' +
+            '<div class="nav-group-label"><span>' + t('nav.groupFoundations') + '</span></div>' +
             '<div class="nav-list">' +
-              itemBtn('tokens', L('Design Tokens 变量', 'Design Tokens (W3C DTCG)')) +
-              itemBtn('anti-patterns', L('Do / Don\'t 反面教材 (10)', 'Anti-Patterns · Do / Don\'t (10)')) +
-              itemBtn('standards', L('生态标准推荐 (图标/表格/表单)', 'Ecosystem & Craft Standards')) +
-              itemBtn('interactions', L('H5 交互与兼容规范', 'Mobile H5 Interaction Spec')) +
+              itemBtn('tokens', t('nav.tokens')) +
+              itemBtn('anti-patterns', t('nav.antiPatterns')) +
+              itemBtn('standards', t('nav.standards')) +
+              itemBtn('interactions', t('nav.interactions')) +
             '</div>' +
           '</div>' +
 
           '<div>' +
-            '<div class="nav-group-label"><span>' + L('02 · 组件与动效', '02 · COMPONENTS') + '</span><span>' + totalCompCount + '</span></div>' +
+            '<div class="nav-group-label"><span>' + t('nav.groupComponents') + '</span><span>' + totalCompCount + '</span></div>' +
             '<div class="nav-list">' +
-              (compFolders || '<p style="padding:8px;font-size:12px;color:var(--wb-text-3);">' + L('无匹配组件', 'No matching components') + '</p>') +
+              (compFolders || '<p style="padding:8px;font-size:12px;color:var(--wb-text-3);">' + t('nav.noMatch') + '</p>') +
             '</div>' +
           '</div>' +
 
           (tplList.length
             ? '<div>' +
-                '<div class="nav-group-label"><span>' + L('03 · TPL · 整页业务模板', '03 · TPL · FULL-PAGE TEMPLATES') + '</span><span>' + tplList.length + '</span></div>' +
+                '<div class="nav-group-label"><span>' + t('nav.groupTemplates') + '</span><span>' + tplList.length + '</span></div>' +
                 '<div class="nav-list">' +
                   tplList.map((c) => itemBtn('card:' + c.id, '<span class="nav-num">' + c.num + '</span>' + itemTitle(c))).join('') +
                 '</div>' +
@@ -2199,7 +2261,7 @@
 
           (PLANNED_CATS.length
             ? '<div>' +
-                '<div class="nav-group-label"><span>' + L('扩展规划位', 'ROADMAP SLOTS') + '</span></div>' +
+                '<div class="nav-group-label"><span>' + t('nav.groupRoadmap') + '</span></div>' +
                 '<div class="nav-list">' +
                   PLANNED_CATS.map((p) =>
                     itemBtn('roadmap:' + p.id, catTitle(p), '<span class="badge-plan">PLAN</span>', 'planned')
@@ -2209,10 +2271,10 @@
             : '') +
 
           '<div>' +
-            '<div class="nav-group-label"><span>' + L('04 · 工程与 AI 接入', '04 · ENGINEERING & AI') + '</span></div>' +
+            '<div class="nav-group-label"><span>' + t('nav.groupEngineering') + '</span></div>' +
             '<div class="nav-list">' +
-              itemBtn('adapters', L('框架适配层 (Tailwind/Vue 3)', 'Framework Adapters (TW / Vue 3)')) +
-              itemBtn('ai', L('Agent Skill / CLI & llms.txt', 'Agent Skill / CLI & llms.txt')) +
+              itemBtn('adapters', t('nav.adapters')) +
+              itemBtn('ai', t('nav.ai')) +
             '</div>' +
           '</div>';
       }
@@ -2255,77 +2317,67 @@
 
         const renderTaxSelect = (id, label, list, val) =>
           '<select class="tax-select' + (val !== 'all' ? ' is-active' : '') + '" id="' + id + '" aria-label="' + label + '">' +
-            '<option value="all">' + label + L('：全部', ': All') + '</option>' +
+            '<option value="all">' + label + t('overview.taxAllSuffix') + '</option>' +
             (list || []).map((opt) =>
               '<option value="' + opt.id + '"' + (val === opt.id ? ' selected' : '') + '>' + label + ' · ' + (isEn() ? (opt.en || opt.label) : opt.label) + '</option>'
             ).join('') +
           '</select>';
 
-        const IA_EN_SUM = {
-          foundations: 'W3C DTCG tokens, 10 Do/Don\'t anti-slop guardrails, and curated external ecosystem standards.',
-          interactions: 'Scroll-safe touch press (>8px), rAF 3D tilt, Safari glass fallback, and 60fps mobile baselines.',
-          components: (ALL_ITEMS.length - (READY_CATS.find((c) => c.id === 'templates')?.items.length || 0)) + ' zero-dependency interactive benchmarks across 13 deep categories.',
-          templates: (READY_CATS.find((c) => c.id === 'templates')?.items.length || 0) + ' flagship real-world business blueprints: BI cockpits, DevExpress-grade ERP, Linear, Stripe, Vercel, Notion & Grafana.',
-          engineering: 'Installable Agent Skill (SKILL.md), zero-dependency CLI, Tailwind v3/v4, Headless TS & Vue 3 adapters.'
-        };
+        const tplCount = READY_CATS.find((c) => c.id === 'templates')?.items.length || 0;
+        const compCount = ALL_ITEMS.length - tplCount;
 
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">AI-UI-KB v3.4 / ' + ALL_ITEMS.length + ' CURATED DEMOS · 5-DIM TAXONOMY · DUAL THEME · BILINGUAL</p>' +
-              '<h1 class="view-title">' + L('AI 视觉与 UI 知识库', 'AI Visual & UI Knowledge Base') + '</h1>' +
-              '<p class="view-sub">' + L(
-                '高审美共识驱动的个人与项目视觉知识库：收录 <strong>' + ALL_ITEMS.length + ' 套零依赖精选范本</strong>（全量 5 维行业/受众/终端/密度/流派标签 + 明暗双态 + 无头 Chrome 像素质检），支持按行业受众秒级筛选与 AI 一句话项目选型。',
-                'High-craft visual & interaction consensus for AI coding agents and frontend teams: <strong>' + ALL_ITEMS.length + ' zero-dependency dual-theme demos</strong> with 5-dimension taxonomy, DevExpress-grade ERP power grids, W3C DTCG tokens, and automated Headless Chrome Light/Dark CI verification.'
-              ) + '</p>' +
+              '<h1 class="view-title">' + t('overview.title') + '</h1>' +
+              '<p class="view-sub">' + t('overview.subtitleHtml', { total: ALL_ITEMS.length }) + '</p>' +
             '</div>' +
             '<div class="action-group">' +
-              '<button class="btn btn-primary" type="button" id="ovCopyLlms">' + L('复制 llms.txt 链接', 'Copy llms.txt URL') + '</button>' +
-              '<button class="btn" type="button" data-route="ai">' + L('Skill & CLI 接入', 'Install Skill & CLI') + '</button>' +
+              '<button class="btn btn-primary" type="button" id="ovCopyLlms">' + t('overview.copyLlms') + '</button>' +
+              '<button class="btn" type="button" data-route="ai">' + t('overview.skillCliBtn') + '</button>' +
             '</div>' +
           '</header>' +
 
-          '<section class="ia-strip" aria-label="' + L('5 层知识库架构', '5-Layer Architecture') + '">' +
-            layers.map((l) =>
-              '<button type="button" class="ia-cell" data-route="' + iaRouteMap[l.id] + '">' +
+          '<section class="ia-strip" aria-label="' + t('overview.iaAria') + '">' +
+            layers.map((l) => {
+              const iaDesc = t('overview.iaSummaries.' + l.id, { compCount, tplCount });
+              return '<button type="button" class="ia-cell" data-route="' + iaRouteMap[l.id] + '">' +
                 '<div class="ia-num">' + l.order + ' · ' + l.en.toUpperCase() + (l.status === 'planned' ? ' · PLAN' : '') + '</div>' +
                 '<div class="ia-name">' + (isEn() ? l.en : l.label) + '</div>' +
-                '<p class="ia-desc">' + (isEn() ? (l.summaryEn || IA_EN_SUM[l.id] || l.summary) : l.summary) + '</p>' +
-              '</button>'
-            ).join('') +
+                '<p class="ia-desc">' + (iaDesc && !iaDesc.startsWith('overview.iaSummaries.') ? iaDesc : (isEn() ? (l.summaryEn || l.summary) : l.summary)) + '</p>' +
+              '</button>';
+            }).join('') +
           '</section>' +
 
           '<section class="overview-band">' +
-            '<div class="seg-group" role="tablist" aria-label="' + L('按品类筛选展墙', 'Filter by category') + '">' +
-              '<button type="button" class="seg-btn ' + (state.overviewCat === 'all' ? 'active' : '') + '" data-ocat="all">' + L('全部', 'All') + ' (' + ALL_ITEMS.length + ')</button>' +
+            '<div class="seg-group" role="tablist" aria-label="' + t('overview.catAria') + '">' +
+              '<button type="button" class="seg-btn ' + (state.overviewCat === 'all' ? 'active' : '') + '" data-ocat="all">' + t('overview.all') + ' (' + ALL_ITEMS.length + ')</button>' +
               READY_CATS.map((cat) => {
                 const pfx = cat.prefix || (cat.id === 'templates' ? 'TPL' : '');
                 return '<button type="button" class="seg-btn ' + (state.overviewCat === cat.id ? 'active' : '') + '" data-ocat="' + cat.id + '">' + (pfx ? pfx + ' · ' : '') + catTitle(cat) + ' (' + cat.items.length + ')</button>';
               }).join('') +
             '</div>' +
-            '<span style="font-size:12px;color:var(--wb-text-3);">' + L(
-              '当前展示 ' + shownItems.length + ' / ' + filteredItems.length + ' 套（按需分批加载以保持 60fps 流畅）',
-              'Showing ' + shownItems.length + ' / ' + filteredItems.length + ' demos (paginated for 60fps)'
-            ) + '</span>' +
+            '<span style="font-size:12px;color:var(--wb-text-3);">' + t('overview.showing', { shown: shownItems.length, total: filteredItems.length }) + '</span>' +
           '</section>' +
 
-          '<section class="tax-filter-bar" aria-label="' + L('5 维行业受众标签筛选', '5-Dimension Taxonomy Filters') + '">' +
-            '<span class="tax-label">' + L('5 维选型筛选', '5-Dim Filter') + '</span>' +
-            renderTaxSelect('taxInd', L('行业', 'Industry'), tax.industries, state.filterIndustry) +
-            renderTaxSelect('taxAud', L('受众', 'Audience'), tax.audiences, state.filterAudience) +
-            renderTaxSelect('taxPlat', L('终端', 'Platform'), tax.platforms, state.filterPlatform) +
-            renderTaxSelect('taxDens', L('密度', 'Density'), tax.density, state.filterDensity) +
-            renderTaxSelect('taxAes', L('流派', 'Aesthetic'), tax.aesthetics, state.filterAesthetic) +
-            (hasTaxFilter ? '<button type="button" class="tax-reset" id="taxResetBtn">' + L('重置筛选 ✕', 'Reset ✕') + '</button>' : '') +
+          '<section class="tax-filter-bar" aria-label="' + t('overview.taxAria') + '">' +
+            '<span class="tax-label">' + t('overview.taxFilterLabel') + '</span>' +
+            renderTaxSelect('taxInd', t('overview.taxIndustry'), tax.industries, state.filterIndustry) +
+            renderTaxSelect('taxAud', t('overview.taxAudience'), tax.audiences, state.filterAudience) +
+            renderTaxSelect('taxPlat', t('overview.taxPlatform'), tax.platforms, state.filterPlatform) +
+            renderTaxSelect('taxDens', t('overview.taxDensity'), tax.density, state.filterDensity) +
+            renderTaxSelect('taxAes', t('overview.taxAesthetic'), tax.aesthetics, state.filterAesthetic) +
+            (hasTaxFilter ? '<button type="button" class="tax-reset" id="taxResetBtn">' + t('overview.taxReset') + '</button>' : '') +
           '</section>' +
 
           (shownItems.length === 0
             ? '<div style="padding:56px 24px;text-align:center;color:var(--wb-text-2);border-bottom:1px solid var(--wb-border);">' +
-                '<p style="font-size:15px;font-weight:650;color:var(--wb-text-1);">' + L('当前筛选组合下暂无匹配范本', 'No demos match the current filter combination') + '</p>' +
-                '<p style="margin-top:6px;font-size:12.5px;color:var(--wb-text-3);">' + L('可放宽行业/受众/终端筛选条件，或点击下方按钮重置。', 'Try relaxing one of the taxonomy facets or reset all filters below.') + '</p>' +
-                '<button type="button" class="btn btn-primary" id="emptyResetBtn" style="margin-top:14px;">' + L('清空全部筛选条件', 'Clear All Filters') + '</button>' +
+                '<p style="font-size:15px;font-weight:650;color:var(--wb-text-1);">' + t('overview.emptyTitle') + '</p>' +
+                '<p style="margin-top:6px;font-size:12.5px;color:var(--wb-text-3);">' + t('overview.emptyDesc') + '</p>' +
+                '<button type="button" class="btn btn-primary" id="emptyResetBtn" style="margin-top:14px;">' + t('overview.emptyReset') + '</button>' +
               '</div>'
-            : '<section class="wall-grid" aria-label="' + L('去盒化组件展墙', 'Component Gallery Wall') + '">' +
+            : '<section class="wall-grid" aria-label="' + t('overview.wallAria') + '">' +
             shownItems.map((c) => {
               const curTheme = getTheme();
               const bgLight = c.stageBg;
@@ -2346,8 +2398,8 @@
                       '<div class="wall-sub">' + cCatLabel + (indTag ? ' · ' + indTag : '') + (audTag ? ' · ' + audTag : '') + (isEn() ? '' : ' · ' + (c.scenarios || []).slice(0, 1).join('')) + '</div>' +
                     '</div>' +
                     '<div class="wall-actions">' +
-                      '<button class="btn ' + (state.cart.has(c.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (state.cart.has(c.id) ? L('✓ 已选', '✓ Picked') : L('+ 选品', '+ Pick')) + '</button>' +
-                      '<button class="btn" type="button" data-route="card:' + c.id + '">' + L('展台 →', 'Stage →') + '</button>' +
+                      '<button class="btn ' + (state.cart.has(c.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (state.cart.has(c.id) ? t('overview.picked') : t('overview.pick')) + '</button>' +
+                      '<button class="btn" type="button" data-route="card:' + c.id + '">' + t('overview.stage') + '</button>' +
                     '</div>' +
                   '</div>' +
                 '</article>'
@@ -2357,13 +2409,13 @@
 
           (remaining > 0
             ? '<div style="padding:24px 32px 36px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;border-bottom:1px solid var(--wb-border);">' +
-                '<button class="btn btn-primary" type="button" id="loadMoreBtn">' + L('加载更多 (+' + Math.min(12, remaining) + ' · 剩余 ' + remaining + ' 套)', 'Load More (+' + Math.min(12, remaining) + ' · ' + remaining + ' remaining)') + '</button>' +
-                (filteredItems.length <= 24 ? '<button class="btn" type="button" id="loadAllBtn">' + L('展开当前分类全部 (' + filteredItems.length + ')', 'Show All (' + filteredItems.length + ')') + '</button>' : '') +
+                '<button class="btn btn-primary" type="button" id="loadMoreBtn">' + t('overview.loadMore', { step: Math.min(12, remaining), remaining }) + '</button>' +
+                (filteredItems.length <= 24 ? '<button class="btn" type="button" id="loadAllBtn">' + t('overview.loadAll', { total: filteredItems.length }) + '</button>' : '') +
               '</div>'
             : '');
 
         document.getElementById('ovCopyLlms').addEventListener('click', () => {
-          copyText(RAW_BASE + 'llms.txt', L('已复制 llms.txt 原始链接', 'Copied llms.txt raw URL'));
+          copyText(RAW_BASE + 'llms.txt', t('overview.copiedLlms'));
         });
         mainPane.querySelectorAll('[data-ocat]').forEach((b) => {
           b.addEventListener('click', () => {
@@ -2431,8 +2483,8 @@
         const statusColor = isDark ? '#f8fafc' : '#111827';
         const homeBarColor = isDark ? '#ffffff' : '#111827';
         const themeTag = card.themeSupport === 'dark-only' || card.stageTone === 'dark'
-          ? L('🌙 暗色专属流派', '🌙 Dark-Only Signature')
-          : L('🌓 支持明暗双态', '🌓 Light & Dark Dual Theme');
+          ? t('stage.darkOnly')
+          : t('stage.dualTheme');
         const cardCatObj = READY_CATS.find((x) => x.id === card.categoryId);
         const cardCatTitle = cardCatObj ? catTitle(cardCatObj) : card.categoryLabel;
 
@@ -2455,43 +2507,40 @@
           : '<div class="code-pane">' +
               '<div class="code-bar">' +
                 '<div class="code-tabs">' +
-                  '<button type="button" class="code-tab ' + (state.codeTab === 'snippet' ? 'active' : '') + '" data-codetab="snippet">' + L('纯卡片片段（已去 html/body 壳）', 'Clean Snippet (Shell Stripped)') + '</button>' +
-                  '<button type="button" class="code-tab ' + (state.codeTab === 'full' ? 'active' : '') + '" data-codetab="full">' + L('完整单文件 HTML', 'Full Single-File HTML') + '</button>' +
+                  '<button type="button" class="code-tab ' + (state.codeTab === 'snippet' ? 'active' : '') + '" data-codetab="snippet">' + t('stage.codeSnippet') + '</button>' +
+                  '<button type="button" class="code-tab ' + (state.codeTab === 'full' ? 'active' : '') + '" data-codetab="full">' + t('stage.codeFull') + '</button>' +
                   (hasVue ? '<button type="button" class="code-tab ' + (state.codeTab === 'vue3' ? 'active' : '') + '" data-codetab="vue3">Vue 3 + Tailwind SFC</button>' : '') +
                 '</div>' +
-                '<button type="button" class="btn" id="copyCodeBoxBtn" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">' + L('复制当前代码', 'Copy Code') + '</button>' +
+                '<button type="button" class="btn" id="copyCodeBoxBtn" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">' + t('stage.copyCode') + '</button>' +
               '</div>' +
-              '<pre class="code-pre" id="codeOutput">' + L('正在加载源码...', 'Loading source code...') + '</pre>' +
+              '<pre class="code-pre" id="codeOutput">' + t('stage.loadingCode') + '</pre>' +
             '</div>';
 
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
-              '<p class="breadcrumb">' + (card.categoryId === 'templates' ? '04 TEMPLATES' : '03 COMPONENTS') + ' / ' + cardCatTitle + ' / ' + card.num + '</p>' +
+              '<p class="breadcrumb">' + (card.categoryId === 'templates' ? '04 TEMPLATES / ' + card.num : '03 COMPONENTS / ' + cardCatTitle + ' / ' + card.num) + '</p>' +
               '<h1 class="view-title">' + itemTitle(card) + '</h1>' +
-              '<p class="view-sub">' + itemSubTitle(card) + ' · ' + L(
-                '零依赖原生基准件，支持直接复制纯卡片片段嵌入现有页面，或一键交由 AI 转译至 Vue 3 / Tailwind。',
-                'Zero-dependency vanilla benchmark. Copy the clean shell-stripped snippet directly or hand the AI prompt to translate into Vue 3 / React / Tailwind.'
-              ) + '</p>' +
+              '<p class="view-sub">' + itemSubTitle(card, cardCatTitle) + ' · ' + t('stage.subTail') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
-              '<button class="btn ' + (state.cart.has(card.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + card.id + '">' + (state.cart.has(card.id) ? L('✓ 已加入选品篮', '✓ In Kit Cart') : L('+ 加入选品篮', '+ Add to Kit')) + '</button>' +
-              '<button class="btn btn-primary" type="button" id="copySnippetBtn">' + L('复制纯片段', 'Copy Snippet') + '</button>' +
-              '<button class="btn" type="button" id="copyAiBtn">' + L('AI 施工指令', 'Copy AI Prompt') + '</button>' +
-              '<a class="btn" href="./' + card.file + '" target="_blank" rel="noopener">' + L('全屏 ↗', 'Fullscreen ↗') + '</a>' +
+              '<button class="btn ' + (state.cart.has(card.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + card.id + '">' + (state.cart.has(card.id) ? t('stage.inCart') : t('stage.addCart')) + '</button>' +
+              '<button class="btn btn-primary" type="button" id="copySnippetBtn">' + t('stage.copySnippet') + '</button>' +
+              '<button class="btn" type="button" id="copyAiBtn">' + t('stage.copyAi') + '</button>' +
+              '<a class="btn" href="./' + card.file + '" target="_blank" rel="noopener">' + t('stage.fullscreen') + '</a>' +
             '</div>' +
           '</header>' +
 
           '<div class="toolbar">' +
             '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
               '<div class="seg-group" role="tablist">' +
-                '<button type="button" class="seg-btn ' + (state.viewTab === 'preview' ? 'active' : '') + '" data-vtab="preview">' + L('实时展台', 'Live Stage') + '</button>' +
-                '<button type="button" class="seg-btn ' + (state.viewTab === 'code' ? 'active' : '') + '" data-vtab="code">' + L('查看源码', 'Source Code') + '</button>' +
+                '<button type="button" class="seg-btn ' + (state.viewTab === 'preview' ? 'active' : '') + '" data-vtab="preview">' + t('stage.tabPreview') + '</button>' +
+                '<button type="button" class="seg-btn ' + (state.viewTab === 'code' ? 'active' : '') + '" data-vtab="code">' + t('stage.tabCode') + '</button>' +
               '</div>' +
               (state.viewTab === 'preview'
                 ? '<div class="seg-group" role="tablist">' +
-                    '<button type="button" class="seg-btn ' + (state.stageMode === 'canvas' ? 'active' : '') + '" data-smode="canvas">' + L('纯净画布', 'Clean Canvas') + '</button>' +
-                    '<button type="button" class="seg-btn ' + (state.stageMode === 'phone' ? 'active' : '') + '" data-smode="phone">' + L('📱 375px 手机框', '📱 375px Phone') + '</button>' +
+                    '<button type="button" class="seg-btn ' + (state.stageMode === 'canvas' ? 'active' : '') + '" data-smode="canvas">' + t('stage.modeCanvas') + '</button>' +
+                    '<button type="button" class="seg-btn ' + (state.stageMode === 'phone' ? 'active' : '') + '" data-smode="phone">' + t('stage.modePhone') + '</button>' +
                   '</div>'
                 : '') +
             '</div>' +
@@ -2505,31 +2554,39 @@
 
           '<section class="spec-strip">' +
             '<div class="spec-col">' +
-              '<p class="spec-label">' + L('5 维行业 / 受众 / 终端 / 密度 / 流派标签（点击反查同类）', '5-Dim Taxonomy Tags (Click to filter similar)') + '</p>' +
+              '<p class="spec-label">' + t('stage.taxLabel') + '</p>' +
               '<div class="spec-pills">' +
-                (card.industries || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterIndustry:' + id + '">' + L('行业', 'Industry') + ' · ' + escapeHtml(taxLabel('industries', id)) + '</button>').join('') +
-                (card.audiences || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterAudience:' + id + '">' + L('受众', 'Audience') + ' · ' + escapeHtml(taxLabel('audiences', id)) + '</button>').join('') +
-                (card.platforms || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterPlatform:' + id + '">' + L('终端', 'Platform') + ' · ' + escapeHtml(taxLabel('platforms', id)) + '</button>').join('') +
-                (card.density ? '<button type="button" class="pill" data-jump-tax="filterDensity:' + card.density + '">' + L('密度', 'Density') + ' · ' + escapeHtml(taxLabel('density', card.density)) + '</button>' : '') +
-                (card.aesthetic ? '<button type="button" class="pill pill-mono" data-jump-tax="filterAesthetic:' + card.aesthetic + '">' + L('流派', 'Aesthetic') + ' · ' + escapeHtml(taxLabel('aesthetics', card.aesthetic)) + '</button>' : '') +
+                (card.industries || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterIndustry:' + id + '">' + t('overview.taxIndustry') + ' · ' + escapeHtml(taxLabel('industries', id)) + '</button>').join('') +
+                (card.audiences || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterAudience:' + id + '">' + t('overview.taxAudience') + ' · ' + escapeHtml(taxLabel('audiences', id)) + '</button>').join('') +
+                (card.platforms || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterPlatform:' + id + '">' + t('overview.taxPlatform') + ' · ' + escapeHtml(taxLabel('platforms', id)) + '</button>').join('') +
+                (card.density ? '<button type="button" class="pill" data-jump-tax="filterDensity:' + card.density + '">' + t('overview.taxDensity') + ' · ' + escapeHtml(taxLabel('density', card.density)) + '</button>' : '') +
+                (card.aesthetic ? '<button type="button" class="pill pill-mono" data-jump-tax="filterAesthetic:' + card.aesthetic + '">' + t('overview.taxAesthetic') + ' · ' + escapeHtml(taxLabel('aesthetics', card.aesthetic)) + '</button>' : '') +
               '</div>' +
-              '<p class="spec-label" style="margin-top:12px;">' + L('适用场景与选型边界', 'Scenarios & Selection Guardrails') + '</p>' +
-              '<div class="spec-pills">' + card.scenarios.map((s) => '<span class="pill">' + s + '</span>').join('') + '</div>' +
-              (card.bestFor ? '<p style="margin-top:10px;font-size:12px;color:var(--wb-text-2);line-height:1.5;"><strong>' + L('推荐：', 'Best for: ') + '</strong>' + escapeHtml(card.bestFor) + '</p>' : '') +
-              (card.avoidWhen ? '<p style="margin-top:4px;font-size:12px;color:var(--wb-danger);line-height:1.5;"><strong>' + L('慎用：', 'Avoid when: ') + '</strong>' + escapeHtml(card.avoidWhen) + '</p>' : '') +
+              (!isEn()
+                ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.scenariosLabel') + '</p>' +
+                  '<div class="spec-pills">' + card.scenarios.map((s) => '<span class="pill">' + s + '</span>').join('') + '</div>' +
+                  (card.bestFor ? '<p style="margin-top:10px;font-size:12px;color:var(--wb-text-2);line-height:1.5;"><strong>' + t('stage.bestForPrefix') + '</strong>' + escapeHtml(card.bestFor) + '</p>' : '') +
+                  (card.avoidWhen ? '<p style="margin-top:4px;font-size:12px;color:var(--wb-danger);line-height:1.5;"><strong>' + t('stage.avoidWhenPrefix') + '</strong>' + escapeHtml(card.avoidWhen) + '</p>' : '')
+                : '<p class="spec-label" style="margin-top:12px;">' + t('stage.techProfileLabel') + '</p>' +
+                  '<p style="font-size:12px;color:var(--wb-text-2);line-height:1.6;">' +
+                  t(card.themeSupport === 'dark-only' ? 'stage.techProfileDark' : 'stage.techProfileDual', {
+                    density: escapeHtml(taxLabel('density', card.density || 'medium')),
+                    aesthetic: escapeHtml(taxLabel('aesthetics', card.aesthetic || 'linear-minimal'))
+                  }) + '</p>') +
             '</div>' +
             '<div class="spec-col">' +
-              '<p class="spec-label">' + L('核心 Tokens & 可拆解子模块', 'Core Tokens & Reusable Parts') + '</p>' +
-              '<div class="spec-pills">' + card.tokens.map((t) => '<button type="button" class="pill pill-mono" data-copy-var="' + t + '">' + t + '</button>').join('') + '</div>' +
-              (card.reusableParts && card.reusableParts.length
-                ? '<p class="spec-label" style="margin-top:12px;">' + L('可拆解复用部件', 'Reusable Sub-Modules') + '</p><div class="spec-pills">' + card.reusableParts.map((p) => '<span class="pill">' + escapeHtml(p) + '</span>').join('') + '</div>'
-                : '') +
+              '<p class="spec-label">' + t('stage.tokensLabel') + '</p>' +
+              '<div class="spec-pills">' + card.tokens.map((tk) => '<button type="button" class="pill pill-mono" data-copy-var="' + tk + '">' + tk + '</button>').join('') + '</div>' +
+              (!isEn() && card.reusableParts && card.reusableParts.length
+                ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.reusableLabel') + '</p><div class="spec-pills">' + card.reusableParts.map((p) => '<span class="pill">' + escapeHtml(p) + '</span>').join('') + '</div>'
+                : (isEn() ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.cliPullLabel') + '</p><div class="spec-pills"><button type="button" class="pill pill-mono" data-copy-var="npx github:zlz3907/ai-ui-kb add ' + card.num + ' --snippet --with-tokens">npx add ' + card.num + '</button></div>' : '')) +
             '</div>' +
             '<div class="spec-col">' +
-              '<p class="spec-label">' + L('交互要点 & 推荐搭配（点击跳转）', 'Interactions & Recommended Pairings') + '</p>' +
-              '<div class="spec-pills">' + card.interactions.map((t) => '<span class="pill">' + t + '</span>').join('') + '</div>' +
+              (!isEn()
+                ? '<p class="spec-label">' + t('stage.interactionsLabel') + '</p><div class="spec-pills">' + card.interactions.map((x) => '<span class="pill">' + x + '</span>').join('') + '</div>'
+                : '<p class="spec-label">' + t('stage.platformsLabel') + '</p><div class="spec-pills">' + (card.platforms || []).map((id) => '<span class="pill">' + escapeHtml(taxLabel('platforms', id)) + '</span>').join('') + '</div>') +
               (card.pairsWith && card.pairsWith.length
-                ? '<p class="spec-label" style="margin-top:12px;">' + L('同流派推荐搭配', 'Pairs Well With') + '</p><div class="spec-pills">' +
+                ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.pairsLabel') + '</p><div class="spec-pills">' +
                     card.pairsWith.map((code) => {
                       const hit = ALL_ITEMS.find((x) => String(x.num).toLowerCase() === String(code).toLowerCase());
                       return hit
@@ -2573,21 +2630,23 @@
 
         mainPane.querySelectorAll('[data-copy-var]').forEach((b) => {
           b.addEventListener('click', () => {
-            copyText('var(' + b.dataset.copyVar + ')', '已复制 var(' + b.dataset.copyVar + ')');
+            const raw = b.dataset.copyVar;
+            const text = raw.startsWith('--') ? 'var(' + raw + ')' : raw;
+            copyText(text, raw.startsWith('--') ? t('stage.copiedVar', { v: raw }) : t('stage.copiedCmd'));
           });
         });
 
         document.getElementById('copySnippetBtn').addEventListener('click', async () => {
           try {
             const full = await fetchFile(card.file);
-            await copyText(extractCardSnippet(full), '已复制纯卡片片段（已自动剥离 html/body 壳）');
+            await copyText(extractCardSnippet(full), t('stage.copiedSnippet'));
           } catch {
-            await copyText(RAW_BASE + card.file, '离线模式已复制 GitHub 源码链接');
+            await copyText(RAW_BASE + card.file, t('stage.copiedOfflineUrl'));
           }
         });
 
         document.getElementById('copyAiBtn').addEventListener('click', () => {
-          copyText(buildBlueprintPrompt([card], state.targetStack), '已复制「' + card.name + '」AI 施工指令');
+          copyText(buildBlueprintPrompt([card], state.targetStack), t('stage.copiedAi', { name: itemTitle(card) }));
         });
 
         if (state.viewTab === 'code') {
@@ -2600,7 +2659,7 @@
               const full = await fetchFile(card.file);
               return state.codeTab === 'snippet' ? extractCardSnippet(full) : full;
             } catch {
-              return '// 本地 file:// 打开受浏览器 CORS 限制，请通过 GitHub Pages 或本地 HTTP 服务访问，或直接查看：\n// ' + RAW_BASE + card.file;
+              return t('stage.corsFallback') + '\n// ' + RAW_BASE + card.file;
             }
           };
 
@@ -2608,14 +2667,14 @@
             out.innerHTML = escapeHtml(code);
             const copyBtn = document.getElementById('copyCodeBoxBtn');
             if (copyBtn) {
-              copyBtn.onclick = () => copyText(code, '已复制当前视图代码');
+              copyBtn.onclick = () => copyText(code, t('stage.copiedCode'));
             }
           });
         }
       }
 
       // ======================================================================
-      // View 3: Design Tokens (W3C DTCG 3-Tier Industry Standard)
+      // View 3: Design Tokens (W3C DTCG 3-Tier Industry Standard — Full i18n)
       // ======================================================================
       function renderTokens() {
         const NEUTRALS = [
@@ -2624,83 +2683,24 @@
           ['800', '#1E293B'], ['900', '#0F172A'], ['950', '#09090B']
         ];
 
-        const SEMANTIC_AND_CHART = [
-          { name: 'Success · 正向/健康', varName: '--kb-semantic-success', hex: '#10B981' },
-          { name: 'Warning · 预警/待审', varName: '--kb-semantic-warning', hex: '#F59E0B' },
-          { name: 'Danger · 异常/危险', varName: '--kb-semantic-danger', hex: '#EF4444' },
-          { name: 'Info · 信息/活跃', varName: '--kb-semantic-info', hex: '#3B82F6' },
-          { name: 'Chart 1 · 主序列 Indigo', varName: '--kb-chart-1', hex: '#4F46E5' },
-          { name: 'Chart 2 · 对比序列 Sky', varName: '--kb-chart-2', hex: '#0EA5E9' },
-          { name: 'Chart 3 · 利润/留存 Emerald', varName: '--kb-chart-3', hex: '#10B981' },
-          { name: 'Chart 4 · 预算基线 Amber', varName: '--kb-chart-4', hex: '#F59E0B' },
-          { name: 'Chart 5 · 政企大客 Violet', varName: '--kb-chart-5', hex: '#8B5CF6' },
-          { name: 'Chart 6 · 上期基准 Slate', varName: '--kb-chart-6', hex: '#64748B' }
-        ];
-
-        const TYPE_SCALE = [
-          ['--kb-text-display', 'Display · 驾驶舱核心指标', '¥ 14,280,500', '32px / 800 / 1.15', 'font-size:32px;font-weight:800;line-height:1.15;letter-spacing:-0.03em;font-variant-numeric:tabular-nums;'],
-          ['--kb-text-h1', 'H1 · 页面主标题', 'AI 视觉与 UI 知识库工作台', '24px / 750 / 1.25', 'font-size:24px;font-weight:750;line-height:1.25;letter-spacing:-0.025em;'],
-          ['--kb-text-h2', 'H2 · 模块与看板分组标题', 'Q4 经营毛利与现金流走势', '18px / 700 / 1.35', 'font-size:18px;font-weight:700;line-height:1.35;letter-spacing:-0.015em;'],
-          ['--kb-text-h3', 'H3 · 卡片标题与抽屉小节', '华东区重点合同履约状态', '15px / 650 / 1.40', 'font-size:15px;font-weight:650;line-height:1.4;'],
-          ['--kb-text-body', 'Body · 标准正文与表单输入', '用克制的排版层级与 1px 细线替代冗余阴影盒子。', '14px / 400 / 1.60', 'font-size:14px;font-weight:400;line-height:1.6;'],
-          ['--kb-text-body-sm', 'Body SM · 高密度表格正文', 'PRJ-2026-084 · 核心算力平台二期交付', '13px / 400 / 1.50', 'font-size:13px;font-weight:400;line-height:1.5;'],
-          ['--kb-text-caption', 'Caption · 坐标轴与时间戳', '数据更新时间 2026-12-08 09:41 · 口径：含税净额', '12px / 500 / 1.40', 'font-size:12px;font-weight:500;line-height:1.4;color:var(--wb-text-2);'],
-          ['--kb-text-micro', 'Micro Mono · 眉标与编码', 'W3C DTCG · TIER-2 SEMANTIC TOKEN', '11px / 650 / 1.30', 'font-family:var(--kb-font-mono);font-size:11px;font-weight:650;letter-spacing:0.06em;color:var(--wb-text-3);']
-        ];
-
-        const SPACING = [
-          ['--kb-space-1', 4, '图标与文字微间距'],
-          ['--kb-space-2', 8, '紧凑按钮组、高密度 ERP 单元格内边距'],
-          ['--kb-space-3', 12, '列表项间距、紧凑卡片间距'],
-          ['--kb-space-4', 16, '移动端标准边距、卡片默认内边距'],
-          ['--kb-space-5', 20, '舒适面板内边距'],
-          ['--kb-space-6', 24, '看板模块间距、桌面容器留白'],
-          ['--kb-space-8', 32, '页面区块分隔节奏'],
-          ['--kb-touch-min', 44, 'Apple HIG / WCAG 移动端最小触控热区'],
-          ['--kb-space-12', 48, '大章节呼吸留白'],
-          ['--kb-space-16', 64, '编辑风 Hero 纵向节奏']
-        ];
-
-        const ELEVATIONS = [
-          { name: 'Shadow SM · 细微层叠', varName: '--kb-shadow-sm', boxStyle: 'background:#ffffff;color:#111827;box-shadow:var(--kb-shadow-sm);border:1px solid rgba(15,23,42,0.06);' },
-          { name: 'Shadow MD · 标准浮卡', varName: '--kb-shadow-md', boxStyle: 'background:#ffffff;color:#111827;box-shadow:var(--kb-shadow-md);' },
-          { name: 'Shadow LG · 模态与命令面板', varName: '--kb-shadow-lg', boxStyle: 'background:#ffffff;color:#111827;box-shadow:var(--kb-shadow-lg);' },
-          { name: 'Focus Ring · 键盘无障碍聚焦', varName: '--kb-focus-ring', boxStyle: 'background:#ffffff;color:#4f46e5;border:1px solid #4f46e5;box-shadow:var(--kb-focus-ring);' },
-          { name: 'Ceramic Outset · 陶瓷浮雕', varName: '--kb-shadow-ceramic-outset', boxStyle: 'background:#efece6;color:#2c2825;box-shadow:6px 6px 14px rgba(166,158,145,0.32),-5px -5px 12px rgba(255,255,255,0.92);' },
-          { name: 'Obsidian Gold · 曜石黑金', varName: '--kb-shadow-obsidian-gold', boxStyle: 'background:#0e1015;color:#dfb86c;box-shadow:0 12px 24px -8px rgba(0,0,0,0.65),0 0 0 1px rgba(223,184,108,0.34);' },
-          { name: 'Brutal MD · 新粗野硬阴影', varName: '--kb-shadow-brutal-md', boxStyle: 'background:#c8ff00;color:#111111;border:2px solid #111111;box-shadow:4px 4px 0 #111111;' },
-          { name: 'Glass · 空间磨砂顶光', varName: '--kb-shadow-glass', boxStyle: 'background:linear-gradient(135deg,#1e293b,#0f172a);color:#f8fafc;border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 14px 28px -10px rgba(3,7,18,0.5);' }
-        ];
-
-        const MOTIONS = [
-          { name: 'Out Expo · 抽屉与弹层显影', varName: '--kb-ease-out-expo', curve: 'cubic-bezier(0.16, 1, 0.3, 1)', dur: '420ms' },
-          { name: 'Spring Snappy · 按压回弹与 Bento', varName: '--kb-ease-spring-snappy', curve: 'cubic-bezier(0.22, 1, 0.36, 1)', dur: '300ms' },
-          { name: 'Spring Bouncy · 灵动岛与胶囊滑块', varName: '--kb-ease-spring-bouncy', curve: 'cubic-bezier(0.34, 1.56, 0.64, 1)', dur: '380ms' },
-          { name: 'Tactile Press · 机械按键闭合', varName: '--kb-ease-tactile', curve: 'cubic-bezier(0.4, 0, 0.2, 1)', dur: '160ms' }
-        ];
-
-        const Z_LAYERS = [
-          ['--kb-z-base', '0', '默认文档流与页面底板'],
-          ['--kb-z-dropdown', '20', '下拉菜单、图表十字线 Tooltip、自动补全'],
-          ['--kb-z-sticky', '30', '吸顶表头、滚动磨砂顶栏、左侧导航'],
-          ['--kb-z-overlay', '40', '暗色遮罩层（Backdrop Scrim）、移动端抽屉'],
-          ['--kb-z-modal', '50', '弹窗、底部拖拽抽屉、⌘K 命令面板'],
-          ['--kb-z-popover', '60', '毛玻璃动作面板、多选悬浮批量浮条'],
-          ['--kb-z-toast', '80', '灵动岛胶囊通知与全局系统告警']
-        ];
+        const SEMANTIC_AND_CHART = (Array.isArray(t('tokens.semanticChart')) ? t('tokens.semanticChart') : []).map(([name, varName, hex]) => ({ name, varName, hex }));
+        const TYPE_SCALE = Array.isArray(t('tokens.typeScale')) ? t('tokens.typeScale') : [];
+        const SPACING = Array.isArray(t('tokens.spacing')) ? t('tokens.spacing') : [];
+        const BREAKPOINTS = Array.isArray(t('tokens.breakpoints')) ? t('tokens.breakpoints') : [];
+        const ELEVATIONS = (Array.isArray(t('tokens.elevations')) ? t('tokens.elevations') : []).map(([name, varName, boxStyle]) => ({ name, varName, boxStyle }));
+        const MOTIONS = (Array.isArray(t('tokens.motions')) ? t('tokens.motions') : []).map(([name, varName, curve, dur]) => ({ name, varName, curve, dur }));
+        const DURATIONS = Array.isArray(t('tokens.durations')) ? t('tokens.durations') : [];
+        const Z_LAYERS = Array.isArray(t('tokens.zLayers')) ? t('tokens.zLayers') : [];
 
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">01 FOUNDATIONS / W3C DTCG INDUSTRY STANDARD</p>' +
-              '<h1 class="view-title">' + L('Design Tokens 行业标准视觉变量体系', 'W3C DTCG Design Tokens Architecture') + '</h1>' +
-              '<p class="view-sub">' + L(
-                '对齐 <strong>W3C Design Tokens Community Group (DTCG)</strong> 三层架构标准，完整覆盖灰阶、语义与 BI 图表色板、字体排印、4px 间距与断点、圆角、阴影层级、Z-Index 与物理动效曲线。点击任意条目即可复制 <code>var(--kb-*)</code>。',
-                'Aligned with the <strong>W3C Design Tokens Community Group (DTCG)</strong> 3-tier specification: neutral 50–950, semantic & BI chart palettes, typography scale, 4px spacing, breakpoints, concentric radii, elevation, z-index layers, and spring physics. Click any tile to copy <code>var(--kb-*)</code>.'
-              ) + '</p>' +
+              '<h1 class="view-title">' + t('tokens.title') + '</h1>' +
+              '<p class="view-sub">' + t('tokens.subHtml') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
-              '<a class="btn btn-primary" href="./tokens/tokens.css" target="_blank" rel="noopener">' + L('打开 tokens.css ↗', 'Open tokens.css ↗') + '</a>' +
+              '<a class="btn btn-primary" href="./tokens/tokens.css" target="_blank" rel="noopener">' + t('tokens.openCss') + '</a>' +
               '<a class="btn" href="./tokens/design-tokens.json" target="_blank" rel="noopener">design-tokens.json ↗</a>' +
             '</div>' +
           '</header>' +
@@ -2709,23 +2709,23 @@
             '<section class="dt-tier-strip" aria-label="W3C DTCG 3-Tier Architecture">' +
               '<div class="dt-tier-cell">' +
                 '<div class="dt-tier-kicker">TIER 1 · PRIMITIVE</div>' +
-                '<div class="dt-tier-name">' + L('原子标尺层', 'Primitive Scales') + '</div>' +
-                '<p class="dt-tier-desc">' + L('中性灰阶 50–950、4px 间距序列、字阶、圆角与原生缓动曲线，不绑定具体业务含义。', 'Neutral 50–950 ramps, 4px spacing grid, type scale, radii, and raw easing curves.') + '</p>' +
+                '<div class="dt-tier-name">' + t('tokens.tier1Name') + '</div>' +
+                '<p class="dt-tier-desc">' + t('tokens.tier1Desc') + '</p>' +
               '</div>' +
               '<div class="dt-tier-cell">' +
                 '<div class="dt-tier-kicker">TIER 2 · SEMANTIC</div>' +
-                '<div class="dt-tier-name">' + L('语义映射层', 'Semantic Tokens') + '</div>' +
-                '<p class="dt-tier-desc"><code>--kb-bg / --kb-text / --kb-semantic-* / --kb-chart-*</code>' + L('，自动承接明暗主题与状态色。', ' — automatic Light/Dark mode and status semantics.') + '</p>' +
+                '<div class="dt-tier-name">' + t('tokens.tier2Name') + '</div>' +
+                '<p class="dt-tier-desc"><code>--kb-bg</code> · <code>--kb-text</code> · <code>--kb-semantic-*</code> · <code>--kb-chart-*</code>' + t('tokens.tier2Desc') + '</p>' +
               '</div>' +
               '<div class="dt-tier-cell">' +
                 '<div class="dt-tier-kicker">TIER 3 · COMPONENT</div>' +
-                '<div class="dt-tier-name">' + L('材质与交互原语层', 'Material & Interaction') + '</div>' +
-                '<p class="dt-tier-desc">' + L('毛玻璃模糊滤镜、曜石黑金描边、陶瓷双向光源、按压缩放因子与 Z-Index 叠层契约。', 'Glass blur filters, obsidian gold hairlines, ceramic elevation, press physics, and z-index contract.') + '</p>' +
+                '<div class="dt-tier-name">' + t('tokens.tier3Name') + '</div>' +
+                '<p class="dt-tier-desc">' + t('tokens.tier3Desc') + '</p>' +
               '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>1. 中性灰阶（Neutral Scale 50–950）</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">60-30-10 界面骨架</span></h2>' +
+              '<h2 class="doc-block-title"><span>' + t('tokens.sec1Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec1Meta') + '</span></h2>' +
               '<div class="neutral-ramp">' +
                 NEUTRALS.map(([step, hex]) =>
                   '<button type="button" class="neutral-step" data-copy-var="--kb-neutral-' + step + '" title="--kb-neutral-' + step + '">' +
@@ -2740,7 +2740,7 @@
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>2. 语义状态色 &amp; BI 数据可视化色板</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">色盲友好 · 克制高信噪比</span></h2>' +
+              '<h2 class="doc-block-title"><span>' + t('tokens.sec2Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec2Meta') + '</span></h2>' +
               '<div class="swatch-row">' +
                 SEMANTIC_AND_CHART.map((s) =>
                   '<button type="button" class="swatch-item" data-copy-var="' + s.varName + '" title="' + s.varName + '">' +
@@ -2753,7 +2753,7 @@
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>3. 核心材质与流派强调色</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">10 大特征材质色</span></h2>' +
+              '<h2 class="doc-block-title"><span>' + t('tokens.sec3Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec3Meta') + '</span></h2>' +
               '<div class="swatch-row">' +
                 SWATCHES.map((s) =>
                   '<button type="button" class="swatch-item" data-copy-var="' + s.varName + '" title="' + s.varName + '">' +
@@ -2766,10 +2766,10 @@
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>4. 字体排印字阶（Typography Scale）</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">系统无衬线 / 衬线 / 等宽三栈</span></h2>' +
+              '<h2 class="doc-block-title"><span>' + t('tokens.sec4Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec4Meta') + '</span></h2>' +
               '<div class="type-list">' +
                 TYPE_SCALE.map(([v, label, sample, meta, st]) =>
-                  '<button type="button" class="type-row" data-copy-var="' + v + '" title="点击复制 ' + v + '">' +
+                  '<button type="button" class="type-row" data-copy-var="' + v + '" title="Copy ' + v + '">' +
                     '<span class="type-token">' + v + '<br><span style="font-family:var(--kb-font-sans);font-weight:500;font-size:11px;color:var(--wb-text-3);">' + label + '</span></span>' +
                     '<span class="type-sample" style="' + st + '">' + sample + '</span>' +
                     '<span class="type-meta">' + meta + '</span>' +
@@ -2784,7 +2784,7 @@
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>5. 4px 间距标尺 &amp; 响应式断点（Spacing &amp; Breakpoints）</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">4px Grid + 44px Touch Min</span></h2>' +
+              '<h2 class="doc-block-title"><span>' + t('tokens.sec5Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec5Meta') + '</span></h2>' +
               '<div class="space-list">' +
                 SPACING.map(([v, px, desc]) =>
                   '<button type="button" class="space-row" data-copy-var="' + v + '">' +
@@ -2796,14 +2796,14 @@
                 ).join('') +
               '</div>' +
               '<div class="bp-pills">' +
-                [['--kb-bp-xs', '375px · 手机 H5'], ['--kb-bp-sm', '640px · 企微侧栏'], ['--kb-bp-md', '768px · 平板分栏'], ['--kb-bp-lg', '1024px · 紧凑看板'], ['--kb-bp-xl', '1280px · 全宽驾驶舱']].map(([v, d]) =>
+                BREAKPOINTS.map(([v, d]) =>
                   '<button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + ' (' + d + ')</button>'
                 ).join('') +
               '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>6. 圆角梯阶与同心圆角规律（inner = outer - padding）</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">Radius Scale</span></h2>' +
+              '<h2 class="doc-block-title"><span>' + t('tokens.sec6Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec6Meta') + '</span></h2>' +
               '<div class="radius-demo">' +
                 [['xs', '6px'], ['sm', '10px'], ['md', '16px'], ['lg', '24px'], ['xl', '32px'], ['pill', '9999px']].map(([k, v]) =>
                   '<button type="button" class="radius-sample" data-copy-var="--kb-radius-' + k + '" style="border-radius:' + v + ';"><span>--kb-radius-' + k + '</span><span style="opacity:.7;font-size:11px;">' + v + '</span></button>'
@@ -2812,7 +2812,7 @@
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>7. 海拔阴影、材质光影与聚焦光环（Elevation &amp; Focus Ring）</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">Shadow + WCAG Focus</span></h2>' +
+              '<h2 class="doc-block-title"><span>' + t('tokens.sec7Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec7Meta') + '</span></h2>' +
               '<div class="elevation-grid">' +
                 ELEVATIONS.map((el) =>
                   '<button type="button" class="elev-tile" data-copy-var="' + el.varName + '">' +
@@ -2825,7 +2825,7 @@
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>8. 动效物理曲线（点击试播）&amp; Z-Index 叠层契约</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">Duration · Easing · Stacking</span></h2>' +
+              '<h2 class="doc-block-title"><span>' + t('tokens.sec8Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec8Meta') + '</span></h2>' +
               '<div class="motion-grid">' +
                 MOTIONS.map((m, idx) =>
                   '<button type="button" class="motion-card" data-play-motion="' + idx + '" data-copy-var="' + m.varName + '">' +
@@ -2836,18 +2836,18 @@
                 ).join('') +
               '</div>' +
               '<div class="bp-pills">' +
-                [['--kb-duration-instant', '90ms · 按下'], ['--kb-duration-fast', '160ms · 微交互'], ['--kb-duration-base', '260ms · 标准切换'], ['--kb-duration-slow', '420ms · 抽屉翻转'], ['--kb-opacity-disabled', '0.45 · 禁用态']].map(([v, d]) =>
+                DURATIONS.map(([v, d]) =>
                   '<button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + ' (' + d + ')</button>'
                 ).join('') +
               '</div>' +
-              '<table class="spec-table" style="margin-top:16px;">' +
-                '<thead><tr><th>Z-Index 变量</th><th>层级值</th><th>适用组件与防冲突边界</th></tr></thead>' +
+              '<div class="table-wrap" style="margin-top:16px;"><table class="spec-table">' +
+                '<thead><tr><th>' + t('tokens.zColVar') + '</th><th>' + t('tokens.zColVal') + '</th><th>' + t('tokens.zColDesc') + '</th></tr></thead>' +
                 '<tbody>' +
                   Z_LAYERS.map(([v, n, desc]) =>
                     '<tr><td><button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + '</button></td><td style="font-family:var(--kb-font-mono);font-weight:700;font-variant-numeric:tabular-nums;">' + n + '</td><td>' + desc + '</td></tr>'
                   ).join('') +
                 '</tbody>' +
-              '</table>' +
+              '</table></div>' +
             '</section>' +
           '</div>';
 
@@ -2856,54 +2856,50 @@
             if (b.dataset.playMotion !== undefined) {
               b.classList.toggle('is-playing');
             }
-            copyText('var(' + b.dataset.copyVar + ')', '已复制 var(' + b.dataset.copyVar + ')');
+            copyText('var(' + b.dataset.copyVar + ')', t('stage.copiedVar', { v: b.dataset.copyVar }));
           });
         });
       }
 
       // ======================================================================
-      // View 4: Interactions Sandbox
+      // View 4: Interactions Sandbox (Full i18n)
       // ======================================================================
       function renderInteractions() {
+        const rows = Array.isArray(t('interactions.rows')) ? t('interactions.rows') : [];
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">02 INTERACTIONS / MOBILE H5 PATTERNS</p>' +
-              '<h1 class="view-title">' + L('移动端 H5 交互与兼容规范', 'Mobile H5 Interaction & Compatibility Spec') + '</h1>' +
-              '<p class="view-sub">' + L(
-                '覆盖防滚动误触按压反馈、rAF 3D 微光倾斜、Safari / 微信 WebView 毛玻璃降级与无障碍动效底线。',
-                'Scroll-safe tactile press feedback (>8px cancel), rAF 3D shimmer tilt, Safari/WebView glassmorphism fallback, and reduced-motion ergonomics.'
-              ) + '</p>' +
+              '<h1 class="view-title">' + t('interactions.title') + '</h1>' +
+              '<p class="view-sub">' + t('interactions.sub') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
-              '<a class="btn btn-primary" href="./interactions/mobile-h5-patterns.md" target="_blank" rel="noopener">' + L('阅读完整规范 MD ↗', 'Read Full Spec MD ↗') + '</a>' +
+              '<a class="btn btn-primary" href="./interactions/mobile-h5-patterns.md" target="_blank" rel="noopener">' + t('interactions.readMd') + '</a>' +
             '</div>' +
           '</header>' +
 
           '<div class="doc-body">' +
             '<section>' +
-              '<h2 class="doc-block-title">' + L('实时交互体验：防滚动误触按压（移动超过 8px 自动取消）', 'Live Sandbox: Scroll-Safe Tactile Press (Cancels on >8px move)') + '</h2>' +
+              '<h2 class="doc-block-title">' + t('interactions.sandboxTitle') + '</h2>' +
               '<div class="playground-box">' +
-                '<button type="button" class="press-target" id="pressDemo">' + L('按住我不动，或按住并拖动超过 8px 试试', 'Hold steady, or drag >8px to test scroll-intent cancel') + '</button>' +
-                '<div style="font-family:var(--kb-font-mono);font-size:12px;color:var(--wb-text-2);" id="pressLog">' + L('状态：等待触控 / 点击', 'Status: awaiting pointer / tap') + '</div>' +
+                '<button type="button" class="press-target" id="pressDemo">' + t('interactions.pressBtn') + '</button>' +
+                '<div style="font-family:var(--kb-font-mono);font-size:12px;color:var(--wb-text-2);" id="pressLog">' + t('interactions.logIdle') + '</div>' +
               '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title">核心规范速查表</h2>' +
-              '<table class="spec-table">' +
-                '<thead><tr><th>能力模块</th><th>工程底线</th><th>兼容与性能守则</th></tr></thead>' +
+              '<h2 class="doc-block-title">' + t('interactions.specTitle') + '</h2>' +
+              '<div class="table-wrap"><table class="spec-table">' +
+                '<thead><tr><th>' + t('interactions.colMod') + '</th><th>' + t('interactions.colBase') + '</th><th>' + t('interactions.colCompat') + '</th></tr></thead>' +
                 '<tbody>' +
-                  '<tr><td><strong>触控按压</strong></td><td><code>-webkit-tap-highlight-color: transparent</code> + <code>touch-action: manipulation</code></td><td>Pointer 事件判定移动 &gt; 8px 立即撤销 <code>.is-pressed</code></td></tr>' +
-                  '<tr><td><strong>3D 微光倾斜</strong></td><td><code>perspective(960px)</code> + CSS 变量 <code>--rx/--ry/--mx/--my</code></td><td>必须 <code>requestAnimationFrame</code> 合帧；遵守 <code>prefers-reduced-motion</code></td></tr>' +
-                  '<tr><td><strong>毛玻璃兼容</strong></td><td>同时声明 <code>-webkit-backdrop-filter</code> 与 <code>backdrop-filter</code></td><td>提供 <code>@supports</code> 半实底兜底；列表视口不超过 3 个大面积模糊层</td></tr>' +
-                  '<tr><td><strong>H5 通用底线</strong></td><td>最小热区 <code>44×44px</code>；数字开启 <code>tabular-nums</code></td><td>全屏用 <code>100dvh</code>；底部留足 <code>env(safe-area-inset-bottom)</code></td></tr>' +
+                  rows.map(([mod, base, compat]) =>
+                    '<tr><td><strong>' + mod + '</strong></td><td>' + base + '</td><td>' + compat + '</td></tr>'
+                  ).join('') +
                 '</tbody>' +
-              '</table>' +
+              '</table></div>' +
             '</section>' +
           '</div>';
 
-        // Wire live tactile press sandbox
         const btn = document.getElementById('pressDemo');
         const log = document.getElementById('pressLog');
         let sx = 0, sy = 0, active = false;
@@ -2911,7 +2907,7 @@
         btn.addEventListener('pointerdown', (e) => {
           sx = e.clientX; sy = e.clientY; active = true;
           btn.classList.add('is-pressed');
-          log.textContent = '状态：已按下 (is-pressed = true)';
+          log.textContent = t('interactions.logDown');
         });
         btn.addEventListener('pointermove', (e) => {
           if (!active) return;
@@ -2919,14 +2915,14 @@
           if (d > 8) {
             active = false;
             btn.classList.remove('is-pressed');
-            log.textContent = '状态：位移 ' + d.toFixed(1) + 'px > 8px，判定为滚动意图 → 自动取消按压';
+            log.textContent = t('interactions.logCancel', { dist: d.toFixed(1) });
           }
         });
         const end = () => {
           if (!active) return;
           active = false;
           btn.classList.remove('is-pressed');
-          log.textContent = '状态：正常松手触发点击 (is-pressed = false)';
+          log.textContent = t('interactions.logUp');
         };
         btn.addEventListener('pointerup', end);
         btn.addEventListener('pointercancel', end);
@@ -2934,38 +2930,34 @@
       }
 
       // ======================================================================
-      // View 5: Framework Adapters
+      // View 5: Framework Adapters (Full i18n)
       // ======================================================================
       function renderAdapters() {
+        const rows = Array.isArray(t('adapters.rows')) ? t('adapters.rows') : [];
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">05 ENGINEERING / FRAMEWORK ADAPTERS</p>' +
-              '<h1 class="view-title">' + L('多框架工程适配层（Core-First + Thin Adapters）', 'Multi-Framework Adapters (Core-First + Thin Adapters)') + '</h1>' +
-              '<p class="view-sub">' + L(
-                '视觉与物理交互以原生内核为唯一真理，通过极薄适配层兼容 Tailwind CSS v3/v4、Headless ESM 与 Vue 3 工程。',
-                'Vanilla HTML/CSS3/JS remains the single visual source of truth, paired with thin adapters for Tailwind CSS v3/v4, Headless ESM/TS, and Vue 3.'
-              ) + '</p>' +
+              '<h1 class="view-title">' + t('adapters.title') + '</h1>' +
+              '<p class="view-sub">' + t('adapters.sub') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
-              '<a class="btn btn-primary" href="./adapters/README.md" target="_blank" rel="noopener">' + L('查看 adapters/README.md ↗', 'View adapters/README.md ↗') + '</a>' +
+              '<a class="btn btn-primary" href="./adapters/README.md" target="_blank" rel="noopener">' + t('adapters.viewMd') + '</a>' +
             '</div>' +
           '</header>' +
 
           '<div class="doc-body">' +
-            '<table class="spec-table">' +
-              '<thead><tr><th>' + L('技术栈', 'Stack') + '</th><th>' + L('核心文件', 'Core Files') + '</th><th>' + L('使用方式', 'Usage') + '</th></tr></thead>' +
+            '<div class="table-wrap"><table class="spec-table">' +
+              '<thead><tr><th>' + t('adapters.colStack') + '</th><th>' + t('adapters.colFiles') + '</th><th>' + t('adapters.colUsage') + '</th></tr></thead>' +
               '<tbody>' +
-                '<tr><td><strong>' + L('原生 H5 / CSS3 / JS', 'Vanilla HTML / CSS3 / JS') + '</strong></td><td><code>tokens/tokens.css</code> + <code>components/**/*.html</code></td><td>' + L('零依赖直接运行，或在展台点击「复制纯片段」嵌入已有页面', 'Zero dependencies — run directly or click Copy Snippet to embed') + '</td></tr>' +
-                '<tr><td><strong>Tailwind CSS v4</strong></td><td><code>adapters/tailwind/tailwind-theme.css</code></td><td>' + L('<code>@import</code> 映射全部 <code>--kb-*</code> 到 <code>@theme</code> 与 <code>@utility</code>', '<code>@import</code> maps all <code>--kb-*</code> tokens to <code>@theme</code> &amp; <code>@utility</code>') + '</td></tr>' +
-                '<tr><td><strong>Tailwind CSS v3</strong></td><td><code>adapters/tailwind/tailwind.preset.js</code></td><td>' + L('在 <code>tailwind.config.js</code> 中挂载 <code>presets: [aiUiKbPreset]</code>', 'Register <code>presets: [aiUiKbPreset]</code> inside <code>tailwind.config.js</code>') + '</td></tr>' +
-                '<tr><td><strong>' + L('Headless 原语', 'Headless Primitives') + '</strong></td><td><code>adapters/headless/interactions.js</code> (+ <code>.d.ts</code>)</td><td>' + L('框架无关 <code>createTactilePress</code> / <code>createTiltShimmer</code>，带 <code>destroy()</code>', 'Framework-agnostic <code>createTactilePress</code> / <code>createTiltShimmer</code> with <code>destroy()</code>') + '</td></tr>' +
-                '<tr><td><strong>Vue 3 SFC</strong></td><td><code>adapters/vue3/composables.ts</code> + <code>ObsidianVipCard.vue</code></td><td>' + L('提供 <code>useTactilePress</code> / <code>useTiltShimmer</code> / <code>vTactile</code> 指令', 'Provides <code>useTactilePress</code>, <code>useTiltShimmer</code>, and <code>vTactile</code> directive') + '</td></tr>' +
+                rows.map(([stack, files, usage]) =>
+                  '<tr><td><strong>' + stack + '</strong></td><td>' + files + '</td><td>' + usage + '</td></tr>'
+                ).join('') +
               '</tbody>' +
-            '</table>' +
+            '</table></div>' +
 
             '<section>' +
-              '<h2 class="doc-block-title">' + L('Tailwind v4 极简接入示例', 'Tailwind v4 Quick Setup') + '</h2>' +
+              '<h2 class="doc-block-title">' + t('adapters.tw4Title') + '</h2>' +
               '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
                 '<pre class="code-pre" style="max-height:none;">@import "tailwindcss";\n@import "./tokens/tokens.css";\n@import "./adapters/tailwind/tailwind-theme.css";</pre>' +
               '</div>' +
@@ -2974,266 +2966,172 @@
       }
 
       // ======================================================================
-      // View 3b: Do / Don't Anti-Patterns
+      // View 3b: Do / Don't Anti-Patterns (Full i18n)
       // ======================================================================
       function renderAntiPatterns() {
-        const rules = isEn() ? [
-          ['1. Box-in-Box Shadow Fatigue', 'Stacking 3+ nested rounded cards with heavy drop shadows', 'Max 2 container layers per unit; separate via subtle surface tones or 1px hairlines; follow innerRadius = outerRadius - padding'],
-          ['2. Generic Purple-Blue AI Gradients', 'Defaulting to #667eea -> #764ba2 + heavy dark shadows on every page', 'Lock 1 dominant aesthetic per project and source all tokens from tokens/tokens.css (--kb-*)'],
-          ['3. Scroll-Flicker :active Press', 'Cards flash/shrink on vertical scroll with gray iOS tap rectangles', 'Set -webkit-tap-highlight-color: transparent and cancel press when pointer moves >8px'],
-          ['4. Bare backdrop-filter without Fallback', 'Missing -webkit- prefix and opaque fallback makes text unreadable in low-end WebViews', 'Declare readable translucent background first, then progressively enhance via @supports + isolation: isolate'],
-          ['5. Tiny Hit Targets & Ignored Safe Areas', '16px close icons; bottom action bars covered by the iOS home indicator', 'Minimum 44x44px touch target, 100dvh full-height, reserve calc(16px + env(safe-area-inset-bottom))'],
-          ['6. Jumping Dynamic Numbers', 'Proportional fonts cause countdowns, prices, and KPIs to jitter horizontally', 'Always enforce font-variant-numeric: tabular-nums on metrics and tables'],
-          ['7. Desktop Hover-Only Actions', 'Critical actions hidden behind :hover are unreachable on touch devices', 'Base core interactions on Click/Tap/Pointer; respect prefers-reduced-motion'],
-          ['8. Fragile External CDNs & Image Links', 'Offline or broken CDN links rot knowledge-base demos over time', 'Keep benchmarks 100% zero-dependency single-file HTML + CSS + inline SVG + system font stacks'],
-          ['9. Text Overflow & Vertical Pill Wrapping', 'Missing min-width: 0 in flex children or buttons squeezing into tall narrow columns', 'Always add min-width: 0 on text wrappers, white-space: nowrap + flex-shrink: 0 on buttons/badges, minmax(0,1fr) on CSS grids'],
-          ['10. Native <button> Vertical Centering Trap', 'Using <button> for multi-line grid tiles causes shorter cells to sink vertically', 'Reset multi-line <button> cards with .kb-card-btn: flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left']
-        ] : [
-          ['1. 盒中盒 / 卡片套卡片', '外层套大阴影圆角卡，里层再套 3 层小阴影卡，视觉杂乱拥挤', '同一单元最多 2 层容器，用底色或 1px 细线分区，遵守 innerRadius = outerRadius - padding'],
-          ['2. 塑料感默认蓝紫渐变', '无脑写 #667eea → #764ba2 配重黑阴影，所有页面同质化', '每次锁定 1 种主导流派，所有色值与阴影引用 tokens/tokens.css 的 --kb-* 变量'],
-          ['3. 纯 :active 滑动误触闪烁', '上下滑动页面时卡片反复闪缩，且 iOS 出现灰色矩形高亮框', '设 -webkit-tap-highlight-color: transparent，用 Pointer 移动 >8px 自动取消按压'],
-          ['4. 裸写 backdrop-filter', '缺少 -webkit- 前缀与降级底色，低端 WebView 文字直接糊掉', '先写高可读半实底，再用 @supports 渐进开启 blur() saturate(180%) 与 isolation: isolate'],
-          ['5. 热区过小 & 忽视安全区', '16px 小叉按钮点不到；贴底操作栏被 iPhone 底部黑条遮挡', '热区 ≥ 44×44px，全屏用 100dvh，底部预留 calc(16px + env(safe-area-inset-bottom))'],
-          ['6. 动态数字跳动抖动', '倒计时/金额/Token 速率用比例字体导致整行左右晃动', '强制开启 font-variant-numeric: tabular-nums'],
-          ['7. 仅桌面 Hover 可达交互', '核心功能藏在 :hover 下，手机端用户无法触达', '核心交互基于 Click/Tap/Pointer 拖拽，3D 倾角尊重 prefers-reduced-motion'],
-          ['8. 依赖脆弱外链图床/CDN', '断网直接裂图或阻塞渲染，知识库随时间腐烂', '基准件坚持零依赖单文件 HTML + CSS 材质 + 内联 SVG + 系统字体栈'],
-          ['9. 文字溢出边界与换行错位', 'Flex 子项漏写 min-width: 0 导致文字撑出容器，按钮/胶囊被挤成竖条或同行卡片底线不齐', '文本容器必加 min-width: 0 + 截断/折行策略，按钮/图标/状态徽章加 flex-shrink: 0 + white-space: nowrap，多行卡统一 stretch + margin-top: auto'],
-          ['10. 原生 <button> 做卡片默认垂直居中', '用 <button> 当网格卡片或色块单元时，浏览器默认把内容垂直居中，导致字数少的格子整体下沉错位', '统一使用 .kb-card-btn 重置：display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left; font: inherit;']
-        ];
-
+        const rules = Array.isArray(t('antiPatterns.rules')) ? t('antiPatterns.rules') : [];
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">01 FOUNDATIONS / ANTI-PATTERNS (DO &amp; DON\'T)</p>' +
-              '<h1 class="view-title">' + L('AI 写前端界面的 10 大反面教材', '10 AI UI Anti-Patterns (Do & Don\'t Guardrails)') + '</h1>' +
-              '<p class="view-sub">' + L(
-                '给大模型明确的「禁止清单（DON\'T）」比只给正面例子提质更明显。以下规范已接入 Agent Skill 与 llms.txt。',
-                'Giving LLMs an explicit DON\'T list eliminates AI slop far faster than positive examples alone. Enforced automatically by Agent Skill & llms.txt.'
-              ) + '</p>' +
+              '<h1 class="view-title">' + t('antiPatterns.title') + '</h1>' +
+              '<p class="view-sub">' + t('antiPatterns.sub') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
-              '<a class="btn btn-primary" href="./guidelines/anti-patterns.md" target="_blank" rel="noopener">' + L('阅读完整规范 MD ↗', 'Read Full Spec MD ↗') + '</a>' +
+              '<a class="btn btn-primary" href="./guidelines/anti-patterns.md" target="_blank" rel="noopener">' + t('antiPatterns.readMd') + '</a>' +
             '</div>' +
           '</header>' +
 
           '<div class="doc-body">' +
-            '<table class="spec-table">' +
-              '<thead><tr><th>' + L('高频问题', 'Pitfall') + '</th><th>' + L('❌ DON\'T（禁止写法）', '❌ DON\'T') + '</th><th>' + L('✅ DO（推荐标准）', '✅ DO (Standard)') + '</th></tr></thead>' +
+            '<div class="table-wrap"><table class="spec-table">' +
+              '<thead><tr><th>' + t('antiPatterns.colPitfall') + '</th><th>' + t('antiPatterns.colDont') + '</th><th>' + t('antiPatterns.colDo') + '</th></tr></thead>' +
               '<tbody>' +
-                rules.map(([t, bad, good]) =>
-                  '<tr><td><strong>' + escapeHtml(t) + '</strong></td><td style="color:var(--wb-danger);">' + escapeHtml(bad) + '</td><td style="color:var(--wb-success);">' + escapeHtml(good) + '</td></tr>'
+                rules.map(([pitfall, bad, good]) =>
+                  '<tr><td><strong>' + escapeHtml(pitfall) + '</strong></td><td style="color:var(--wb-danger);">' + escapeHtml(bad) + '</td><td style="color:var(--wb-success);">' + escapeHtml(good) + '</td></tr>'
                 ).join('') +
               '</tbody>' +
-            '</table>' +
+            '</table></div>' +
           '</div>';
       }
 
       // ======================================================================
-      // View 6: AI Skill, CLI & llms.txt
+      // View 6: AI Skill, CLI & llms.txt (Full i18n)
       // ======================================================================
       function renderAiView() {
-        const samplePrompt = isEn() ? (
-          'Please read the ai-ui-kb Visual Knowledge Base master index:\n' + RAW_BASE + 'llms.txt\n' +
-          'and strictly enforce the 10 Do/Don\'t anti-pattern guardrails:\n' + RAW_BASE + 'guidelines/anti-patterns.md\n\n' +
-          'Inspect my current project, lock the 5-dimension taxonomy profile (Industry/Audience/Platform/Density/Aesthetic) from registry.json, and propose a tailored UI kit with npx add commands.'
-        ) : (
-          '请先阅读我的 UI 知识库总索引：\n' + RAW_BASE + 'llms.txt\n' +
-          '并严格遵守 Do/Don\'t 反面教材红线：\n' + RAW_BASE + 'guidelines/anti-patterns.md\n\n' +
-          '请先扫描我当前项目的业务场景与技术栈，结合 registry.json 的 5 维行业/受众标签体系推荐一套专属组件库，再按 tokens/tokens.css 与对应范本无损落地。'
-        );
-
-        const cliSnippet = isEn() ? (
-          '# 1. Inspect the 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy\n' +
-          'npx github:zlz3907/ai-ui-kb taxonomy --lang en\n\n' +
-          '# 2. Auto-recommend a tailored project UI kit\n' +
-          'npx github:zlz3907/ai-ui-kb recommend "Enterprise ERP power grid + finance" --industry enterprise-erp --lang en\n\n' +
-          '# 3. Initialize tokens, adapters & .cursor/rules in any project\n' +
-          'npx github:zlz3907/ai-ui-kb init --stack vue3-tw4\n\n' +
-          '# 4. Add curated benchmarks by short code (pin stable tag #v3.4.0 if needed)\n' +
-          'npx github:zlz3907/ai-ui-kb add TPL-15 DV-25 FM-23 FX-2 --snippet --with-tokens --vue'
-        ) : (
-          '# 1. 查看 5 维行业/受众/终端/密度/流派标签字典\n' +
-          'npx github:zlz3907/ai-ui-kb taxonomy\n\n' +
-          '# 2. 一句话智能选型（支持叠加 --industry / --audience / --platform）\n' +
-          'npx github:zlz3907/ai-ui-kb recommend "高密度 ERP 单据分组汇总 + 会计科目树" --industry enterprise-erp\n\n' +
-          '# 3. 首次接入任意项目（自动装入 tokens.css + Tailwind/Vue 适配 + .cursor/rules/ai-ui-kb.mdc）\n' +
-          'npx github:zlz3907/ai-ui-kb init --stack vue3-tw4\n\n' +
-          '# 4. 按短编号批量拉取组件/模板（可加 #v3.3.0 锁死稳定版）\n' +
-          'npx github:zlz3907/ai-ui-kb add TPL-15 DV-25 DV-26 FM-23 --snippet --with-tokens --vue'
-        );
-
-        const skillSnippet = isEn() ? (
-          '# Install as a global Agent Skill (Antigravity / Claude Code / Codex / Cursor)\n' +
-          'mkdir -p ~/.agents/skills/ai-ui-kb\n' +
-          'curl -fsSL ' + RAW_BASE + 'skills/ai-ui-kb/SKILL.md -o ~/.agents/skills/ai-ui-kb/SKILL.md\n\n' +
-          '# Then simply ask your AI agent in any repo:\n' +
-          '# "Use ai-ui-kb to pick a tailored UI kit for this project and scaffold the core screens"'
-        ) : (
-          '# 一次挂载为本机全局 Agent Skill（Antigravity / Cursor / Claude Code / Codex 通用）\n' +
-          'mkdir -p ~/.agents/skills/ai-ui-kb\n' +
-          'curl -fsSL ' + RAW_BASE + 'skills/ai-ui-kb/SKILL.md -o ~/.agents/skills/ai-ui-kb/SKILL.md\n\n' +
-          '# 安装后在任意项目里直接对 AI 说：\n' +
-          '# "启用 ai-ui-kb 技能，根据我当前项目选一套专属组件库并按 TPL-15 / DV-25 风格落地"'
-        );
+        const samplePrompt = t('ai.promptTemplate', { rawBase: RAW_BASE });
+        const cliSnippet = t('ai.cliSnippet', { rawBase: RAW_BASE });
+        const skillSnippet = t('ai.skillSnippet', { rawBase: RAW_BASE });
 
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">05 ENGINEERING / AGENT SKILL · CLI · LLMS.TXT</p>' +
-              '<h1 class="view-title">' + L('AI Agent Skill、CLI 与 llms.txt 接入', 'Agent Skill, Zero-Dep CLI & llms.txt Integration') + '</h1>' +
-              '<p class="view-sub">' + L(
-                '提供 3 种零门槛接入形态：标准可安装 <code>SKILL.md</code>、零依赖 Node 18+ CLI、以及 <code>llms.txt</code> 原始索引。',
-                '3 zero-friction integration paths for Antigravity, Claude Code, Cursor, and Codex: installable <code>SKILL.md</code>, zero-dep Node 18+ CLI, and raw <code>llms.txt</code>.'
-              ) + '</p>' +
+              '<h1 class="view-title">' + t('ai.title') + '</h1>' +
+              '<p class="view-sub">' + t('ai.subHtml') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
-              '<button class="btn btn-primary" type="button" id="aiCopyLlms">' + L('复制 llms.txt 链接', 'Copy llms.txt URL') + '</button>' +
-              '<a class="btn" href="./skills/ai-ui-kb/SKILL.md" target="_blank" rel="noopener">' + L('查看 SKILL.md ↗', 'Open SKILL.md ↗') + '</a>' +
+              '<button class="btn btn-primary" type="button" id="aiCopyLlms">' + t('ai.copyLlms') + '</button>' +
+              '<a class="btn" href="./skills/ai-ui-kb/SKILL.md" target="_blank" rel="noopener">' + t('ai.openSkill') + '</a>' +
               '<a class="btn" href="./README.en.md" target="_blank" rel="noopener">README (EN) ↗</a>' +
             '</div>' +
           '</header>' +
 
           '<div class="doc-body">' +
             '<section>' +
-              '<h2 class="doc-block-title">' + L('1. 一键安装全局 Agent Skill（跨项目自动生效）', '1. Install Global Agent Skill (Works Across All Projects)') + '</h2>' +
+              '<h2 class="doc-block-title">' + t('ai.sec1Title') + '</h2>' +
               '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
                 '<div class="code-bar">' +
                   '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:#94a3b8;">~/.agents/skills/ai-ui-kb/SKILL.md</span>' +
-                  '<button type="button" class="btn" id="aiCopySkill" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">' + L('复制安装命令', 'Copy Install Cmd') + '</button>' +
+                  '<button type="button" class="btn" id="aiCopySkill" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">' + t('ai.sec1Btn') + '</button>' +
                 '</div>' +
                 '<pre class="code-pre" style="max-height:none;">' + escapeHtml(skillSnippet) + '</pre>' +
               '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title">' + L('2. 一行 npx 初始化项目、查标签与批量拉取组件', '2. Zero-Dependency CLI (Taxonomy, Recommend, Init & Add)') + '</h2>' +
+              '<h2 class="doc-block-title">' + t('ai.sec2Title') + '</h2>' +
               '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
                 '<div class="code-bar">' +
                   '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:#94a3b8;">npx github:zlz3907/ai-ui-kb</span>' +
-                  '<button type="button" class="btn" id="aiCopyCli" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">' + L('复制命令', 'Copy Commands') + '</button>' +
+                  '<button type="button" class="btn" id="aiCopyCli" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">' + t('ai.sec2Btn') + '</button>' +
                 '</div>' +
                 '<pre class="code-pre" style="max-height:none;">' + escapeHtml(cliSnippet) + '</pre>' +
               '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title">' + L('3. 通用对话挂载模板（或在展墙点「+ 选品」自动拼装）', '3. Universal Prompt Template (Or Use "+ Pick" in Gallery)') + '</h2>' +
+              '<h2 class="doc-block-title">' + t('ai.sec3Title') + '</h2>' +
               '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
                 '<div class="code-bar">' +
                   '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:#94a3b8;">Prompt Template</span>' +
-                  '<button type="button" class="btn" id="aiCopyTpl" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">' + L('复制提示词', 'Copy Prompt') + '</button>' +
+                  '<button type="button" class="btn" id="aiCopyTpl" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">' + t('ai.sec3Btn') + '</button>' +
                 '</div>' +
                 '<pre class="code-pre" style="max-height:none;">' + escapeHtml(samplePrompt) + '</pre>' +
               '</div>' +
             '</section>' +
           '</div>';
 
-        document.getElementById('aiCopyLlms').addEventListener('click', () => copyText(RAW_BASE + 'llms.txt', L('已复制 llms.txt 链接', 'Copied llms.txt URL')));
-        document.getElementById('aiCopySkill').addEventListener('click', () => copyText(skillSnippet, L('已复制全局 Skill 安装命令', 'Copied Skill install command')));
-        document.getElementById('aiCopyCli').addEventListener('click', () => copyText(cliSnippet, L('已复制 npx CLI 命令', 'Copied npx CLI commands')));
-        document.getElementById('aiCopyTpl').addEventListener('click', () => copyText(samplePrompt, L('已复制 AI 挂载提示词', 'Copied prompt template')));
+        document.getElementById('aiCopyLlms').addEventListener('click', () => copyText(RAW_BASE + 'llms.txt', t('ai.copiedLlms')));
+        document.getElementById('aiCopySkill').addEventListener('click', () => copyText(skillSnippet, t('ai.copiedSkill')));
+        document.getElementById('aiCopyCli').addEventListener('click', () => copyText(cliSnippet, t('ai.copiedCli')));
+        document.getElementById('aiCopyTpl').addEventListener('click', () => copyText(samplePrompt, t('ai.copiedPrompt')));
       }
 
       // ======================================================================
-      // View 7: Scalable Roadmap Slot
+      // View 7: Scalable Roadmap Slot (Full i18n)
       // ======================================================================
       function renderRoadmap(id) {
         const target = PLANNED_CATS.find((p) => p.id === id) || PLANNED_CATS[0];
+        if (!target) return renderOverview();
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">ROADMAP / SCALABLE ARCHITECTURE</p>' +
-              '<h1 class="view-title">' + target.label + '（规划扩展位）</h1>' +
-              '<p class="view-sub">' + target.en + ' · 该目录已在 <code>registry.json</code> 中预留长远扩展位，未来新增组件后会自动挂载到左侧目录与在线展台。</p>' +
+              '<h1 class="view-title">' + catTitle(target) + t('roadmap.suffix') + '</h1>' +
+              '<p class="view-sub">' + (isEn() ? target.en : target.en) + t('roadmap.subHtml') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
-              '<a class="btn btn-primary" href="https://github.com/zlz3907/ai-ui-kb/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">查看贡献规范 ↗</a>' +
+              '<a class="btn btn-primary" href="https://github.com/zlz3907/ai-ui-kb/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">' + t('roadmap.contribBtn') + '</a>' +
             '</div>' +
           '</header>' +
 
           '<div class="doc-body">' +
             '<section>' +
-              '<h2 class="doc-block-title">计划收录清单</h2>' +
-              '<table class="spec-table">' +
-                '<thead><tr><th>#</th><th>计划组件 / 模板</th><th>状态</th></tr></thead>' +
+              '<h2 class="doc-block-title">' + t('roadmap.listTitle') + '</h2>' +
+              '<div class="table-wrap"><table class="spec-table">' +
+                '<thead><tr><th>#</th><th>' + t('roadmap.colItem') + '</th><th>' + t('roadmap.colStatus') + '</th></tr></thead>' +
                 '<tbody>' +
                   (target.plannedItems || []).map((name, i) =>
-                    '<tr><td style="font-family:var(--kb-font-mono);color:var(--wb-text-3);">0' + (i + 1) + '</td><td><strong>' + name + '</strong></td><td><span class="badge-plan">PLANNED</span></td></tr>'
+                    '<tr><td style="font-family:var(--kb-font-mono);color:var(--wb-text-3);">0' + (i + 1) + '</td><td><strong>' + escapeHtml(name) + '</strong></td><td><span class="badge-plan">PLANNED</span></td></tr>'
                   ).join('') +
                 '</tbody>' +
-              '</table>' +
+              '</table></div>' +
             '</section>' +
           '</div>';
       }
 
       // ======================================================================
-      // View 3c: Curated Ecosystem & Craft Standards (Icons / Tables / Forms / Charts)
+      // View 3c: Curated Ecosystem & Craft Standards (Full i18n)
       // ======================================================================
       function renderStandards() {
-        const ICONS = isEn() ? [
-          ['Tabler Icons', '@tabler/icons-vue', 'Primary · 5,800+ crisp industrial outlines (stroke=1.5)', 'ERP (TPL-15) · Industrial (TPL-2) · Ops'],
-          ['Lucide', 'lucide-vue-next / lucide-react', 'Minimal geometric outlines used by Linear / Vercel / shadcn', 'Fey Terminal (TPL-1) · ⌘K (FX-2) · Swiss (TPL-3)'],
-          ['Phosphor Icons', '@phosphor-icons/vue', '6 weights including signature duotone depth', 'Apple Spatial Bento (TPL-4) · AI-Native · Glass'],
-          ['Iconify', 'unplugin-icons', 'Build-time inline SVG compilation · zero runtime bundle', 'Multi-project unified icon foundation']
-        ] : [
-          ['Tabler Icons', '@tabler/icons-vue', '首选主力 · 5,800+ 工业精准线框（推荐 stroke=1.5）', 'ERP (TPL-15) · 企微 · 德系工业 (TPL-2)'],
-          ['Lucide', 'lucide-vue-next / lucide-react', '极简克制 · Linear / Vercel / shadcn 同款几何线框', 'Fey 终端 (TPL-1) · ⌘K (FX-2) · 瑞士年报 (TPL-3)'],
-          ['Phosphor Icons', '@phosphor-icons/vue', '独家 duotone 双色半透明字重 · 空间层次感拉满', 'Apple Spatial Bento (TPL-4) · AI 协同 · 毛玻璃'],
-          ['Iconify', 'unplugin-icons', '编译期按需内联 SVG · 零运行时包体积', '多项目统一图标工程底座']
-        ];
-
-        const ENGINES = isEn() ? [
-          ['Tables & Heavy ERP Grids', 'TanStack Table v8 · vxe-table v4 · AG Grid Enterprise', 'TanStack for headless SaaS tables; vxe-table v4 (Vue 3) or AG Grid Enterprise for DevExpress-grade grouping/merge/virtual scroll → skin with TPL-15 / DV-25 / DV-26 / FM-23'],
-          ['Accessible Overlays & Selects', 'Reka UI (Vue 3) / Radix (React)', 'Focus traps, keyboard nav, collision-aware positioning → skin with OV-4 / FM-2'],
-          ['Form Validation', 'VeeValidate + Zod / React Hook Form', 'Schema-safe validation → pair with FM-1..FM-23'],
-          ['Data Visualization', 'Inline SVG (Micro-charts) + ECharts 5 (Heavy BI)', 'Zero-dep inline SVG for sparklines/rings/sankeys; inject --kb-chart-1..6 into ECharts'],
-          ['Motion & Typography', 'CSS Springs + motion-v / Geist + JetBrains Mono', 'Zero-dep CSS springs for 90% micro-interactions; tabular-nums on all numeric data']
-        ] : [
-          ['表格内核（通用 / 重度 ERP）', 'TanStack Table v8 · vxe-table v4 · AG Grid Enterprise', '通用表用 TanStack；Vue 3 替代 DevExpress 用 vxe-table；超重型拖拽分组用 AG Grid → 统一套用 TPL-15 / DV-25 / DV-26 / FM-23 现代皮肤'],
-          ['无障碍弹层与检索', 'Reka UI (Vue 3) / Radix (React)', '托管焦点陷阱、键盘导航、防溢出定位 → 套用 FM-2 / OV-4 玻璃与弹簧皮肤'],
-          ['表单校验', 'VeeValidate + Zod / React Hook Form', 'Schema 级类型安全校验 → 套用 FM-1..23 浮动标签与校验动效皮肤'],
-          ['数据可视化', '内联 SVG（微图）+ ECharts 5（复杂 BI）', '微图/瀑布/同心环优先零依赖 SVG；ECharts 强制注入 --kb-chart-1..6 禁用默认花哨配色'],
-          ['微动效与字体', 'CSS 弹簧 + motion-v / Geist + JetBrains Mono', '常规微交互零依赖 CSS；列表重排用 motion-v；数据统一开启 tabular-nums']
-        ];
+        const ICONS = Array.isArray(t('standards.icons')) ? t('standards.icons') : [];
+        const ENGINES = Array.isArray(t('standards.engines')) ? t('standards.engines') : [];
 
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">01 FOUNDATIONS / ECOSYSTEM &amp; CRAFT STANDARDS</p>' +
-              '<h1 class="view-title">' + L('生态选型与高质感标准推荐', 'Curated Ecosystem & Engineering Standards') + '</h1>' +
-              '<p class="view-sub">' + L(
-                '不重复造轮子，也不妥协审美：推荐 <strong>Headless 逻辑内核 + ai-ui-kb 视觉皮肤</strong> 的黄金组合，AI 一句话选型时会自动读取本标准。',
-                'Never reinvent headless logic, never compromise visual craft: pair <strong>Headless Engines + ai-ui-kb Visual Skins</strong>. Read automatically by the Agent Skill.'
-              ) + '</p>' +
+              '<h1 class="view-title">' + t('standards.title') + '</h1>' +
+              '<p class="view-sub">' + t('standards.subHtml') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
-              '<a class="btn btn-primary" href="./guidelines/ecosystem-standards.md" target="_blank" rel="noopener">' + L('阅读完整标准 MD ↗', 'Read Full Standards MD ↗') + '</a>' +
+              '<a class="btn btn-primary" href="./guidelines/ecosystem-standards.md" target="_blank" rel="noopener">' + t('standards.readMd') + '</a>' +
             '</div>' +
           '</header>' +
 
           '<div class="doc-body">' +
             '<section>' +
-              '<h2 class="doc-block-title">' + L('1. 图标库标准推荐（严禁混用线宽，严禁 Emoji 替代业务图标）', '1. Icon Library Standards (Single Stroke-Width, No Business Emojis)') + '</h2>' +
-              '<table class="spec-table">' +
-                '<thead><tr><th>' + L('图标库', 'Library') + '</th><th>' + L('安装 / 包名', 'Package') + '</th><th>' + L('视觉气质', 'Visual Character') + '</th><th>' + L('最佳搭配流派', 'Best Paired With') + '</th></tr></thead>' +
+              '<h2 class="doc-block-title">' + t('standards.sec1Title') + '</h2>' +
+              '<div class="table-wrap"><table class="spec-table">' +
+                '<thead><tr><th>' + t('standards.colIconLib') + '</th><th>' + t('standards.colIconPkg') + '</th><th>' + t('standards.colIconVibe') + '</th><th>' + t('standards.colIconPair') + '</th></tr></thead>' +
                 '<tbody>' +
                   ICONS.map(([n, pkg, vibe, pair]) =>
-                    '<tr><td><strong>' + n + '</strong></td><td><code>' + pkg + '</code></td><td>' + vibe + '</td><td>' + pair + '</td></tr>'
+                    '<tr><td><strong>' + escapeHtml(n) + '</strong></td><td><code>' + escapeHtml(pkg) + '</code></td><td>' + escapeHtml(vibe) + '</td><td>' + escapeHtml(pair) + '</td></tr>'
                   ).join('') +
                 '</tbody>' +
-              '</table>' +
+              '</table></div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title">' + L('2. 表格 / 表单 / 弹层 / 图表工程内核推荐', '2. Headless Engines for Tables, Forms, Overlays & Charts') + '</h2>' +
-              '<table class="spec-table">' +
-                '<thead><tr><th>' + L('能力域', 'Domain') + '</th><th>' + L('推荐工程内核', 'Recommended Engine') + '</th><th>' + L('与 ai-ui-kb 视觉皮肤的结合方式', 'How to Pair with ai-ui-kb Skins') + '</th></tr></thead>' +
+              '<h2 class="doc-block-title">' + t('standards.sec2Title') + '</h2>' +
+              '<div class="table-wrap"><table class="spec-table">' +
+                '<thead><tr><th>' + t('standards.colEngArea') + '</th><th>' + t('standards.colEngLib') + '</th><th>' + t('standards.colEngHow') + '</th></tr></thead>' +
                 '<tbody>' +
                   ENGINES.map(([area, lib, how]) =>
-                    '<tr><td><strong>' + area + '</strong></td><td><code>' + lib + '</code></td><td>' + how + '</td></tr>'
+                    '<tr><td><strong>' + escapeHtml(area) + '</strong></td><td><code>' + escapeHtml(lib) + '</code></td><td>' + escapeHtml(how) + '</td></tr>'
                   ).join('') +
                 '</tbody>' +
-              '</table>' +
+              '</table></div>' +
             '</section>' +
           '</div>';
       }
@@ -3340,19 +3238,17 @@
       document.getElementById('themeBtn').addEventListener('click', toggleTheme);
       document.getElementById('mobileThemeBtn').addEventListener('click', toggleTheme);
 
-      // Language switching (persisted + URL ?lang=en|zh support)
+      // Language switching via i18n module (persisted + URL ?lang=en|zh sync)
       const toggleLang = () => {
-        state.lang = state.lang === 'en' ? 'zh' : 'en';
-        try { localStorage.setItem('ai-ui-kb-lang', state.lang); } catch {}
+        I18N.toggleLocale();
         syncLangChrome();
         renderSidebar();
         renderCartDock();
         renderMain();
-        showToast(state.lang === 'en' ? 'Switched to English UI' : '已切换为中文界面');
+        showToast(t('meta.switchedToast'));
       };
       document.getElementById('langBtn').addEventListener('click', toggleLang);
       document.getElementById('mobileLangBtn').addEventListener('click', toggleLang);
-      syncLangChrome();
 
       try {
         const savedTheme = localStorage.getItem('ai-ui-kb-theme');
@@ -3379,14 +3275,20 @@
         }
       });
 
-      // Bootstrap registry (no-cache so new releases show up immediately)
+      // Bootstrap i18n + registry in parallel (no-cache so updates show up immediately)
       async function init() {
-        try {
-          const res = await fetch('./registry.json', { cache: 'no-cache' });
-          if (res.ok) REGISTRY = await res.json();
-        } catch {
-          // fallback already set
-        }
+        await Promise.all([
+          I18N.init('./i18n/'),
+          (async () => {
+            try {
+              const res = await fetch('./registry.json', { cache: 'no-cache' });
+              if (res.ok) REGISTRY = await res.json();
+            } catch {
+              // fallback already set
+            }
+          })()
+        ]);
+        syncLangChrome();
 
         const compLayer = REGISTRY.architecture.find((x) => x.id === 'components');
         const tplLayer = REGISTRY.architecture.find((x) => x.id === 'templates');
