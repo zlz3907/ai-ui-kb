@@ -1517,7 +1517,7 @@
       </div>
 
       <div class="sb-search">
-        <input class="search-input" id="searchInput" type="search" placeholder="筛选组件 / 风格 / 场景..." aria-label="筛选知识库条目" />
+        <input class="search-input" id="searchInput" type="search" placeholder="搜编号(DV-25/TPL-15)、名称、行业..." aria-label="筛选知识库条目" />
       </div>
 
       <nav class="sb-nav" id="sidebarNav"></nav>
@@ -2014,6 +2014,41 @@
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
 
+      const CAT_PREFIX_MAP = {
+        'h5-cards': 'CD', 'motion-fx': 'FX', 'h5-forms': 'FM', 'data-viz': 'DV',
+        'h5-controls': 'CT', 'h5-ai': 'AI', 'h5-overlays': 'OV', 'h5-navigation': 'NV',
+        'h5-states': 'ST', 'h5-editors': 'ED', 'h5-commerce': 'CM', 'h5-collab': 'CL',
+        'h5-mobile': 'MB', 'templates': 'TPL'
+      };
+      const getCatPrefix = (catId, explicitPrefix) => explicitPrefix || CAT_PREFIX_MAP[catId] || '';
+      const normCode = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '').replace(/([a-z]+)0+(\d+)/g, '$1$2');
+
+      function matchesItemSearch(c, rawQuery, catPrefixStr, catLabelStr) {
+        const q = String(rawQuery || '').trim().toLowerCase();
+        if (!q) return true;
+        const pfx = catPrefixStr || getCatPrefix(c.categoryId);
+        const numStr = String(c.num || '');
+        const codeWithPfx = /^\d+$/.test(numStr) && pfx ? (pfx + '-' + numStr) : numStr;
+        const qNorm = normCode(q);
+        if (qNorm) {
+          const candidates = [normCode(numStr), normCode(codeWithPfx), normCode(c.id)];
+          if (candidates.some((cand) => cand && cand.includes(qNorm))) return true;
+        }
+        const taxWords = [
+          ...(c.industries || []).map((id) => taxLabel('industries', id) + ' ' + id),
+          ...(c.audiences || []).map((id) => taxLabel('audiences', id) + ' ' + id),
+          ...(c.platforms || []).map((id) => taxLabel('platforms', id) + ' ' + id),
+          taxLabel('density', c.density || ''),
+          taxLabel('aesthetics', c.aesthetic || '')
+        ].join(' ');
+        const hay = [
+          pfx, numStr, codeWithPfx, c.id, c.name, c.en, c.file,
+          catLabelStr || c.categoryLabel || '',
+          ...(c.scenarios || []), c.bestFor || '', ...(c.reusableParts || []), taxWords
+        ].join(' ').toLowerCase();
+        return hay.includes(q);
+      }
+
       function renderSidebar() {
         const q = state.search.trim().toLowerCase();
 
@@ -2026,20 +2061,9 @@
         const tplCat = READY_CATS.find((c) => c.id === 'templates');
         const totalCompCount = compCats.reduce((sum, c) => sum + c.items.length, 0);
 
-        const CAT_PREFIX_MAP = {
-          'h5-cards': 'CD', 'motion-fx': 'FX', 'h5-forms': 'FM', 'data-viz': 'DV',
-          'h5-controls': 'CT', 'h5-ai': 'AI', 'h5-overlays': 'OV', 'h5-navigation': 'NV',
-          'h5-states': 'ST', 'h5-editors': 'ED', 'h5-commerce': 'CM', 'h5-collab': 'CL',
-          'h5-mobile': 'MB', 'templates': 'TPL'
-        };
-        const catPrefix = (cat) => (cat && cat.prefix) || CAT_PREFIX_MAP[cat && cat.id] || '';
-
         const compFolders = compCats.map((cat) => {
-          const pfx = catPrefix(cat);
-          const list = cat.items.filter((c) => {
-            if (!q) return true;
-            return (pfx + ' ' + c.num + ' ' + c.name + ' ' + c.en + ' ' + c.scenarios.join(' ') + ' ' + cat.label).toLowerCase().includes(q);
-          });
+          const pfx = getCatPrefix(cat.id, cat.prefix);
+          const list = cat.items.filter((c) => matchesItemSearch(c, q, pfx, cat.label));
           if (q && !list.length) return '';
           const isOpen = Boolean(q) || state.openGroups.has(cat.id);
           return (
@@ -2056,7 +2080,7 @@
         }).join('');
 
         const tplList = tplCat
-          ? tplCat.items.filter((c) => !q || (c.name + ' ' + c.en + ' ' + c.scenarios.join(' ')).toLowerCase().includes(q))
+          ? tplCat.items.filter((c) => matchesItemSearch(c, q, 'TPL', tplCat.label))
           : [];
 
         sidebarNav.innerHTML =
@@ -2143,15 +2167,7 @@
           if (state.filterPlatform !== 'all' && !(c.platforms || []).includes(state.filterPlatform)) return false;
           if (state.filterDensity !== 'all' && c.density !== state.filterDensity) return false;
           if (state.filterAesthetic !== 'all' && c.aesthetic !== state.filterAesthetic) return false;
-          if (!q) return true;
-          const taxWords = [
-            ...(c.industries || []).map((id) => taxLabel('industries', id) + ' ' + id),
-            ...(c.audiences || []).map((id) => taxLabel('audiences', id) + ' ' + id),
-            ...(c.platforms || []).map((id) => taxLabel('platforms', id) + ' ' + id),
-            taxLabel('density', c.density || ''),
-            taxLabel('aesthetics', c.aesthetic || '')
-          ].join(' ');
-          return (c.num + ' ' + c.name + ' ' + c.en + ' ' + (c.scenarios || []).join(' ') + ' ' + (c.bestFor || '') + ' ' + (c.reusableParts || []).join(' ') + ' ' + c.categoryLabel + ' ' + taxWords).toLowerCase().includes(q);
+          return matchesItemSearch(c, q);
         });
         const shownItems = filteredItems.slice(0, state.overviewLimit);
         const remaining = Math.max(0, filteredItems.length - shownItems.length);
@@ -3114,12 +3130,27 @@
         }
       });
 
-      // Search filtering (syncs both sidebar & overview wall live)
+      // Search filtering (syncs both sidebar & overview wall live; Enter jumps to exact code match)
       searchInput.addEventListener('input', () => {
         state.search = searchInput.value;
         state.overviewLimit = 12;
         renderSidebar();
         if (state.route === 'overview') renderOverview();
+      });
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        const qNorm = normCode(searchInput.value);
+        if (!qNorm) return;
+        const exact = ALL_ITEMS.find((c) => {
+          const pfx = getCatPrefix(c.categoryId);
+          const n = String(c.num || '');
+          const withPfx = /^\d+$/.test(n) && pfx ? (pfx + '-' + n) : n;
+          return normCode(n) === qNorm || normCode(withPfx) === qNorm || normCode(c.id) === qNorm;
+        });
+        if (exact) {
+          e.preventDefault();
+          navigate('card:' + exact.id);
+        }
       });
 
       // Theme switching (persisted + live zero-reload sync to all embedded iframes)
