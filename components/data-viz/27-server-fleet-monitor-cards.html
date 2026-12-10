@@ -19,8 +19,8 @@
     "aesthetic": "linear-minimal",
     "scenarios": ["几十台以上多云多租户服务器机群可视化巡检墙", "一键切换示波器 / 硬件刀片机柜 / 瑞士精密双环 / 极密列表 4 种视图风格", "四态运维语义色（正常绿 / 警告橙 / 告警红 / 关机灰）与网络双蓝上下行镜像"],
     "tokens": ["--kb-semantic-success", "--kb-semantic-warning", "--kb-semantic-danger", "--kb-accent-sky", "--kb-font-mono"],
-    "interactions": ["在组件内一键切换「示波器 / 刀片机柜 / 瑞士双环 / 列表」四种监控风格", "按所属公司、云服务商、四态健康状态（含关机）与主机/挂载/软件关键词筛选", "支持平铺 / 按公司 / 按云商分组，异常优先 / Load / 最满盘 / 网络 / 容器排序与实时采样", "点击任意主机展开多挂载磁盘明细、容器运行态、已装软件版本与 SSH 快捷复制"],
-    "bestFor": "需要在一个视图里直观监控 20–100 台跨公司、跨云服务商主机 CPU/RAM、系统 Load、上下行网络、多块磁盘、容器与软件，且允许不同角色按偏好切换卡片风格的运维/MSP 平台",
+    "interactions": ["在组件内一键切换「示波器 / 刀片机柜 / 瑞士双环 / 列表」四种监控风格", "按所属公司、云服务商、四态健康状态（含关机）与主机/挂载/软件关键词筛选", "支持平铺 / 按公司 / 按云商分组，异常优先 / LOAD / 最满盘 / 网络 / 容器排序与实时采样", "点击任意主机展开多挂载磁盘明细、容器运行态、已装软件版本与 SSH 快捷复制"],
+    "bestFor": "需要在一个视图里直观监控 20–100 台跨公司、跨云服务商主机 CPU/RAM、系统 LOAD、上下行网络、多块磁盘、容器与软件，且允许不同角色按偏好切换卡片风格的运维/MSP 平台",
     "avoidWhen": "仅需单台主机火焰图或长周期多轴指标分析的单机排障页（请用 DV-3 或 TPL-12）",
     "pairsWith": ["DV-3", "DV-25", "TPL-12"],
     "reusableParts": ["CPU 实线 + RAM 半透明面 + X轴双蓝上下行同轴示波器", "Braun×TE 12段物理LED电平 + 竖向多盘槽位 + 底部OLED刀片卡", "Swiss Editorial 1px精密网格 + 同心双环微仪表卡", "按容量比例切分的多挂载磁盘液位树图"]
@@ -398,6 +398,10 @@
       gap: 5px;
       white-space: nowrap;
     }
+    #legendLeft .lg-item {
+      white-space: normal;
+      line-height: 1.45;
+    }
 
     /* Group Sections */
     .fleet-body {
@@ -456,7 +460,7 @@
        ============================================================ */
     .fleet-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 278px), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
       gap: 11px;
     }
 
@@ -563,6 +567,8 @@
       gap: 9px;
       color: var(--muted);
       white-space: nowrap;
+      min-width: 0;
+      overflow: hidden;
     }
     .scope-kv strong { font-weight: 700; }
 
@@ -590,6 +596,7 @@
       gap: 6px;
       font-size: 9.5px;
       color: var(--muted);
+      min-width: 0;
     }
 
     .c-disks {
@@ -597,6 +604,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
+      min-width: 0;
     }
     .disk-hdr {
       display: flex;
@@ -605,17 +613,21 @@
       gap: 6px;
       font-size: 10px;
       color: var(--muted);
+      min-width: 0;
     }
+    .disk-hdr > span:first-child { white-space: nowrap; flex-shrink: 0; }
+    .disk-hdr > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .disk-treemap {
       display: flex;
       gap: 3px;
       height: 23px;
       width: 100%;
+      overflow: hidden;
     }
     .vol-blk {
       position: relative;
       height: 100%;
-      min-width: 24px;
+      min-width: 22px;
       border-radius: 4px;
       background: var(--track);
       overflow: hidden;
@@ -666,7 +678,7 @@
     }
     .a-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 272px), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
       gap: 11px;
     }
     .a-card {
@@ -741,7 +753,15 @@
       font-size: 10.5px;
       color: var(--muted);
       border-bottom: 1px solid var(--chassis-groove);
+      min-width: 0;
     }
+    .a-subbar > * {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .a-subbar > span { flex-shrink: 0; }
     .a-vu-zone {
       padding: 10px 11px 9px;
       display: flex;
@@ -771,7 +791,7 @@
 
     .a-disk-row {
       display: grid;
-      grid-template-columns: 30px minmax(0, 1fr) auto;
+      grid-template-columns: 30px auto minmax(0, 1fr);
       align-items: center;
       gap: 7px;
       font-size: 10.5px;
@@ -781,6 +801,15 @@
       align-items: flex-end;
       gap: 3px;
       height: 15px;
+      flex-shrink: 0;
+    }
+    .a-disk-meta {
+      text-align: right;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
     }
     .a-bay {
       width: 10px;
@@ -823,7 +852,7 @@
       box-shadow: var(--oled-shadow);
       padding: 7px 11px;
       display: grid;
-      grid-template-columns: 1.08fr 0.62fr 1.3fr;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.55fr) minmax(0, 1.3fr);
       gap: 6px;
       font-size: 10px;
     }
@@ -851,7 +880,7 @@
        ============================================================ */
     .c-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(min(100%, 278px), 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 316px), 1fr));
       border-top: 1px solid var(--line-strong);
       border-left: 1px solid var(--line-strong);
       background: var(--surface);
@@ -881,7 +910,15 @@
       border-bottom: 1px solid var(--line);
       background: var(--surface-2);
       color: var(--ink-2);
+      min-width: 0;
     }
+    .sw-band > span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .sw-band > span:last-child { flex-shrink: 0; }
     .sw-card.st-crit .sw-band { background: var(--crit-soft); color: var(--crit); }
     .sw-card.st-warn .sw-band { background: var(--warn-soft); color: var(--warn); }
     .sw-card.st-off  .sw-band { background: var(--off-soft);  color: var(--muted); }
@@ -889,22 +926,34 @@
     .sw-body {
       padding: 12px;
       display: grid;
-      grid-template-columns: 74px minmax(0, 1fr);
+      grid-template-columns: 86px minmax(0, 1fr);
       gap: 12px;
       align-items: center;
     }
     .sw-ring-wrap {
       position: relative;
-      width: 74px;
-      height: 74px;
+      width: 86px;
+      height: 86px;
       display: grid;
       place-items: center;
       flex-shrink: 0;
     }
+    .sw-ring-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
     .sw-ring-center {
       position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 1px;
       text-align: center;
-      line-height: 1.15;
+      line-height: 1.1;
+      pointer-events: none;
     }
     .sw-kv-list {
       display: flex;
@@ -923,15 +972,29 @@
       min-width: 0;
     }
     .sw-kv:last-child { border-bottom: none; padding-bottom: 0; }
-    .sw-k { color: var(--muted); font-size: 10px; white-space: nowrap; }
-    .sw-v { font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .sw-k {
+      color: var(--muted);
+      font-size: 10px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sw-v {
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      text-align: right;
+    }
     .sw-disk-dots {
       display: inline-flex;
       align-items: center;
       gap: 2.5px;
+      flex-shrink: 0;
     }
     .sw-ddot {
-      width: 9px;
+      width: 8px;
       height: 6px;
       border-radius: 1.5px;
       display: inline-block;
@@ -946,6 +1009,7 @@
       justify-content: space-between;
       gap: 8px;
       font-size: 10.5px;
+      min-width: 0;
     }
 
     /* ============================================================
@@ -1139,6 +1203,11 @@
 
     @media (max-width: 820px) { .ins-grid { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 680px) { .f-input { width: 100%; flex: 1 1 140px; } }
+    @media (max-width: 380px) {
+      .sw-body { padding: 10px; grid-template-columns: 76px minmax(0, 1fr); gap: 9px; }
+      .sw-ring-wrap { width: 76px; height: 76px; }
+      .a-wrap { padding: 8px; }
+    }
   </style>
   <script>
     (function () {
@@ -1488,8 +1557,8 @@
           legendLeft.innerHTML =
             '<span class="lg-item"><span style="display:inline-block;width:12px;border-top:2px solid var(--ok-line);"></span>CPU 实线</span>' +
             '<span class="lg-item"><span style="display:inline-block;width:11px;height:8px;border-radius:1.5px;background:var(--ok-area);border-top:1.5px solid var(--ok-area-edge);"></span>RAM 半透明面</span>' +
-            '<span class="lg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:1.5px;background:var(--net-tx);"></span>X轴上 = 上行 Tx ↑</span>' +
-            '<span class="lg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:1.5px;background:var(--net-rx);"></span>X轴下 = 下行 Rx ↓</span>';
+            '<span class="lg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:1.5px;background:var(--net-tx);"></span>X轴上 = 上行 TX ↑</span>' +
+            '<span class="lg-item"><span style="display:inline-block;width:8px;height:8px;border-radius:1.5px;background:var(--net-rx);"></span>X轴下 = 下行 RX ↓</span>';
         } else if (state.style === 'blade') {
           legendLeft.innerHTML =
             '<span class="lg-item">风格：硬件刀片机柜（12段物理 LED + 竖向盘槽 + 双向双蓝网条 + OLED 资产底带）</span>';
@@ -1573,14 +1642,12 @@
         var nicPct = isOff ? 0 : Math.min(100, Math.round(((s.rx + s.tx) / s.nicMax) * 100));
 
         var weights = s.disks.map(function (d) { return Math.max(1.2, Math.log2(d.gb)); });
-        var wSum = weights.reduce(function (a, b) { return a + b; }, 0);
         var treemapHtml = s.disks.map(function (d, i) {
-          var pctW = ((weights[i] / wSum) * 100).toFixed(1);
           var fill = solidCol(d.pct, isOff);
           var txtCol = isOff ? 'var(--muted)' : '#ffffff';
           var midCls = (!isOff && d.pct < 74) ? ' on-mid' : '';
           return (
-            '<span class="vol-blk" style="flex:0 0 calc(' + pctW + '% - 2px);" title="' + esc(d.mount) + ' (' + fmtCap(d.gb) + '): ' + d.pct + '%">' +
+            '<span class="vol-blk" style="flex:' + weights[i].toFixed(2) + ' 1 0;" title="' + esc(d.mount) + ' (' + fmtCap(d.gb) + '): ' + d.pct + '%">' +
               '<span class="vol-fill" style="height:' + d.pct + '%;background:' + fill + ';"></span>' +
               '<span class="vol-lbl mono' + midCls + '" style="color:' + txtCol + ';">' + d.pct + '%</span>' +
             '</span>'
@@ -1606,15 +1673,15 @@
                   '<span>CPU <strong style="color:' + valCol(s.cpu, isOff) + ';">' + (isOff ? '--' : s.cpu + '%') + '</strong></span>' +
                   '<span>RAM <strong style="color:' + valCol(s.mem, isOff) + ';">' + (isOff ? '--' : s.mem + '%') + '</strong></span>' +
                 '</span>' +
-                '<span class="load-pill ' + loadCls(s) + '" title="' + (isOff ? '节点已关机/失联' : '系统 1m / 5m / 15m 综合负载: ' + s.load.map(function (x) { return x.toFixed(2); }).join(' / ') + ' (' + s.cores + 'C)') + '">' + (isOff ? '已关机' : 'Load ' + s.load[0].toFixed(2) + '/' + s.cores + 'C') + '</span>' +
+                '<span class="load-pill ' + loadCls(s) + '" title="' + (isOff ? '节点已关机/失联' : '系统 1m / 5m / 15m 综合负载: ' + s.load.map(function (x) { return x.toFixed(2); }).join(' / ') + ' (' + s.cores + 'C)') + '">' + (isOff ? '已关机' : 'LOAD ' + s.load[0].toFixed(2) + '/' + s.cores + 'C') + '</span>' +
               '</div>' +
               unifiedScopeSvg(s) +
               '<div class="scope-sub">' +
-                '<span style="display:inline-flex;align-items:center;gap:9px;white-space:nowrap;">' +
+                '<span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-width:0;overflow:hidden;">' +
                   '<span><span style="color:' + (isOff ? 'var(--muted)' : 'var(--net-tx-ink)') + ';font-weight:800;">↑</span> <strong style="color:' + (isOff ? 'var(--muted)' : 'var(--ink-2)') + ';">' + (isOff ? '--' : s.tx + ' MB/s') + '</strong></span>' +
                   '<span><span style="color:' + (isOff ? 'var(--muted)' : 'var(--net-rx-ink)') + ';font-weight:800;">↓</span> <strong style="color:' + (isOff ? 'var(--muted)' : 'var(--ink-2)') + ';">' + (isOff ? '--' : s.rx + ' MB/s') + '</strong></span>' +
                 '</span>' +
-                '<span style="white-space:nowrap;">' + (isOff ? esc(s.nicLabel) + ' · 断开' : esc(s.nicLabel) + ' · ' + nicPct + '%') + '</span>' +
+                '<span style="white-space:nowrap;flex-shrink:0;">' + (isOff ? esc(s.nicLabel) + ' · 断开' : esc(s.nicLabel) + ' · ' + nicPct + '%') + '</span>' +
               '</div>' +
             '</div>' +
 
@@ -1627,7 +1694,7 @@
             '</div>' +
 
             '<div class="c-foot mono">' +
-              '<span style="display:inline-flex;align-items:center;gap:10px;white-space:nowrap;">' +
+              '<span style="display:inline-flex;align-items:center;gap:8px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;">' +
                 '<span style="color:' + (isOff ? 'var(--muted)' : ctIssue ? 'var(--warn)' : 'var(--ink-2)') + ';font-weight:' + (ctIssue ? 700 : 500) + ';">' + containerSummary(s) + '</span>' +
                 '<span>' + s.apps + ' 软件</span>' +
               '</span>' +
@@ -1683,12 +1750,12 @@
               '<div class="a-disk-row">' +
                 '<span style="color:var(--muted);">DSK</span>' +
                 '<div class="a-disk-bays">' + bays + '</div>' +
-                '<span style="text-align:right;font-weight:700;white-space:nowrap;color:' + valCol(topD.pct, isOff) + ';">' + esc(topD.mount) + ' ' + topD.pct + '% <span style="color:var(--muted);font-weight:500;">·' + s.disks.length + '卷</span></span>' +
+                '<span class="a-disk-meta" style="color:' + valCol(topD.pct, isOff) + ';" title="' + esc(topD.mount) + ' ' + topD.pct + '% · ' + s.disks.length + ' 卷">' + esc(topD.mount) + ' ' + topD.pct + '% <span style="color:var(--muted);font-weight:500;">· ' + s.disks.length + '卷</span></span>' +
               '</div>' +
             '</div>' +
             '<div class="a-net-row mono">' +
               '<div class="a-net-track rev"><span style="display:block;width:' + rxW + '%;background:var(--net-rx);"></span></div>' +
-              '<span style="color:var(--muted);white-space:nowrap;">' + (isOff ? '离线断开' : '<strong style="color:var(--net-rx-ink);">↓' + s.rx + 'M</strong> · <strong style="color:var(--net-tx-ink);">↑' + s.tx + 'M</strong>') + '</span>' +
+              '<span style="color:var(--muted);white-space:nowrap;">' + (isOff ? '离线断开' : '<strong style="color:var(--net-rx-ink);">↓' + s.rx + '</strong> · <strong style="color:var(--net-tx-ink);">↑' + s.tx + '</strong> MB/s') + '</span>' +
               '<div class="a-net-track"><span style="display:block;width:' + txW + '%;background:var(--net-tx);"></span></div>' +
             '</div>' +
             '<div class="a-oled mono">' +
@@ -1701,7 +1768,7 @@
                 '<span class="a-oled-v">' + s.apps + ' 项</span>' +
               '</div>' +
               '<div class="a-oled-cell" style="text-align:right;">' +
-                '<span class="a-oled-k">Load / 运行</span>' +
+                '<span class="a-oled-k">LOAD / 运行</span>' +
                 '<span class="a-oled-v">' + (isOff ? '已关机' : s.load[0].toFixed(1) + '/' + s.cores + 'C · ' + esc(s.uptime)) + '</span>' +
               '</div>' +
             '</div>' +
@@ -1716,13 +1783,17 @@
         var isOff = s.status === 'off';
         var topD = hottestDisk(s);
         var ctIssue = !isOff && s.cRun < s.cTotal;
-        var r1 = 30, c1 = 2 * Math.PI * r1;
-        var r2 = 21, c2 = 2 * Math.PI * r2;
+        var ctStopped = s.cTotal - s.cRun;
+        var r1 = 38.5, c1 = 2 * Math.PI * r1;
+        var r2 = 31.0, c2 = 2 * Math.PI * r2;
         var off1 = c1 * (1 - (isOff ? 0 : s.cpu) / 100);
         var off2 = c2 * (1 - (isOff ? 0 : s.mem) / 100);
         var dots = s.disks.map(function (d) {
           return '<span class="sw-ddot" style="background:' + solidCol(d.pct, isOff) + ';" title="' + esc(d.mount) + ' (' + fmtCap(d.gb) + '): ' + d.pct + '%"></span>';
         }).join('');
+        var compactCt = isOff
+          ? '0/' + s.cTotal + ' · ' + s.apps + ' 项'
+          : (ctStopped > 0 ? s.cRun + '运/' + ctStopped + '停 · ' + s.apps + ' 项' : s.cRun + ' 容 · ' + s.apps + ' 项');
 
         return (
           '<button type="button" class="kb-card-btn sw-card st-' + s.status + (state.selectedId === s.id ? ' is-selected' : '') + '" data-srv="' + s.id + '">' +
@@ -1732,22 +1803,22 @@
             '</div>' +
             '<div class="sw-body">' +
               '<div class="sw-ring-wrap">' +
-                '<svg width="74" height="74" viewBox="0 0 74 74" aria-hidden="true">' +
-                  '<circle cx="37" cy="37" r="' + r1 + '" fill="none" stroke="var(--track)" stroke-width="5.5"/>' +
-                  '<circle cx="37" cy="37" r="' + r1 + '" fill="none" stroke="' + valCol(s.cpu, isOff) + '" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="' + c1.toFixed(1) + '" stroke-dashoffset="' + off1.toFixed(1) + '" transform="rotate(-90 37 37)"/>' +
-                  '<circle cx="37" cy="37" r="' + r2 + '" fill="none" stroke="var(--track)" stroke-width="4.5"/>' +
-                  '<circle cx="37" cy="37" r="' + r2 + '" fill="none" stroke="' + valCol(s.mem, isOff) + '" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="' + c2.toFixed(1) + '" stroke-dashoffset="' + off2.toFixed(1) + '" transform="rotate(-90 37 37)"/>' +
+                '<svg viewBox="0 0 86 86" aria-hidden="true">' +
+                  '<circle cx="43" cy="43" r="' + r1 + '" fill="none" stroke="var(--track)" stroke-width="4.6"/>' +
+                  '<circle cx="43" cy="43" r="' + r1 + '" fill="none" stroke="' + valCol(s.cpu, isOff) + '" stroke-width="4.6" stroke-linecap="round" stroke-dasharray="' + c1.toFixed(1) + '" stroke-dashoffset="' + off1.toFixed(1) + '" transform="rotate(-90 43 43)"/>' +
+                  '<circle cx="43" cy="43" r="' + r2 + '" fill="none" stroke="var(--track)" stroke-width="3.8"/>' +
+                  '<circle cx="43" cy="43" r="' + r2 + '" fill="none" stroke="' + valCol(s.mem, isOff) + '" stroke-width="3.8" stroke-linecap="round" stroke-dasharray="' + c2.toFixed(1) + '" stroke-dashoffset="' + off2.toFixed(1) + '" transform="rotate(-90 43 43)"/>' +
                 '</svg>' +
                 '<div class="sw-ring-center mono">' +
-                  '<div style="font-size:12px;font-weight:800;color:' + (isOff ? 'var(--muted)' : 'var(--ink)') + ';">' + (isOff ? 'OFF' : s.cpu + '%') + '</div>' +
-                  '<div style="font-size:8.5px;color:var(--muted);">' + (isOff ? '关机' : 'M ' + s.mem + '%') + '</div>' +
+                  '<div style="font-size:12.5px;font-weight:800;color:' + (isOff ? 'var(--muted)' : 'var(--ink)') + ';">' + (isOff ? 'OFF' : s.cpu + '%') + '</div>' +
+                  '<div style="font-size:8.5px;font-weight:650;color:var(--muted);">' + (isOff ? '已关机' : 'RAM ' + s.mem + '%') + '</div>' +
                 '</div>' +
               '</div>' +
               '<div class="sw-kv-list mono">' +
-                '<div class="sw-kv"><span class="sw-k">系统 Load</span><span class="load-pill ' + loadCls(s) + '">' + (isOff ? '已关机' : s.load[0].toFixed(2) + '/' + s.cores + 'C') + '</span></div>' +
-                '<div class="sw-kv"><span class="sw-k">磁盘 (' + s.disks.length + ')</span><span class="sw-v" style="display:inline-flex;align-items:center;gap:5px;"><span class="sw-disk-dots">' + dots + '</span><span style="color:' + valCol(topD.pct, isOff) + ';">' + topD.pct + '%</span></span></div>' +
-                '<div class="sw-kv"><span class="sw-k">网络 ↑↓</span><span class="sw-v">' + (isOff ? '--' : '<span style="color:var(--net-tx-ink);">↑' + s.tx + '</span> <span style="color:var(--net-rx-ink);">↓' + s.rx + 'M</span>') + '</span></div>' +
-                '<div class="sw-kv"><span class="sw-k">容器 / 软件</span><span class="sw-v" style="color:' + (isOff ? 'var(--muted)' : ctIssue ? 'var(--warn)' : 'var(--ink)') + ';">' + containerSummary(s) + ' · ' + s.apps + '</span></div>' +
+                '<div class="sw-kv"><span class="sw-k">系统 LOAD</span><span class="load-pill ' + loadCls(s) + '">' + (isOff ? '已关机' : s.load[0].toFixed(2) + '/' + s.cores + 'C') + '</span></div>' +
+                '<div class="sw-kv"><span class="sw-k">磁盘 (' + s.disks.length + ')</span><span class="sw-v" style="display:inline-flex;align-items:center;justify-content:flex-end;gap:5px;"><span class="sw-disk-dots">' + dots + '</span><span style="color:' + valCol(topD.pct, isOff) + ';">' + topD.pct + '%</span></span></div>' +
+                '<div class="sw-kv"><span class="sw-k">网络 ↑↓</span><span class="sw-v">' + (isOff ? '--' : '<span style="color:var(--net-tx-ink);">↑' + s.tx + '</span> <span style="color:var(--net-rx-ink);">↓' + s.rx + '</span> <span style="color:var(--muted);font-weight:500;">MB/s</span>') + '</span></div>' +
+                '<div class="sw-kv"><span class="sw-k">容器 / 软件</span><span class="sw-v" style="color:' + (isOff ? 'var(--muted)' : ctIssue ? 'var(--warn)' : 'var(--ink)') + ';" title="' + esc(containerSummary(s) + ' · ' + s.apps + ' 项软件') + '">' + compactCt + '</span></div>' +
               '</div>' +
             '</div>' +
             '<div class="sw-foot mono">' +
@@ -1767,7 +1838,7 @@
       function renderDenseTable(list) {
         return (
           '<div class="dense-wrap"><table class="dense-tbl">' +
-            '<thead><tr><th>主机名 / IP</th><th>公司</th><th>云商</th><th>CPU / RAM</th><th>系统 Load</th><th>最满盘 (总卷)</th><th>上行 / 下行</th><th>容器</th><th>软件</th></tr></thead>' +
+            '<thead><tr><th>主机名 / IP</th><th>公司</th><th>云商</th><th>CPU / RAM</th><th>系统 LOAD</th><th>最满盘 (总卷)</th><th>上行 / 下行</th><th>容器</th><th>软件</th></tr></thead>' +
             '<tbody>' +
               list.map(function (s) {
                 var isOff = s.status === 'off';
@@ -1780,7 +1851,7 @@
                     '<td class="mono">' + (isOff ? '-- / --' : '<span style="color:' + valCol(s.cpu, false) + ';font-weight:700;">' + s.cpu + '%</span> / <span style="color:' + valCol(s.mem, false) + ';">' + s.mem + '%</span>') + '</td>' +
                     '<td class="mono"><span class="load-pill ' + loadCls(s) + '">' + (isOff ? '已关机' : s.load[0].toFixed(2) + '/' + s.cores + 'C') + '</span></td>' +
                     '<td class="mono" style="color:' + valCol(topD.pct, isOff) + ';font-weight:700;">' + esc(topD.mount) + ' ' + topD.pct + '% (' + s.disks.length + ')</td>' +
-                    '<td class="mono">' + (isOff ? '--' : '<span style="color:var(--net-tx-ink);font-weight:700;">↑' + s.tx + '</span> <span style="color:var(--net-rx-ink);font-weight:700;">↓' + s.rx + '</span> M/s') + '</td>' +
+                    '<td class="mono">' + (isOff ? '--' : '<span style="color:var(--net-tx-ink);font-weight:700;">↑' + s.tx + '</span> <span style="color:var(--net-rx-ink);font-weight:700;">↓' + s.rx + '</span> MB/s') + '</td>' +
                     '<td class="mono" style="' + (!isOff && s.cRun < s.cTotal ? 'color:var(--warn);font-weight:700;' : '') + '">' + containerSummary(s) + '</td>' +
                     '<td class="mono">' + s.apps + '</td>' +
                   '</tr>'
@@ -1844,7 +1915,7 @@
           (warn ? '<span class="kpi-chip warn"><span class="dot warn"></span><strong>' + warn + '</strong> 警告</span>' : '') +
           (off  ? '<span class="kpi-chip off"><span class="dot off"></span><strong>' + off + '</strong> 关机</span>' : '') +
           '<span class="kpi-chip">容器 <strong>' + cRun + ' 运行</strong>' + (cStop ? ' · <strong style="color:var(--warn);">' + cStop + ' 停</strong>' : '') + '</span>' +
-          '<span class="kpi-chip"><span style="color:var(--net-tx-ink);">↑</span><strong>' + (txSum / 1024).toFixed(2) + 'G</strong> <span style="color:var(--net-rx-ink);">↓</span><strong>' + (rxSum / 1024).toFixed(2) + 'G</strong></span>';
+          '<span class="kpi-chip"><span style="color:var(--net-tx-ink);">↑</span><strong>' + (txSum / 1024).toFixed(2) + ' GB/s</strong> <span style="color:var(--net-rx-ink);">↓</span><strong>' + (rxSum / 1024).toFixed(2) + ' GB/s</strong></span>';
       }
 
       function renderInspector() {
@@ -1865,7 +1936,7 @@
                 '<strong class="mono" style="font-size:14px;">' + esc(s.host) + '</strong>' +
                 '<span class="micro-tag">' + esc(s.company) + '</span>' +
                 '<span class="micro-tag">' + cloudSvg(s.cloud) + esc(s.cloud) + ' · ' + esc(s.region) + '</span>' +
-                '<span class="load-pill ' + loadCls(s) + '">' + (isOff ? '节点已关机/离线' : 'Load ' + s.load.map(function (x) { return x.toFixed(2); }).join(' / ') + ' (' + s.cores + 'C)') + '</span>' +
+                '<span class="load-pill ' + loadCls(s) + '">' + (isOff ? '节点已关机/离线' : 'LOAD ' + s.load.map(function (x) { return x.toFixed(2); }).join(' / ') + ' (' + s.cores + 'C)') + '</span>' +
               '</div>' +
               '<p class="mono" style="margin-top:4px;font-size:11px;color:var(--muted);">' + esc(s.ip) + ' · ' + s.cores + 'C · ' + s.memGb + 'G RAM · ' + esc(s.os) + (isOff ? ' · ' + esc(s.uptime) : ' · 上行 ↑' + s.tx + ' / 下行 ↓' + s.rx + ' MB/s (' + esc(s.nicLabel) + ')') + '</p>' +
             '</div>' +
