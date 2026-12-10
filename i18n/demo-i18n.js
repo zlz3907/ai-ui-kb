@@ -73,13 +73,24 @@
   }
 
   function fetchJsonCached(url) {
+    let absUrl = url;
+    try { absUrl = new URL(url, location.href).href; } catch {}
     const cache = getSharedCache();
-    if (!cache[url]) {
-      cache[url] = fetch(url, { cache: 'default' })
+    if (!cache[absUrl]) {
+      let fetcher = fetch;
+      try {
+        if (window.parent && window.parent !== window && typeof window.parent.fetch === 'function') {
+          fetcher = window.parent.fetch.bind(window.parent);
+        }
+      } catch {}
+      cache[absUrl] = fetcher(absUrl, { cache: 'default' })
         .then((r) => (r.ok ? r.json() : {}))
-        .catch(() => ({}));
+        .catch(() => {
+          delete cache[absUrl];
+          return {};
+        });
     }
-    return cache[url];
+    return cache[absUrl];
   }
 
   const NUM_RE = /\d+(?:[.,]\d+)*/g;

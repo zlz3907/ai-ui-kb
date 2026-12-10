@@ -1810,6 +1810,11 @@
       const itemTitle = (c) => (isEn() ? (c.en || c.name) : c.name);
       const itemSubTitle = (c, catLabel) => (isEn() ? (c.num + (catLabel ? ' · ' + catLabel : '')) : (c.en || c.num));
       const catTitle = (cat) => (isEn() ? (cat.en || cat.label) : cat.label);
+      const itemScenarios = (c) => (isEn() ? (Array.isArray(c.scenariosEn) ? c.scenariosEn : []) : (c.scenarios || []));
+      const itemBestFor = (c) => (isEn() ? (c.bestForEn || '') : (c.bestFor || ''));
+      const itemAvoidWhen = (c) => (isEn() ? (c.avoidWhenEn || '') : (c.avoidWhen || ''));
+      const itemReusableParts = (c) => (isEn() ? (Array.isArray(c.reusablePartsEn) ? c.reusablePartsEn : []) : (c.reusableParts || []));
+      const itemInteractions = (c) => (isEn() ? (Array.isArray(c.interactionsEn) ? c.interactionsEn : []) : (c.interactions || []));
 
       function getTaxonomy() {
         return REGISTRY.taxonomy || { industries: [], audiences: [], platforms: [], density: [], aesthetics: [] };
@@ -2214,7 +2219,9 @@
         const hay = [
           pfx, numStr, codeWithPfx, c.id, c.name, c.en, c.file,
           catLabelStr || c.categoryLabel || '',
-          ...(c.scenarios || []), c.bestFor || '', ...(c.reusableParts || []), taxWords
+          ...(c.scenarios || []), c.bestFor || '', c.avoidWhen || '', ...(c.reusableParts || []), ...(c.interactions || []),
+          ...(c.scenariosEn || []), c.bestForEn || '', c.avoidWhenEn || '', ...(c.reusablePartsEn || []), ...(c.interactionsEn || []),
+          taxWords
         ].join(' ').toLowerCase();
         return hay.includes(q);
       }
@@ -2414,6 +2421,7 @@
               const audTag = (c.audiences || []).slice(0, 1).map((id) => taxLabel('audiences', id)).join('');
               const catObj = READY_CATS.find((x) => x.id === c.categoryId);
               const cCatLabel = catObj ? catTitle(catObj) : c.categoryLabel;
+              const firstScenario = itemScenarios(c).slice(0, 1).join('');
               return (
                 '<article class="wall-cell' + (c.layout === 'wide' ? ' is-wide' : '') + '">' +
                   '<div class="wall-viewport" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
@@ -2422,7 +2430,7 @@
                   '<div class="wall-caption">' +
                     '<div>' +
                       '<div class="wall-title"><span class="nav-num">' + c.num + '</span>' + itemTitle(c) + '</div>' +
-                      '<div class="wall-sub">' + cCatLabel + (indTag ? ' · ' + indTag : '') + (audTag ? ' · ' + audTag : '') + (isEn() ? '' : ' · ' + (c.scenarios || []).slice(0, 1).join('')) + '</div>' +
+                      '<div class="wall-sub">' + cCatLabel + (indTag ? ' · ' + indTag : '') + (audTag ? ' · ' + audTag : '') + (firstScenario ? ' · ' + escapeHtml(firstScenario) : '') + '</div>' +
                     '</div>' +
                     '<div class="wall-actions">' +
                       '<button class="btn ' + (state.cart.has(c.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (state.cart.has(c.id) ? t('overview.picked') : t('overview.pick')) + '</button>' +
@@ -2579,51 +2587,59 @@
 
           stageContent +
 
-          '<section class="spec-strip">' +
-            '<div class="spec-col">' +
-              '<p class="spec-label">' + t('stage.taxLabel') + '</p>' +
-              '<div class="spec-pills">' +
-                (card.industries || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterIndustry:' + id + '">' + t('overview.taxIndustry') + ' · ' + escapeHtml(taxLabel('industries', id)) + '</button>').join('') +
-                (card.audiences || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterAudience:' + id + '">' + t('overview.taxAudience') + ' · ' + escapeHtml(taxLabel('audiences', id)) + '</button>').join('') +
-                (card.platforms || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterPlatform:' + id + '">' + t('overview.taxPlatform') + ' · ' + escapeHtml(taxLabel('platforms', id)) + '</button>').join('') +
-                (card.density ? '<button type="button" class="pill" data-jump-tax="filterDensity:' + card.density + '">' + t('overview.taxDensity') + ' · ' + escapeHtml(taxLabel('density', card.density)) + '</button>' : '') +
-                (card.aesthetic ? '<button type="button" class="pill pill-mono" data-jump-tax="filterAesthetic:' + card.aesthetic + '">' + t('overview.taxAesthetic') + ' · ' + escapeHtml(taxLabel('aesthetics', card.aesthetic)) + '</button>' : '') +
+          (() => {
+            const scenarios = itemScenarios(card);
+            const bestFor = itemBestFor(card);
+            const avoidWhen = itemAvoidWhen(card);
+            const reusableParts = itemReusableParts(card);
+            const interactions = itemInteractions(card);
+            const hasScenBlock = scenarios.length || bestFor || avoidWhen;
+            return '<section class="spec-strip">' +
+              '<div class="spec-col">' +
+                '<p class="spec-label">' + t('stage.taxLabel') + '</p>' +
+                '<div class="spec-pills">' +
+                  (card.industries || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterIndustry:' + id + '">' + t('overview.taxIndustry') + ' · ' + escapeHtml(taxLabel('industries', id)) + '</button>').join('') +
+                  (card.audiences || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterAudience:' + id + '">' + t('overview.taxAudience') + ' · ' + escapeHtml(taxLabel('audiences', id)) + '</button>').join('') +
+                  (card.platforms || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterPlatform:' + id + '">' + t('overview.taxPlatform') + ' · ' + escapeHtml(taxLabel('platforms', id)) + '</button>').join('') +
+                  (card.density ? '<button type="button" class="pill" data-jump-tax="filterDensity:' + card.density + '">' + t('overview.taxDensity') + ' · ' + escapeHtml(taxLabel('density', card.density)) + '</button>' : '') +
+                  (card.aesthetic ? '<button type="button" class="pill pill-mono" data-jump-tax="filterAesthetic:' + card.aesthetic + '">' + t('overview.taxAesthetic') + ' · ' + escapeHtml(taxLabel('aesthetics', card.aesthetic)) + '</button>' : '') +
+                '</div>' +
+                (hasScenBlock
+                  ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.scenariosLabel') + '</p>' +
+                    '<div class="spec-pills">' + scenarios.map((s) => '<span class="pill" title="' + escapeHtml(s) + '">' + escapeHtml(s) + '</span>').join('') + '</div>' +
+                    (bestFor ? '<p style="margin-top:10px;font-size:12px;color:var(--wb-text-2);line-height:1.5;"><strong>' + t('stage.bestForPrefix') + '</strong>' + escapeHtml(bestFor) + '</p>' : '') +
+                    (avoidWhen ? '<p style="margin-top:4px;font-size:12px;color:var(--wb-danger);line-height:1.5;"><strong>' + t('stage.avoidWhenPrefix') + '</strong>' + escapeHtml(avoidWhen) + '</p>' : '')
+                  : '<p class="spec-label" style="margin-top:12px;">' + t('stage.techProfileLabel') + '</p>' +
+                    '<p style="font-size:12px;color:var(--wb-text-2);line-height:1.6;">' +
+                    t(card.themeSupport === 'dark-only' ? 'stage.techProfileDark' : 'stage.techProfileDual', {
+                      density: escapeHtml(taxLabel('density', card.density || 'medium')),
+                      aesthetic: escapeHtml(taxLabel('aesthetics', card.aesthetic || 'linear-minimal'))
+                    }) + '</p>') +
               '</div>' +
-              (!isEn()
-                ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.scenariosLabel') + '</p>' +
-                  '<div class="spec-pills">' + card.scenarios.map((s) => '<span class="pill">' + s + '</span>').join('') + '</div>' +
-                  (card.bestFor ? '<p style="margin-top:10px;font-size:12px;color:var(--wb-text-2);line-height:1.5;"><strong>' + t('stage.bestForPrefix') + '</strong>' + escapeHtml(card.bestFor) + '</p>' : '') +
-                  (card.avoidWhen ? '<p style="margin-top:4px;font-size:12px;color:var(--wb-danger);line-height:1.5;"><strong>' + t('stage.avoidWhenPrefix') + '</strong>' + escapeHtml(card.avoidWhen) + '</p>' : '')
-                : '<p class="spec-label" style="margin-top:12px;">' + t('stage.techProfileLabel') + '</p>' +
-                  '<p style="font-size:12px;color:var(--wb-text-2);line-height:1.6;">' +
-                  t(card.themeSupport === 'dark-only' ? 'stage.techProfileDark' : 'stage.techProfileDual', {
-                    density: escapeHtml(taxLabel('density', card.density || 'medium')),
-                    aesthetic: escapeHtml(taxLabel('aesthetics', card.aesthetic || 'linear-minimal'))
-                  }) + '</p>') +
-            '</div>' +
-            '<div class="spec-col">' +
-              '<p class="spec-label">' + t('stage.tokensLabel') + '</p>' +
-              '<div class="spec-pills">' + card.tokens.map((tk) => '<button type="button" class="pill pill-mono" data-copy-var="' + tk + '">' + tk + '</button>').join('') + '</div>' +
-              (!isEn() && card.reusableParts && card.reusableParts.length
-                ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.reusableLabel') + '</p><div class="spec-pills">' + card.reusableParts.map((p) => '<span class="pill">' + escapeHtml(p) + '</span>').join('') + '</div>'
-                : (isEn() ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.cliPullLabel') + '</p><div class="spec-pills"><button type="button" class="pill pill-mono" data-copy-var="npx github:zlz3907/ai-ui-kb add ' + card.num + ' --snippet --with-tokens">npx add ' + card.num + '</button></div>' : '')) +
-            '</div>' +
-            '<div class="spec-col">' +
-              (!isEn()
-                ? '<p class="spec-label">' + t('stage.interactionsLabel') + '</p><div class="spec-pills">' + card.interactions.map((x) => '<span class="pill">' + x + '</span>').join('') + '</div>'
-                : '<p class="spec-label">' + t('stage.platformsLabel') + '</p><div class="spec-pills">' + (card.platforms || []).map((id) => '<span class="pill">' + escapeHtml(taxLabel('platforms', id)) + '</span>').join('') + '</div>') +
-              (card.pairsWith && card.pairsWith.length
-                ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.pairsLabel') + '</p><div class="spec-pills">' +
-                    card.pairsWith.map((code) => {
-                      const hit = ALL_ITEMS.find((x) => String(x.num).toLowerCase() === String(code).toLowerCase());
-                      return hit
-                        ? '<button type="button" class="pill pill-mono" data-route="card:' + hit.id + '">' + hit.num + ' ' + itemTitle(hit) + ' →</button>'
-                        : '<span class="pill pill-mono">' + escapeHtml(code) + '</span>';
-                    }).join('') +
-                  '</div>'
-                : '') +
-            '</div>' +
-          '</section>' +
+              '<div class="spec-col">' +
+                '<p class="spec-label">' + t('stage.tokensLabel') + '</p>' +
+                '<div class="spec-pills">' + card.tokens.map((tk) => '<button type="button" class="pill pill-mono" data-copy-var="' + tk + '">' + tk + '</button>').join('') + '</div>' +
+                (reusableParts.length
+                  ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.reusableLabel') + '</p><div class="spec-pills">' + reusableParts.map((p) => '<span class="pill" title="' + escapeHtml(p) + '">' + escapeHtml(p) + '</span>').join('') + '</div>'
+                  : (isEn() ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.cliPullLabel') + '</p><div class="spec-pills"><button type="button" class="pill pill-mono" data-copy-var="npx github:zlz3907/ai-ui-kb add ' + card.num + ' --snippet --with-tokens">npx add ' + card.num + '</button></div>' : '')) +
+              '</div>' +
+              '<div class="spec-col">' +
+                (interactions.length
+                  ? '<p class="spec-label">' + t('stage.interactionsLabel') + '</p><div class="spec-pills">' + interactions.map((x) => '<span class="pill" title="' + escapeHtml(x) + '">' + escapeHtml(x) + '</span>').join('') + '</div>'
+                  : '<p class="spec-label">' + t('stage.platformsLabel') + '</p><div class="spec-pills">' + (card.platforms || []).map((id) => '<span class="pill">' + escapeHtml(taxLabel('platforms', id)) + '</span>').join('') + '</div>') +
+                (card.pairsWith && card.pairsWith.length
+                  ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.pairsLabel') + '</p><div class="spec-pills">' +
+                      card.pairsWith.map((code) => {
+                        const hit = ALL_ITEMS.find((x) => String(x.num).toLowerCase() === String(code).toLowerCase());
+                        return hit
+                          ? '<button type="button" class="pill pill-mono" data-route="card:' + hit.id + '">' + hit.num + ' ' + itemTitle(hit) + ' →</button>'
+                          : '<span class="pill pill-mono">' + escapeHtml(code) + '</span>';
+                      }).join('') +
+                    '</div>'
+                  : '') +
+              '</div>' +
+            '</section>';
+          })() +
 
           '<nav class="pager">' +
             '<button type="button" class="btn" data-route="card:' + prev.id + '">← ' + prev.num + ' ' + itemTitle(prev) + '</button>' +

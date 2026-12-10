@@ -279,9 +279,11 @@ async function main() {
     const activePool = pool.length ? pool : items;
     const scored = activePool.map((it) => {
       const hay = [
-        it.name, it.en, it.aesthetic || '', it.bestFor || '',
+        it.name, it.en, it.aesthetic || '', it.bestFor || '', it.avoidWhen || '',
+        it.bestForEn || '', it.avoidWhenEn || '',
         ...(it.industries || []), ...(it.audiences || []), ...(it.platforms || []), it.density || '',
-        ...(it.scenarios || []), ...(it.interactions || []), ...(it.reusableParts || [])
+        ...(it.scenarios || []), ...(it.interactions || []), ...(it.reusableParts || []),
+        ...(it.scenariosEn || []), ...(it.interactionsEn || []), ...(it.reusablePartsEn || [])
       ].join(' ').toLowerCase();
       let score = hasFacetFlags ? 4 : 0;
       for (const tk of tokens) {
@@ -329,8 +331,15 @@ async function main() {
       const title = en ? (it.en || it.name) : it.name;
       console.log(`  [${String(it.num).padEnd(6)}] ${title} (${it.aesthetic || 'linear-minimal'} | ${it.density || 'medium'})`);
       console.log(`           ${en ? 'Tags: ' : '标签：'}${tags}`);
-      if (!en && it.bestFor) console.log(`           适用：${it.bestFor}`);
-      if (!en && it.reusableParts?.length) console.log(`           可拆模块：${it.reusableParts.join(' · ')}`);
+      if (en) {
+        if (it.bestForEn) console.log(`           Best for: ${it.bestForEn}`);
+        if (it.avoidWhenEn) console.log(`           Avoid when: ${it.avoidWhenEn}`);
+        if (it.reusablePartsEn?.length) console.log(`           Reusable: ${it.reusablePartsEn.join(' · ')}`);
+      } else {
+        if (it.bestFor) console.log(`           适用：${it.bestFor}`);
+        if (it.avoidWhen) console.log(`           慎用：${it.avoidWhen}`);
+        if (it.reusableParts?.length) console.log(`           可拆模块：${it.reusableParts.join(' · ')}`);
+      }
     }
     const codes = finalKit.map((x) => x.num).join(' ');
     if (en) {

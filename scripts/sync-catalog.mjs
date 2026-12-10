@@ -276,6 +276,10 @@ function inferTaxonomy(item, catId) {
 
 const regPath = path.join(ROOT, 'registry.json');
 const existing = JSON.parse(fs.readFileSync(regPath, 'utf8'));
+const enRegPath = path.join(ROOT, 'i18n/registry.en.json');
+const enRegistry = fs.existsSync(enRegPath)
+  ? JSON.parse(fs.readFileSync(enRegPath, 'utf8'))
+  : {};
 
 // Index existing metadata by file path
 const existingByFile = new Map();
@@ -319,6 +323,12 @@ function normalizeItem(meta, relFile, catId) {
   if (!merged.scenarios) merged.scenarios = [];
   if (!merged.tokens) merged.tokens = ['--kb-accent-indigo', '--kb-border-subtle', '--kb-font-mono'];
   if (!merged.interactions) merged.interactions = [];
+  const enMeta = enRegistry[merged.id] || {};
+  merged.scenariosEn = meta.scenariosEn || enMeta.scenarios || merged.scenariosEn || [];
+  merged.bestForEn = meta.bestForEn || enMeta.bestFor || merged.bestForEn || '';
+  merged.avoidWhenEn = meta.avoidWhenEn || enMeta.avoidWhen || merged.avoidWhenEn || '';
+  merged.reusablePartsEn = meta.reusablePartsEn || enMeta.reusableParts || merged.reusablePartsEn || [];
+  merged.interactionsEn = meta.interactionsEn || enMeta.interactions || merged.interactionsEn || [];
   const tax = inferTaxonomy(merged, catId);
   merged.industries = tax.industries;
   merged.audiences = tax.audiences;

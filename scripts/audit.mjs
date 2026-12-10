@@ -52,7 +52,7 @@ function findChrome() {
 }
 
 // 1. Validate JSON files, i18n dictionary key parity, and all demo EN packs
-for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json', 'i18n/zh.json', 'i18n/en.json']) {
+for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json', 'i18n/zh.json', 'i18n/en.json', 'i18n/registry.en.json']) {
   JSON.parse(fs.readFileSync(path.join(ROOT, jf), 'utf8'));
 }
 {
@@ -163,8 +163,25 @@ for (const it of regItems) {
   if (!validAes.has(it.aesthetic)) {
     throw new Error(`Invalid aesthetic tag on ${it.id}: ${it.aesthetic}`);
   }
+  for (const arrField of ['scenariosEn', 'reusablePartsEn', 'interactionsEn']) {
+    const arr = it[arrField];
+    if (!Array.isArray(arr) || !arr.length) {
+      throw new Error(`Missing or empty ${arrField} on ${it.id}`);
+    }
+    for (const s of arr) {
+      if (typeof s !== 'string' || !s.trim() || /[\u4e00-\u9fff]/.test(s)) {
+        throw new Error(`Invalid/CJK value in ${arrField} on ${it.id}: "${s}"`);
+      }
+    }
+  }
+  for (const strField of ['bestForEn', 'avoidWhenEn']) {
+    const val = it[strField];
+    if (typeof val !== 'string' || !val.trim() || /[\u4e00-\u9fff]/.test(val)) {
+      throw new Error(`Invalid/CJK value in ${strField} on ${it.id}: "${val}"`);
+    }
+  }
 }
-console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy verified`);
+console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy + EN metadata verified`);
 
 // 5. Real Headless Chrome Multi-Viewport Visual Overflow, Wrap & Dark-Mode Audit
 const chrome = findChrome();
@@ -238,7 +255,7 @@ const checkIndex = ${JSON.stringify(checkIndex)};
       ifr.remove();
     }
     // Bilingual EN i18n completeness + zero-CJK-leak + layout regression check
-    for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench']]) {
+    for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
       const ifr = document.createElement('iframe');
       ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
       ifr.src = '/index.html?lang=en' + hash;
@@ -257,6 +274,12 @@ const checkIndex = ${JSON.stringify(checkIndex)};
         if (cs.display === 'none') continue;
         const r = el.getBoundingClientRect();
         if (r.height > 44) issues.push({ type: 'en-btn-wrapped', sel: el.className, h: Math.round(r.height) });
+      }
+      if (hash.startsWith('#card:')) {
+        const specText = d.querySelector('.spec-strip')?.innerText || '';
+        if (!/Target Scenarios & Guardrails/i.test(specText) || !specText.includes('Best for:') || !specText.includes('Avoid when:')) {
+          issues.push({ type: 'en-missing-guardrails', sample: specText.slice(0, 120) });
+        }
       }
       if (issues.length) report.push({ target: 'index.html?lang=en' + hash + '@' + w, issues });
       ifr.remove();
@@ -289,7 +312,7 @@ const checkIndex = ${JSON.stringify(checkIndex)};
       const win = ifr.contentWindow;
       if (lang === 'en' && win && win.AiUiDemoI18n && win.AiUiDemoI18n.ready) {
         try {
-          await Promise.race([win.AiUiDemoI18n.ready, new Promise((r) => setTimeout(r, 2500))]);
+          await win.AiUiDemoI18n.ready;
         } catch {}
       }
       await new Promise((r) => setTimeout(r, lang === 'en' ? 40 : 25));
