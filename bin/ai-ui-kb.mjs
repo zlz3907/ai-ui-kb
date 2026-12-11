@@ -135,7 +135,7 @@ function parseFlags(args) {
     } else if (a === '--stack' && args[i + 1]) {
       flags.stack = args[++i];
     } else if (a === '--lang' && args[i + 1]) {
-      flags.lang = args[++i].toLowerCase().startsWith('en') ? 'en' : 'zh';
+      flags.lang = args[++i].trim();
     } else if (a === '--industry' && args[i + 1]) {
       flags.industry = args[++i];
     } else if (a === '--audience' && args[i + 1]) {
@@ -234,8 +234,9 @@ async function main() {
     fallbackLocale: 'en',
     locales: [{ code: 'zh', isSource: true }, { code: 'en', isSource: false }]
   };
-  const lang = flags.lang || localesCfg.defaultLocale || 'zh';
-  const langMeta = (localesCfg.locales || []).find((l) => l.code === lang);
+  const rawLang = flags.lang || localesCfg.defaultLocale || 'zh';
+  const langMeta = (localesCfg.locales || []).find((l) => l.code.toLowerCase() === rawLang.toLowerCase());
+  const lang = langMeta ? langMeta.code : rawLang;
   const isSource = langMeta ? Boolean(langMeta.isSource) : lang === (localesCfg.defaultLocale || 'zh');
   const en = !isSource;
   const langRegDict = !isSource ? await loadJsonOrNull(`i18n/registry.${lang}.json`) : null;

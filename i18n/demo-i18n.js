@@ -134,12 +134,33 @@
     // Longest CJK phrases first for accurate greedy replacement
     phrases.sort((a, b) => b[0].length - a[0].length);
 
-    const UNIT_MAP = {
-      '项': ' items', '条': ' items', '单': ' orders', '日': '', '号': '', '人': ' users',
-      '次': ' runs', '份': ' docs', '笔': ' txns', '套': ' kits', '件': ' pcs', '组': ' groups',
-      '列': ' cols', '行': ' rows', '页': ' pages', '个': '', '天': 'd', '月': 'mo', '年': '',
-      '户': ' accts', '分': ' pts', '席': ' seats', '台': ' hosts', '卷': ' vols', '停': ' off'
+    const LOCALE_UNITS = {
+      en: {
+        '项': ' items', '条': ' items', '单': ' orders', '日': '', '号': '', '人': ' users',
+        '次': ' runs', '份': ' docs', '笔': ' txns', '套': ' kits', '件': ' pcs', '组': ' groups',
+        '列': ' cols', '行': ' rows', '页': ' pages', '个': '', '天': 'd', '月': 'mo', '年': '',
+        '户': ' accts', '分': ' pts', '席': ' seats', '台': ' hosts', '卷': ' vols', '停': ' off'
+      },
+      'pt-BR': {
+        '项': ' itens', '条': ' itens', '单': ' pedidos', '日': '', '号': '', '人': ' usuários',
+        '次': ' execs', '份': ' docs', '笔': ' txns', '套': ' kits', '件': ' pçs', '组': ' grupos',
+        '列': ' cols', '行': ' linhas', '页': ' págs', '个': '', '天': 'd', '月': 'm', '年': '',
+        '户': ' contas', '分': ' pts', '席': ' assentos', '台': ' hosts', '卷': ' vols', '停': ' off'
+      },
+      id: {
+        '项': ' item', '条': ' item', '单': ' order', '日': '', '号': '', '人': ' pengguna',
+        '次': ' kali', '份': ' dok', '笔': ' txn', '套': ' kit', '件': ' pcs', '组': ' grup',
+        '列': ' kol', '行': ' baris', '页': ' hal', '个': '', '天': 'h', '月': 'bln', '年': '',
+        '户': ' akun', '分': ' poin', '席': ' kursi', '台': ' host', '卷': ' vol', '停': ' off'
+      },
+      es: {
+        '项': ' ítems', '条': ' ítems', '单': ' pedidos', '日': '', '号': '', '人': ' usuarios',
+        '次': ' ejecs', '份': ' docs', '笔': ' txns', '套': ' kits', '件': ' pzas', '组': ' grupos',
+        '列': ' cols', '行': ' filas', '页': ' págs', '个': '', '天': 'd', '月': 'm', '年': '',
+        '户': ' cuentas', '分': ' pts', '席': ' asientos', '台': ' hosts', '卷': ' vols', '停': ' off'
+      }
     };
+    const UNIT_MAP = LOCALE_UNITS[lang] || LOCALE_UNITS.en;
 
     function lookupDirect(s) {
       if (exact[s] !== undefined) return exact[s];
@@ -200,8 +221,8 @@
           out = out.split(src).join(dst);
         }
       }
-      // English-specific unit & Wan suffixes
-      if (isEnLocale && CJK_RE.test(out)) {
+      // Non-CJK unit & Wan suffix fallback
+      if (!usesCjk && CJK_RE.test(out)) {
         out = out
           .replace(/共\s*(\d+)/g, '$1')
           .replace(/(\d+(?:\.\d+)?)\s*万(?![\u4e00-\u9fa5])/g, (_, n) => {
