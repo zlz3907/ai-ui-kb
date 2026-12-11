@@ -82,6 +82,7 @@
     .sidebar-shell {
       position: sticky;
       top: 0;
+      left: 0;
       height: 100vh;
       height: 100dvh;
       flex-shrink: 0;
@@ -98,6 +99,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      overflow: clip;
       z-index: 40;
       transition: width 280ms var(--wb-ease-spring);
       will-change: width;
@@ -115,14 +117,17 @@
       flex-direction: column;
       flex-shrink: 0;
       opacity: 1;
+      visibility: visible;
       transform: translateX(0);
-      transition: opacity 180ms ease, transform 220ms var(--wb-ease-spring);
+      transition: opacity 180ms ease, transform 220ms var(--wb-ease-spring), visibility 0s linear 0s;
     }
 
     .sidebar.is-collapsed .sb-full {
       opacity: 0;
+      visibility: hidden;
       transform: translateX(-8px);
       pointer-events: none;
+      transition: opacity 180ms ease, transform 220ms var(--wb-ease-spring), visibility 0s linear 180ms;
     }
 
     .sb-mini-rail {
@@ -1045,6 +1050,151 @@
     }
 
     .btn-primary:hover { filter: brightness(1.07); background: var(--kb-accent-solid); }
+
+    /* Compact 2-bar header & toolbar on #card:* stage routes */
+    .view-head--card {
+      padding: 9px 24px;
+      align-items: center;
+      gap: 8px 14px;
+      flex-wrap: nowrap;
+    }
+
+    .view-head--card > div:first-child {
+      flex: 1 1 0%;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card-head-code {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--wb-accent);
+      background: var(--wb-accent-soft);
+      border: 1px solid color-mix(in srgb, var(--wb-accent) 26%, var(--wb-border));
+      padding: 2px 7px;
+      border-radius: 6px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      letter-spacing: 0.03em;
+    }
+
+    .view-head--card .view-title {
+      font-size: 16px;
+      font-weight: 750;
+      line-height: 1.25;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .card-head-cat {
+      font-size: 12px;
+      color: var(--wb-text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      flex-shrink: 1;
+      padding-left: 8px;
+      border-left: 1px solid var(--wb-border);
+    }
+
+    .view-head--card .action-group {
+      flex: 0 0 auto;
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+
+    .view-head--card .btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .toolbar--card {
+      padding: 6px 24px;
+      gap: 8px 12px;
+      flex-wrap: nowrap;
+    }
+
+    .toolbar--card .toolbar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .toolbar--card .toolbar-right {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .toolbar--card .seg-btn {
+      padding: 4px 10px;
+      font-size: 12px;
+    }
+
+    .toolbar--card .pill {
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-size: 11px;
+      padding: 2px 8px;
+    }
+
+    .toolbar-file-path {
+      font-family: var(--kb-font-mono);
+      font-size: 11.5px;
+      color: var(--wb-text-3);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 1120px) {
+      .card-head-cat { display: none; }
+    }
+
+    @media (max-width: 960px) {
+      .view-head--card {
+        flex-wrap: wrap;
+        padding: 10px 16px;
+      }
+      .view-head--card > div:first-child { flex: 1 1 100%; max-width: 100%; min-width: 0; }
+      .view-head--card .action-group {
+        flex: 1 1 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex-wrap: wrap;
+      }
+      .toolbar--card {
+        flex-wrap: wrap;
+        padding: 8px 16px;
+      }
+      .toolbar--card .toolbar-left {
+        flex: 1 1 100%;
+        max-width: 100%;
+        min-width: 0;
+        flex-shrink: 1;
+      }
+      .toolbar--card .toolbar-right {
+        flex: 1 1 100%;
+        max-width: 100%;
+        min-width: 0;
+        justify-content: flex-start;
+        flex-wrap: wrap;
+      }
+      .toolbar-file-path { max-width: 100%; }
+    }
 
     /* ========================================================================
        Single-Focus Immersive Stage (Zero Card-in-Card!)
@@ -2999,7 +3149,7 @@
         transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
       }
       .sidebar.is-collapsed { width: 300px; }
-      .sidebar.is-collapsed .sb-full { opacity: 1; transform: none; pointer-events: auto; }
+      .sidebar.is-collapsed .sb-full { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
       .sidebar.open { transform: translateX(0); }
       .drawer-backdrop.open { display: block; }
       .view-head, .toolbar, .overview-band, .doc-body, .pager { padding-left: 16px; padding-right: 16px; }
@@ -3968,8 +4118,11 @@
         closeDrawer();
         renderSidebar();
         renderMain();
-        const activeNav = sidebarNav.querySelector('.nav-item.active');
-        if (activeNav) activeNav.scrollIntoView({ block: 'nearest' });
+        if (sidebar) { sidebar.scrollLeft = 0; sidebar.scrollTop = 0; }
+        if (!state.railCollapsed) {
+          const activeNav = sidebarNav.querySelector('.nav-item.active');
+          if (activeNav) activeNav.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        }
         window.scrollTo({ top: 0, behavior: 'instant' });
       }
 
@@ -4520,7 +4673,11 @@
 
       function applyRailState(collapsed) {
         state.railCollapsed = Boolean(collapsed);
-        if (sidebar) sidebar.classList.toggle('is-collapsed', state.railCollapsed);
+        if (sidebar) {
+          sidebar.classList.toggle('is-collapsed', state.railCollapsed);
+          sidebar.scrollLeft = 0;
+          sidebar.scrollTop = 0;
+        }
         if (railTooltip) railTooltip.classList.remove('show');
         const tip = t('nav.toggleRail');
         const label = tip && tip !== 'nav.toggleRail' ? tip : 'Expand / collapse sidebar ([)';
@@ -4529,6 +4686,14 @@
           btn.setAttribute('aria-expanded', state.railCollapsed ? 'false' : 'true');
           btn.setAttribute('aria-label', label);
           btn.setAttribute('title', label);
+        }
+        if (!state.railCollapsed) {
+          requestAnimationFrame(() => {
+            if (sidebar) { sidebar.scrollLeft = 0; sidebar.scrollTop = 0; }
+            const activeNav = sidebarNav ? sidebarNav.querySelector('.nav-item.active') : null;
+            if (activeNav) activeNav.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+            if (sidebar) sidebar.scrollLeft = 0;
+          });
         }
       }
 
@@ -5367,12 +5532,14 @@
               '<pre class="code-pre" id="codeOutput">' + t('stage.loadingCode') + '</pre>' +
             '</div>';
 
+        const cardFullTip = (itemFullTitle(card) !== itemTitle(card) ? itemFullTitle(card) + ' · ' : '') + itemSubTitle(card, cardCatTitle) + ' · ' + t('stage.subTail');
+
         mainPane.innerHTML =
-          '<header class="view-head">' +
-            '<div>' +
-              '<p class="breadcrumb">' + (card.categoryId === 'templates' ? '04 TEMPLATES / ' + displayCode(card) : '03 COMPONENTS / ' + cardCatTitle + ' / ' + displayCode(card)) + '</p>' +
+          '<header class="view-head view-head--card">' +
+            '<div title="' + escapeHtml(cardFullTip) + '">' +
+              '<span class="card-head-code">' + escapeHtml(displayCode(card)) + '</span>' +
               '<h1 class="view-title">' + escapeHtml(itemTitle(card)) + '</h1>' +
-              '<p class="view-sub">' + escapeHtml((itemFullTitle(card) !== itemTitle(card) ? itemFullTitle(card) + ' · ' : '') + itemSubTitle(card, cardCatTitle)) + ' · ' + t('stage.subTail') + '</p>' +
+              '<span class="card-head-cat">' + escapeHtml(cardCatTitle) + '</span>' +
             '</div>' +
             '<div class="action-group">' +
               '<button class="btn ' + (state.cart.has(card.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + card.id + '">' + (state.cart.has(card.id) ? t('stage.inCart') : t('stage.addCart')) + '</button>' +
@@ -5382,8 +5549,8 @@
             '</div>' +
           '</header>' +
 
-          '<div class="toolbar">' +
-            '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
+          '<div class="toolbar toolbar--card">' +
+            '<div class="toolbar-left">' +
               '<div class="seg-group" role="tablist">' +
                 '<button type="button" class="seg-btn ' + (state.viewTab === 'preview' ? 'active' : '') + '" data-vtab="preview">' + t('stage.tabPreview') + '</button>' +
                 '<button type="button" class="seg-btn ' + (state.viewTab === 'code' ? 'active' : '') + '" data-vtab="code">' + t('stage.tabCode') + '</button>' +
@@ -5395,9 +5562,9 @@
                   '</div>'
                 : '') +
             '</div>' +
-            '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<div class="toolbar-right">' +
               '<span class="pill">' + themeTag + '</span>' +
-              '<span style="font-family:var(--kb-font-mono);font-size:11.5px;color:var(--wb-text-3);">' + card.file + '</span>' +
+              '<span class="toolbar-file-path" title="' + escapeHtml(card.file) + '">' + escapeHtml(card.file) + '</span>' +
             '</div>' +
           '</div>' +
 

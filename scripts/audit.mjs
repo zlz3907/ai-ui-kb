@@ -309,6 +309,38 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         const byRow = new Map();
         for (const c of cells) { if (!byRow.has(c.row)) byRow.set(c.row, new Set()); byRow.get(c.row).add(c.firstTop); }
         for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'ia-cell-top-misaligned', row });
+
+        if (w >= 1024) {
+          const cardTrigger = d.querySelector('[data-route^="card:"]');
+          if (cardTrigger) {
+            cardTrigger.click();
+            await new Promise(res => setTimeout(res, 120));
+            const sb = d.getElementById('sidebar');
+            const mr = d.getElementById('miniRail');
+            if (sb && mr && sb.classList.contains('is-collapsed')) {
+              const sbRect = sb.getBoundingClientRect();
+              const mrRect = mr.getBoundingClientRect();
+              if (sb.scrollLeft > 0 || mrRect.left < -0.5) {
+                issues.push({ type: 'mini-rail-clipped-offscreen', sbScrollLeft: sb.scrollLeft, mrLeft: Math.round(mrRect.left) });
+              }
+              for (const btn of mr.querySelectorAll('.mini-rail-btn')) {
+                const cs = win.getComputedStyle(btn);
+                if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+                const r = btn.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) continue;
+                if (r.left < -0.5 || r.right > sbRect.right + 0.5) {
+                  issues.push({ type: 'mini-rail-btn-clipped', label: (btn.textContent || btn.getAttribute('aria-label') || '').trim().slice(0, 24), left: Math.round(r.left), right: Math.round(r.right) });
+                }
+              }
+            }
+            const vhEl = d.querySelector('.view-head--card');
+            const tbEl = d.querySelector('.toolbar--card');
+            if (vhEl && tbEl) {
+              const combinedH = vhEl.getBoundingClientRect().height + tbEl.getBoundingClientRect().height;
+              if (combinedH > 104) issues.push({ type: 'card-header-too-tall', h: Math.round(combinedH) });
+            }
+          }
+        }
       }
       if (hash === '#tokens') {
         const bars = Array.from(d.querySelectorAll('.swatch-item')).map(item => ({
