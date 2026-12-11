@@ -1,4 +1,4 @@
-# AI 写移动端 H5 的 10 大反面教材（Do / Don't 对照规范）
+# AI 写前端与 H5 界面的 11 大反面教材（Do / Don't 对照规范）
 
 > 大模型在无约束状态下生成 H5 UI，极易产出「廉价塑料感 Demo」。本规范用正反对照明确**严禁项（DON'T）**与**推荐项（DO）**，建议直接挂载给 Cursor / Claude / Gemini 作为生成前自检底线。
 
@@ -90,3 +90,28 @@
     touch-action: manipulation;
   }
   ```
+
+## 11. 裸写原生 `<select>` 未重置外观（箭头贴边 / 文字上飘 / 原生黑框）
+
+在 macOS Chrome、Safari 及 Electron / 内置 WebView 中，给原生 `<select>` 直接加自定义 `height`、`border-radius` 或 `padding` 却不重置外观，会出现 3 个高频破相问题：
+
+- **❌ DON'T**：
+  - 直接写 `select { height: 32px; padding: 0 12px; border-radius: 8px; }` 漏写 `appearance: none`，导致内置 `⌄` 箭头无视右内边距死贴边框（右距仅 3–4px，左右严重失衡），或在 macOS WebView 下文字上飘、底部留一大截空白；
+  - 用 `background: var(--surface)` 简写覆盖已设好的自定义下拉箭头；
+  - 在高审美工具栏或暗黑主题下依赖原生 `<select>` 展开弹层，导致点开出现直角黑框系统菜单。
+- **✅ DO**：
+  1. **轻量表单场景**：统一套用 [`.kb-select`](../tokens/tokens.css) 原语（`-webkit-appearance: none; appearance: none; line-height: 1.2; padding-right: 30px;` + 明暗双态内联 SVG `background-image` 箭头，焦点/激活态只改 `background-color` 不改 `background` 简写）：
+     ```css
+     .kb-select {
+       -webkit-appearance: none;
+       appearance: none;
+       line-height: 1.2;
+       padding: 0 30px 0 10px;
+       background-color: var(--kb-card);
+       background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+       background-repeat: no-repeat;
+       background-position: right 10px center;
+       background-size: 12px 12px;
+     }
+     ```
+  2. **高质感筛选栏 / 暗黑驾驶舱 / 桌面工具栏**：优先使用**自绘圆角浮层 Select**（触发按钮 + 悬浮 `role="listbox"` 菜单，支持圆角阴影、悬停态、当前项勾选图标、明暗双态与 `Escape` 关闭，范本见 `DV-27` / `FM-2`）。
