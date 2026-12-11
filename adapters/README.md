@@ -6,7 +6,7 @@
 - **轻量工程适配层（本目录）**：将 Token 体系与触控/3D 交互原语无缝映射到主流前端工程栈，零冗余复制、不绑死框架版本。
 
 ```text
-tokens/design-tokens.json  ──▶  tokens/tokens.css (CSS Variables)
+tokens/design-tokens.resolver.json (+ themes/*.tokens.json)  ──▶  tokens/tokens.css (CSS Variables)
                                        │
        ┌───────────────────────────────┼───────────────────────────────┐
        ▼                               ▼                               ▼

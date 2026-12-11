@@ -55,6 +55,12 @@
     a { color: inherit; text-decoration: none; }
     button { font-family: inherit; }
 
+    /* Keyboard focus indicator (WCAG 2.4.7 / 1.4.11 — accent ring >= 3:1 in both themes) */
+    :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+      outline: 2px solid var(--kb-accent);
+      outline-offset: 2px;
+    }
+
     /* ========================================================================
        App Shell: Fixed Left Directory Tree + Fluid Right Stage
        ======================================================================== */
@@ -168,7 +174,7 @@
       transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
     }
 
-    .lang-btn:hover { background: var(--wb-bg-subtle); color: var(--wb-text-1); border-color: var(--wb-border-strong); }
+    .lang-btn:hover { background: var(--wb-bg-subtle); color: var(--wb-text); border-color: var(--wb-border-strong); }
 
     .lang-menu {
       display: none;
@@ -208,7 +214,7 @@
       transition: background 120ms ease, color 120ms ease;
     }
 
-    .lang-opt:hover { background: var(--wb-bg-hover); color: var(--wb-text-1); }
+    .lang-opt:hover { background: var(--wb-bg-hover); color: var(--wb-text); }
 
     .lang-opt.active { background: var(--wb-accent-soft); color: var(--wb-accent); font-weight: 600; }
 
@@ -234,7 +240,6 @@
       color: var(--wb-text);
       padding: 0 10px;
       font-size: 12.5px;
-      outline: none;
     }
 
     .search-input:focus {
@@ -842,13 +847,12 @@
       background-repeat: no-repeat;
       background-position: right 8px center;
       background-size: 12px 12px;
-      color: var(--wb-text-1);
+      color: var(--wb-text);
       font-size: 12px;
       font-family: inherit;
       line-height: 1.2;
       font-weight: 500;
       cursor: pointer;
-      outline: none;
       max-width: 154px;
       flex: 0 1 154px;
       text-overflow: ellipsis;
@@ -883,7 +887,7 @@
       flex-shrink: 0;
     }
 
-    .tax-reset:hover { color: var(--wb-text-1); border-color: var(--wb-border-strong); }
+    .tax-reset:hover { color: var(--wb-text); border-color: var(--wb-border-strong); }
 
     @media (max-width: 768px) {
       .overview-band, .tax-filter-bar { padding: 12px 16px; }
@@ -1516,7 +1520,7 @@
 
     .dt-prim-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
       gap: 10px;
     }
 
@@ -1526,23 +1530,50 @@
       padding: 10px 12px;
       background: var(--wb-bg-subtle);
       min-width: 0;
+      overflow: hidden;
     }
 
     .dt-prim-head {
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
       margin-bottom: 8px;
       font-family: var(--kb-font-mono);
       font-size: 11px;
-      font-weight: 700;
+      line-height: 1.3;
       color: var(--wb-text);
+    }
+
+    .dt-prim-name {
+      min-width: 0;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dt-prim-count {
+      flex-shrink: 0;
+      white-space: nowrap;
+      font-weight: 500;
+      color: var(--wb-text-3);
     }
 
     .dt-prim-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(46px, 1fr));
+      grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr));
       gap: 4px;
+    }
+
+    .dt-ellipsis {
+      display: inline-block;
+      max-width: 280px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      vertical-align: bottom;
     }
 
     .dt-prim-chip {
@@ -2073,21 +2104,12 @@
         ]
       };
 
-      const SWATCHES = [
-        { name: 'Warm Paper', varName: '--kb-surface-canvas-warm', hex: '#F7F3EB' },
-        { name: 'Soft Ceramic', varName: '--kb-surface-canvas-ceramic', hex: '#EFECE6' },
-        { name: 'Obsidian', varName: '--kb-surface-obsidian', hex: '#0E1015' },
-        { name: 'Brand Indigo', varName: '--kb-accent-indigo', hex: '#4F46E5' },
-        { name: 'Aurora Cyan', varName: '--kb-accent-aurora-cyan', hex: '#38BDF8' },
-        { name: 'Champagne Gold', varName: '--kb-accent-gold', hex: '#DFB86C' },
-        { name: 'Editorial Red', varName: '--kb-accent-vermilion', hex: '#C83E2B' },
-        { name: 'Acid Lime', varName: '--kb-accent-acid-lime', hex: '#C8FF00' },
-        { name: 'Hot Coral', varName: '--kb-accent-hot-coral', hex: '#FF4D6D' },
-        { name: 'Terracotta', varName: '--kb-accent-terracotta', hex: '#D97757' }
-      ];
-
       let REGISTRY = FALLBACK_REGISTRY;
       let TOKEN_DOC = null;
+      let TOKEN_LIGHT = null;
+      let TOKEN_DARK = null;
+      let TOKEN_RESOLVER = null;
+      let TOKEN_FILES = {};
       let READY_CATS = [];
       let ALL_ITEMS = [];
       let PLANNED_CATS = [];
@@ -2764,7 +2786,7 @@
 
           (shownItems.length === 0
             ? '<div style="padding:56px 24px;text-align:center;color:var(--wb-text-2);border-bottom:1px solid var(--wb-border);">' +
-                '<p style="font-size:15px;font-weight:650;color:var(--wb-text-1);">' + t('overview.emptyTitle') + '</p>' +
+                '<p style="font-size:15px;font-weight:650;color:var(--wb-text);">' + t('overview.emptyTitle') + '</p>' +
                 '<p style="margin-top:6px;font-size:12.5px;color:var(--wb-text-3);">' + t('overview.emptyDesc') + '</p>' +
                 '<button type="button" class="btn btn-primary" id="emptyResetBtn" style="margin-top:14px;">' + t('overview.emptyReset') + '</button>' +
               '</div>'
@@ -3074,16 +3096,37 @@
       }
 
       // ======================================================================
-      // View 3: Design Tokens (W3C DTCG 2025.10 Standard — Live JSON + Full i18n)
+      // View 3: Design Tokens (W3C DTCG 2025.10 Format + Resolver — every value live)
       // ======================================================================
-      function countDtcgTokens(node) {
-        if (!node || typeof node !== 'object' || Array.isArray(node)) return 0;
-        if ('$value' in node || '$ref' in node) return 1;
-        let total = 0;
-        for (const [k, v] of Object.entries(node)) {
-          if (k === '$root' || !k.startsWith('$')) total += countDtcgTokens(v);
+      function mergeTokenDocs(docs) {
+        const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
+        const isTok = (v) => isObj(v) && ('$value' in v || '$ref' in v);
+        const into = (target, src, isRoot) => {
+          for (const [k, v] of Object.entries(src)) {
+            if (isRoot && k.startsWith('$') && k in target) continue;
+            if (isObj(v) && !isTok(v) && isObj(target[k]) && !isTok(target[k])) into(target[k], v, false);
+            else target[k] = JSON.parse(JSON.stringify(v));
+          }
+          return target;
+        };
+        return docs.reduce((acc, d) => into(acc, d, true), {});
+      }
+
+      function walkDtcgTokens(node, segs, out, inheritedType) {
+        if (!node || typeof node !== 'object' || Array.isArray(node)) return out;
+        const type = node.$type || inheritedType;
+        if ('$value' in node) {
+          out.push({ segs, type, value: node.$value, node });
+          return out;
         }
-        return total;
+        for (const [k, v] of Object.entries(node)) {
+          if (!k.startsWith('$')) walkDtcgTokens(v, segs.concat(k), out, type);
+        }
+        return out;
+      }
+
+      function countDtcgTokens(node) {
+        return walkDtcgTokens(node, [], [], null).length;
       }
 
       function resolveDtcgToken(doc, val, seen = new Set()) {
@@ -3096,9 +3139,7 @@
             if (!cur || typeof cur !== 'object' || !(p in cur)) return val;
             cur = cur[p];
           }
-          if (cur && typeof cur === 'object' && '$value' in cur) {
-            return resolveDtcgToken(doc, cur.$value, next);
-          }
+          if (cur && typeof cur === 'object' && '$value' in cur) return resolveDtcgToken(doc, cur.$value, next);
         }
         return val;
       }
@@ -3114,323 +3155,299 @@
         return (r.hex || '#000000').toUpperCase();
       }
 
-      function dtcgColorToRgb(doc, val) {
+      function dtcgColorToRgb(doc, val, backdrop) {
         const r = resolveDtcgToken(doc, val);
         if (!r || typeof r !== 'object' || !Array.isArray(r.components)) return null;
-        return r.components;
+        const a = typeof r.alpha === 'number' ? r.alpha : 1;
+        if (a < 1 && backdrop) return r.components.map((c, i) => c * a + backdrop[i] * (1 - a));
+        return r.components.slice(0, 3);
       }
 
-      function wcagBadge(fgRgb, bgRgb) {
-        if (!fgRgb || !bgRgb) return '';
-        const lin = (c) => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      function contrastRatio(fg, bg) {
+        if (!fg || !bg) return 0;
+        const lin = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
         const lum = (rgb) => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
-        const l1 = lum(fgRgb), l2 = lum(bgRgb);
-        const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
-        const tier = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : 'LOW';
-        return tier + ' ' + ratio.toFixed(1) + ':1';
+        const l1 = lum(fg), l2 = lum(bg);
+        return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      }
+
+      function wcagLabel(ratio, min) {
+        if (!ratio) return '';
+        if (min === 3) return (ratio >= 3 ? '1.4.11 ' : 'LOW ') + ratio.toFixed(1) + ':1';
+        return (ratio >= 7 ? 'AAA ' : ratio >= 4.5 ? 'AA ' : 'LOW ') + ratio.toFixed(1) + ':1';
+      }
+
+      const kebabCase = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+      function themeCssVar(segs) {
+        if (segs[0] === 'chart') return '--kb-chart-' + segs[1].replace(/^series/, '');
+        return '--kb-' + segs.map(kebabCase).join('-');
+      }
+
+      function componentCssVar(segs) {
+        const prefix = { button: 'btn', input: 'input', card: 'card', table: 'table', badge: 'badge' };
+        const special = { bgPrimary: 'primary-bg', fgPrimary: 'primary-fg' };
+        return '--kb-' + (prefix[segs[0]] || kebabCase(segs[0])) + '-' + (special[segs[1]] || kebabCase(segs[1]));
+      }
+
+      function cssv(v) {
+        return getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+      }
+
+      function liveVal(v) {
+        return '<span class="dt-live" data-kb-val="' + v + '">' + escapeHtml(cssv(v)) + '</span>';
+      }
+
+      /** Mirrors scripts/build-tokens.mjs auditWcagContrast (1.4.3 text + 1.4.11 non-text, both themes). */
+      function pageWcagAudit(light, dark) {
+        let passed = 0, total = 0;
+        for (const doc of [light, dark]) {
+          const th = doc.theme;
+          const at = (p) => p.split('.').reduce((o, k) => (o ? o[k] : null), th);
+          const rgb = (p, backdrop) => dtcgColorToRgb(doc, at(p).$value, backdrop);
+          const surf = { bg: rgb('bg'), card: rgb('card'), cardSubtle: rgb('cardSubtle') };
+          const check = (fg, bg, min) => { total++; if (contrastRatio(fg, bg) >= min) passed++; };
+          for (const k of ['text', 'textSecondary', 'textMuted']) for (const s of ['bg', 'card', 'cardSubtle']) check(rgb(k, surf[s]), surf[s], 4.5);
+          for (const s of ['card', 'cardSubtle']) check(rgb('accent', surf[s]), surf[s], 4.5);
+          const soft = rgb('accentSoft', surf.card);
+          check(rgb('accent', soft), soft, 4.5);
+          check(rgb('accentOnSolid'), rgb('accentSolid'), 4.5);
+          const white = dtcgColorToRgb(doc, '{primitive.color.neutral.0}');
+          for (const st of ['success', 'warning', 'danger', 'info']) {
+            check(rgb('status.' + st + '.fg', surf.card), surf.card, 4.5);
+            for (const s of ['card', 'bg']) {
+              const sb = rgb('status.' + st + '.soft', surf[s]);
+              check(rgb('status.' + st + '.fg', sb), sb, 4.5);
+            }
+            check(white, rgb('status.' + st + '.solid'), 4.5);
+          }
+          const ring = resolveDtcgToken(doc, at('focusRing').$value);
+          const ringColor = Array.isArray(ring) ? ring[ring.length - 1].color : ring.color;
+          for (const s of ['bg', 'card', 'cardSubtle']) {
+            check(rgb('borderInteractive', surf[s]), surf[s], 3);
+            check(dtcgColorToRgb(doc, ringColor, surf[s]), surf[s], 3);
+            for (let i = 1; i <= 6; i++) check(rgb('chart.series' + i, surf[s]), surf[s], 3);
+          }
+        }
+        return { passed, total };
+      }
+
+      function describeResolved(doc, val, type) {
+        const r = resolveDtcgToken(doc, val);
+        if (type === 'color') return dtcgColorToCss(doc, val);
+        if (type === 'dimension' && r && typeof r === 'object') return r.value + r.unit;
+        if (type === 'shadow') {
+          const layers = Array.isArray(r) ? r : [r];
+          return layers.map((l) => {
+            const sp = resolveDtcgToken(doc, l.spread);
+            return (sp && sp.value) + 'px ' + dtcgColorToCss(doc, l.color);
+          }).join(' + ');
+        }
+        return typeof r === 'object' ? JSON.stringify(r) : String(r);
       }
 
       function renderTokens() {
-        const pColor = TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.color;
-        const nRamp = pColor && pColor.neutral;
-        const NEUTRALS = nRamp
-          ? ['0', '50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'].map((step) => [
-              step,
-              dtcgColorToCss(TOKEN_DOC, nRamp[step] && nRamp[step].$value)
-            ])
-          : [
-              ['0', '#FFFFFF'], ['50', '#F8FAFC'], ['100', '#F1F5F9'], ['200', '#E2E8F0'],
-              ['300', '#CBD5E1'], ['400', '#94A3B8'], ['500', '#64748B'], ['600', '#475569'],
-              ['700', '#334155'], ['800', '#1E293B'], ['900', '#0F172A'], ['950', '#020617']
-            ];
+        const L = TOKEN_LIGHT;
+        const D = TOKEN_DARK;
+        const hasDoc = !!(L && D);
+        const H2 = (titleKey, metaKey) => '<h2 class="doc-block-title"><span>' + t(titleKey) + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t(metaKey) + '</span></h2>';
+        const pill = (v, extraHtml) => '<button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + (extraHtml ? ' (' + extraHtml + ')' : '') + '</button>';
 
-        const PRIM_RAMPS = [
-          ['indigo', ['400', '500', '600', '700'], { '400': '#818CF8', '500': '#6366F1', '600': '#4F46E5', '700': '#4338CA' }],
-          ['emerald', ['400', '500', '600', '700'], { '400': '#34D399', '500': '#10B981', '600': '#059669', '700': '#047857' }],
-          ['amber', ['400', '500', '600', '700', '800'], { '400': '#FBBF24', '500': '#F59E0B', '600': '#D97706', '700': '#B45309', '800': '#92400E' }],
-          ['red', ['400', '500', '600', '700'], { '400': '#F87171', '500': '#EF4444', '600': '#DC2626', '700': '#B91C1C' }],
-          ['blue', ['400', '500', '600', '700'], { '400': '#60A5FA', '500': '#3B82F6', '600': '#2563EB', '700': '#1D4ED8' }],
-          ['sky', ['400', '500'], { '400': '#38BDF8', '500': '#0EA5E9' }],
-          ['violet', ['400', '500'], { '400': '#A78BFA', '500': '#8B5CF6' }]
-        ].map(([hue, steps, fb]) => ({
-          hue,
-          chips: steps.map((st) => ({
-            step: st,
-            hex: (pColor && pColor[hue] && pColor[hue][st])
-              ? dtcgColorToCss(TOKEN_DOC, pColor[hue][st].$value)
-              : fb[st]
-          }))
-        }));
+        const NEUTRAL_STEPS = ['0', '50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'];
 
-        const pRadius = TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.radius;
-        const RADII = pRadius
-          ? ['none', 'xs', 'sm', 'md', 'lg', 'xl', 'pill'].map((k) => {
-              const dv = pRadius[k] && pRadius[k].$value;
-              return [k, dv ? (dv.value + dv.unit) : '0px'];
-            })
-          : [['none', '0px'], ['xs', '6px'], ['sm', '10px'], ['md', '16px'], ['lg', '24px'], ['xl', '32px'], ['pill', '9999px']];
+        const pColor = hasDoc ? L.primitive.color : null;
+        const PRIM_RAMPS = pColor
+          ? Object.keys(pColor).filter((k) => !k.startsWith('$') && k !== 'neutral' && k !== 'alpha').map((hue) => ({
+              hue,
+              chips: Object.keys(pColor[hue]).filter((k) => !k.startsWith('$')).map((step) => ({ step, hex: dtcgColorToCss(L, pColor[hue][step].$value) }))
+            }))
+          : [];
 
-        const pLeading = TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.leading;
-        const LEADINGS = pLeading
-          ? ['tight', 'snug', 'normal'].map((k) => ['--kb-leading-' + k, pLeading[k] ? pLeading[k].$value : ''])
-          : [['--kb-leading-tight', 1.2], ['--kb-leading-snug', 1.4], ['--kb-leading-normal', 1.6]];
-
-        const pWeight = TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.fontWeight;
-        const WEIGHTS = pWeight
-          ? ['regular', 'medium', 'semibold', 'bold', 'extrabold'].map((k) => ['--kb-weight-' + k, pWeight[k] ? pWeight[k].$value : ''])
-          : [['--kb-weight-regular', 400], ['--kb-weight-medium', 500], ['--kb-weight-semibold', 600], ['--kb-weight-bold', 700], ['--kb-weight-extrabold', 800]];
-
-        const getByPath = (root, pathStr) => {
-          let cur = root;
-          for (const seg of pathStr.split('.')) {
-            if (!cur || typeof cur !== 'object' || !(seg in cur)) return null;
-            cur = cur[seg];
-          }
-          return cur;
-        };
-
-        const semLight = TOKEN_DOC && TOKEN_DOC.semantic && TOKEN_DOC.semantic.theme && TOKEN_DOC.semantic.theme.light;
-        const semDark = TOKEN_DOC && TOKEN_DOC.semantic && TOKEN_DOC.semantic.theme && TOKEN_DOC.semantic.theme.dark;
-        const lightCardRgb = semLight ? dtcgColorToRgb(TOKEN_DOC, semLight.card && semLight.card.$value) : [1, 1, 1];
-        const darkCardRgb = semDark ? dtcgColorToRgb(TOKEN_DOC, semDark.card && semDark.card.$value) : [0.0784, 0.0902, 0.1255];
-        const lightTextRgb = semLight ? dtcgColorToRgb(TOKEN_DOC, semLight.text && semLight.text.$value) : [0.0588, 0.0902, 0.1647];
-        const darkTextRgb = semDark ? dtcgColorToRgb(TOKEN_DOC, semDark.text && semDark.text.$value) : [0.9725, 0.9804, 0.9882];
-
-        const THEME_SPECS = [
-          ['bg', 'bg', '--kb-bg', '{primitive.color.neutral.50}', '#F8FAFC', '{primitive.color.neutral.darkCanvas}', '#0B0D12', 'surface'],
-          ['card', 'card', '--kb-card', '{primitive.color.neutral.0}', '#FFFFFF', '{primitive.color.neutral.darkSurface}', '#141720', 'surface'],
-          ['cardSubtle', 'cardSubtle', '--kb-card-subtle', '{primitive.color.neutral.100}', '#F1F5F9', '{primitive.color.neutral.darkElevated}', '#1C202C', 'surface'],
-          ['text', 'text', '--kb-text', '{primitive.color.neutral.900}', '#0F172A', '{primitive.color.neutral.50}', '#F8FAFC', 'fg'],
-          ['textSecondary', 'textSecondary', '--kb-text-secondary', '{primitive.color.neutral.700}', '#334155', '{primitive.color.neutral.300}', '#CBD5E1', 'fg'],
-          ['textMuted', 'textMuted', '--kb-text-muted', '{primitive.color.neutral.600}', '#475569', '{primitive.color.neutral.400}', '#94A3B8', 'fg'],
-          ['border', 'border', '--kb-border', '{primitive.color.alpha.slate08}', 'rgba(15, 23, 42, 0.08)', '{primitive.color.alpha.white10}', 'rgba(255, 255, 255, 0.1)', 'stroke'],
-          ['borderStrong', 'borderStrong', '--kb-border-strong', '{primitive.color.alpha.slate16}', 'rgba(15, 23, 42, 0.16)', '{primitive.color.alpha.white20}', 'rgba(255, 255, 255, 0.2)', 'stroke'],
-          ['accent', 'accent', '--kb-accent', '{primitive.color.indigo.600}', '#4F46E5', '{primitive.color.indigo.400}', '#818CF8', 'fg'],
-          ['successFg', 'status.success.fg', '--kb-status-success-fg', '{primitive.color.emerald.700}', '#047857', '{primitive.color.emerald.400}', '#34D399', 'fg'],
-          ['warningFg', 'status.warning.fg', '--kb-status-warning-fg', '{primitive.color.amber.800}', '#92400E', '{primitive.color.amber.400}', '#FBBF24', 'fg'],
-          ['dangerFg', 'status.danger.fg', '--kb-status-danger-fg', '{primitive.color.red.700}', '#B91C1C', '{primitive.color.red.400}', '#F87171', 'fg'],
-          ['infoFg', 'status.info.fg', '--kb-status-info-fg', '{primitive.color.blue.700}', '#1D4ED8', '{primitive.color.blue.400}', '#60A5FA', 'fg']
-        ];
         const themeRoles = t('tokens.themeRoles') || {};
-        const THEME_ROWS = THEME_SPECS.map(([key, pathKey, cssVar, fbLightAlias, fbLightColor, fbDarkAlias, fbDarkColor, kind]) => {
-          const lTok = semLight ? getByPath(semLight, pathKey) : null;
-          const dTok = semDark ? getByPath(semDark, pathKey) : null;
-          const lightAlias = lTok && typeof lTok.$value === 'string' ? lTok.$value : fbLightAlias;
-          const darkAlias = dTok && typeof dTok.$value === 'string' ? dTok.$value : fbDarkAlias;
-          const lightColor = lTok ? dtcgColorToCss(TOKEN_DOC, lTok.$value) : fbLightColor;
-          const darkColor = dTok ? dtcgColorToCss(TOKEN_DOC, dTok.$value) : fbDarkColor;
-          let lightWcag = '';
-          let darkWcag = '';
-          if (TOKEN_DOC && kind === 'fg' && lTok && dTok) {
-            lightWcag = wcagBadge(dtcgColorToRgb(TOKEN_DOC, lTok.$value), lightCardRgb);
-            darkWcag = wcagBadge(dtcgColorToRgb(TOKEN_DOC, dTok.$value), darkCardRgb);
-          } else if (TOKEN_DOC && kind === 'surface' && lTok && dTok) {
-            lightWcag = wcagBadge(lightTextRgb, dtcgColorToRgb(TOKEN_DOC, lTok.$value));
-            darkWcag = wcagBadge(darkTextRgb, dtcgColorToRgb(TOKEN_DOC, dTok.$value));
+        const THEME_SPECS = [
+          ['bg', 'bg', 'surface'], ['card', 'card', 'surface'], ['cardSubtle', 'cardSubtle', 'surface'],
+          ['text', 'text', 'fg'], ['textSecondary', 'textSecondary', 'fg'], ['textMuted', 'textMuted', 'fg'],
+          ['border', 'border', 'deco'], ['borderStrong', 'borderStrong', 'deco'], ['borderInteractive', 'borderInteractive', 'nontext'],
+          ['accent', 'accent', 'fg'], ['focusRing', 'focusRing', 'ring'],
+          ['successFg', 'status.success.fg', 'fg'], ['warningFg', 'status.warning.fg', 'fg'],
+          ['dangerFg', 'status.danger.fg', 'fg'], ['infoFg', 'status.info.fg', 'fg']
+        ];
+        const themeCell = (doc, path, kind) => {
+          const th = doc.theme;
+          const tok = path.split('.').reduce((o, k) => (o ? o[k] : null), th);
+          if (!tok) return { color: '', label: '' };
+          const card = dtcgColorToRgb(doc, th.card.$value);
+          if (kind === 'ring') {
+            const ring = resolveDtcgToken(doc, tok.$value);
+            const rc = Array.isArray(ring) ? ring[ring.length - 1].color : ring.color;
+            return { color: dtcgColorToCss(doc, rc), label: wcagLabel(contrastRatio(dtcgColorToRgb(doc, rc, card), card), 3) };
           }
-          return { key, cssVar, lightAlias, lightColor, lightWcag, darkAlias, darkColor, darkWcag, role: themeRoles[key] || key };
-        });
+          const css = dtcgColorToCss(doc, tok.$value);
+          if (kind === 'surface') {
+            const own = dtcgColorToRgb(doc, tok.$value);
+            return { color: css, label: wcagLabel(contrastRatio(dtcgColorToRgb(doc, th.text.$value, own), own), 4.5) };
+          }
+          if (kind === 'fg') return { color: css, label: wcagLabel(contrastRatio(dtcgColorToRgb(doc, tok.$value, card), card), 4.5) };
+          if (kind === 'nontext') return { color: css, label: wcagLabel(contrastRatio(dtcgColorToRgb(doc, tok.$value, card), card), 3) };
+          return { color: css, label: 'decorative' };
+        };
+        const THEME_ROWS = hasDoc
+          ? THEME_SPECS.map(([key, path, kind]) => ({
+              key,
+              cssVar: themeCssVar(path.split('.')),
+              light: themeCell(L, path, kind),
+              dark: themeCell(D, path, kind),
+              role: themeRoles[key] || key
+            }))
+          : [];
 
         const statusNames = t('tokens.statusNames') || {};
-        const STATUS_QUARTET = ['success', 'warning', 'danger', 'info'].map((k) => ({
-          key: k,
-          label: statusNames[k] || k
-        }));
+        const STATUS_QUARTET = ['success', 'warning', 'danger', 'info'].map((k) => ({ key: k, label: statusNames[k] || k }));
 
-        const COMP_SPECS = [
-          ['button.radius', '--kb-btn-radius', '{primitive.radius.sm}', '10px'],
-          ['button.heightMin', '--kb-btn-height-min', '{primitive.spacing.touchMin}', '44px'],
-          ['button.bgPrimary', '--kb-btn-primary-bg', '{semantic.theme.light.accentSolid}', '#4F46E5'],
-          ['button.fgPrimary', '--kb-btn-primary-fg', '{semantic.theme.light.accentOnSolid}', '#FFFFFF'],
-          ['input.radius', '--kb-input-radius', '{primitive.radius.sm}', '10px'],
-          ['input.bg', '--kb-input-bg', '{semantic.theme.light.card}', '#FFFFFF'],
-          ['input.border', '--kb-input-border', '{semantic.theme.light.borderStrong}', 'rgba(15, 23, 42, 0.16)'],
-          ['input.focusRing', '--kb-focus-ring', '{semantic.theme.light.focusRing}', '0 0 0 3px rgba(79, 70, 229, 0.24)'],
-          ['card.radius', '--kb-card-radius', '{primitive.radius.md}', '16px'],
-          ['card.padding', '--kb-card-padding', '{primitive.spacing.4}', '16px'],
-          ['card.bg', '--kb-card', '{semantic.theme.light.card}', '#FFFFFF'],
-          ['card.border', '--kb-border', '{semantic.theme.light.border}', 'rgba(15, 23, 42, 0.08)'],
-          ['table.headerBg', '--kb-table-header-bg', '{semantic.theme.light.cardSubtle}', '#F1F5F9'],
-          ['table.border', '--kb-border', '{semantic.theme.light.border}', 'rgba(15, 23, 42, 0.08)'],
-          ['table.cellPadding', '--kb-table-cell-padding', '{primitive.spacing.2}', '8px'],
-          ['badge.radius', '--kb-badge-radius', '{primitive.radius.xs}', '6px'],
-          ['badge.successBg', '--kb-status-success-soft', '{semantic.theme.light.status.success.soft}', 'rgba(16, 185, 129, 0.12)'],
-          ['badge.successFg', '--kb-status-success-fg', '{semantic.theme.light.status.success.fg}', '#047857'],
-          ['badge.warningBg', '--kb-status-warning-soft', '{semantic.theme.light.status.warning.soft}', 'rgba(245, 158, 11, 0.12)'],
-          ['badge.warningFg', '--kb-status-warning-fg', '{semantic.theme.light.status.warning.fg}', '#92400E'],
-          ['badge.dangerBg', '--kb-status-danger-soft', '{semantic.theme.light.status.danger.soft}', 'rgba(239, 68, 68, 0.12)'],
-          ['badge.dangerFg', '--kb-status-danger-fg', '{semantic.theme.light.status.danger.fg}', '#B91C1C'],
-          ['badge.infoBg', '--kb-status-info-soft', '{semantic.theme.light.status.info.soft}', 'rgba(59, 130, 246, 0.12)'],
-          ['badge.infoFg', '--kb-status-info-fg', '{semantic.theme.light.status.info.fg}', '#1D4ED8']
+        const COMP_ROWS = hasDoc
+          ? walkDtcgTokens(L.component, [], [], null).map((tk) => ({
+              cssVar: componentCssVar(tk.segs),
+              path: 'component.' + tk.segs.join('.'),
+              alias: typeof tk.value === 'string' ? tk.value : JSON.stringify(tk.value),
+              light: describeResolved(L, tk.value, tk.type),
+              dark: describeResolved(D, tk.value, tk.type)
+            }))
+          : [];
+
+        const COMPAT_ROWS = hasDoc
+          ? walkDtcgTokens(L.compat, [], [], null).map((tk) => ({
+              cssVar: '--kb-' + tk.segs.join('-'),
+              path: 'compat.' + tk.segs.join('.'),
+              deprecated: tk.node.$deprecated || ''
+            }))
+          : [];
+
+        const SKIN_SWATCHES = [
+          ['Warm Paper', '--kb-surface-canvas-warm'], ['Soft Ceramic', '--kb-surface-canvas-ceramic'], ['Terracotta', '--kb-accent-terracotta'],
+          ['Editorial Red', '--kb-accent-vermilion'], ['Brutal Ink', '--kb-ink-brutal'], ['Acid Lime', '--kb-accent-acid-lime'],
+          ['Hot Coral', '--kb-accent-hot-coral'], ['Obsidian', '--kb-surface-obsidian'], ['Champagne Gold', '--kb-accent-gold'],
+          ['Gold Light', '--kb-accent-gold-light'], ['Gold Deep', '--kb-accent-gold-deep']
         ];
-        const COMP_ROWS = COMP_SPECS.map(([pathKey, cssVar, fbAlias, fbVal]) => {
-          const tok = TOKEN_DOC && TOKEN_DOC.component ? getByPath(TOKEN_DOC.component, pathKey) : null;
-          const alias = tok && typeof tok.$value === 'string' ? tok.$value : fbAlias;
-          let val = fbVal;
-          if (tok && TOKEN_DOC) {
-            const rv = resolveDtcgToken(TOKEN_DOC, tok.$value);
-            if (rv && typeof rv === 'object') {
-              if ('unit' in rv) val = rv.value + rv.unit;
-              else if (Array.isArray(rv.components)) val = dtcgColorToCss(TOKEN_DOC, tok.$value);
-            }
-          }
-          return { pathKey, cssVar, alias, val };
-        });
-
-        const SKIN_SWATCHES = TOKEN_DOC && TOKEN_DOC.skin
-          ? [
-              ['Warm Paper', '--kb-surface-canvas-warm', 'editorial.canvas'],
-              ['Soft Ceramic', '--kb-surface-canvas-ceramic', 'ceramic.canvas'],
-              ['Terracotta', '--kb-accent-terracotta', 'ceramic.accent'],
-              ['Editorial Red', '--kb-accent-vermilion', 'editorial.accent'],
-              ['Brutal Ink', '--kb-ink-brutal', 'brutalist.ink'],
-              ['Acid Lime', '--kb-accent-acid-lime', 'brutalist.acidLime'],
-              ['Hot Coral', '--kb-accent-hot-coral', 'brutalist.hotCoral'],
-              ['Obsidian', '--kb-surface-obsidian', 'obsidian.surface'],
-              ['Champagne Gold', '--kb-accent-gold', 'obsidian.gold'],
-              ['Gold Light', '--kb-accent-gold-light', 'obsidian.goldLight'],
-              ['Gold Deep', '--kb-accent-gold-deep', 'obsidian.goldDeep']
-            ].map(([name, varName, p]) => {
-              const tok = getByPath(TOKEN_DOC.skin, p);
-              return { name, varName, hex: tok ? dtcgColorToCss(TOKEN_DOC, tok.$value) : '#000000' };
-            })
-          : SWATCHES;
 
         const GLASS_TILES = [
-          ['--kb-blur-sm', '8px · Subtle Blur', 'backdrop-filter:blur(var(--kb-blur-sm));'],
-          ['--kb-blur-md', '16px · Standard Blur', 'backdrop-filter:blur(var(--kb-blur-md));'],
-          ['--kb-blur-lg', '24px · Deep Blur', 'backdrop-filter:blur(var(--kb-blur-lg));'],
-          ['--kb-glass-filter', 'blur(16px) saturate(180%)', 'backdrop-filter:var(--kb-glass-filter);'],
-          ['--kb-glass-surface', 'rgba(255,255,255,0.16)', 'background:var(--kb-glass-surface);'],
-          ['--kb-glass-surface-strong', 'rgba(255,255,255,0.24)', 'background:var(--kb-glass-surface-strong);'],
-          ['--kb-glass-surface-dark', 'rgba(15,23,42,0.56)', 'background:var(--kb-glass-surface-dark);'],
-          ['--kb-glass-border', 'rgba(255,255,255,0.26)', 'border:1.5px solid var(--kb-glass-border);'],
-          ['--kb-glass-highlight', 'rgba(255,255,255,0.42)', 'box-shadow:inset 0 1.5px 0 var(--kb-glass-highlight);'],
-          ['--kb-glass-fallback-bg', 'rgba(20,24,38,0.88)', 'background:var(--kb-glass-fallback-bg);']
+          ['--kb-blur-sm', 'backdrop-filter:blur(var(--kb-blur-sm));'],
+          ['--kb-blur-md', 'backdrop-filter:blur(var(--kb-blur-md));'],
+          ['--kb-blur-lg', 'backdrop-filter:blur(var(--kb-blur-lg));'],
+          ['--kb-glass-filter', 'backdrop-filter:var(--kb-glass-filter);'],
+          ['--kb-glass-surface', 'background:var(--kb-glass-surface);'],
+          ['--kb-glass-surface-strong', 'background:var(--kb-glass-surface-strong);'],
+          ['--kb-glass-surface-dark', 'background:var(--kb-glass-surface-dark);'],
+          ['--kb-glass-border', 'border:1.5px solid var(--kb-glass-border);'],
+          ['--kb-glass-highlight', 'box-shadow:inset 0 1.5px 0 var(--kb-glass-highlight);'],
+          ['--kb-glass-fallback-bg', 'background:var(--kb-glass-fallback-bg);']
         ];
 
-        const tokenCount = TOKEN_DOC ? countDtcgTokens(TOKEN_DOC) : 262;
-        const schemaUrl = (TOKEN_DOC && TOKEN_DOC.$schema) || 'https://www.designtokens.org/schemas/2025.10/format.json';
-        const exIndigo = (pColor && pColor.indigo && pColor.indigo['600']) || {
-          $type: 'color',
-          $value: { colorSpace: 'srgb', components: [0.3098, 0.2745, 0.898], hex: '#4f46e5' }
-        };
-        const exSpace4 = (TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.spacing && TOKEN_DOC.primitive.spacing['4']) || {
-          $type: 'dimension',
-          $value: { value: 16, unit: 'px' }
-        };
-        const exDarkAccent = (semDark && semDark.accent) || { $type: 'color', $value: '{primitive.color.indigo.400}' };
-        const exBtnBg = (TOKEN_DOC && TOKEN_DOC.component && TOKEN_DOC.component.button && TOKEN_DOC.component.button.bgPrimary) || {
-          $type: 'color',
-          $value: '{semantic.theme.light.accentSolid}'
-        };
-        const sampleExcerpt = JSON.stringify({
-          $schema: schemaUrl,
-          primitive: {
-            color: { indigo: { 600: { $type: exIndigo.$type, $value: exIndigo.$value } } },
-            spacing: { 4: { $type: exSpace4.$type, $value: exSpace4.$value } }
-          },
-          semantic: {
-            theme: { dark: { accent: { $type: exDarkAccent.$type, $value: exDarkAccent.$value } } }
-          },
-          component: {
-            button: { bgPrimary: { $type: exBtnBg.$type, $value: exBtnBg.$value } }
-          }
-        }, null, 2).replace(/\[\n\s+([0-9.,\s\n]+?)\n\s+\]/g, (_, nums) => '[' + nums.replace(/\s+/g, ' ').trim() + ']');
+        const tokenCount = Object.values(TOKEN_FILES).reduce((n, f) => n + countDtcgTokens(f), 0);
+        const wcag = hasDoc ? pageWcagAudit(L, D) : { passed: 0, total: 0 };
+        const resolverJson = TOKEN_RESOLVER ? JSON.stringify(TOKEN_RESOLVER, null, 2) : '';
+        const lightSet = TOKEN_FILES['themes/light.tokens.json'];
+        const darkSet = TOKEN_FILES['themes/dark.tokens.json'];
+        const chainJson = hasDoc && lightSet && darkSet
+          ? JSON.stringify({
+              'design-tokens.json': { component: { button: { bgPrimary: L.component.button.bgPrimary } } },
+              'themes/light.tokens.json': { theme: { accentSolid: lightSet.theme.accentSolid } },
+              'themes/dark.tokens.json': { theme: { accentSolid: darkSet.theme.accentSolid } }
+            }, null, 2)
+          : '';
 
-        const SEMANTIC_AND_CHART = (Array.isArray(t('tokens.semanticChart')) ? t('tokens.semanticChart') : []).map(([name, varName, hex]) => ({ name, varName, hex }));
-        const TYPE_SCALE = Array.isArray(t('tokens.typeScale')) ? t('tokens.typeScale') : [];
         const SPACING = Array.isArray(t('tokens.spacing')) ? t('tokens.spacing') : [];
         const BREAKPOINTS = Array.isArray(t('tokens.breakpoints')) ? t('tokens.breakpoints') : [];
-        const ELEVATIONS = (Array.isArray(t('tokens.elevations')) ? t('tokens.elevations') : []).map(([name, varName, boxStyle]) => ({ name, varName, boxStyle }));
-        const MOTIONS = (Array.isArray(t('tokens.motions')) ? t('tokens.motions') : []).map(([name, varName, curve, dur]) => ({ name, varName, curve, dur }));
         const DURATIONS = Array.isArray(t('tokens.durations')) ? t('tokens.durations') : [];
         const Z_LAYERS = Array.isArray(t('tokens.zLayers')) ? t('tokens.zLayers') : [];
+        const TYPE_SCALE = Array.isArray(t('tokens.typeScale')) ? t('tokens.typeScale') : [];
+        const MOTIONS = Array.isArray(t('tokens.motions')) ? t('tokens.motions') : [];
+        const ELEVATIONS = Array.isArray(t('tokens.elevations')) ? t('tokens.elevations') : [];
+        const SEMANTIC_AND_CHART = Array.isArray(t('tokens.semanticChart')) ? t('tokens.semanticChart') : [];
 
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
-              '<p class="breadcrumb">01 FOUNDATIONS / W3C DTCG 2025.10 STANDARD</p>' +
+              '<p class="breadcrumb">01 FOUNDATIONS / W3C DTCG 2025.10 FORMAT + RESOLVER</p>' +
               '<h1 class="view-title">' + t('tokens.title') + '</h1>' +
               '<p class="view-sub">' + t('tokens.subHtml') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
               '<a class="btn btn-primary" href="./tokens/tokens.css" target="_blank" rel="noopener">' + t('tokens.openCss') + '</a>' +
-              '<a class="btn" href="./tokens/design-tokens.json" target="_blank" rel="noopener">design-tokens.json ↗</a>' +
+              '<a class="btn" href="./tokens/design-tokens.resolver.json" target="_blank" rel="noopener">resolver.json ↗</a>' +
               '<a class="btn" href="https://www.designtokens.org/tr/2025.10/format/" target="_blank" rel="noopener">' + t('tokens.specBtn') + '</a>' +
             '</div>' +
           '</header>' +
 
           '<div class="doc-body">' +
-            '<section class="dt-tier-strip" aria-label="W3C DTCG 3-Tier Architecture">' +
+            '<section class="dt-tier-strip" aria-label="W3C DTCG token tiers">' +
               '<div class="dt-tier-cell">' +
                 '<div class="dt-tier-kicker">TIER 1 · PRIMITIVE</div>' +
                 '<div class="dt-tier-name">' + t('tokens.tier1Name') + '</div>' +
                 '<p class="dt-tier-desc">' + t('tokens.tier1Desc') + '</p>' +
               '</div>' +
               '<div class="dt-tier-cell">' +
-                '<div class="dt-tier-kicker">TIER 2 · SEMANTIC</div>' +
+                '<div class="dt-tier-kicker">TIER 2 · THEME (RESOLVER)</div>' +
                 '<div class="dt-tier-name">' + t('tokens.tier2Name') + '</div>' +
-                '<p class="dt-tier-desc"><code>--kb-bg</code> · <code>--kb-text</code>' + t('tokens.tier2Desc') + '</p>' +
+                '<p class="dt-tier-desc"><code>--kb-bg</code> · <code>--kb-text</code> · <code>--kb-border-interactive</code>' + t('tokens.tier2Desc') + '</p>' +
               '</div>' +
               '<div class="dt-tier-cell">' +
-                '<div class="dt-tier-kicker">TIER 3 · COMPONENT & SKIN</div>' +
+                '<div class="dt-tier-kicker">TIER 3 · COMPONENT · SKIN · COMPAT</div>' +
                 '<div class="dt-tier-name">' + t('tokens.tier3Name') + '</div>' +
                 '<p class="dt-tier-desc">' + t('tokens.tier3Desc') + '</p>' +
               '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>' + t('tokens.sec1Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec1Meta') + '</span></h2>' +
+              H2('tokens.sec1Title', 'tokens.sec1Meta') +
               '<div class="neutral-ramp">' +
-                NEUTRALS.map(([step, hex]) =>
+                NEUTRAL_STEPS.map((step) =>
                   '<button type="button" class="neutral-step" data-copy-var="--kb-neutral-' + step + '" title="--kb-neutral-' + step + '">' +
-                    '<div class="neutral-chip" style="background:' + hex + ';"></div>' +
+                    '<div class="neutral-chip" style="background:var(--kb-neutral-' + step + ');"></div>' +
                     '<div class="neutral-info">' +
                       '<span class="neutral-num">' + step + '</span>' +
-                      '<span class="neutral-hex">' + hex + '</span>' +
+                      '<span class="neutral-hex">' + liveVal('--kb-neutral-' + step) + '</span>' +
                     '</div>' +
                   '</button>'
                 ).join('') +
               '</div>' +
-              '<p class="dt-subhead">' + t('tokens.primPalettesLabel') + '</p>' +
-              '<div class="dt-prim-grid">' +
-                PRIM_RAMPS.map((r) =>
-                  '<div class="dt-prim-card">' +
-                    '<div class="dt-prim-head"><span>primitive.color.' + r.hue + '</span><span>' + r.chips.length + ' steps</span></div>' +
-                    '<div class="dt-prim-strip">' +
-                      r.chips.map((ch) =>
-                        '<button type="button" class="dt-prim-chip" data-copy-raw="' + ch.hex + '" title="' + r.hue + '.' + ch.step + ': ' + ch.hex + '">' +
-                          '<div class="dt-prim-chip-bar" style="background:' + ch.hex + ';"></div>' +
-                          '<span class="dt-prim-chip-lbl">' + ch.step + '</span>' +
-                        '</button>'
-                      ).join('') +
-                    '</div>' +
+              (PRIM_RAMPS.length
+                ? '<p class="dt-subhead">' + t('tokens.primPalettesLabel') + '</p>' +
+                  '<div class="dt-prim-grid">' +
+                    PRIM_RAMPS.map((r) =>
+                      '<div class="dt-prim-card" title="primitive.color.' + r.hue + '">' +
+                        '<div class="dt-prim-head"><span class="dt-prim-name">' + r.hue + '</span><span class="dt-prim-count">' + r.chips.length + ' steps</span></div>' +
+                        '<div class="dt-prim-strip" style="--n:' + r.chips.length + ';">' +
+                          r.chips.map((ch) =>
+                            '<button type="button" class="dt-prim-chip" data-copy-raw="' + ch.hex + '" title="primitive.color.' + r.hue + '.' + ch.step + ' · ' + ch.hex + '">' +
+                              '<div class="dt-prim-chip-bar" style="background:' + ch.hex + ';"></div>' +
+                              '<span class="dt-prim-chip-lbl">' + ch.step + '</span>' +
+                            '</button>'
+                          ).join('') +
+                        '</div>' +
+                      '</div>'
+                    ).join('') +
                   '</div>'
-                ).join('') +
-              '</div>' +
+                : '') +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>' + t('tokens.secThemeTitle') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.secThemeMeta') + '</span></h2>' +
-              '<div class="table-wrap"><table class="spec-table">' +
-                '<thead><tr><th>' + t('tokens.themeColVar') + '</th><th>' + t('tokens.themeColLight') + '</th><th>' + t('tokens.themeColDark') + '</th><th>' + t('tokens.themeColRole') + '</th></tr></thead>' +
-                '<tbody>' +
-                  THEME_ROWS.map((row) =>
-                    '<tr>' +
-                      '<td><button type="button" class="pill pill-mono" data-copy-var="' + row.cssVar + '">' + row.cssVar + '</button></td>' +
-                      '<td><span class="dt-theme-swatch"><span class="dt-dot" style="background:' + escapeHtml(row.lightColor) + ';"></span><span>' + escapeHtml(row.lightColor) + (row.lightWcag ? ' · ' + escapeHtml(row.lightWcag) : '') + '</span></span></td>' +
-                      '<td><span class="dt-theme-swatch"><span class="dt-dot" style="background:' + escapeHtml(row.darkColor) + ';"></span><span>' + escapeHtml(row.darkColor) + (row.darkWcag ? ' · ' + escapeHtml(row.darkWcag) : '') + '</span></span></td>' +
-                      '<td>' + escapeHtml(row.role) + '</td>' +
-                    '</tr>'
-                  ).join('') +
-                '</tbody>' +
-              '</table></div>' +
-              '<div class="bp-pills">' +
-                '<button type="button" class="pill pill-mono" data-copy-var="--kb-accent-solid">--kb-accent-solid</button>' +
-                '<button type="button" class="pill pill-mono" data-copy-var="--kb-accent-on-solid">--kb-accent-on-solid</button>' +
-                '<button type="button" class="pill pill-mono" data-copy-var="--kb-accent-soft">--kb-accent-soft</button>' +
-              '</div>' +
+              H2('tokens.secThemeTitle', 'tokens.secThemeMeta') +
+              (THEME_ROWS.length
+                ? '<div class="table-wrap"><table class="spec-table">' +
+                    '<thead><tr><th>' + t('tokens.themeColVar') + '</th><th>' + t('tokens.themeColLight') + '</th><th>' + t('tokens.themeColDark') + '</th><th>' + t('tokens.themeColRole') + '</th></tr></thead>' +
+                    '<tbody>' +
+                      THEME_ROWS.map((row) =>
+                        '<tr>' +
+                          '<td>' + pill(row.cssVar) + '</td>' +
+                          '<td><span class="dt-theme-swatch"><span class="dt-dot" style="background:' + escapeHtml(row.light.color) + ';"></span><span>' + escapeHtml(row.light.color) + (row.light.label ? ' · ' + escapeHtml(row.light.label) : '') + '</span></span></td>' +
+                          '<td><span class="dt-theme-swatch"><span class="dt-dot" style="background:' + escapeHtml(row.dark.color) + ';"></span><span>' + escapeHtml(row.dark.color) + (row.dark.label ? ' · ' + escapeHtml(row.dark.label) : '') + '</span></span></td>' +
+                          '<td>' + escapeHtml(row.role) + '</td>' +
+                        '</tr>'
+                      ).join('') +
+                    '</tbody>' +
+                  '</table></div>'
+                : '') +
+              '<div class="bp-pills">' + ['--kb-accent-solid', '--kb-accent-on-solid', '--kb-accent-soft'].map((v) => pill(v)).join('') + '</div>' +
               '<p class="dt-subhead">' + t('tokens.statusLiveLabel') + '</p>' +
               '<div class="dt-status-grid">' +
                 STATUS_QUARTET.map((st) =>
@@ -3439,199 +3456,198 @@
                       '<span class="dt-status-badge" style="background:var(--kb-status-' + st.key + '-soft);color:var(--kb-status-' + st.key + '-fg);border:1px solid var(--kb-status-' + st.key + '-border);">' + escapeHtml(st.label) + '</span>' +
                       '<span class="dt-status-solid" style="background:var(--kb-status-' + st.key + '-solid);">Solid AA</span>' +
                     '</div>' +
-                    '<div class="spec-pills">' +
-                      ['fg', 'solid', 'soft', 'border'].map((part) =>
-                        '<button type="button" class="pill pill-mono" data-copy-var="--kb-status-' + st.key + '-' + part + '">--kb-status-' + st.key + '-' + part + '</button>'
-                      ).join('') +
-                    '</div>' +
+                    '<div class="spec-pills">' + ['fg', 'solid', 'soft', 'border'].map((part) => pill('--kb-status-' + st.key + '-' + part)).join('') + '</div>' +
                   '</div>'
                 ).join('') +
               '</div>' +
-              '<p class="dt-subhead">' + t('tokens.compTitle') + '</p>' +
-              '<div class="table-wrap"><table class="spec-table">' +
-                '<thead><tr><th>' + t('tokens.compColVar') + '</th><th>' + t('tokens.compColAlias') + '</th><th>' + t('tokens.compColVal') + '</th></tr></thead>' +
-                '<tbody>' +
-                  COMP_ROWS.map((cr) =>
-                    '<tr>' +
-                      '<td><button type="button" class="pill pill-mono" data-copy-var="' + cr.cssVar + '">' + cr.cssVar + '</button> <code style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">component.' + cr.pathKey + '</code></td>' +
-                      '<td style="font-family:var(--kb-font-mono);font-size:11.5px;color:var(--wb-text-2);">' + escapeHtml(cr.alias) + '</td>' +
-                      '<td style="font-family:var(--kb-font-mono);font-size:11.5px;color:var(--wb-text-3);">' + escapeHtml(cr.val) + '</td>' +
-                    '</tr>'
-                  ).join('') +
-                '</tbody>' +
-              '</table></div>' +
+              (COMP_ROWS.length
+                ? '<p class="dt-subhead">' + t('tokens.compTitle') + '</p>' +
+                  '<div class="table-wrap"><table class="spec-table">' +
+                    '<thead><tr><th>' + t('tokens.compColVar') + '</th><th>' + t('tokens.compColAlias') + '</th><th>' + t('tokens.compColVal') + '</th></tr></thead>' +
+                    '<tbody>' +
+                      COMP_ROWS.map((cr) =>
+                        '<tr>' +
+                          '<td>' + pill(cr.cssVar) + ' <code style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + cr.path + '</code></td>' +
+                          '<td style="font-family:var(--kb-font-mono);font-size:11.5px;color:var(--wb-text-2);">' + escapeHtml(cr.alias) + '</td>' +
+                          '<td style="font-family:var(--kb-font-mono);font-size:11.5px;color:var(--wb-text-2);">' + escapeHtml(cr.light) + (cr.light !== cr.dark ? ' / ' + escapeHtml(cr.dark) : '') + '</td>' +
+                        '</tr>'
+                      ).join('') +
+                    '</tbody>' +
+                  '</table></div>'
+                : '') +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>' + t('tokens.sec2Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec2Meta') + '</span></h2>' +
+              H2('tokens.sec2Title', 'tokens.sec2Meta') +
               '<div class="swatch-row">' +
-                SEMANTIC_AND_CHART.map((s) =>
-                  '<button type="button" class="swatch-item" data-copy-var="' + s.varName + '" title="' + s.varName + '">' +
-                    '<div class="swatch-bar" style="background:' + s.hex + ';"></div>' +
-                    '<div class="swatch-meta"><span class="swatch-label">' + s.name + '</span><span class="swatch-hex">' + (s.hex.startsWith('var(') ? 'Adaptive' : s.hex) + '</span></div>' +
-                    '<div class="swatch-code">' + s.varName + '</div>' +
+                SEMANTIC_AND_CHART.map(([name, v]) =>
+                  '<button type="button" class="swatch-item" data-copy-var="' + v + '" title="' + v + '">' +
+                    '<div class="swatch-bar" style="background:var(' + v + ');"></div>' +
+                    '<div class="swatch-meta"><span class="swatch-label">' + name + '</span><span class="swatch-hex">' + liveVal(v) + '</span></div>' +
+                    '<div class="swatch-code">' + v + '</div>' +
                   '</button>'
                 ).join('') +
               '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>' + t('tokens.sec3Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec3Meta') + '</span></h2>' +
+              H2('tokens.sec3Title', 'tokens.sec3Meta') +
               '<div class="swatch-row">' +
-                SKIN_SWATCHES.map((s) =>
-                  '<button type="button" class="swatch-item" data-copy-var="' + s.varName + '" title="' + s.varName + '">' +
-                    '<div class="swatch-bar" style="background:' + s.hex + ';"></div>' +
-                    '<div class="swatch-meta"><span class="swatch-label">' + s.name + '</span><span class="swatch-hex">' + s.hex + '</span></div>' +
-                    '<div class="swatch-code">' + s.varName + '</div>' +
+                SKIN_SWATCHES.map(([name, v]) =>
+                  '<button type="button" class="swatch-item" data-copy-var="' + v + '" title="' + v + '">' +
+                    '<div class="swatch-bar" style="background:var(' + v + ');"></div>' +
+                    '<div class="swatch-meta"><span class="swatch-label">' + name + '</span><span class="swatch-hex">' + liveVal(v) + '</span></div>' +
+                    '<div class="swatch-code">' + v + '</div>' +
                   '</button>'
                 ).join('') +
               '</div>' +
               '<p class="dt-subhead">' + t('tokens.glassTitle') + '</p>' +
               '<div class="dt-glass-stage"><div class="dt-glass-row">' +
-                GLASS_TILES.map(([v, desc, st]) =>
+                GLASS_TILES.map(([v, st]) =>
                   '<button type="button" class="dt-glass-tile" data-copy-var="' + v + '" style="' + st + '">' +
                     '<code>' + v + '</code>' +
-                    '<span>' + desc + '</span>' +
+                    '<span>' + liveVal(v) + '</span>' +
                   '</button>'
                 ).join('') +
               '</div></div>' +
+              (COMPAT_ROWS.length
+                ? '<p class="dt-subhead">' + t('tokens.compatTitle') + '</p>' +
+                  '<div class="table-wrap"><table class="spec-table">' +
+                    '<thead><tr><th>' + t('tokens.compatColVar') + '</th><th>' + t('tokens.compatColVal') + '</th><th>' + t('tokens.compatColStatus') + '</th></tr></thead>' +
+                    '<tbody>' +
+                      COMPAT_ROWS.map((cr) =>
+                        '<tr>' +
+                          '<td>' + pill(cr.cssVar) + ' <code style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + cr.path + '</code></td>' +
+                          '<td style="font-family:var(--kb-font-mono);font-size:11.5px;color:var(--wb-text-2);"><span class="dt-ellipsis">' + liveVal(cr.cssVar) + '</span></td>' +
+                          '<td>' + (cr.deprecated
+                            ? '<span class="dt-status-badge" style="background:var(--kb-status-warning-soft);color:var(--kb-status-warning-fg);border:1px solid var(--kb-status-warning-border);">' + t('tokens.compatDeprecated') + '</span> <span style="font-size:12px;color:var(--wb-text-2);">' + escapeHtml(cr.deprecated) + '</span>'
+                            : '<span style="font-size:12px;color:var(--wb-text-3);">' + t('tokens.compatSkin') + '</span>') + '</td>' +
+                        '</tr>'
+                      ).join('') +
+                    '</tbody>' +
+                  '</table></div>'
+                : '') +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>' + t('tokens.sec4Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec4Meta') + '</span></h2>' +
+              H2('tokens.sec4Title', 'tokens.sec4Meta') +
               '<div class="type-list">' +
-                TYPE_SCALE.map(([v, label, sample, meta, st]) =>
-                  '<button type="button" class="type-row" data-copy-var="' + v + '" title="Copy ' + v + '">' +
+                TYPE_SCALE.map(([v, label, sample, st]) => {
+                  const size = cssv(v);
+                  const px = /rem$/.test(size) ? Math.round(parseFloat(size) * 16 * 100) / 100 + 'px' : size;
+                  return '<button type="button" class="type-row" data-copy-var="' + v + '" title="Copy ' + v + '">' +
                     '<span class="type-token">' + v + '<br><span style="font-family:var(--kb-font-sans);font-weight:500;font-size:11px;color:var(--wb-text-3);">' + label + '</span></span>' +
                     '<span class="type-sample" style="' + st + '">' + sample + '</span>' +
-                    '<span class="type-meta">' + meta + '</span>' +
-                  '</button>'
-                ).join('') +
+                    '<span class="type-meta">' + liveVal(v) + ' (' + px + ') / ' + liveVal(v + '-weight') + ' / ' + liveVal(v + '-leading') + '</span>' +
+                  '</button>';
+                }).join('') +
               '</div>' +
               '<div class="bp-pills">' +
-                '<button type="button" class="pill pill-mono" data-copy-var="--kb-font-sans">--kb-font-sans · SF Pro / PingFang SC</button>' +
-                '<button type="button" class="pill pill-mono" data-copy-var="--kb-font-serif">--kb-font-serif · Iowan / Songti SC</button>' +
-                '<button type="button" class="pill pill-mono" data-copy-var="--kb-font-mono">--kb-font-mono · SF Mono / Tabular</button>' +
-                WEIGHTS.map(([v, n]) =>
-                  '<button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + ' (' + n + ')</button>'
-                ).join('') +
-                LEADINGS.map(([v, n]) =>
-                  '<button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + ' (' + n + ')</button>'
-                ).join('') +
+                ['--kb-font-sans', '--kb-font-serif', '--kb-font-mono'].map((v) => pill(v)).join('') +
+                ['regular', 'medium', 'semibold', 'bold', 'extrabold'].map((k) => pill('--kb-weight-' + k, liveVal('--kb-weight-' + k))).join('') +
+                ['tight', 'snug', 'normal'].map((k) => pill('--kb-leading-' + k, liveVal('--kb-leading-' + k))).join('') +
               '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>' + t('tokens.sec5Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec5Meta') + '</span></h2>' +
+              H2('tokens.sec5Title', 'tokens.sec5Meta') +
               '<div class="space-list">' +
-                SPACING.map(([v, px, desc]) =>
-                  '<button type="button" class="space-row" data-copy-var="' + v + '">' +
-                    '<span style="font-family:var(--kb-font-mono);font-weight:650;color:var(--wb-accent);">' + v + '</span>' +
-                    '<span style="font-family:var(--kb-font-mono);font-variant-numeric:tabular-nums;color:var(--wb-text-2);">' + px + 'px</span>' +
+                SPACING.map(([v, desc]) => {
+                  const px = parseFloat(cssv(v)) || 0;
+                  return '<button type="button" class="space-row" data-copy-var="' + v + '">' +
+                    '<span style="font-family:var(--kb-font-mono);font-weight:600;color:var(--wb-accent);">' + v + '</span>' +
+                    '<span style="font-family:var(--kb-font-mono);font-variant-numeric:tabular-nums;color:var(--wb-text-2);">' + liveVal(v) + '</span>' +
                     '<span class="space-bar-track"><span class="space-bar-fill" style="width:' + Math.min(100, Math.round((px / 64) * 100)) + '%;"></span></span>' +
                     '<span class="space-desc" style="color:var(--wb-text-3);text-align:right;">' + desc + '</span>' +
-                  '</button>'
-                ).join('') +
+                  '</button>';
+                }).join('') +
               '</div>' +
-              '<div class="bp-pills">' +
-                BREAKPOINTS.map(([v, d]) =>
-                  '<button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + ' (' + d + ')</button>'
-                ).join('') +
-              '</div>' +
+              '<div class="bp-pills">' + BREAKPOINTS.map(([v, label]) => pill(v, liveVal(v) + ' · ' + label)).join('') + '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>' + t('tokens.sec6Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec6Meta') + '</span></h2>' +
+              H2('tokens.sec6Title', 'tokens.sec6Meta') +
               '<div class="radius-demo">' +
-                RADII.map(([k, v]) =>
-                  '<button type="button" class="radius-sample" data-copy-var="--kb-radius-' + k + '" style="border-radius:' + v + ';"><span>--kb-radius-' + k + '</span><span style="opacity:.7;font-size:11px;">' + v + '</span></button>'
+                ['none', 'xs', 'sm', 'md', 'lg', 'xl', 'pill'].map((k) =>
+                  '<button type="button" class="radius-sample" data-copy-var="--kb-radius-' + k + '" style="border-radius:var(--kb-radius-' + k + ');"><span>--kb-radius-' + k + '</span><span style="opacity:.75;font-size:11px;">' + liveVal('--kb-radius-' + k) + '</span></button>'
                 ).join('') +
               '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>' + t('tokens.sec7Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec7Meta') + '</span></h2>' +
+              H2('tokens.sec7Title', 'tokens.sec7Meta') +
               '<div class="elevation-grid">' +
-                ELEVATIONS.map((el) =>
-                  '<button type="button" class="elev-tile" data-copy-var="' + el.varName + '">' +
-                    '<div class="elev-preview" style="' + el.boxStyle + '">' + el.varName.replace('--kb-', '') + '</div>' +
-                    '<div class="swatch-label">' + el.name + '</div>' +
-                    '<div class="swatch-code">' + el.varName + '</div>' +
+                ELEVATIONS.map(([name, v, boxStyle]) =>
+                  '<button type="button" class="elev-tile" data-copy-var="' + v + '">' +
+                    '<div class="elev-preview" style="' + boxStyle + '">' + v.replace('--kb-', '') + '</div>' +
+                    '<div class="swatch-label">' + name + '</div>' +
+                    '<div class="swatch-code">' + v + '</div>' +
                   '</button>'
                 ).join('') +
               '</div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>' + t('tokens.sec8Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec8Meta') + '</span></h2>' +
+              H2('tokens.sec8Title', 'tokens.sec8Meta') +
               '<div class="motion-grid">' +
-                MOTIONS.map((m, idx) =>
-                  '<button type="button" class="motion-card" data-play-motion="' + idx + '" data-copy-var="' + m.varName + '">' +
-                    '<div class="swatch-meta"><span class="swatch-label">' + m.name + '</span><span class="swatch-hex">' + m.dur + '</span></div>' +
-                    '<div class="motion-track"><div class="motion-dot" style="transition:transform ' + m.dur + ' ' + m.curve + ';"></div></div>' +
-                    '<div class="swatch-code">' + m.varName + ' · ' + m.curve + '</div>' +
+                MOTIONS.map(([name, ease, durVar], idx) =>
+                  '<button type="button" class="motion-card" data-play-motion="' + idx + '" data-copy-var="' + ease + '">' +
+                    '<div class="swatch-meta"><span class="swatch-label">' + name + '</span><span class="swatch-hex">' + durVar + ' · ' + liveVal(durVar) + '</span></div>' +
+                    '<div class="motion-track"><div class="motion-dot" style="transition:transform var(' + durVar + ') var(' + ease + ');"></div></div>' +
+                    '<div class="swatch-code">' + ease + ' · ' + liveVal(ease) + '</div>' +
                   '</button>'
                 ).join('') +
               '</div>' +
-              '<div class="bp-pills">' +
-                DURATIONS.map(([v, d]) =>
-                  '<button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + ' (' + d + ')</button>'
-                ).join('') +
-              '</div>' +
+              '<div class="bp-pills">' + DURATIONS.map(([v, label]) => pill(v, liveVal(v) + ' · ' + label)).join('') + '</div>' +
               '<div class="table-wrap" style="margin-top:16px;"><table class="spec-table">' +
                 '<thead><tr><th>' + t('tokens.zColVar') + '</th><th>' + t('tokens.zColVal') + '</th><th>' + t('tokens.zColDesc') + '</th></tr></thead>' +
                 '<tbody>' +
-                  Z_LAYERS.map(([v, n, desc]) =>
-                    '<tr><td><button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + '</button></td><td style="font-family:var(--kb-font-mono);font-weight:700;font-variant-numeric:tabular-nums;">' + n + '</td><td>' + desc + '</td></tr>'
+                  Z_LAYERS.map(([v, desc]) =>
+                    '<tr><td>' + pill(v) + '</td><td style="font-family:var(--kb-font-mono);font-weight:700;font-variant-numeric:tabular-nums;">' + liveVal(v) + '</td><td>' + desc + '</td></tr>'
                   ).join('') +
                 '</tbody>' +
               '</table></div>' +
             '</section>' +
 
             '<section>' +
-              '<h2 class="doc-block-title"><span>' + t('tokens.secSchemaTitle') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.secSchemaMeta') + '</span></h2>' +
+              H2('tokens.secSchemaTitle', 'tokens.secSchemaMeta') +
               '<div class="dt-schema-box">' +
                 '<div class="dt-schema-card">' +
                   '<div class="dt-schema-meta">' +
                     '<span class="dt-schema-badge">W3C DTCG 2025.10</span>' +
-                    '<span class="dt-schema-badge">WCAG AA 37/37</span>' +
+                    '<span class="dt-schema-badge">Resolver 2025.10</span>' +
+                    '<span class="dt-schema-badge" data-wcag="' + wcag.passed + '/' + wcag.total + '">WCAG AA ' + wcag.passed + '/' + wcag.total + '</span>' +
                     '<span class="dt-schema-badge">' + tokenCount + ' Tokens</span>' +
                     '<span class="pill pill-mono">colorSpace: srgb</span>' +
                     '<span class="pill pill-mono">dimension: px | rem</span>' +
                     '<span class="pill pill-mono">duration: ms</span>' +
                   '</div>' +
-                  '<p class="dt-schema-note">' + t('tokens.schemaNoteHtml') + '</p>' +
+                  '<p class="dt-schema-note">' + t('tokens.schemaNoteHtml', { wcag: wcag.total }) + '</p>' +
                   '<div class="action-group">' +
                     '<button type="button" class="btn btn-primary" id="copyTokenCmdBtn">' + t('tokens.copyCmdBtn') + '</button>' +
-                    '<a class="btn" href="./tokens/design-tokens.json" target="_blank" rel="noopener">JSON ↗</a>' +
+                    '<a class="btn" href="./tokens/design-tokens.json" target="_blank" rel="noopener">design-tokens.json ↗</a>' +
+                    '<a class="btn" href="./tokens/themes/dark.tokens.json" target="_blank" rel="noopener">dark.tokens.json ↗</a>' +
                   '</div>' +
                 '</div>' +
-                '<pre class="dt-schema-pre">' + escapeHtml(sampleExcerpt) + '</pre>' +
+                (resolverJson ? '<pre class="dt-schema-pre">' + escapeHtml(resolverJson) + '</pre>' : '') +
+                (chainJson ? '<pre class="dt-schema-pre">' + escapeHtml(chainJson.replace(/\[\n\s+([0-9.,\s\n]+?)\n\s+\]/g, (_, nums) => '[' + nums.replace(/\s+/g, ' ').trim() + ']')) + '</pre>' : '') +
               '</div>' +
             '</section>' +
           '</div>';
 
         mainPane.querySelectorAll('[data-copy-var]').forEach((b) => {
           b.addEventListener('click', () => {
-            if (b.dataset.playMotion !== undefined) {
-              b.classList.toggle('is-playing');
-            }
+            if (b.dataset.playMotion !== undefined) b.classList.toggle('is-playing');
             copyText('var(' + b.dataset.copyVar + ')', t('stage.copiedVar', { v: b.dataset.copyVar }));
           });
         });
 
         mainPane.querySelectorAll('[data-copy-raw]').forEach((b) => {
-          b.addEventListener('click', () => {
-            copyText(b.dataset.copyRaw, t('stage.copiedVar', { v: b.dataset.copyRaw }));
-          });
+          b.addEventListener('click', () => copyText(b.dataset.copyRaw, t('stage.copiedVar', { v: b.dataset.copyRaw })));
         });
 
         const cmdBtn = document.getElementById('copyTokenCmdBtn');
-        if (cmdBtn) {
-          cmdBtn.addEventListener('click', () => {
-            copyText('npm run tokens && npm run tokens:check', t('tokens.copiedCmd'));
-          });
-        }
+        if (cmdBtn) cmdBtn.addEventListener('click', () => copyText('npm run tokens && npm run tokens:check', t('tokens.copiedCmd')));
       }
 
       // ======================================================================
@@ -4108,10 +4124,43 @@
           })(),
           (async () => {
             try {
-              const res = await fetch('./tokens/design-tokens.json', { cache: 'no-cache' });
-              if (res.ok) TOKEN_DOC = await res.json();
+              const get = async (rel) => {
+                const res = await fetch('./tokens/' + rel, { cache: 'no-cache' });
+                if (!res.ok) throw new Error(rel);
+                return res.json();
+              };
+              const resolver = await get('design-tokens.resolver.json');
+              const files = {};
+              const loadSrc = async (srcs) => {
+                const out = [];
+                for (const s of srcs) {
+                  if (s && s.$ref) {
+                    if (!files[s.$ref]) files[s.$ref] = await get(s.$ref);
+                    out.push(files[s.$ref]);
+                  } else out.push(s);
+                }
+                return out;
+              };
+              const resolveCtx = async (themeCtx) => {
+                const layers = [];
+                for (const item of resolver.resolutionOrder) {
+                  const m = /^#\/(sets|modifiers)\/(.+)$/.exec(item.$ref || '');
+                  if (!m) continue;
+                  if (m[1] === 'sets') layers.push(...(await loadSrc(resolver.sets[m[2]].sources)));
+                  else {
+                    const mod = resolver.modifiers[m[2]];
+                    layers.push(...(await loadSrc(mod.contexts[m[2] === 'theme' ? themeCtx : mod.default])));
+                  }
+                }
+                return mergeTokenDocs(layers);
+              };
+              TOKEN_LIGHT = await resolveCtx('light');
+              TOKEN_DARK = await resolveCtx('dark');
+              TOKEN_DOC = TOKEN_LIGHT;
+              TOKEN_RESOLVER = resolver;
+              TOKEN_FILES = files;
             } catch {
-              // offline fallback handled in renderTokens()
+              // offline (file://) fallback handled in renderTokens()
             }
           })()
         ]);

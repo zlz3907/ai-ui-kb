@@ -6,8 +6,8 @@
  * Zero dependencies (Node 18+ ESM).
  *
  * Usage:
- *   node scripts/build-tokens.mjs          # Validate DTCG + WCAG AA & generate tokens/tokens.css
- *   node scripts/build-tokens.mjs --check  # Validate DTCG + WCAG AA & verify tokens/tokens.css parity
+ *   node scripts/build-tokens.mjs          # Validate DTCG + Resolver + WCAG AA & generate tokens/tokens.css
+ *   node scripts/build-tokens.mjs --check  # Validate & verify tokens/tokens.css parity
  */
 
 import fs from 'node:fs';
@@ -364,9 +364,11 @@ function collectCurlyRefs(val, out = []) {
 /**
  * Validates a parsed JSON object against W3C DTCG 2025.10 Format rules.
  * @param {unknown} doc
+ * @param {{ checkRefs?: boolean }} [options] set checkRefs=false to validate a partial set file whose aliases resolve via the Resolver
  * @returns {{ tokenCount: number, errors: string[] }}
  */
-export function validateDtcg202510(doc) {
+export function validateDtcg202510(doc, options = {}) {
+  const checkRefs = options.checkRefs !== false;
   const errors = [];
   const tokens = new Map();
 
@@ -489,26 +491,30 @@ export function validateDtcg202510(doc) {
     visited.add(tokenPath);
   }
 
-  for (const tokenPath of tokens.keys()) {
-    checkRefCycle(tokenPath);
+  if (checkRefs) {
+    for (const tokenPath of tokens.keys()) {
+      checkRefCycle(tokenPath);
+    }
   }
 
   return { tokenCount: tokens.size, errors };
 }
 
-function getToken(doc, dotPath) {
-  const parts = dotPath.split('.');
+function getNode(doc, dotPath) {
   let cur = doc;
-  for (const p of parts) {
-    if (!isPlainObject(cur) || !(p in cur)) {
-      throw new Error(`Missing token: ${dotPath}`);
-    }
+  for (const p of dotPath.split('.')) {
+    if (!isPlainObject(cur) || !(p in cur)) return null;
     cur = cur[p];
   }
-  if (!isPlainObject(cur) || !('$value' in cur)) {
-    throw new Error(`Path is not a token with $value: ${dotPath}`);
+  return cur;
+}
+
+function getToken(doc, dotPath) {
+  const node = getNode(doc, dotPath);
+  if (!isPlainObject(node) || !('$value' in node)) {
+    throw new Error(`Missing token with $value: ${dotPath}`);
   }
-  return cur.$value;
+  return node.$value;
 }
 
 function resolveValue(doc, val, seen = new Set()) {
@@ -521,6 +527,140 @@ function resolveValue(doc, val, seen = new Set()) {
   return val;
 }
 
+function isTokenNode(v) {
+  return isPlainObject(v) && ('$value' in v || '$ref' in v);
+}
+
+/**
+ * Deep-merges DTCG token documents in order (later documents override earlier ones).
+ * Tokens are replaced atomically; groups are merged. Root-level `$` metadata keeps the first definition.
+ * @param {...Record<string, any>} docs
+ * @returns {Record<string, any>}
+ */
+export function mergeTokenDocs(...docs) {
+  const mergeInto = (target, src, isRoot) => {
+    for (const [k, v] of Object.entries(src)) {
+      if (isRoot && k.startsWith('$') && k in target) continue;
+      if (isPlainObject(v) && !isTokenNode(v) && isPlainObject(target[k]) && !isTokenNode(target[k])) {
+        mergeInto(target[k], v, false);
+      } else {
+        target[k] = structuredClone(v);
+      }
+    }
+    return target;
+  };
+  return docs.reduce((acc, d) => mergeInto(acc, d, true), {});
+}
+
+/**
+ * Validates a DTCG 2025.10 Resolver document (sets, modifiers, resolutionOrder and referenced files).
+ * @param {Record<string, any>} resolver
+ * @param {string} baseDir directory that relative `$ref` file paths resolve against
+ * @returns {string[]} errors
+ */
+export function validateResolver(resolver, baseDir) {
+  const errors = [];
+  if (!isPlainObject(resolver)) return ['Resolver document must be a JSON object'];
+  const allowed = new Set(['$schema', 'name', 'version', 'description', 'sets', 'modifiers', 'resolutionOrder', '$defs']);
+  for (const k of Object.keys(resolver)) if (!allowed.has(k)) errors.push(`resolver.${k}: unexpected property`);
+  if (resolver.version !== '2025.10') errors.push('resolver.version: must be "2025.10"');
+
+  const checkSources = (sources, ptr, forbidModifierRefs) => {
+    if (!Array.isArray(sources)) {
+      errors.push(`${ptr}: must be an array of token sources`);
+      return;
+    }
+    sources.forEach((s, i) => {
+      if (!isPlainObject(s)) {
+        errors.push(`${ptr}[${i}]: source must be an object`);
+        return;
+      }
+      if ('$ref' in s) {
+        const ref = String(s.$ref);
+        if (ref.startsWith('#/resolutionOrder/')) errors.push(`${ptr}[${i}]: must not reference resolutionOrder`);
+        if (forbidModifierRefs && ref.startsWith('#/modifiers/')) errors.push(`${ptr}[${i}]: must not reference modifiers`);
+        if (!ref.startsWith('#') && !fs.existsSync(path.join(baseDir, ref))) {
+          errors.push(`${ptr}[${i}]: referenced file not found (${ref})`);
+        }
+      }
+    });
+  };
+
+  const sets = resolver.sets || {};
+  for (const [name, set] of Object.entries(sets)) {
+    if (!isPlainObject(set) || !('sources' in set)) errors.push(`resolver.sets.${name}: must declare sources`);
+    else checkSources(set.sources, `resolver.sets.${name}.sources`, true);
+  }
+  const modifiers = resolver.modifiers || {};
+  for (const [name, mod] of Object.entries(modifiers)) {
+    const ctx = mod && mod.contexts;
+    if (!isPlainObject(ctx) || Object.keys(ctx).length < 2) {
+      errors.push(`resolver.modifiers.${name}.contexts: must define at least 2 contexts`);
+      continue;
+    }
+    for (const [cName, srcs] of Object.entries(ctx)) checkSources(srcs, `resolver.modifiers.${name}.contexts.${cName}`, true);
+    if ('default' in mod && !(mod.default in ctx)) errors.push(`resolver.modifiers.${name}.default: must match a context key`);
+  }
+  if (!Array.isArray(resolver.resolutionOrder) || resolver.resolutionOrder.length === 0) {
+    errors.push('resolver.resolutionOrder: must be a non-empty array');
+  } else {
+    resolver.resolutionOrder.forEach((item, i) => {
+      const ref = isPlainObject(item) ? item.$ref : null;
+      if (!ref) {
+        if (!(isPlainObject(item) && (item.type === 'set' || item.type === 'modifier') && item.name)) {
+          errors.push(`resolver.resolutionOrder[${i}]: must be a $ref or a named inline set/modifier`);
+        }
+        return;
+      }
+      const m = /^#\/(sets|modifiers)\/(.+)$/.exec(ref);
+      if (!m) errors.push(`resolver.resolutionOrder[${i}]: $ref must point to #/sets/* or #/modifiers/*`);
+      else if (!(m[2] in (m[1] === 'sets' ? sets : modifiers))) errors.push(`resolver.resolutionOrder[${i}]: unknown ${m[1]} "${m[2]}"`);
+    });
+  }
+  return errors;
+}
+
+/**
+ * Resolves the resolver into one merged token document for a given modifier input (e.g. { theme: 'dark' }).
+ */
+function resolveWithResolver(resolver, inputs, readRef) {
+  const loadSources = (sources) => sources.map((s) => (isPlainObject(s) && '$ref' in s ? readRef(s.$ref) : s));
+  const layers = [];
+  for (const item of resolver.resolutionOrder) {
+    const ref = item.$ref;
+    const m = /^#\/(sets|modifiers)\/(.+)$/.exec(ref || '');
+    if (!m) continue;
+    if (m[1] === 'sets') {
+      layers.push(...loadSources(resolver.sets[m[2]].sources));
+    } else {
+      const mod = resolver.modifiers[m[2]];
+      const ctxName = inputs[m[2]] || mod.default;
+      layers.push(...loadSources(mod.contexts[ctxName]));
+    }
+  }
+  return mergeTokenDocs(...layers);
+}
+
+/**
+ * Loads base + theme token files via the DTCG 2025.10 Resolver.
+ * @param {string} [rootDir]
+ */
+export function loadTokenSources(rootDir = ROOT) {
+  const tokensDir = path.join(rootDir, 'tokens');
+  const readJson = (rel) => JSON.parse(fs.readFileSync(path.join(tokensDir, rel), 'utf8'));
+  const resolver = readJson('design-tokens.resolver.json');
+  const files = {};
+  const readRef = (rel) => {
+    if (!files[rel]) files[rel] = readJson(rel);
+    return files[rel];
+  };
+  const themeMod = resolver.modifiers && resolver.modifiers.theme;
+  const contexts = themeMod ? Object.keys(themeMod.contexts) : [];
+  const resolved = {};
+  for (const ctx of contexts) resolved[ctx] = resolveWithResolver(resolver, { theme: ctx }, readRef);
+  return { resolver, tokensDir, files, light: resolved.light, dark: resolved.dark };
+}
+
 function srgbToLinear(c) {
   return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
 }
@@ -530,17 +670,17 @@ function relativeLuminance(rgb) {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-function resolveOpaqueRgb(doc, dotPath, baseRgb) {
-  const val = resolveValue(doc, getToken(doc, dotPath));
-  if (!isPlainObject(val) || !Array.isArray(val.components)) {
-    throw new Error(`Cannot resolve color components for ${dotPath}`);
+function colorToRgb(doc, val, baseRgb, label) {
+  const resolved = resolveValue(doc, val);
+  if (!isPlainObject(resolved) || !Array.isArray(resolved.components)) {
+    throw new Error(`Cannot resolve color components for ${label}`);
   }
-  const alpha = typeof val.alpha === 'number' ? val.alpha : 1;
+  const alpha = typeof resolved.alpha === 'number' ? resolved.alpha : 1;
   if (alpha < 1) {
-    if (!baseRgb) throw new Error(`Translucent token ${dotPath} requires an opaque backdrop for contrast calculation`);
-    return [0, 1, 2].map((i) => val.components[i] * alpha + baseRgb[i] * (1 - alpha));
+    if (!baseRgb) throw new Error(`Translucent color ${label} requires an opaque backdrop`);
+    return [0, 1, 2].map((i) => resolved.components[i] * alpha + baseRgb[i] * (1 - alpha));
   }
-  return [...val.components];
+  return [...resolved.components];
 }
 
 function wcagContrastRatio(rgb1, rgb2) {
@@ -550,65 +690,64 @@ function wcagContrastRatio(rgb1, rgb2) {
 }
 
 /**
- * Audits all Light and Dark semantic foreground/background pairings against WCAG 2.1 AA (>= 4.5:1).
- * @param {Record<string, any>} doc
- * @returns {{ passed: number, total: number, failures: Array<{ name: string, ratio: number, min: number }>, results: Array<{ name: string, ratio: number, min: number, pass: boolean }> }}
+ * Audits WCAG 2.1 AA contrast for both theme contexts:
+ *  - 1.4.3 text contrast (>= 4.5:1)
+ *  - 1.4.11 non-text contrast (>= 3:1) for interactive borders, focus ring and chart series
+ * @param {{ light: Record<string, any>, dark: Record<string, any> }} docs merged resolver outputs
  */
-export function auditWcagContrast(doc) {
-  const specs = [
-    // Light theme text & accent
-    { name: 'light.text on light.bg', fg: 'semantic.theme.light.text', bg: 'semantic.theme.light.bg', min: 4.5 },
-    { name: 'light.text on light.card', fg: 'semantic.theme.light.text', bg: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'light.textSecondary on light.bg', fg: 'semantic.theme.light.textSecondary', bg: 'semantic.theme.light.bg', min: 4.5 },
-    { name: 'light.textSecondary on light.card', fg: 'semantic.theme.light.textSecondary', bg: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'light.textMuted on light.bg', fg: 'semantic.theme.light.textMuted', bg: 'semantic.theme.light.bg', min: 4.5 },
-    { name: 'light.textMuted on light.card', fg: 'semantic.theme.light.textMuted', bg: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'light.textMuted on light.cardSubtle', fg: 'semantic.theme.light.textMuted', bg: 'semantic.theme.light.cardSubtle', min: 4.5 },
-    { name: 'light.accent on light.card', fg: 'semantic.theme.light.accent', bg: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'light.accent on light.accentSoft', fg: 'semantic.theme.light.accent', bg: 'semantic.theme.light.accentSoft', backdrop: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'light.accentOnSolid on light.accentSolid', fg: 'semantic.theme.light.accentOnSolid', bg: 'semantic.theme.light.accentSolid', min: 4.5 },
-    // Light theme status colors (card, soft pill, solid button)
-    { name: 'light.status.success.fg on light.card', fg: 'semantic.theme.light.status.success.fg', bg: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'light.status.success.fg on light.status.success.soft', fg: 'semantic.theme.light.status.success.fg', bg: 'semantic.theme.light.status.success.soft', backdrop: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'white on light.status.success.solid', fg: 'primitive.color.neutral.0', bg: 'semantic.theme.light.status.success.solid', min: 4.5 },
-    { name: 'light.status.warning.fg on light.card', fg: 'semantic.theme.light.status.warning.fg', bg: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'light.status.warning.fg on light.status.warning.soft (over card)', fg: 'semantic.theme.light.status.warning.fg', bg: 'semantic.theme.light.status.warning.soft', backdrop: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'light.status.warning.fg on light.status.warning.soft (over bg)', fg: 'semantic.theme.light.status.warning.fg', bg: 'semantic.theme.light.status.warning.soft', backdrop: 'semantic.theme.light.bg', min: 4.5 },
-    { name: 'white on light.status.warning.solid', fg: 'primitive.color.neutral.0', bg: 'semantic.theme.light.status.warning.solid', min: 4.5 },
-    { name: 'light.status.danger.fg on light.card', fg: 'semantic.theme.light.status.danger.fg', bg: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'light.status.danger.fg on light.status.danger.soft', fg: 'semantic.theme.light.status.danger.fg', bg: 'semantic.theme.light.status.danger.soft', backdrop: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'white on light.status.danger.solid', fg: 'primitive.color.neutral.0', bg: 'semantic.theme.light.status.danger.solid', min: 4.5 },
-    { name: 'light.status.info.fg on light.card', fg: 'semantic.theme.light.status.info.fg', bg: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'light.status.info.fg on light.status.info.soft', fg: 'semantic.theme.light.status.info.fg', bg: 'semantic.theme.light.status.info.soft', backdrop: 'semantic.theme.light.card', min: 4.5 },
-    { name: 'white on light.status.info.solid', fg: 'primitive.color.neutral.0', bg: 'semantic.theme.light.status.info.solid', min: 4.5 },
-    // Dark theme text, accent & status colors
-    { name: 'dark.text on dark.bg', fg: 'semantic.theme.dark.text', bg: 'semantic.theme.dark.bg', min: 4.5 },
-    { name: 'dark.textSecondary on dark.card', fg: 'semantic.theme.dark.textSecondary', bg: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.textMuted on dark.card', fg: 'semantic.theme.dark.textMuted', bg: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.textMuted on dark.cardSubtle', fg: 'semantic.theme.dark.textMuted', bg: 'semantic.theme.dark.cardSubtle', min: 4.5 },
-    { name: 'dark.accent on dark.card', fg: 'semantic.theme.dark.accent', bg: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.accent on dark.accentSoft', fg: 'semantic.theme.dark.accent', bg: 'semantic.theme.dark.accentSoft', backdrop: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.status.success.fg on dark.card', fg: 'semantic.theme.dark.status.success.fg', bg: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.status.success.fg on dark.status.success.soft', fg: 'semantic.theme.dark.status.success.fg', bg: 'semantic.theme.dark.status.success.soft', backdrop: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.status.warning.fg on dark.card', fg: 'semantic.theme.dark.status.warning.fg', bg: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.status.warning.fg on dark.status.warning.soft', fg: 'semantic.theme.dark.status.warning.fg', bg: 'semantic.theme.dark.status.warning.soft', backdrop: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.status.danger.fg on dark.card', fg: 'semantic.theme.dark.status.danger.fg', bg: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.status.danger.fg on dark.status.danger.soft', fg: 'semantic.theme.dark.status.danger.fg', bg: 'semantic.theme.dark.status.danger.soft', backdrop: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.status.info.fg on dark.card', fg: 'semantic.theme.dark.status.info.fg', bg: 'semantic.theme.dark.card', min: 4.5 },
-    { name: 'dark.status.info.fg on dark.status.info.soft', fg: 'semantic.theme.dark.status.info.fg', bg: 'semantic.theme.dark.status.info.soft', backdrop: 'semantic.theme.dark.card', min: 4.5 },
-  ];
-
+export function auditWcagContrast(docs) {
   const results = [];
   const failures = [];
+  const SURFACES = ['bg', 'card', 'cardSubtle'];
 
-  for (const item of specs) {
-    const backdropRgb = item.backdrop ? resolveOpaqueRgb(doc, item.backdrop) : null;
-    const bgRgb = resolveOpaqueRgb(doc, item.bg, backdropRgb);
-    const fgRgb = resolveOpaqueRgb(doc, item.fg, bgRgb);
-    const ratio = Math.round(wcagContrastRatio(fgRgb, bgRgb) * 100) / 100;
-    const pass = ratio >= item.min;
-    results.push({ name: item.name, ratio, min: item.min, pass });
-    if (!pass) failures.push({ name: item.name, ratio, min: item.min });
+  for (const mode of ['light', 'dark']) {
+    const doc = docs[mode];
+    const tv = (p) => getToken(doc, `theme.${p}`);
+    const rgbOf = (val, label, backdrop) => colorToRgb(doc, val, backdrop, label);
+    const surfaceRgb = Object.fromEntries(SURFACES.map((s) => [s, rgbOf(tv(s), `theme.${s}`)]));
+
+    const add = (criterion, name, fgRgb, bgRgb, min) => {
+      const ratio = Math.round(wcagContrastRatio(fgRgb, bgRgb) * 100) / 100;
+      const pass = ratio >= min;
+      const entry = { mode, criterion, name: `${mode}: ${name}`, ratio, min, pass };
+      results.push(entry);
+      if (!pass) failures.push(entry);
+    };
+
+    // 1.4.3 Text contrast
+    for (const fgKey of ['text', 'textSecondary', 'textMuted']) {
+      for (const s of SURFACES) add('1.4.3', `${fgKey} on ${s}`, rgbOf(tv(fgKey), fgKey, surfaceRgb[s]), surfaceRgb[s], 4.5);
+    }
+    for (const s of ['card', 'cardSubtle']) add('1.4.3', `accent on ${s}`, rgbOf(tv('accent'), 'accent', surfaceRgb[s]), surfaceRgb[s], 4.5);
+    const accentSoftRgb = rgbOf(tv('accentSoft'), 'accentSoft', surfaceRgb.card);
+    add('1.4.3', 'accent on accentSoft (over card)', rgbOf(tv('accent'), 'accent', accentSoftRgb), accentSoftRgb, 4.5);
+    const accentSolidRgb = rgbOf(tv('accentSolid'), 'accentSolid');
+    add('1.4.3', 'accentOnSolid on accentSolid', rgbOf(tv('accentOnSolid'), 'accentOnSolid', accentSolidRgb), accentSolidRgb, 4.5);
+    for (const st of ['success', 'warning', 'danger', 'info']) {
+      const fg = tv(`status.${st}.fg`);
+      add('1.4.3', `status.${st}.fg on card`, rgbOf(fg, `${st}.fg`, surfaceRgb.card), surfaceRgb.card, 4.5);
+      for (const s of ['card', 'bg']) {
+        const softRgb = rgbOf(tv(`status.${st}.soft`), `${st}.soft`, surfaceRgb[s]);
+        add('1.4.3', `status.${st}.fg on soft (over ${s})`, rgbOf(fg, `${st}.fg`, softRgb), softRgb, 4.5);
+      }
+      const solidRgb = rgbOf(tv(`status.${st}.solid`), `${st}.solid`);
+      add('1.4.3', `white on status.${st}.solid`, rgbOf(getToken(doc, 'primitive.color.neutral.0'), 'neutral.0'), solidRgb, 4.5);
+    }
+
+    // 1.4.11 Non-text contrast
+    for (const s of SURFACES) {
+      add('1.4.11', `borderInteractive on ${s}`, rgbOf(tv('borderInteractive'), 'borderInteractive', surfaceRgb[s]), surfaceRgb[s], 3);
+    }
+    const ringLayers = resolveValue(doc, tv('focusRing'));
+    const ringLayer = Array.isArray(ringLayers) ? ringLayers[ringLayers.length - 1] : ringLayers;
+    for (const s of SURFACES) {
+      add('1.4.11', `focusRing on ${s}`, rgbOf(ringLayer.color, 'focusRing', surfaceRgb[s]), surfaceRgb[s], 3);
+    }
+    for (let i = 1; i <= 6; i++) {
+      for (const s of SURFACES) {
+        add('1.4.11', `chart.series${i} on ${s}`, rgbOf(tv(`chart.series${i}`), `chart.series${i}`, surfaceRgb[s]), surfaceRgb[s], 3);
+      }
+    }
   }
 
   return { passed: results.length - failures.length, total: results.length, failures, results };
@@ -624,9 +763,7 @@ function formatColorCss(doc, val) {
     const [r, g, b] = resolved.components.map((c) => Math.round(c * 255));
     return `rgba(${r}, ${g}, ${b}, ${alpha})`;
   }
-  if (typeof resolved.hex === 'string') {
-    return resolved.hex.toLowerCase();
-  }
+  if (typeof resolved.hex === 'string') return resolved.hex.toLowerCase();
   const [r, g, b] = resolved.components.map((c) => Math.round(c * 255).toString(16).padStart(2, '0'));
   return `#${r}${g}${b}`;
 }
@@ -660,6 +797,24 @@ function formatShadowCss(doc, val) {
   return layers.map((l) => formatShadowLayerCss(doc, l)).join(', ');
 }
 
+function formatByType(doc, type, val) {
+  switch (type) {
+    case 'color':
+      return formatColorCss(doc, val);
+    case 'shadow':
+      return formatShadowCss(doc, val);
+    case 'dimension':
+      return formatDimensionCss(doc, val);
+    case 'duration':
+      return formatDurationCss(doc, val);
+    case 'number':
+    case 'fontWeight':
+      return String(resolveValue(doc, val));
+    default:
+      throw new Error(`Unsupported CSS export type: ${type}`);
+  }
+}
+
 function formatFontStackCss(doc, val) {
   const resolved = resolveValue(doc, val);
   const genericOrUnquoted = new Set([
@@ -680,51 +835,114 @@ function formatFontStackCss(doc, val) {
 function formatFontFamilyVar(doc, dotPath, wrapAt) {
   const parts = formatFontStackCss(doc, getToken(doc, dotPath));
   if (wrapAt && parts.length > wrapAt) {
-    const line1 = parts.slice(0, wrapAt).join(', ') + ',';
-    const line2 = '    ' + parts.slice(wrapAt).join(', ');
-    return `${line1}\n${line2}`;
+    return `${parts.slice(0, wrapAt).join(', ')},\n    ${parts.slice(wrapAt).join(', ')}`;
   }
   return parts.join(', ');
 }
 
+const kebab = (s) => s.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase();
+
+/** CSS custom property name for a theme.* token path (segments after `theme`). */
+export function themeCssVar(segs) {
+  if (segs[0] === 'chart') return `--kb-chart-${segs[1].replace(/^series/, '')}`;
+  return `--kb-${segs.map(kebab).join('-')}`;
+}
+
+const COMPONENT_PREFIX = { button: 'btn', input: 'input', card: 'card', table: 'table', badge: 'badge' };
+
+/** CSS custom property name for a component.* token path (segments after `component`). */
+export function componentCssVar(segs) {
+  const [comp, prop] = segs;
+  const special = { bgPrimary: 'primary-bg', fgPrimary: 'primary-fg' };
+  return `--kb-${COMPONENT_PREFIX[comp] || kebab(comp)}-${special[prop] || kebab(prop)}`;
+}
+
+function walkTokens(node, segs, out, inheritedType) {
+  if (!isPlainObject(node)) return out;
+  const type = node.$type || inheritedType;
+  if ('$value' in node) {
+    out.push({ segs, type, value: node.$value, node });
+    return out;
+  }
+  for (const [k, v] of Object.entries(node)) {
+    if (k.startsWith('$')) continue;
+    walkTokens(v, [...segs, k], out, type);
+  }
+  return out;
+}
+
+function themeBlockCss(doc) {
+  const lines = [];
+  let lastGroup = null;
+  for (const t of walkTokens(doc.theme, [], [])) {
+    const group = t.segs.length > 1 ? t.segs.slice(0, -1).join('.') : (/^(text|accent|border|shadow|focus)/.exec(t.segs[0]) || ['surface'])[0];
+    if (lastGroup !== null && group !== lastGroup) lines.push('');
+    lastGroup = group;
+    lines.push(`  ${themeCssVar(t.segs)}: ${formatByType(doc, t.type, t.value)};`);
+  }
+  return lines.join('\n');
+}
+
+function componentBlockCss(doc) {
+  const lines = [];
+  let lastComp = null;
+  for (const t of walkTokens(doc.component, [], [])) {
+    if (lastComp !== null && t.segs[0] !== lastComp) lines.push('');
+    lastComp = t.segs[0];
+    let value;
+    const m = typeof t.value === 'string' ? /^\{theme\.(.+)\}$/.exec(t.value) : null;
+    if (m) value = `var(${themeCssVar(m[1].split('.'))})`;
+    else value = formatByType(doc, t.type, t.value);
+    lines.push(`  ${componentCssVar(t.segs)}: ${value};`);
+  }
+  return lines.join('\n');
+}
+
+function compatBlockCss(doc) {
+  const lines = [];
+  for (const t of walkTokens(doc.compat, [], [])) {
+    const note = t.node.$deprecated ? ` /* deprecated: ${t.node.$deprecated} */` : '';
+    lines.push(`  --kb-${t.segs.join('-')}: ${formatByType(doc, t.type, t.value)};${note}`);
+  }
+  return lines.join('\n');
+}
+
 /**
- * Generates tokens/tokens.css deterministically from a validated DTCG 2025.10 v3.0 token object.
- * Exposes all Tier-1 Primitive, Tier-2 Adaptive Semantic, Tier-3 Component, and Skin tokens
- * while preserving 100% of legacy --kb-* variable names and utility classes.
- * @param {Record<string, any>} doc
+ * Generates tokens/tokens.css deterministically from the resolver outputs.
+ * @param {{ light: Record<string, any>, dark: Record<string, any> }} docs
  * @returns {string}
  */
-export function generateTokensCss(doc) {
+export function generateTokensCss(docs) {
+  const doc = docs.light;
   const ext = doc.$extensions?.['org.ai-ui-kb'] || {};
-  const version = ext.version || '3.0.0';
+  const version = ext.version || '3.1.0';
 
   const c = (p) => formatColorCss(doc, getToken(doc, p));
   const d = (p) => formatDimensionCss(doc, getToken(doc, p));
   const dur = (p) => formatDurationCss(doc, getToken(doc, p));
   const num = (p) => resolveValue(doc, getToken(doc, p));
   const bez = (p) => `cubic-bezier(${resolveValue(doc, getToken(doc, p)).join(', ')})`;
-  const sh = (p) => formatShadowCss(doc, getToken(doc, p));
 
   const typoRoleLines = (role, cssSlug) => {
     const t = getToken(doc, `semantic.typography.${role}`);
-    const size = formatDimensionCss(doc, t.fontSize);
-    const weight = resolveValue(doc, t.fontWeight);
-    const leading = resolveValue(doc, t.lineHeight);
-    const tracking = formatDimensionCss(doc, t.letterSpacing);
     return [
-      `  --kb-text-${cssSlug}: ${size};`,
-      `  --kb-text-${cssSlug}-weight: ${weight};`,
-      `  --kb-text-${cssSlug}-leading: ${leading};`,
-      `  --kb-text-${cssSlug}-tracking: ${tracking};`,
+      `  --kb-text-${cssSlug}: ${formatDimensionCss(doc, t.fontSize)};`,
+      `  --kb-text-${cssSlug}-weight: ${resolveValue(doc, t.fontWeight)};`,
+      `  --kb-text-${cssSlug}-leading: ${resolveValue(doc, t.lineHeight)};`,
+      `  --kb-text-${cssSlug}-tracking: ${formatDimensionCss(doc, t.letterSpacing)};`,
     ].join('\n');
   };
 
+  const neutralSteps = ['0', '50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'];
+  const spacingSteps = ['0', '1', '2', '3', '4', '5', '6', '8', '10', '12', '16'];
   const saturatePct = Math.round(num('primitive.blur.saturate') * 100);
 
   return `/**
  * ai-ui-kb Design Tokens v${version} (W3C DTCG 2025.10 · WCAG 2.1 AA)
  * Spec: https://www.designtokens.org/tr/2025.10/format/
- * Source of truth: tokens/design-tokens.json (generated via npm run tokens)
+ * Source of truth: tokens/design-tokens.resolver.json
+ *   -> tokens/design-tokens.json + tokens/themes/{light,dark}.tokens.json
+ * Generated via npm run tokens — do not edit by hand.
  * Repository: https://github.com/zlz3907/ai-ui-kb
  * License: MIT
  */
@@ -733,74 +951,29 @@ export function generateTokensCss(doc) {
   /* ==========================================================================
      1. Tier 1 · Primitive Neutral Scale (Pure Tailwind Slate 0–950)
      ========================================================================== */
-  --kb-neutral-0: ${c('primitive.color.neutral.0')};
-  --kb-neutral-50: ${c('primitive.color.neutral.50')};
-  --kb-neutral-100: ${c('primitive.color.neutral.100')};
-  --kb-neutral-200: ${c('primitive.color.neutral.200')};
-  --kb-neutral-300: ${c('primitive.color.neutral.300')};
-  --kb-neutral-400: ${c('primitive.color.neutral.400')};
-  --kb-neutral-500: ${c('primitive.color.neutral.500')};
-  --kb-neutral-600: ${c('primitive.color.neutral.600')};
-  --kb-neutral-700: ${c('primitive.color.neutral.700')};
-  --kb-neutral-800: ${c('primitive.color.neutral.800')};
-  --kb-neutral-900: ${c('primitive.color.neutral.900')};
-  --kb-neutral-950: ${c('primitive.color.neutral.950')};
+${neutralSteps.map((s) => `  --kb-neutral-${s}: ${c(`primitive.color.neutral.${s}`)};`).join('\n')}
 
   /* ==========================================================================
      2. Tier 1 · Primitive Spacing (4px Grid), Breakpoints & Radius
      ========================================================================== */
-  --kb-space-0: ${d('primitive.spacing.0')};
-  --kb-space-1: ${d('primitive.spacing.1')};
-  --kb-space-2: ${d('primitive.spacing.2')};
-  --kb-space-3: ${d('primitive.spacing.3')};
-  --kb-space-4: ${d('primitive.spacing.4')};
-  --kb-space-5: ${d('primitive.spacing.5')};
-  --kb-space-6: ${d('primitive.spacing.6')};
-  --kb-space-8: ${d('primitive.spacing.8')};
-  --kb-space-10: ${d('primitive.spacing.10')};
-  --kb-space-12: ${d('primitive.spacing.12')};
-  --kb-space-16: ${d('primitive.spacing.16')};
+${spacingSteps.map((s) => `  --kb-space-${s}: ${d(`primitive.spacing.${s}`)};`).join('\n')}
   --kb-touch-min: ${d('primitive.spacing.touchMin')};
 
-  --kb-bp-xs: ${d('primitive.breakpoint.xs')};
-  --kb-bp-sm: ${d('primitive.breakpoint.sm')};
-  --kb-bp-md: ${d('primitive.breakpoint.md')};
-  --kb-bp-lg: ${d('primitive.breakpoint.lg')};
-  --kb-bp-xl: ${d('primitive.breakpoint.xl')};
+${['xs', 'sm', 'md', 'lg', 'xl'].map((s) => `  --kb-bp-${s}: ${d(`primitive.breakpoint.${s}`)};`).join('\n')}
 
-  --kb-radius-none: ${d('primitive.radius.none')};
-  --kb-radius-xs: ${d('primitive.radius.xs')};
-  --kb-radius-sm: ${d('primitive.radius.sm')};
-  --kb-radius-md: ${d('primitive.radius.md')};
-  --kb-radius-lg: ${d('primitive.radius.lg')};
-  --kb-radius-xl: ${d('primitive.radius.xl')};
-  --kb-radius-pill: ${d('primitive.radius.pill')};
+${['none', 'xs', 'sm', 'md', 'lg', 'xl', 'pill'].map((s) => `  --kb-radius-${s}: ${d(`primitive.radius.${s}`)};`).join('\n')}
 
   /* ==========================================================================
      3. Tier 1 · Backdrop Blur, Opacity, Z-Index & Motion Physics
      ========================================================================== */
-  --kb-blur-sm: ${d('primitive.blur.sm')};
-  --kb-blur-md: ${d('primitive.blur.md')};
-  --kb-blur-lg: ${d('primitive.blur.lg')};
+${['sm', 'md', 'lg'].map((s) => `  --kb-blur-${s}: ${d(`primitive.blur.${s}`)};`).join('\n')}
   --kb-glass-filter: blur(var(--kb-blur-md)) saturate(${saturatePct}%);
 
-  --kb-opacity-disabled: ${num('primitive.opacity.disabled')};
-  --kb-opacity-muted: ${num('primitive.opacity.muted')};
-  --kb-opacity-subtle: ${num('primitive.opacity.subtle')};
+${['disabled', 'muted', 'subtle'].map((s) => `  --kb-opacity-${s}: ${num(`primitive.opacity.${s}`)};`).join('\n')}
 
-  --kb-z-base: ${num('primitive.zIndex.base')};
-  --kb-z-dropdown: ${num('primitive.zIndex.dropdown')};
-  --kb-z-sticky: ${num('primitive.zIndex.sticky')};
-  --kb-z-overlay: ${num('primitive.zIndex.overlay')};
-  --kb-z-modal: ${num('primitive.zIndex.modal')};
-  --kb-z-popover: ${num('primitive.zIndex.popover')};
-  --kb-z-toast: ${num('primitive.zIndex.toast')};
+${['base', 'dropdown', 'sticky', 'overlay', 'modal', 'popover', 'toast'].map((s) => `  --kb-z-${s}: ${num(`primitive.zIndex.${s}`)};`).join('\n')}
 
-  --kb-duration-instant: ${dur('primitive.motion.duration.instant')};
-  --kb-duration-fast: ${dur('primitive.motion.duration.fast')};
-  --kb-duration-base: ${dur('primitive.motion.duration.base')};
-  --kb-duration-slow: ${dur('primitive.motion.duration.slow')};
-  --kb-duration-ambient: ${dur('primitive.motion.duration.ambient')};
+${['instant', 'fast', 'base', 'slow', 'ambient'].map((s) => `  --kb-duration-${s}: ${dur(`primitive.motion.duration.${s}`)};`).join('\n')}
 
   --kb-ease-out-expo: ${bez('primitive.motion.easing.outExpo')};
   --kb-ease-spring-snappy: ${bez('primitive.motion.easing.springSnappy')};
@@ -819,15 +992,9 @@ export function generateTokensCss(doc) {
   --kb-font-serif: ${formatFontFamilyVar(doc, 'primitive.fontFamily.serif', 4)};
   --kb-font-mono: ${formatFontFamilyVar(doc, 'primitive.fontFamily.mono')};
 
-  --kb-weight-regular: ${num('primitive.fontWeight.regular')};
-  --kb-weight-medium: ${num('primitive.fontWeight.medium')};
-  --kb-weight-semibold: ${num('primitive.fontWeight.semibold')};
-  --kb-weight-bold: ${num('primitive.fontWeight.bold')};
-  --kb-weight-extrabold: ${num('primitive.fontWeight.extrabold')};
+${['regular', 'medium', 'semibold', 'bold', 'extrabold'].map((s) => `  --kb-weight-${s}: ${num(`primitive.fontWeight.${s}`)};`).join('\n')}
 
-  --kb-leading-tight: ${num('primitive.leading.tight')};
-  --kb-leading-snug: ${num('primitive.leading.snug')};
-  --kb-leading-normal: ${num('primitive.leading.normal')};
+${['tight', 'snug', 'normal'].map((s) => `  --kb-leading-${s}: ${num(`primitive.leading.${s}`)};`).join('\n')}
 
 ${typoRoleLines('display', 'display')}
 ${typoRoleLines('metric', 'metric')}
@@ -840,184 +1007,24 @@ ${typoRoleLines('caption', 'caption')}
 ${typoRoleLines('micro', 'micro')}
 
   /* ==========================================================================
-     5. Tier 2 · Adaptive Semantic Tokens (Default: Light · WCAG 2.1 AA)
+     5. Tier 2 · Theme (Resolver modifier "theme" = light · WCAG 2.1 AA)
      ========================================================================== */
-  --kb-bg: ${c('semantic.theme.light.bg')};
-  --kb-card: ${c('semantic.theme.light.card')};
-  --kb-card-subtle: ${c('semantic.theme.light.cardSubtle')};
-  --kb-text: ${c('semantic.theme.light.text')};
-  --kb-text-secondary: ${c('semantic.theme.light.textSecondary')};
-  --kb-text-muted: ${c('semantic.theme.light.textMuted')};
-  --kb-border: ${c('semantic.theme.light.border')};
-  --kb-border-strong: ${c('semantic.theme.light.borderStrong')};
-
-  --kb-accent: ${c('semantic.theme.light.accent')};
-  --kb-accent-solid: ${c('semantic.theme.light.accentSolid')};
-  --kb-accent-on-solid: ${c('semantic.theme.light.accentOnSolid')};
-  --kb-accent-soft: ${c('semantic.theme.light.accentSoft')};
-
-  --kb-status-success-fg: ${c('semantic.theme.light.status.success.fg')};
-  --kb-status-success-solid: ${c('semantic.theme.light.status.success.solid')};
-  --kb-status-success-soft: ${c('semantic.theme.light.status.success.soft')};
-  --kb-status-success-border: ${c('semantic.theme.light.status.success.border')};
-
-  --kb-status-warning-fg: ${c('semantic.theme.light.status.warning.fg')};
-  --kb-status-warning-solid: ${c('semantic.theme.light.status.warning.solid')};
-  --kb-status-warning-soft: ${c('semantic.theme.light.status.warning.soft')};
-  --kb-status-warning-border: ${c('semantic.theme.light.status.warning.border')};
-
-  --kb-status-danger-fg: ${c('semantic.theme.light.status.danger.fg')};
-  --kb-status-danger-solid: ${c('semantic.theme.light.status.danger.solid')};
-  --kb-status-danger-soft: ${c('semantic.theme.light.status.danger.soft')};
-  --kb-status-danger-border: ${c('semantic.theme.light.status.danger.border')};
-
-  --kb-status-info-fg: ${c('semantic.theme.light.status.info.fg')};
-  --kb-status-info-solid: ${c('semantic.theme.light.status.info.solid')};
-  --kb-status-info-soft: ${c('semantic.theme.light.status.info.soft')};
-  --kb-status-info-border: ${c('semantic.theme.light.status.info.border')};
-
-  --kb-shadow-sm: ${sh('semantic.theme.light.shadowSm')};
-  --kb-shadow-md: ${sh('semantic.theme.light.shadowMd')};
-  --kb-shadow-lg: ${sh('semantic.theme.light.shadowLg')};
-  --kb-focus-ring: ${sh('semantic.theme.light.focusRing')};
-
-  /* Categorical BI / Chart Palette (Harmonious & Colorblind-Considerate) */
-  --kb-chart-1: ${c('semantic.chart.series1')};
-  --kb-chart-2: ${c('semantic.chart.series2')};
-  --kb-chart-3: ${c('semantic.chart.series3')};
-  --kb-chart-4: ${c('semantic.chart.series4')};
-  --kb-chart-5: ${c('semantic.chart.series5')};
-  --kb-chart-6: ${c('semantic.chart.series6')};
+${themeBlockCss(docs.light)}
 
   /* ==========================================================================
-     6. Tier 3 · Component Contract Tokens
+     6. Tier 3 · Component Contract Tokens (mode-agnostic, follow theme)
      ========================================================================== */
-  --kb-btn-radius: ${d('component.button.radius')};
-  --kb-btn-height-min: ${d('component.button.heightMin')};
-  --kb-btn-primary-bg: var(--kb-accent-solid);
-  --kb-btn-primary-fg: var(--kb-accent-on-solid);
-
-  --kb-input-radius: ${d('component.input.radius')};
-  --kb-input-bg: var(--kb-card);
-  --kb-input-border: var(--kb-border-strong);
-
-  --kb-card-radius: ${d('component.card.radius')};
-  --kb-card-padding: ${d('component.card.padding')};
-
-  --kb-table-header-bg: var(--kb-card-subtle);
-  --kb-table-cell-padding: ${d('component.table.cellPadding')};
-
-  --kb-badge-radius: ${d('component.badge.radius')};
+${componentBlockCss(doc)}
 
   /* ==========================================================================
-     7. Isolated Aesthetic Skins & Backwards-Compatible Legacy Aliases
+     7. Compat · Skin Aliases & Deprecated Legacy Variables (from compat.*)
      ========================================================================== */
-  --kb-surface-canvas-light: ${c('primitive.color.neutral.50')};
-  --kb-surface-canvas-warm: ${c('skin.editorial.canvas')};
-  --kb-surface-canvas-ceramic: ${c('skin.ceramic.canvas')};
-  --kb-surface-card-light: ${c('primitive.color.neutral.0')};
-  --kb-surface-card-subtle: ${c('primitive.color.neutral.100')};
-  --kb-surface-canvas-dark: ${c('primitive.color.neutral.darkCanvas')};
-  --kb-surface-card-dark: ${c('primitive.color.neutral.darkSurface')};
-  --kb-surface-card-dark-subtle: ${c('primitive.color.neutral.darkElevated')};
-  --kb-surface-obsidian: ${c('skin.obsidian.surface')};
-
-  --kb-ink-primary: ${c('primitive.color.neutral.900')};
-  --kb-ink-secondary: ${c('primitive.color.neutral.700')};
-  --kb-ink-muted: ${c('primitive.color.neutral.600')};
-  --kb-ink-inverse-primary: ${c('primitive.color.neutral.50')};
-  --kb-ink-inverse-secondary: rgba(249, 250, 251, 0.74);
-  --kb-ink-inverse-muted: rgba(249, 250, 251, 0.52);
-  --kb-ink-brutal: ${c('skin.brutalist.ink')};
-
-  --kb-accent-indigo: ${c('primitive.color.indigo.600')};
-  --kb-accent-aurora-cyan: ${c('primitive.color.sky.400')};
-  --kb-accent-aurora-violet: ${c('primitive.color.violet.500')};
-  --kb-accent-gold: ${c('skin.obsidian.gold')};
-  --kb-accent-gold-light: ${c('skin.obsidian.goldLight')};
-  --kb-accent-gold-deep: ${c('skin.obsidian.goldDeep')};
-  --kb-accent-vermilion: ${c('skin.editorial.accent')};
-  --kb-accent-acid-lime: ${c('skin.brutalist.acidLime')};
-  --kb-accent-hot-coral: ${c('skin.brutalist.hotCoral')};
-  --kb-accent-terracotta: ${c('skin.ceramic.accent')};
-
-  /* Legacy 500-step semantic indicators (preserved for existing dark/chart demos) */
-  --kb-semantic-success: ${c('primitive.color.emerald.500')};
-  --kb-semantic-success-soft: ${c('primitive.color.alpha.emerald12')};
-  --kb-semantic-warning: ${c('primitive.color.amber.500')};
-  --kb-semantic-warning-soft: ${c('primitive.color.alpha.amber12')};
-  --kb-semantic-danger: ${c('primitive.color.red.500')};
-  --kb-semantic-danger-soft: ${c('primitive.color.alpha.red12')};
-  --kb-semantic-info: ${c('primitive.color.blue.500')};
-  --kb-semantic-info-soft: ${c('primitive.color.alpha.blue12')};
-
-  --kb-glass-surface: ${c('skin.glass.surface')};
-  --kb-glass-surface-strong: ${c('skin.glass.surfaceStrong')};
-  --kb-glass-surface-dark: ${c('skin.glass.surfaceDark')};
-  --kb-glass-border: ${c('skin.glass.border')};
-  --kb-glass-highlight: ${c('skin.glass.highlight')};
-  --kb-glass-fallback-bg: ${c('skin.glass.fallbackBg')};
-
-  --kb-border-subtle: ${c('primitive.color.alpha.slate08')};
-  --kb-border-dark-subtle: ${c('primitive.color.alpha.white10')};
-  --kb-border-gold-subtle: ${c('skin.obsidian.borderGold')};
-
-  --kb-shadow-glass: ${sh('skin.glass.shadow')};
-  --kb-shadow-ceramic-outset:
-    ${formatShadowLayerCss(doc, getToken(doc, 'skin.ceramic.shadowOutset')[0])},
-    ${formatShadowLayerCss(doc, getToken(doc, 'skin.ceramic.shadowOutset')[1])},
-    ${formatShadowLayerCss(doc, getToken(doc, 'skin.ceramic.shadowOutset')[2])};
-  --kb-shadow-ceramic-inset:
-    ${formatShadowLayerCss(doc, getToken(doc, 'skin.ceramic.shadowInset')[0])},
-    ${formatShadowLayerCss(doc, getToken(doc, 'skin.ceramic.shadowInset')[1])};
-  --kb-shadow-obsidian-gold:
-    ${formatShadowLayerCss(doc, getToken(doc, 'skin.obsidian.shadowGold')[0])},
-    ${formatShadowLayerCss(doc, getToken(doc, 'skin.obsidian.shadowGold')[1])},
-    ${formatShadowLayerCss(doc, getToken(doc, 'skin.obsidian.shadowGold')[2])};
-  --kb-shadow-brutal-sm: ${sh('skin.brutalist.shadowSm')};
-  --kb-shadow-brutal-md: ${sh('skin.brutalist.shadowMd')};
+${compatBlockCss(doc)}
 }
 
-/* Dark theme full semantic override via data-theme="dark" */
+/* Resolver modifier "theme" = dark */
 [data-theme="dark"] {
-  --kb-bg: ${c('semantic.theme.dark.bg')};
-  --kb-card: ${c('semantic.theme.dark.card')};
-  --kb-card-subtle: ${c('semantic.theme.dark.cardSubtle')};
-  --kb-text: ${c('semantic.theme.dark.text')};
-  --kb-text-secondary: ${c('semantic.theme.dark.textSecondary')};
-  --kb-text-muted: ${c('semantic.theme.dark.textMuted')};
-  --kb-border: ${c('semantic.theme.dark.border')};
-  --kb-border-strong: ${c('semantic.theme.dark.borderStrong')};
-
-  --kb-accent: ${c('semantic.theme.dark.accent')};
-  --kb-accent-solid: ${c('semantic.theme.dark.accentSolid')};
-  --kb-accent-on-solid: ${c('semantic.theme.dark.accentOnSolid')};
-  --kb-accent-soft: ${c('semantic.theme.dark.accentSoft')};
-
-  --kb-status-success-fg: ${c('semantic.theme.dark.status.success.fg')};
-  --kb-status-success-solid: ${c('semantic.theme.dark.status.success.solid')};
-  --kb-status-success-soft: ${c('semantic.theme.dark.status.success.soft')};
-  --kb-status-success-border: ${c('semantic.theme.dark.status.success.border')};
-
-  --kb-status-warning-fg: ${c('semantic.theme.dark.status.warning.fg')};
-  --kb-status-warning-solid: ${c('semantic.theme.dark.status.warning.solid')};
-  --kb-status-warning-soft: ${c('semantic.theme.dark.status.warning.soft')};
-  --kb-status-warning-border: ${c('semantic.theme.dark.status.warning.border')};
-
-  --kb-status-danger-fg: ${c('semantic.theme.dark.status.danger.fg')};
-  --kb-status-danger-solid: ${c('semantic.theme.dark.status.danger.solid')};
-  --kb-status-danger-soft: ${c('semantic.theme.dark.status.danger.soft')};
-  --kb-status-danger-border: ${c('semantic.theme.dark.status.danger.border')};
-
-  --kb-status-info-fg: ${c('semantic.theme.dark.status.info.fg')};
-  --kb-status-info-solid: ${c('semantic.theme.dark.status.info.solid')};
-  --kb-status-info-soft: ${c('semantic.theme.dark.status.info.soft')};
-  --kb-status-info-border: ${c('semantic.theme.dark.status.info.border')};
-
-  --kb-shadow-sm: ${sh('semantic.theme.dark.shadowSm')};
-  --kb-shadow-md: ${sh('semantic.theme.dark.shadowMd')};
-  --kb-shadow-lg: ${sh('semantic.theme.dark.shadowLg')};
-  --kb-focus-ring: ${sh('semantic.theme.dark.focusRing')};
+${themeBlockCss(docs.dark)}
 }
 
 /* ==========================================================================
@@ -1035,6 +1042,13 @@ ${typoRoleLines('micro', 'micro')}
 .kb-tactile:active,
 .kb-tactile.is-pressed {
   transform: scale(var(--kb-press-scale));
+}
+
+/* Accessible keyboard focus indicator (WCAG 2.4.7 / 1.4.11, ring >= 3:1) */
+.kb-focus-ring:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--kb-focus-ring);
 }
 
 .kb-glass {
@@ -1107,7 +1121,7 @@ ${typoRoleLines('micro', 'micro')}
   line-height: 1.2;
   color: var(--kb-text);
   background-color: var(--kb-card);
-  border: 1px solid var(--kb-border);
+  border: 1px solid var(--kb-border-interactive);
   border-radius: var(--kb-radius-sm);
   padding: 0 30px 0 10px;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 16 16' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
@@ -1115,6 +1129,12 @@ ${typoRoleLines('micro', 'micro')}
   background-position: right 10px center;
   background-size: 12px 12px;
   cursor: pointer;
+}
+
+.kb-select:focus-visible {
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  box-shadow: var(--kb-focus-ring);
 }
 
 [data-theme="dark"] .kb-select {
@@ -1141,45 +1161,74 @@ ${typoRoleLines('micro', 'micro')}
 `;
 }
 
+function countTokens(node) {
+  return walkTokens(node, [], []).length;
+}
+
+/**
+ * Full build report: resolver + per-file structure + resolved reference integrity + WCAG + CSS.
+ * @param {string} [rootDir]
+ */
+export function buildTokenReport(rootDir = ROOT) {
+  const src = loadTokenSources(rootDir);
+  const errors = [];
+  for (const e of validateResolver(src.resolver, src.tokensDir)) errors.push(e);
+  for (const [rel, fileDoc] of Object.entries(src.files)) {
+    for (const e of validateDtcg202510(fileDoc, { checkRefs: false }).errors) errors.push(`${rel}: ${e}`);
+  }
+  let total = 0;
+  const counts = {};
+  for (const [rel, fileDoc] of Object.entries(src.files)) {
+    counts[rel] = countTokens(fileDoc);
+    total += counts[rel];
+  }
+  for (const mode of ['light', 'dark']) {
+    if (!src[mode]) {
+      errors.push(`resolver: missing theme context "${mode}"`);
+      continue;
+    }
+    for (const e of validateDtcg202510(src[mode], { checkRefs: true }).errors) errors.push(`[resolved theme=${mode}] ${e}`);
+  }
+  if (errors.length) return { errors, tokenCount: total, counts, wcag: null, css: null };
+  const wcag = auditWcagContrast(src);
+  const css = generateTokensCss(src);
+  return { errors, tokenCount: total, counts, wcag, css };
+}
+
 function main() {
   const checkOnly = process.argv.includes('--check');
-  const jsonPath = path.join(ROOT, 'tokens/design-tokens.json');
   const cssPath = path.join(ROOT, 'tokens/tokens.css');
+  const report = buildTokenReport(ROOT);
 
-  const doc = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
-  const { tokenCount, errors } = validateDtcg202510(doc);
-
-  if (errors.length > 0) {
-    console.error(`W3C DTCG 2025.10 validation failed (${errors.length} error(s)):`);
-    for (const err of errors) {
-      console.error(`  - ${err}`);
-    }
+  if (report.errors.length > 0) {
+    console.error(`W3C DTCG 2025.10 validation failed (${report.errors.length} error(s)):`);
+    for (const err of report.errors) console.error(`  - ${err}`);
     process.exit(1);
   }
 
-  const wcag = auditWcagContrast(doc);
+  const { wcag } = report;
   if (wcag.failures.length > 0) {
     console.error(`WCAG 2.1 AA contrast gate failed (${wcag.failures.length}/${wcag.total} failures):`);
-    for (const f of wcag.failures) {
-      console.error(`  - ${f.name}: ${f.ratio}:1 (expected >= ${f.min}:1)`);
-    }
+    for (const f of wcag.failures) console.error(`  - [${f.criterion}] ${f.name}: ${f.ratio}:1 (expected >= ${f.min}:1)`);
     process.exit(1);
   }
 
-  const generatedCss = generateTokensCss(doc);
+  const textCount = wcag.results.filter((r) => r.criterion === '1.4.3').length;
+  const nonTextCount = wcag.results.length - textCount;
+  const summary = `W3C DTCG 2025.10 + Resolver valid (${report.tokenCount} tokens), WCAG AA ${wcag.passed}/${wcag.total} (1.4.3 text ${textCount} · 1.4.11 non-text ${nonTextCount})`;
 
   if (checkOnly) {
     const currentCss = fs.existsSync(cssPath) ? fs.readFileSync(cssPath, 'utf8') : '';
-    if (currentCss !== generatedCss) {
-      console.error('tokens/tokens.css is out of sync with tokens/design-tokens.json. Run `npm run tokens`.');
+    if (currentCss !== report.css) {
+      console.error('tokens/tokens.css is out of sync with the token sources. Run `npm run tokens`.');
       process.exit(1);
     }
-    console.log(`✓ W3C DTCG 2025.10 valid (${tokenCount} tokens), WCAG AA (${wcag.passed}/${wcag.total}) & tokens/tokens.css parity OK`);
+    console.log(`✓ ${summary} & tokens/tokens.css parity OK`);
     return;
   }
 
-  fs.writeFileSync(cssPath, generatedCss, 'utf8');
-  console.log(`✓ Validated ${tokenCount} W3C DTCG 2025.10 tokens, passed WCAG AA (${wcag.passed}/${wcag.total}) & generated tokens/tokens.css`);
+  fs.writeFileSync(cssPath, report.css, 'utf8');
+  console.log(`✓ ${summary} & generated tokens/tokens.css`);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {

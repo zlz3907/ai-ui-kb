@@ -19,7 +19,7 @@ import os from 'node:os';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { validateDtcg202510, auditWcagContrast, generateTokensCss } from './build-tokens.mjs';
+import { buildTokenReport } from './build-tokens.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -53,7 +53,7 @@ function findChrome() {
 }
 
 // 1. Validate JSON files, locales.json, i18n dictionary key parity, and all demo locale packs
-for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json', 'i18n/locales.json']) {
+for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json', 'tokens/design-tokens.resolver.json', 'tokens/themes/light.tokens.json', 'tokens/themes/dark.tokens.json', 'i18n/locales.json']) {
   JSON.parse(fs.readFileSync(path.join(ROOT, jf), 'utf8'));
 }
 const localesConfig = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/locales.json'), 'utf8'));
@@ -98,23 +98,49 @@ const nonSourceLocales = localesConfig.locales.filter((l) => !l.isSource);
   console.log(`✓ JSON files, ${localesConfig.locales.length} locales (${localesConfig.locales.map((l) => l.code).join('/')}) key parity & ${demoPackCount} demo packs valid`);
 }
 
-// 1b. Validate W3C DTCG 2025.10 compliance & tokens/tokens.css parity
+// 1b. Validate W3C DTCG 2025.10 (format + resolver), WCAG 2.1 AA (text + non-text) & tokens/tokens.css parity
 {
-  const tokenDoc = JSON.parse(fs.readFileSync(path.join(ROOT, 'tokens/design-tokens.json'), 'utf8'));
-  const { tokenCount, errors } = validateDtcg202510(tokenDoc);
-  if (errors.length) {
-    throw new Error(`W3C DTCG 2025.10 validation failed:\n  - ${errors.join('\n  - ')}`);
+  const report = buildTokenReport(ROOT);
+  if (report.errors.length) {
+    throw new Error(`W3C DTCG 2025.10 validation failed:\n  - ${report.errors.join('\n  - ')}`);
   }
-  const wcag = auditWcagContrast(tokenDoc);
+  const { wcag } = report;
   if (wcag.failures.length) {
-    throw new Error(`WCAG 2.1 AA contrast gate failed:\n  - ${wcag.failures.map((f) => `${f.name}: ${f.ratio}:1 (< ${f.min}:1)`).join('\n  - ')}`);
+    throw new Error(`WCAG 2.1 AA contrast gate failed:\n  - ${wcag.failures.map((f) => `[${f.criterion}] ${f.name}: ${f.ratio}:1 (< ${f.min}:1)`).join('\n  - ')}`);
   }
-  const expectedCss = generateTokensCss(tokenDoc);
   const actualCss = fs.readFileSync(path.join(ROOT, 'tokens/tokens.css'), 'utf8');
-  if (actualCss !== expectedCss) {
-    throw new Error('tokens/tokens.css is out of sync with tokens/design-tokens.json (run `npm run tokens`)');
+  if (actualCss !== report.css) {
+    throw new Error('tokens/tokens.css is out of sync with the token sources (run `npm run tokens`)');
   }
-  console.log(`✓ W3C DTCG 2025.10 valid (${tokenCount} tokens), WCAG AA (${wcag.passed}/${wcag.total}) & tokens/tokens.css parity OK`);
+  console.log(`✓ W3C DTCG 2025.10 + Resolver valid (${report.tokenCount} tokens), WCAG AA ${wcag.passed}/${wcag.total} (text + non-text) & tokens/tokens.css parity OK`);
+}
+
+// 1c. Workbench static a11y + #tokens showcase fidelity (page must render real tokens, never hand-written copies)
+{
+  const indexSrc = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  const tokensCss = fs.readFileSync(path.join(ROOT, 'tokens/tokens.css'), 'utf8');
+  const problems = [];
+  if (!/:focus-visible/.test(indexSrc)) problems.push('index.html: missing :focus-visible keyboard focus styles (WCAG 2.4.7)');
+  const outlineNone = indexSrc.match(/outline:\s*(none|0)\s*;/g) || [];
+  if (outlineNone.length) problems.push(`index.html: ${outlineNone.length} "outline: none" declaration(s) remove the focus indicator (WCAG 2.4.7)`);
+  const defined = new Set([...(indexSrc + tokensCss).matchAll(/(--[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+  const used = new Set([...indexSrc.matchAll(/var\((--(?:wb|kb)-[a-z0-9-]+)\s*[,)]/g)].map((m) => m[1]));
+  const undefinedVars = [...used].filter((v) => !defined.has(v));
+  if (undefinedVars.length) problems.push(`index.html: undefined CSS variables used: ${undefinedVars.join(', ')}`);
+  const cssVars = new Set([...tokensCss.matchAll(/(--kb-[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+  for (const loc of localesConfig.locales) {
+    const tk = JSON.parse(fs.readFileSync(path.join(ROOT, `i18n/${loc.code}.json`), 'utf8')).tokens || {};
+    const need = (cond, msg) => { if (!cond) problems.push(`i18n/${loc.code}.json tokens.${msg}`); };
+    for (const [name, v, style] of tk.elevations || []) need(cssVars.has(v) && String(style).includes(`var(${v})`), `elevations "${name}" must render box-shadow:var(${v})`);
+    for (const [name, ease, durVar] of tk.motions || []) need(cssVars.has(ease) && cssVars.has(durVar) && /^--kb-duration-/.test(durVar), `motions "${name}" must reference real easing + --kb-duration-* tokens`);
+    for (const row of tk.typeScale || []) need(row.length === 4 && cssVars.has(row[0]) && String(row[3]).includes(`var(${row[0]})`), `typeScale "${row[0]}" must be [var,label,sample,style] using var(${row[0]})`);
+    for (const key of ['spacing', 'breakpoints', 'durations', 'zLayers']) {
+      for (const row of tk[key] || []) need(row.length === 2 && cssVars.has(row[0]), `${key} "${row[0]}" must be [var, label] with values read live from tokens.css`);
+    }
+    for (const [name, v, val] of tk.semanticChart || []) need(cssVars.has(v) && val === `var(${v})`, `semanticChart "${name}" must use var(${v})`);
+  }
+  if (problems.length) throw new Error(`Workbench a11y / token fidelity check failed:\n  - ${problems.join('\n  - ')}`);
+  console.log('✓ Workbench :focus-visible, zero undefined CSS vars & #tokens showcase renders real tokens');
 }
 
 // 2. Validate standalone JS/MJS files
@@ -292,14 +318,25 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         for (const b of bars) { if (!byRow.has(b.row)) byRow.set(b.row, new Set()); byRow.get(b.row).add(b.barTop); }
         for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'swatch-misaligned', row });
 
-        for (const card of d.querySelectorAll('.dt-schema-card, .dt-tier-cell, .dt-status-card')) {
+        for (const card of d.querySelectorAll('.dt-schema-card, .dt-tier-cell, .dt-status-card, .dt-prim-card')) {
           const pr = card.getBoundingClientRect();
-          for (const child of card.querySelectorAll('code, .dt-schema-badge, .pill')) {
+          for (const child of card.querySelectorAll('code, .dt-schema-badge, .pill, .dt-prim-head > *')) {
             const cr = child.getBoundingClientRect();
-            const textClipped = child.classList.contains('dt-schema-badge') && child.scrollWidth > child.clientWidth + 1;
+            const textClipped = (child.classList.contains('dt-schema-badge') || child.parentElement.classList.contains('dt-prim-head')) && child.scrollWidth > child.clientWidth + 1;
             if (cr.right > pr.right + 1 || textClipped) {
               issues.push({ type: 'tokens-card-inner-overflow', sel: child.className || child.tagName, text: (child.textContent || '').slice(0, 40) });
             }
+          }
+        }
+        for (const card of d.querySelectorAll('.dt-prim-card')) {
+          const tops = new Set(Array.from(card.querySelectorAll('.dt-prim-chip')).map((ch) => Math.round(ch.getBoundingClientRect().top)));
+          if (tops.size > 1) issues.push({ type: 'prim-ramp-chips-wrapped', card: (card.querySelector('.dt-prim-head') || card).textContent.slice(0, 30), rows: tops.size });
+        }
+        const rootCs = win.getComputedStyle(d.documentElement);
+        for (const el of d.querySelectorAll('[data-kb-val]')) {
+          const expected = rootCs.getPropertyValue(el.dataset.kbVal).trim();
+          if (!expected || el.textContent.trim() !== expected) {
+            issues.push({ type: 'tokens-value-not-live', v: el.dataset.kbVal, shown: el.textContent.trim(), expected });
           }
         }
 

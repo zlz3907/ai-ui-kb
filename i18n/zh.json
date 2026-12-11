@@ -113,16 +113,16 @@
   },
   "tokens": {
     "title": "W3C DTCG 2025.10 视觉变量体系",
-    "subHtml": "严格遵循 <strong>W3C Design Tokens Community Group (DTCG) 2025.10</strong> 正式规范：结构化 <code>colorSpace</code> / <code>dimension</code> / <code>duration</code> / <code>shadow</code> 与三层别名架构，通过 <code>npm run tokens</code> 由 <code>design-tokens.json</code> 单源生成 <code>tokens.css</code>。点击任意条目即可复制 <code>var(--kb-*)</code>。",
+    "subHtml": "严格遵循 <strong>W3C Design Tokens Community Group (DTCG) 2025.10</strong> 正式规范（Format + Resolver）：结构化 <code>colorSpace</code> / <code>dimension</code> / <code>duration</code> / <code>shadow</code>，明暗主题由 <code>design-tokens.resolver.json</code> 的 <code>theme</code> 修饰器解析，<code>npm run tokens</code> 单源生成 <code>tokens.css</code>。本页所有数值均实时读取 <code>tokens.css</code>，点击任意条目即可复制 <code>var(--kb-*)</code>。",
     "openCss": "打开 tokens.css ↗",
     "specBtn": "DTCG 2025.10 规范 ↗",
     "schemaValidBadge": "W3C DTCG 2025.10 · WCAG AA {wcag} · {count} Tokens",
     "tier1Name": "原子标尺层（Primitive）",
     "tier1Desc": "纯 Slate 灰阶 0–950、4px 间距序列、标准 100 步进字重、圆角与原生缓动曲线，无任何业务耦合。",
-    "tier2Name": "语义映射层（Semantic）",
-    "tier2Desc": " 与 --kb-status-*-{fg,solid,soft}、--kb-accent、--kb-shadow-*，全量通过 WCAG AA 4.5:1 明暗对比度门禁。",
+    "tier2Name": "主题语义层（Theme · Resolver）",
+    "tier2Desc": " 等语义变量由 Resolver 的 light / dark 两个 context 解析：文字 >= 4.5:1（WCAG 1.4.3），交互描边、焦点环与图表 >= 3:1（WCAG 1.4.11）。",
     "tier3Name": "组件契约与流派皮肤层",
-    "tier3Desc": "真实组件契约（--kb-btn-* / --kb-input-* / --kb-card-* / --kb-table-* / --kb-badge-*）与独立隔离的 skin.* 美学皮肤预设。",
+    "tier3Desc": "组件契约（--kb-btn-* / --kb-input-* / --kb-card-* / --kb-table-* / --kb-badge-*）只引用 theme.*，随明暗自动切换；另有独立 skin.* 美学皮肤与 compat.* 兼容别名。",
     "sec1Title": "1. 统一 Slate 中性灰阶（Neutral Scale 0–950）& 原子彩色阶",
     "sec1Meta": "Pure Slate Ramp · Tier 1 Primitive",
     "primPalettesLabel": "原子品牌与状态色阶（Primitive Color Ramps · 400–800）",
@@ -138,7 +138,7 @@
     "compTitle": "Tier 3 · 组件契约映射表（Component Tokens · 24）",
     "compColVar": "组件变量 / JSON 路径",
     "compColAlias": "语义引用（DTCG Alias）",
-    "compColVal": "当前解析值",
+    "compColVal": "解析值（Light / Dark）",
     "themeColVar": "语义 CSS 变量",
     "themeColLight": "浅色模式（Light）",
     "themeColDark": "深色模式（Dark）",
@@ -150,16 +150,18 @@
       "text": "主标题与高对比正文墨色",
       "textSecondary": "次级说明与正文辅色",
       "textMuted": "时间戳、微标与占位弱文本",
-      "border": "极细分割线与容器描边",
-      "borderStrong": "输入框与交互控件强描边",
+      "border": "装饰性极细分割线（非交互）",
+      "borderStrong": "装饰性强调分割线（非交互）",
+      "borderInteractive": "输入框/选择器等交互控件边界（1.4.11 >= 3:1）",
       "accent": "主品牌交互前景色（文字/图标）",
       "successFg": "正向/通过状态文字前景（AA >= 4.5:1）",
       "warningFg": "预警/待审状态文字前景（AA >= 4.5:1）",
       "dangerFg": "危险/异常状态文字前景（AA >= 4.5:1）",
-      "infoFg": "信息/进行中状态文字前景（AA >= 4.5:1）"
+      "infoFg": "信息/进行中状态文字前景（AA >= 4.5:1）",
+      "focusRing": "键盘焦点双环（环色 1.4.11 >= 3:1）"
     },
     "sec2Title": "3. 语义状态色 & BI 数据可视化色板",
-    "sec2Meta": "色盲友好 · 含 WCAG AA 明暗自适应前景",
+    "sec2Meta": "图表系列明暗均 >= 3:1（WCAG 1.4.11）",
     "sec3Title": "4. 特征流派皮肤（Isolated Aesthetic Skins）& 毛玻璃材质",
     "sec3Meta": "与核心底座解耦 · Blur + skin.*",
     "glassTitle": "毛玻璃模糊与玻璃材质原语（Blur & skin.glass.*）",
@@ -173,99 +175,354 @@
     "sec7Meta": "10 Shadows · Light/Dark Adaptive + WCAG Focus",
     "sec8Title": "9. 动效物理曲线（点击试播）、交互因子 & Z-Index 叠层契约",
     "sec8Meta": "Duration · Easing · Opacity · Stacking",
-    "secSchemaTitle": "10. W3C DTCG 2025.10 格式契约与自动化同步",
-    "secSchemaMeta": "Single Source of Truth · WCAG AA CI Gate",
-    "schemaNoteHtml": "<code>tokens/design-tokens.json</code> 为唯一真理源（Tier 1 <code>primitive</code> → Tier 2 <code>semantic</code> → Tier 3 <code>component</code> + <code>skin</code>），已通过官方 <code>designtokens.org/schemas/2025.10/format.json</code> 校验及 37 项 WCAG 2.1 AA 对比度自动门禁；修改后运行 <code>npm run tokens</code> 即可同步生成 <code>tokens/tokens.css</code>。",
+    "secSchemaTitle": "10. W3C DTCG 2025.10 格式契约、Resolver 与自动化同步",
+    "secSchemaMeta": "Format + Resolver · WCAG AA CI Gate",
+    "schemaNoteHtml": "<code>tokens/design-tokens.resolver.json</code>（DTCG Resolver 2025.10）按 <code>foundation</code> 集合 → <code>theme</code> 修饰器（light / dark）解析 <code>design-tokens.json</code> 与 <code>themes/*.tokens.json</code>；所有文件均通过官方 Schema 校验，并由 {wcag} 项 WCAG 2.1 AA 对比度门禁（文字 1.4.3 + 非文字 1.4.11）把关。修改后运行 <code>npm run tokens</code> 同步生成 <code>tokens/tokens.css</code>。",
     "copyCmdBtn": "复制同步命令",
     "copiedCmd": "已复制命令：npm run tokens && npm run tokens:check",
     "zColVar": "Z-Index 变量",
     "zColVal": "层级值",
     "zColDesc": "适用组件与防冲突边界",
     "semanticChart": [
-      ["Success FG · Light/Dark AA", "--kb-status-success-fg", "var(--kb-status-success-fg)"],
-      ["Warning FG · Light/Dark AA", "--kb-status-warning-fg", "var(--kb-status-warning-fg)"],
-      ["Danger FG · Light/Dark AA", "--kb-status-danger-fg", "var(--kb-status-danger-fg)"],
-      ["Info FG · Light/Dark AA", "--kb-status-info-fg", "var(--kb-status-info-fg)"],
-      ["Chart 1 · 主序列 Indigo", "--kb-chart-1", "var(--kb-chart-1)"],
-      ["Chart 2 · 对比序列 Sky", "--kb-chart-2", "var(--kb-chart-2)"],
-      ["Chart 3 · 利润/留存 Emerald", "--kb-chart-3", "var(--kb-chart-3)"],
-      ["Chart 4 · 预算基线 Amber", "--kb-chart-4", "var(--kb-chart-4)"],
-      ["Chart 5 · 政企大客 Violet", "--kb-chart-5", "var(--kb-chart-5)"],
-      ["Chart 6 · 上期基准 Slate", "--kb-chart-6", "var(--kb-chart-6)"]
+      [
+        "Success FG · Light/Dark AA",
+        "--kb-status-success-fg",
+        "var(--kb-status-success-fg)"
+      ],
+      [
+        "Warning FG · Light/Dark AA",
+        "--kb-status-warning-fg",
+        "var(--kb-status-warning-fg)"
+      ],
+      [
+        "Danger FG · Light/Dark AA",
+        "--kb-status-danger-fg",
+        "var(--kb-status-danger-fg)"
+      ],
+      [
+        "Info FG · Light/Dark AA",
+        "--kb-status-info-fg",
+        "var(--kb-status-info-fg)"
+      ],
+      [
+        "Chart 1 · 主序列 Indigo",
+        "--kb-chart-1",
+        "var(--kb-chart-1)"
+      ],
+      [
+        "Chart 2 · 对比序列 Sky",
+        "--kb-chart-2",
+        "var(--kb-chart-2)"
+      ],
+      [
+        "Chart 3 · 利润/留存 Emerald",
+        "--kb-chart-3",
+        "var(--kb-chart-3)"
+      ],
+      [
+        "Chart 4 · 预算基线 Amber",
+        "--kb-chart-4",
+        "var(--kb-chart-4)"
+      ],
+      [
+        "Chart 5 · 政企大客 Violet",
+        "--kb-chart-5",
+        "var(--kb-chart-5)"
+      ],
+      [
+        "Chart 6 · 上期基准 Slate",
+        "--kb-chart-6",
+        "var(--kb-chart-6)"
+      ]
     ],
     "typeScale": [
-      ["--kb-text-display", "Display · 展示级大标题", "重塑高精度企业级工作台体验", "2rem (32px) / 800 / 1.15", "font-size:var(--kb-text-display);font-weight:var(--kb-text-display-weight);line-height:var(--kb-text-display-leading);letter-spacing:var(--kb-text-display-tracking);"],
-      ["--kb-text-metric", "Metric · 驾驶舱核心指标", "¥ 14,280,500", "2rem (32px) / 800 / 1.10 · tabular", "font-size:var(--kb-text-metric);font-weight:var(--kb-text-metric-weight);line-height:var(--kb-text-metric-leading);letter-spacing:var(--kb-text-metric-tracking);font-variant-numeric:tabular-nums;"],
-      ["--kb-text-h1", "H1 · 页面主标题", "AI 视觉与 UI 知识库工作台", "1.5rem (24px) / 700 / 1.25", "font-size:var(--kb-text-h1);font-weight:var(--kb-text-h1-weight);line-height:var(--kb-text-h1-leading);letter-spacing:var(--kb-text-h1-tracking);"],
-      ["--kb-text-h2", "H2 · 模块与看板分组标题", "Q4 经营毛利与现金流走势", "1.125rem (18px) / 700 / 1.35", "font-size:var(--kb-text-h2);font-weight:var(--kb-text-h2-weight);line-height:var(--kb-text-h2-leading);letter-spacing:var(--kb-text-h2-tracking);"],
-      ["--kb-text-h3", "H3 · 卡片标题与抽屉小节", "华东区重点合同履约状态", "0.9375rem (15px) / 600 / 1.40", "font-size:var(--kb-text-h3);font-weight:var(--kb-text-h3-weight);line-height:var(--kb-text-h3-leading);letter-spacing:var(--kb-text-h3-tracking);"],
-      ["--kb-text-body", "Body · 标准正文与表单输入", "用克制的排版层级与 1px 细线替代冗余阴影盒子。", "0.875rem (14px) / 400 / 1.60", "font-size:var(--kb-text-body);font-weight:var(--kb-text-body-weight);line-height:var(--kb-text-body-leading);letter-spacing:var(--kb-text-body-tracking);"],
-      ["--kb-text-body-sm", "Body SM · 高密度表格正文", "PRJ-2026-084 · 核心算力平台二期交付", "0.8125rem (13px) / 400 / 1.50", "font-size:var(--kb-text-body-sm);font-weight:var(--kb-text-body-sm-weight);line-height:var(--kb-text-body-sm-leading);letter-spacing:var(--kb-text-body-sm-tracking);"],
-      ["--kb-text-caption", "Caption · 坐标轴与时间戳", "数据更新时间 2026-12-08 09:41 · 口径：含税净额", "0.75rem (12px) / 500 / 1.40", "font-size:var(--kb-text-caption);font-weight:var(--kb-text-caption-weight);line-height:var(--kb-text-caption-leading);letter-spacing:var(--kb-text-caption-tracking);color:var(--wb-text-2);"],
-      ["--kb-text-micro", "Micro Mono · 眉标与编码", "W3C DTCG 2025.10 · TIER-2 SEMANTIC TOKEN", "0.6875rem (11px) / 600 / 1.30", "font-family:var(--kb-font-mono);font-size:var(--kb-text-micro);font-weight:var(--kb-text-micro-weight);line-height:var(--kb-text-micro-leading);letter-spacing:var(--kb-text-micro-tracking);color:var(--wb-accent);"]
+      [
+        "--kb-text-display",
+        "Display · 展示级大标题",
+        "重塑高精度企业级工作台体验",
+        "font-size:var(--kb-text-display);font-weight:var(--kb-text-display-weight);line-height:var(--kb-text-display-leading);letter-spacing:var(--kb-text-display-tracking);"
+      ],
+      [
+        "--kb-text-metric",
+        "Metric · 驾驶舱核心指标",
+        "¥ 14,280,500",
+        "font-size:var(--kb-text-metric);font-weight:var(--kb-text-metric-weight);line-height:var(--kb-text-metric-leading);letter-spacing:var(--kb-text-metric-tracking);font-variant-numeric:tabular-nums;"
+      ],
+      [
+        "--kb-text-h1",
+        "H1 · 页面主标题",
+        "AI 视觉与 UI 知识库工作台",
+        "font-size:var(--kb-text-h1);font-weight:var(--kb-text-h1-weight);line-height:var(--kb-text-h1-leading);letter-spacing:var(--kb-text-h1-tracking);"
+      ],
+      [
+        "--kb-text-h2",
+        "H2 · 模块与看板分组标题",
+        "Q4 经营毛利与现金流走势",
+        "font-size:var(--kb-text-h2);font-weight:var(--kb-text-h2-weight);line-height:var(--kb-text-h2-leading);letter-spacing:var(--kb-text-h2-tracking);"
+      ],
+      [
+        "--kb-text-h3",
+        "H3 · 卡片标题与抽屉小节",
+        "华东区重点合同履约状态",
+        "font-size:var(--kb-text-h3);font-weight:var(--kb-text-h3-weight);line-height:var(--kb-text-h3-leading);letter-spacing:var(--kb-text-h3-tracking);"
+      ],
+      [
+        "--kb-text-body",
+        "Body · 标准正文与表单输入",
+        "用克制的排版层级与 1px 细线替代冗余阴影盒子。",
+        "font-size:var(--kb-text-body);font-weight:var(--kb-text-body-weight);line-height:var(--kb-text-body-leading);letter-spacing:var(--kb-text-body-tracking);"
+      ],
+      [
+        "--kb-text-body-sm",
+        "Body SM · 高密度表格正文",
+        "PRJ-2026-084 · 核心算力平台二期交付",
+        "font-size:var(--kb-text-body-sm);font-weight:var(--kb-text-body-sm-weight);line-height:var(--kb-text-body-sm-leading);letter-spacing:var(--kb-text-body-sm-tracking);"
+      ],
+      [
+        "--kb-text-caption",
+        "Caption · 坐标轴与时间戳",
+        "数据更新时间 2026-12-08 09:41 · 口径：含税净额",
+        "font-size:var(--kb-text-caption);font-weight:var(--kb-text-caption-weight);line-height:var(--kb-text-caption-leading);letter-spacing:var(--kb-text-caption-tracking);color:var(--wb-text-2);"
+      ],
+      [
+        "--kb-text-micro",
+        "Micro Mono · 眉标与编码",
+        "W3C DTCG 2025.10 · TIER-2 SEMANTIC TOKEN",
+        "font-family:var(--kb-font-mono);font-size:var(--kb-text-micro);font-weight:var(--kb-text-micro-weight);line-height:var(--kb-text-micro-leading);letter-spacing:var(--kb-text-micro-tracking);color:var(--wb-accent);"
+      ]
     ],
     "spacing": [
-      ["--kb-space-0", 0, "零间距重置基线"],
-      ["--kb-space-1", 4, "图标与文字微间距"],
-      ["--kb-space-2", 8, "紧凑按钮组、高密度 ERP 单元格内边距"],
-      ["--kb-space-3", 12, "列表项间距、紧凑卡片间距"],
-      ["--kb-space-4", 16, "移动端标准边距、卡片默认内边距"],
-      ["--kb-space-5", 20, "舒适面板内边距"],
-      ["--kb-space-6", 24, "看板模块间距、桌面容器留白"],
-      ["--kb-space-8", 32, "页面区块分隔节奏"],
-      ["--kb-space-10", 40, "Hero 呼吸间距"],
-      ["--kb-touch-min", 44, "Apple HIG / WCAG 移动端最小触控热区"],
-      ["--kb-space-12", 48, "大章节呼吸留白"],
-      ["--kb-space-16", 64, "编辑风 Hero 纵向节奏"]
+      [
+        "--kb-space-0",
+        "零间距重置基线"
+      ],
+      [
+        "--kb-space-1",
+        "图标与文字微间距"
+      ],
+      [
+        "--kb-space-2",
+        "紧凑按钮组、高密度 ERP 单元格内边距"
+      ],
+      [
+        "--kb-space-3",
+        "列表项间距、紧凑卡片间距"
+      ],
+      [
+        "--kb-space-4",
+        "移动端标准边距、卡片默认内边距"
+      ],
+      [
+        "--kb-space-5",
+        "舒适面板内边距"
+      ],
+      [
+        "--kb-space-6",
+        "看板模块间距、桌面容器留白"
+      ],
+      [
+        "--kb-space-8",
+        "页面区块分隔节奏"
+      ],
+      [
+        "--kb-space-10",
+        "Hero 呼吸间距"
+      ],
+      [
+        "--kb-touch-min",
+        "Apple HIG / WCAG 移动端最小触控热区"
+      ],
+      [
+        "--kb-space-12",
+        "大章节呼吸留白"
+      ],
+      [
+        "--kb-space-16",
+        "编辑风 Hero 纵向节奏"
+      ]
     ],
     "breakpoints": [
-      ["--kb-bp-xs", "375px · 手机 H5"],
-      ["--kb-bp-sm", "640px · 企微侧栏"],
-      ["--kb-bp-md", "768px · 平板分栏"],
-      ["--kb-bp-lg", "1024px · 紧凑看板"],
-      ["--kb-bp-xl", "1280px · 全宽驾驶舱"]
+      [
+        "--kb-bp-xs",
+        "手机 H5"
+      ],
+      [
+        "--kb-bp-sm",
+        "企微侧栏"
+      ],
+      [
+        "--kb-bp-md",
+        "平板分栏"
+      ],
+      [
+        "--kb-bp-lg",
+        "紧凑看板"
+      ],
+      [
+        "--kb-bp-xl",
+        "全宽驾驶舱"
+      ]
     ],
     "elevations": [
-      ["Shadow SM · 明暗自适应", "--kb-shadow-sm", "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-sm);border:1px solid var(--kb-border);"],
-      ["Shadow MD · 明暗自适应", "--kb-shadow-md", "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-md);border:1px solid var(--kb-border);"],
-      ["Shadow LG · 明暗自适应", "--kb-shadow-lg", "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-lg);border:1px solid var(--kb-border);"],
-      ["Focus Ring · 键盘无障碍聚焦", "--kb-focus-ring", "background:var(--kb-card);color:var(--kb-accent);border:1px solid var(--kb-accent);box-shadow:var(--kb-focus-ring);"],
-      ["Ceramic Outset · 陶瓷浮雕", "--kb-shadow-ceramic-outset", "background:#efece6;color:#2c2825;box-shadow:6px 6px 14px rgba(166,158,145,0.32),-5px -5px 12px rgba(255,255,255,0.92);"],
-      ["Ceramic Inset · 陶瓷内凹", "--kb-shadow-ceramic-inset", "background:#efece6;color:#2c2825;box-shadow:var(--kb-shadow-ceramic-inset);"],
-      ["Obsidian Gold · 曜石黑金", "--kb-shadow-obsidian-gold", "background:#0e1015;color:#dfb86c;box-shadow:0 12px 24px -8px rgba(0,0,0,0.65),0 0 0 1px rgba(223,184,108,0.34);"],
-      ["Brutal SM · 紧凑硬阴影", "--kb-shadow-brutal-sm", "background:#c8ff00;color:#111111;border:2px solid #111111;box-shadow:var(--kb-shadow-brutal-sm);"],
-      ["Brutal MD · 主卡片硬阴影", "--kb-shadow-brutal-md", "background:#c8ff00;color:#111111;border:2px solid #111111;box-shadow:4px 4px 0 #111111;"],
-      ["Glass · 空间磨砂顶光", "--kb-shadow-glass", "background:linear-gradient(135deg,#1e293b,#0f172a);color:#f8fafc;border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 14px 28px -10px rgba(3,7,18,0.5);"]
+      [
+        "Shadow SM · 明暗自适应",
+        "--kb-shadow-sm",
+        "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-sm);border:1px solid var(--kb-border);"
+      ],
+      [
+        "Shadow MD · 明暗自适应",
+        "--kb-shadow-md",
+        "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-md);border:1px solid var(--kb-border);"
+      ],
+      [
+        "Shadow LG · 明暗自适应",
+        "--kb-shadow-lg",
+        "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-lg);border:1px solid var(--kb-border);"
+      ],
+      [
+        "Focus Ring · 键盘无障碍聚焦",
+        "--kb-focus-ring",
+        "background:var(--kb-card);color:var(--kb-accent);border:1px solid var(--kb-border-interactive);box-shadow:var(--kb-focus-ring);"
+      ],
+      [
+        "Ceramic Outset · 陶瓷浮雕",
+        "--kb-shadow-ceramic-outset",
+        "background:var(--kb-surface-canvas-ceramic);color:#2c2825;box-shadow:var(--kb-shadow-ceramic-outset);"
+      ],
+      [
+        "Ceramic Inset · 陶瓷内凹",
+        "--kb-shadow-ceramic-inset",
+        "background:var(--kb-surface-canvas-ceramic);color:#2c2825;box-shadow:var(--kb-shadow-ceramic-inset);"
+      ],
+      [
+        "Obsidian Gold · 曜石黑金",
+        "--kb-shadow-obsidian-gold",
+        "background:var(--kb-surface-obsidian);color:var(--kb-accent-gold);box-shadow:var(--kb-shadow-obsidian-gold);"
+      ],
+      [
+        "Brutal SM · 紧凑硬阴影",
+        "--kb-shadow-brutal-sm",
+        "background:var(--kb-accent-acid-lime);color:var(--kb-ink-brutal);border:2px solid var(--kb-ink-brutal);box-shadow:var(--kb-shadow-brutal-sm);"
+      ],
+      [
+        "Brutal MD · 主卡片硬阴影",
+        "--kb-shadow-brutal-md",
+        "background:var(--kb-accent-acid-lime);color:var(--kb-ink-brutal);border:2px solid var(--kb-ink-brutal);box-shadow:var(--kb-shadow-brutal-md);"
+      ],
+      [
+        "Glass · 空间磨砂顶光",
+        "--kb-shadow-glass",
+        "background:linear-gradient(135deg,#1e293b,#0f172a);color:#f8fafc;border:1px solid var(--kb-glass-border);box-shadow:var(--kb-shadow-glass);"
+      ]
     ],
     "motions": [
-      ["Out Expo · 抽屉与弹层显影", "--kb-ease-out-expo", "cubic-bezier(0.16, 1, 0.3, 1)", "420ms"],
-      ["Spring Snappy · 按压回弹与 Bento", "--kb-ease-spring-snappy", "cubic-bezier(0.22, 1, 0.36, 1)", "300ms"],
-      ["Spring Bouncy · 灵动岛与胶囊滑块", "--kb-ease-spring-bouncy", "cubic-bezier(0.34, 1.56, 0.64, 1)", "380ms"],
-      ["Tactile Press · 机械按键闭合", "--kb-ease-tactile", "cubic-bezier(0.4, 0, 0.2, 1)", "160ms"]
+      [
+        "Out Expo · 抽屉与弹层显影",
+        "--kb-ease-out-expo",
+        "--kb-duration-slow"
+      ],
+      [
+        "Spring Snappy · 按压回弹与 Bento",
+        "--kb-ease-spring-snappy",
+        "--kb-duration-base"
+      ],
+      [
+        "Spring Bouncy · 灵动岛与胶囊滑块",
+        "--kb-ease-spring-bouncy",
+        "--kb-duration-slow"
+      ],
+      [
+        "Tactile Press · 机械按键闭合",
+        "--kb-ease-tactile",
+        "--kb-duration-fast"
+      ]
     ],
     "durations": [
-      ["--kb-duration-instant", "90ms · 按下"],
-      ["--kb-duration-fast", "160ms · 微交互"],
-      ["--kb-duration-base", "260ms · 标准切换"],
-      ["--kb-duration-slow", "420ms · 抽屉翻转"],
-      ["--kb-duration-ambient", "8000ms · 环境循环"],
-      ["--kb-opacity-disabled", "0.45 · 禁用态"],
-      ["--kb-opacity-muted", "0.65 · 次级弱化"],
-      ["--kb-opacity-subtle", "0.84 · 悬停柔和"],
-      ["--kb-press-scale", "0.97 · 卡片按压"],
-      ["--kb-press-scale-btn", "0.95 · 按钮按压"],
-      ["--kb-tilt-max", "10deg · 3D 倾角"],
-      ["--kb-scroll-cancel", "8px · 滚动取消"]
+      [
+        "--kb-duration-instant",
+        "按下"
+      ],
+      [
+        "--kb-duration-fast",
+        "微交互"
+      ],
+      [
+        "--kb-duration-base",
+        "标准切换"
+      ],
+      [
+        "--kb-duration-slow",
+        "抽屉翻转"
+      ],
+      [
+        "--kb-duration-ambient",
+        "环境循环"
+      ],
+      [
+        "--kb-opacity-disabled",
+        "禁用态"
+      ],
+      [
+        "--kb-opacity-muted",
+        "次级弱化"
+      ],
+      [
+        "--kb-opacity-subtle",
+        "悬停柔和"
+      ],
+      [
+        "--kb-press-scale",
+        "卡片按压"
+      ],
+      [
+        "--kb-press-scale-btn",
+        "按钮按压"
+      ],
+      [
+        "--kb-tilt-max",
+        "3D 倾角"
+      ],
+      [
+        "--kb-scroll-cancel",
+        "滚动取消"
+      ]
     ],
     "zLayers": [
-      ["--kb-z-base", "0", "默认文档流与页面底板"],
-      ["--kb-z-dropdown", "20", "下拉菜单、图表十字线 Tooltip、自动补全"],
-      ["--kb-z-sticky", "30", "吸顶表头、滚动磨砂顶栏、左侧导航"],
-      ["--kb-z-overlay", "40", "暗色遮罩层（Backdrop Scrim）、移动端抽屉"],
-      ["--kb-z-modal", "50", "弹窗、底部拖拽抽屉、⌘K 命令面板"],
-      ["--kb-z-popover", "60", "毛玻璃动作面板、多选悬浮批量浮条"],
-      ["--kb-z-toast", "80", "灵动岛胶囊通知与全局系统告警"]
-    ]
+      [
+        "--kb-z-base",
+        "默认文档流与页面底板"
+      ],
+      [
+        "--kb-z-dropdown",
+        "下拉菜单、图表十字线 Tooltip、自动补全"
+      ],
+      [
+        "--kb-z-sticky",
+        "吸顶表头、滚动磨砂顶栏、左侧导航"
+      ],
+      [
+        "--kb-z-overlay",
+        "暗色遮罩层（Backdrop Scrim）、移动端抽屉"
+      ],
+      [
+        "--kb-z-modal",
+        "弹窗、底部拖拽抽屉、⌘K 命令面板"
+      ],
+      [
+        "--kb-z-popover",
+        "毛玻璃动作面板、多选悬浮批量浮条"
+      ],
+      [
+        "--kb-z-toast",
+        "灵动岛胶囊通知与全局系统告警"
+      ]
+    ],
+    "compatTitle": "兼容别名对照表（compat.* · $deprecated → 推荐变量）",
+    "compatColVar": "CSS 变量 / JSON 路径",
+    "compatColVal": "当前值",
+    "compatColStatus": "状态与迁移建议",
+    "compatSkin": "皮肤别名（稳定）",
+    "compatDeprecated": "已弃用"
   },
   "interactions": {
     "title": "移动端 H5 交互与兼容规范",
@@ -282,10 +539,26 @@
     "colBase": "工程底线",
     "colCompat": "兼容与性能守则",
     "rows": [
-      ["触控按压", "<code>-webkit-tap-highlight-color: transparent</code> + <code>touch-action: manipulation</code>", "Pointer 事件判定移动 &gt; 8px 立即撤销 <code>.is-pressed</code>"],
-      ["3D 微光倾斜", "<code>perspective(960px)</code> + CSS 变量 <code>--rx/--ry/--mx/--my</code>", "必须 <code>requestAnimationFrame</code> 合帧；遵守 <code>prefers-reduced-motion</code>"],
-      ["毛玻璃兼容", "同时声明 <code>-webkit-backdrop-filter</code> 与 <code>backdrop-filter</code>", "提供 <code>@supports</code> 半实底兜底；列表视口不超过 3 个大面积模糊层"],
-      ["H5 通用底线", "最小热区 <code>44×44px</code>；数字开启 <code>tabular-nums</code>", "全屏用 <code>100dvh</code>；底部留足 <code>env(safe-area-inset-bottom)</code>"]
+      [
+        "触控按压",
+        "<code>-webkit-tap-highlight-color: transparent</code> + <code>touch-action: manipulation</code>",
+        "Pointer 事件判定移动 &gt; 8px 立即撤销 <code>.is-pressed</code>"
+      ],
+      [
+        "3D 微光倾斜",
+        "<code>perspective(960px)</code> + CSS 变量 <code>--rx/--ry/--mx/--my</code>",
+        "必须 <code>requestAnimationFrame</code> 合帧；遵守 <code>prefers-reduced-motion</code>"
+      ],
+      [
+        "毛玻璃兼容",
+        "同时声明 <code>-webkit-backdrop-filter</code> 与 <code>backdrop-filter</code>",
+        "提供 <code>@supports</code> 半实底兜底；列表视口不超过 3 个大面积模糊层"
+      ],
+      [
+        "H5 通用底线",
+        "最小热区 <code>44×44px</code>；数字开启 <code>tabular-nums</code>",
+        "全屏用 <code>100dvh</code>；底部留足 <code>env(safe-area-inset-bottom)</code>"
+      ]
     ]
   },
   "adapters": {
@@ -297,11 +570,31 @@
     "colUsage": "使用方式",
     "tw4Title": "Tailwind v4 极简接入示例",
     "rows": [
-      ["原生 H5 / CSS3 / JS", "<code>tokens/tokens.css</code> + <code>components/**/*.html</code>", "零依赖直接运行，或在展台点击「复制纯片段」嵌入已有页面"],
-      ["Tailwind CSS v4", "<code>adapters/tailwind/tailwind-theme.css</code>", "<code>@import</code> 映射全部 <code>--kb-*</code> 到 <code>@theme</code> 与 <code>@utility</code>"],
-      ["Tailwind CSS v3", "<code>adapters/tailwind/tailwind.preset.js</code>", "在 <code>tailwind.config.js</code> 中挂载 <code>presets: [aiUiKbPreset]</code>"],
-      ["Headless 原语", "<code>adapters/headless/interactions.js</code> (+ <code>.d.ts</code>)", "框架无关 <code>createTactilePress</code> / <code>createTiltShimmer</code>，带 <code>destroy()</code>"],
-      ["Vue 3 SFC", "<code>adapters/vue3/composables.ts</code> + <code>ObsidianVipCard.vue</code>", "提供 <code>useTactilePress</code> / <code>useTiltShimmer</code> / <code>vTactile</code> 指令"]
+      [
+        "原生 H5 / CSS3 / JS",
+        "<code>tokens/tokens.css</code> + <code>components/**/*.html</code>",
+        "零依赖直接运行，或在展台点击「复制纯片段」嵌入已有页面"
+      ],
+      [
+        "Tailwind CSS v4",
+        "<code>adapters/tailwind/tailwind-theme.css</code>",
+        "<code>@import</code> 映射全部 <code>--kb-*</code> 到 <code>@theme</code> 与 <code>@utility</code>"
+      ],
+      [
+        "Tailwind CSS v3",
+        "<code>adapters/tailwind/tailwind.preset.js</code>",
+        "在 <code>tailwind.config.js</code> 中挂载 <code>presets: [aiUiKbPreset]</code>"
+      ],
+      [
+        "Headless 原语",
+        "<code>adapters/headless/interactions.js</code> (+ <code>.d.ts</code>)",
+        "框架无关 <code>createTactilePress</code> / <code>createTiltShimmer</code>，带 <code>destroy()</code>"
+      ],
+      [
+        "Vue 3 SFC",
+        "<code>adapters/vue3/composables.ts</code> + <code>ObsidianVipCard.vue</code>",
+        "提供 <code>useTactilePress</code> / <code>useTiltShimmer</code> / <code>vTactile</code> 指令"
+      ]
     ]
   },
   "antiPatterns": {
@@ -312,17 +605,61 @@
     "colDont": "❌ DON'T（禁止写法）",
     "colDo": "✅ DO（推荐标准）",
     "rules": [
-      ["1. 盒中盒 / 卡片套卡片", "外层套大阴影圆角卡，里层再套 3 层小阴影卡，视觉杂乱拥挤", "同一单元最多 2 层容器，用底色或 1px 细线分区，遵守 innerRadius = outerRadius - padding"],
-      ["2. 塑料感默认蓝紫渐变", "无脑写 #667eea → #764ba2 配重黑阴影，所有页面同质化", "每次锁定 1 种主导流派，所有色值与阴影引用 tokens/tokens.css 的 --kb-* 变量"],
-      ["3. 纯 :active 滑动误触闪烁", "上下滑动页面时卡片反复闪缩，且 iOS 出现灰色矩形高亮框", "设 -webkit-tap-highlight-color: transparent，用 Pointer 移动 >8px 自动取消按压"],
-      ["4. 裸写 backdrop-filter", "缺少 -webkit- 前缀与降级底色，低端 WebView 文字直接糊掉", "先写高可读半实底，再用 @supports 渐进开启 blur() saturate(180%) 与 isolation: isolate"],
-      ["5. 热区过小 & 忽视安全区", "16px 小叉按钮点不到；贴底操作栏被 iPhone 底部黑条遮挡", "热区 ≥ 44×44px，全屏用 100dvh，底部预留 calc(16px + env(safe-area-inset-bottom))"],
-      ["6. 动态数字跳动抖动", "倒计时/金额/Token 速率用比例字体导致整行左右晃动", "强制开启 font-variant-numeric: tabular-nums"],
-      ["7. 仅桌面 Hover 可达交互", "核心功能藏在 :hover 下，手机端用户无法触达", "核心交互基于 Click/Tap/Pointer 拖拽，3D 倾角尊重 prefers-reduced-motion"],
-      ["8. 依赖脆弱外链图床/CDN", "断网直接裂图或阻塞渲染，知识库随时间腐烂", "基准件坚持零依赖单文件 HTML + CSS 材质 + 内联 SVG + 系统字体栈"],
-      ["9. 文字溢出边界与换行错位", "Flex 子项漏写 min-width: 0 导致文字撑出容器，按钮/胶囊被挤成竖条或同行卡片底线不齐", "文本容器必加 min-width: 0 + 截断/折行策略，按钮/图标/状态徽章加 flex-shrink: 0 + white-space: nowrap，多行卡统一 stretch + margin-top: auto"],
-      ["10. 原生 <button> 做卡片默认垂直居中", "用 <button> 当网格卡片或色块单元时，浏览器默认把内容垂直居中，导致字数少的格子整体下沉错位", "统一使用 .kb-card-btn 重置：display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left; font: inherit;"],
-      ["11. 裸写原生 <select> 箭头贴边与黑框", "不写 appearance: none 直接设圆角/高度，导致内置箭头死贴右边框、macOS/WebView 文字上飘，点开还弹直角黑框菜单", "轻量场景用 .kb-select 重置（appearance: none + 自绘 SVG 箭头 + background-color）；高质感筛选栏优先用自绘圆角浮层 Select（如 DV-27）"]
+      [
+        "1. 盒中盒 / 卡片套卡片",
+        "外层套大阴影圆角卡，里层再套 3 层小阴影卡，视觉杂乱拥挤",
+        "同一单元最多 2 层容器，用底色或 1px 细线分区，遵守 innerRadius = outerRadius - padding"
+      ],
+      [
+        "2. 塑料感默认蓝紫渐变",
+        "无脑写 #667eea → #764ba2 配重黑阴影，所有页面同质化",
+        "每次锁定 1 种主导流派，所有色值与阴影引用 tokens/tokens.css 的 --kb-* 变量"
+      ],
+      [
+        "3. 纯 :active 滑动误触闪烁",
+        "上下滑动页面时卡片反复闪缩，且 iOS 出现灰色矩形高亮框",
+        "设 -webkit-tap-highlight-color: transparent，用 Pointer 移动 >8px 自动取消按压"
+      ],
+      [
+        "4. 裸写 backdrop-filter",
+        "缺少 -webkit- 前缀与降级底色，低端 WebView 文字直接糊掉",
+        "先写高可读半实底，再用 @supports 渐进开启 blur() saturate(180%) 与 isolation: isolate"
+      ],
+      [
+        "5. 热区过小 & 忽视安全区",
+        "16px 小叉按钮点不到；贴底操作栏被 iPhone 底部黑条遮挡",
+        "热区 ≥ 44×44px，全屏用 100dvh，底部预留 calc(16px + env(safe-area-inset-bottom))"
+      ],
+      [
+        "6. 动态数字跳动抖动",
+        "倒计时/金额/Token 速率用比例字体导致整行左右晃动",
+        "强制开启 font-variant-numeric: tabular-nums"
+      ],
+      [
+        "7. 仅桌面 Hover 可达交互",
+        "核心功能藏在 :hover 下，手机端用户无法触达",
+        "核心交互基于 Click/Tap/Pointer 拖拽，3D 倾角尊重 prefers-reduced-motion"
+      ],
+      [
+        "8. 依赖脆弱外链图床/CDN",
+        "断网直接裂图或阻塞渲染，知识库随时间腐烂",
+        "基准件坚持零依赖单文件 HTML + CSS 材质 + 内联 SVG + 系统字体栈"
+      ],
+      [
+        "9. 文字溢出边界与换行错位",
+        "Flex 子项漏写 min-width: 0 导致文字撑出容器，按钮/胶囊被挤成竖条或同行卡片底线不齐",
+        "文本容器必加 min-width: 0 + 截断/折行策略，按钮/图标/状态徽章加 flex-shrink: 0 + white-space: nowrap，多行卡统一 stretch + margin-top: auto"
+      ],
+      [
+        "10. 原生 <button> 做卡片默认垂直居中",
+        "用 <button> 当网格卡片或色块单元时，浏览器默认把内容垂直居中，导致字数少的格子整体下沉错位",
+        "统一使用 .kb-card-btn 重置：display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left; font: inherit;"
+      ],
+      [
+        "11. 裸写原生 <select> 箭头贴边与黑框",
+        "不写 appearance: none 直接设圆角/高度，导致内置箭头死贴右边框、macOS/WebView 文字上飘，点开还弹直角黑框菜单",
+        "轻量场景用 .kb-select 重置（appearance: none + 自绘 SVG 箭头 + background-color）；高质感筛选栏优先用自绘圆角浮层 Select（如 DV-27）"
+      ]
     ]
   },
   "standards": {
@@ -339,17 +676,57 @@
     "colEngLib": "推荐工程内核",
     "colEngHow": "与 ai-ui-kb 视觉皮肤的结合方式",
     "icons": [
-      ["Tabler Icons", "@tabler/icons-vue", "首选主力 · 5,800+ 工业精准线框（推荐 stroke=1.5）", "ERP (TPL-15) · 企微 · 德系工业 (TPL-2)"],
-      ["Lucide", "lucide-vue-next / lucide-react", "极简克制 · Linear / Vercel / shadcn 同款几何线框", "Fey 终端 (TPL-1) · ⌘K (FX-2) · 瑞士年报 (TPL-3)"],
-      ["Phosphor Icons", "@phosphor-icons/vue", "独家 duotone 双色半透明字重 · 空间层次感拉满", "Apple Spatial Bento (TPL-4) · AI 协同 · 毛玻璃"],
-      ["Iconify", "unplugin-icons", "编译期按需内联 SVG · 零运行时包体积", "多项目统一图标工程底座"]
+      [
+        "Tabler Icons",
+        "@tabler/icons-vue",
+        "首选主力 · 5,800+ 工业精准线框（推荐 stroke=1.5）",
+        "ERP (TPL-15) · 企微 · 德系工业 (TPL-2)"
+      ],
+      [
+        "Lucide",
+        "lucide-vue-next / lucide-react",
+        "极简克制 · Linear / Vercel / shadcn 同款几何线框",
+        "Fey 终端 (TPL-1) · ⌘K (FX-2) · 瑞士年报 (TPL-3)"
+      ],
+      [
+        "Phosphor Icons",
+        "@phosphor-icons/vue",
+        "独家 duotone 双色半透明字重 · 空间层次感拉满",
+        "Apple Spatial Bento (TPL-4) · AI 协同 · 毛玻璃"
+      ],
+      [
+        "Iconify",
+        "unplugin-icons",
+        "编译期按需内联 SVG · 零运行时包体积",
+        "多项目统一图标工程底座"
+      ]
     ],
     "engines": [
-      ["表格内核（通用 / 重度 ERP）", "TanStack Table v8 · vxe-table v4 · AG Grid Enterprise", "通用表用 TanStack；Vue 3 替代 DevExpress 用 vxe-table；超重型拖拽分组用 AG Grid → 统一套用 TPL-15 / DV-25 / DV-26 / FM-23 现代皮肤"],
-      ["无障碍弹层与检索", "Reka UI (Vue 3) / Radix (React)", "托管焦点陷阱、键盘导航、防溢出定位 → 套用 FM-2 / OV-4 玻璃与弹簧皮肤"],
-      ["表单校验", "VeeValidate + Zod / React Hook Form", "Schema 级类型安全校验 → 套用 FM-1..23 浮动标签与校验动效皮肤"],
-      ["数据可视化", "内联 SVG（微图）+ ECharts 5（复杂 BI）", "微图/瀑布/同心环优先零依赖 SVG；ECharts 强制注入 --kb-chart-1..6 禁用默认花哨配色"],
-      ["微动效与字体", "CSS 弹簧 + motion-v / Geist + JetBrains Mono", "常规微交互零依赖 CSS；列表重排用 motion-v；数据统一开启 tabular-nums"]
+      [
+        "表格内核（通用 / 重度 ERP）",
+        "TanStack Table v8 · vxe-table v4 · AG Grid Enterprise",
+        "通用表用 TanStack；Vue 3 替代 DevExpress 用 vxe-table；超重型拖拽分组用 AG Grid → 统一套用 TPL-15 / DV-25 / DV-26 / FM-23 现代皮肤"
+      ],
+      [
+        "无障碍弹层与检索",
+        "Reka UI (Vue 3) / Radix (React)",
+        "托管焦点陷阱、键盘导航、防溢出定位 → 套用 FM-2 / OV-4 玻璃与弹簧皮肤"
+      ],
+      [
+        "表单校验",
+        "VeeValidate + Zod / React Hook Form",
+        "Schema 级类型安全校验 → 套用 FM-1..23 浮动标签与校验动效皮肤"
+      ],
+      [
+        "数据可视化",
+        "内联 SVG（微图）+ ECharts 5（复杂 BI）",
+        "微图/瀑布/同心环优先零依赖 SVG；ECharts 强制注入 --kb-chart-1..6 禁用默认花哨配色"
+      ],
+      [
+        "微动效与字体",
+        "CSS 弹簧 + motion-v / Geist + JetBrains Mono",
+        "常规微交互零依赖 CSS；列表重排用 motion-v；数据统一开启 tabular-nums"
+      ]
     ]
   },
   "ai": {

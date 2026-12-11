@@ -394,12 +394,16 @@ async function main() {
     const writeRel = async (srcRel, destName = path.basename(srcRel)) => {
       const content = await loadFile(srcRel);
       const dest = path.join(outDir, destName);
+      fs.mkdirSync(path.dirname(dest), { recursive: true });
       fs.writeFileSync(dest, content, 'utf8');
       console.log(`✓ Installed ${path.relative(process.cwd(), dest)}`);
     };
 
     await writeRel('tokens/tokens.css');
     await writeRel('tokens/design-tokens.json');
+    await writeRel('tokens/design-tokens.resolver.json');
+    await writeRel('tokens/themes/light.tokens.json', 'themes/light.tokens.json');
+    await writeRel('tokens/themes/dark.tokens.json', 'themes/dark.tokens.json');
 
     if (flags.stack === 'vue3-tw4' || flags.stack === 'react-tw') {
       await writeRel('adapters/tailwind/tailwind-theme.css');

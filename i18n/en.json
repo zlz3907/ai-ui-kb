@@ -113,16 +113,16 @@
   },
   "tokens": {
     "title": "W3C DTCG 2025.10 Design Tokens",
-    "subHtml": "Strictly compliant with the <strong>W3C Design Tokens Community Group (DTCG) 2025.10</strong> stable standard: structured <code>colorSpace</code> / <code>dimension</code> / <code>duration</code> / <code>shadow</code> values and 3-tier aliases, compiled from <code>design-tokens.json</code> via <code>npm run tokens</code>. Click any tile to copy <code>var(--kb-*)</code>.",
+    "subHtml": "Strictly compliant with the <strong>W3C Design Tokens Community Group (DTCG) 2025.10</strong> standard (Format + Resolver): structured <code>colorSpace</code> / <code>dimension</code> / <code>duration</code> / <code>shadow</code>, light/dark themes resolved by the <code>theme</code> modifier in <code>design-tokens.resolver.json</code>, compiled into <code>tokens.css</code> via <code>npm run tokens</code>. Every value on this page is read live from <code>tokens.css</code>; click any tile to copy <code>var(--kb-*)</code>.",
     "openCss": "Open tokens.css ↗",
     "specBtn": "DTCG 2025.10 Spec ↗",
     "schemaValidBadge": "W3C DTCG 2025.10 · WCAG AA {wcag} · {count} Tokens",
     "tier1Name": "Primitive Scales",
     "tier1Desc": "Pure Slate 0–950 ramp, 4px spacing grid, standard 100-step weights, radii, and raw easing curves.",
-    "tier2Name": "Semantic Tokens",
-    "tier2Desc": " plus --kb-status-*-{fg,solid,soft}, --kb-accent, and --kb-shadow-* — all WCAG 2.1 AA (>= 4.5:1) verified across Light & Dark.",
+    "tier2Name": "Theme Tokens (Resolver)",
+    "tier2Desc": " and friends resolve through the Resolver light / dark contexts: text >= 4.5:1 (WCAG 1.4.3); interactive borders, focus ring and charts >= 3:1 (WCAG 1.4.11).",
     "tier3Name": "Component Contracts & Skins",
-    "tier3Desc": "Component contracts (--kb-btn-* / --kb-input-* / --kb-card-* / --kb-table-* / --kb-badge-*) plus isolated skin.* aesthetic presets.",
+    "tier3Desc": "Component contracts (--kb-btn-* / --kb-input-* / --kb-card-* / --kb-table-* / --kb-badge-*) reference theme.* only and follow light/dark automatically, plus isolated skin.* presets and compat.* aliases.",
     "sec1Title": "1. Unified Slate Neutral Scale (0–950) & Primitive Ramps",
     "sec1Meta": "Pure Slate Ramp · Tier 1 Primitive",
     "primPalettesLabel": "Primitive Brand & Status Ramps (400–800)",
@@ -138,7 +138,7 @@
     "compTitle": "Tier 3 · Component Contract Table (24 Tokens)",
     "compColVar": "Component Var / JSON Path",
     "compColAlias": "DTCG Semantic Alias",
-    "compColVal": "Resolved Value",
+    "compColVal": "Resolved (Light / Dark)",
     "themeColVar": "Semantic CSS Var",
     "themeColLight": "Light Mode",
     "themeColDark": "Dark Mode",
@@ -150,16 +150,18 @@
       "text": "High-contrast primary heading & ink",
       "textSecondary": "Secondary body copy ink",
       "textMuted": "Captions, timestamps & muted metadata",
-      "border": "Hairline divider & container stroke",
-      "borderStrong": "Input & interactive control stroke",
+      "border": "Decorative hairline divider (non-interactive)",
+      "borderStrong": "Decorative emphasized divider (non-interactive)",
+      "borderInteractive": "Input / select control boundary (1.4.11 >= 3:1)",
       "accent": "Primary brand foreground (text & icons)",
       "successFg": "Success status foreground (AA >= 4.5:1)",
       "warningFg": "Warning status foreground (AA >= 4.5:1)",
       "dangerFg": "Danger status foreground (AA >= 4.5:1)",
-      "infoFg": "Info status foreground (AA >= 4.5:1)"
+      "infoFg": "Info status foreground (AA >= 4.5:1)",
+      "focusRing": "Keyboard focus double ring (ring 1.4.11 >= 3:1)"
     },
     "sec2Title": "3. WCAG AA Status & BI Chart Palette",
-    "sec2Meta": "Colorblind-Safe · Light/Dark Adaptive",
+    "sec2Meta": "Chart series >= 3:1 in both modes (WCAG 1.4.11)",
     "sec3Title": "4. Isolated Aesthetic Skins (skin.*) & Glass Materials",
     "sec3Meta": "Decoupled from Core Foundation · Blur + skin.*",
     "glassTitle": "Backdrop Blur & Glass Material Primitives (skin.glass.*)",
@@ -173,99 +175,354 @@
     "sec7Meta": "10 Shadows · Light/Dark Adaptive + WCAG Focus",
     "sec8Title": "9. Motion Physics (Click to Play), Opacity & Z-Index Contract",
     "sec8Meta": "Duration · Easing · Opacity · Stacking",
-    "secSchemaTitle": "10. W3C DTCG 2025.10 Schema & Automated Sync",
-    "secSchemaMeta": "Single Source of Truth · WCAG AA CI Gate",
-    "schemaNoteHtml": "<code>tokens/design-tokens.json</code> is the single source of truth (Tier 1 <code>primitive</code> -> Tier 2 <code>semantic</code> -> Tier 3 <code>component</code> + <code>skin</code>), validated against <code>designtokens.org/schemas/2025.10/format.json</code> and 37 WCAG 2.1 AA contrast checks. Run <code>npm run tokens</code> after edits to sync <code>tokens/tokens.css</code>.",
+    "secSchemaTitle": "10. W3C DTCG 2025.10 Format, Resolver & Automated Sync",
+    "secSchemaMeta": "Format + Resolver · WCAG AA CI Gate",
+    "schemaNoteHtml": "<code>tokens/design-tokens.resolver.json</code> (DTCG Resolver 2025.10) resolves the <code>foundation</code> set, then the <code>theme</code> modifier (light / dark), over <code>design-tokens.json</code> and <code>themes/*.tokens.json</code>. Every file passes the official schemas and {wcag} WCAG 2.1 AA contrast checks (text 1.4.3 + non-text 1.4.11). Run <code>npm run tokens</code> after edits to regenerate <code>tokens/tokens.css</code>.",
     "copyCmdBtn": "Copy Sync Command",
     "copiedCmd": "Copied: npm run tokens && npm run tokens:check",
     "zColVar": "Z-Index Token",
     "zColVal": "Layer",
     "zColDesc": "Target Components & Stacking Boundary",
     "semanticChart": [
-      ["Success FG · Light/Dark AA", "--kb-status-success-fg", "var(--kb-status-success-fg)"],
-      ["Warning FG · Light/Dark AA", "--kb-status-warning-fg", "var(--kb-status-warning-fg)"],
-      ["Danger FG · Light/Dark AA", "--kb-status-danger-fg", "var(--kb-status-danger-fg)"],
-      ["Info FG · Light/Dark AA", "--kb-status-info-fg", "var(--kb-status-info-fg)"],
-      ["Chart 1 · Indigo", "--kb-chart-1", "var(--kb-chart-1)"],
-      ["Chart 2 · Sky", "--kb-chart-2", "var(--kb-chart-2)"],
-      ["Chart 3 · Emerald", "--kb-chart-3", "var(--kb-chart-3)"],
-      ["Chart 4 · Amber", "--kb-chart-4", "var(--kb-chart-4)"],
-      ["Chart 5 · Violet", "--kb-chart-5", "var(--kb-chart-5)"],
-      ["Chart 6 · Slate", "--kb-chart-6", "var(--kb-chart-6)"]
+      [
+        "Success FG · Light/Dark AA",
+        "--kb-status-success-fg",
+        "var(--kb-status-success-fg)"
+      ],
+      [
+        "Warning FG · Light/Dark AA",
+        "--kb-status-warning-fg",
+        "var(--kb-status-warning-fg)"
+      ],
+      [
+        "Danger FG · Light/Dark AA",
+        "--kb-status-danger-fg",
+        "var(--kb-status-danger-fg)"
+      ],
+      [
+        "Info FG · Light/Dark AA",
+        "--kb-status-info-fg",
+        "var(--kb-status-info-fg)"
+      ],
+      [
+        "Chart 1 · Indigo",
+        "--kb-chart-1",
+        "var(--kb-chart-1)"
+      ],
+      [
+        "Chart 2 · Sky",
+        "--kb-chart-2",
+        "var(--kb-chart-2)"
+      ],
+      [
+        "Chart 3 · Emerald",
+        "--kb-chart-3",
+        "var(--kb-chart-3)"
+      ],
+      [
+        "Chart 4 · Amber",
+        "--kb-chart-4",
+        "var(--kb-chart-4)"
+      ],
+      [
+        "Chart 5 · Violet",
+        "--kb-chart-5",
+        "var(--kb-chart-5)"
+      ],
+      [
+        "Chart 6 · Slate",
+        "--kb-chart-6",
+        "var(--kb-chart-6)"
+      ]
     ],
     "typeScale": [
-      ["--kb-text-display", "Display · Editorial Headline", "Precision Enterprise Workbenches", "2rem (32px) / 800 / 1.15", "font-size:var(--kb-text-display);font-weight:var(--kb-text-display-weight);line-height:var(--kb-text-display-leading);letter-spacing:var(--kb-text-display-tracking);"],
-      ["--kb-text-metric", "Metric · Cockpit Hero KPI", "$ 14,280,500", "2rem (32px) / 800 / 1.10 · tabular", "font-size:var(--kb-text-metric);font-weight:var(--kb-text-metric-weight);line-height:var(--kb-text-metric-leading);letter-spacing:var(--kb-text-metric-tracking);font-variant-numeric:tabular-nums;"],
-      ["--kb-text-h1", "H1 · Page Primary Title", "AI Visual & UI Knowledge Base", "1.5rem (24px) / 700 / 1.25", "font-size:var(--kb-text-h1);font-weight:var(--kb-text-h1-weight);line-height:var(--kb-text-h1-leading);letter-spacing:var(--kb-text-h1-tracking);"],
-      ["--kb-text-h2", "H2 · Module & Section Title", "Q4 Gross Margin & Cash Flow Trend", "1.125rem (18px) / 700 / 1.35", "font-size:var(--kb-text-h2);font-weight:var(--kb-text-h2-weight);line-height:var(--kb-text-h2-leading);letter-spacing:var(--kb-text-h2-tracking);"],
-      ["--kb-text-h3", "H3 · Card & Drawer Heading", "Enterprise Contract Fulfillment Status", "0.9375rem (15px) / 600 / 1.40", "font-size:var(--kb-text-h3);font-weight:var(--kb-text-h3-weight);line-height:var(--kb-text-h3-leading);letter-spacing:var(--kb-text-h3-tracking);"],
-      ["--kb-text-body", "Body · Standard Copy & Inputs", "Replace nested drop-shadow boxes with crisp typography and 1px hairlines.", "0.875rem (14px) / 400 / 1.60", "font-size:var(--kb-text-body);font-weight:var(--kb-text-body-weight);line-height:var(--kb-text-body-leading);letter-spacing:var(--kb-text-body-tracking);"],
-      ["--kb-text-body-sm", "Body SM · High-Density Table", "PRJ-2026-084 · Core Compute Cluster Rollout", "0.8125rem (13px) / 400 / 1.50", "font-size:var(--kb-text-body-sm);font-weight:var(--kb-text-body-sm-weight);line-height:var(--kb-text-body-sm-leading);letter-spacing:var(--kb-text-body-sm-tracking);"],
-      ["--kb-text-caption", "Caption · Axes & Timestamps", "Updated 2026-12-08 09:41 UTC · Basis: Net Revenue", "0.75rem (12px) / 500 / 1.40", "font-size:var(--kb-text-caption);font-weight:var(--kb-text-caption-weight);line-height:var(--kb-text-caption-leading);letter-spacing:var(--kb-text-caption-tracking);color:var(--wb-text-2);"],
-      ["--kb-text-micro", "Micro Mono · Kickers & Codes", "W3C DTCG 2025.10 · TIER-2 SEMANTIC TOKEN", "0.6875rem (11px) / 600 / 1.30", "font-family:var(--kb-font-mono);font-size:var(--kb-text-micro);font-weight:var(--kb-text-micro-weight);line-height:var(--kb-text-micro-leading);letter-spacing:var(--kb-text-micro-tracking);color:var(--wb-accent);"]
+      [
+        "--kb-text-display",
+        "Display · Editorial Headline",
+        "Precision Enterprise Workbenches",
+        "font-size:var(--kb-text-display);font-weight:var(--kb-text-display-weight);line-height:var(--kb-text-display-leading);letter-spacing:var(--kb-text-display-tracking);"
+      ],
+      [
+        "--kb-text-metric",
+        "Metric · Cockpit Hero KPI",
+        "$ 14,280,500",
+        "font-size:var(--kb-text-metric);font-weight:var(--kb-text-metric-weight);line-height:var(--kb-text-metric-leading);letter-spacing:var(--kb-text-metric-tracking);font-variant-numeric:tabular-nums;"
+      ],
+      [
+        "--kb-text-h1",
+        "H1 · Page Primary Title",
+        "AI Visual & UI Knowledge Base",
+        "font-size:var(--kb-text-h1);font-weight:var(--kb-text-h1-weight);line-height:var(--kb-text-h1-leading);letter-spacing:var(--kb-text-h1-tracking);"
+      ],
+      [
+        "--kb-text-h2",
+        "H2 · Module & Section Title",
+        "Q4 Gross Margin & Cash Flow Trend",
+        "font-size:var(--kb-text-h2);font-weight:var(--kb-text-h2-weight);line-height:var(--kb-text-h2-leading);letter-spacing:var(--kb-text-h2-tracking);"
+      ],
+      [
+        "--kb-text-h3",
+        "H3 · Card & Drawer Heading",
+        "Enterprise Contract Fulfillment Status",
+        "font-size:var(--kb-text-h3);font-weight:var(--kb-text-h3-weight);line-height:var(--kb-text-h3-leading);letter-spacing:var(--kb-text-h3-tracking);"
+      ],
+      [
+        "--kb-text-body",
+        "Body · Standard Copy & Inputs",
+        "Replace nested drop-shadow boxes with crisp typography and 1px hairlines.",
+        "font-size:var(--kb-text-body);font-weight:var(--kb-text-body-weight);line-height:var(--kb-text-body-leading);letter-spacing:var(--kb-text-body-tracking);"
+      ],
+      [
+        "--kb-text-body-sm",
+        "Body SM · High-Density Table",
+        "PRJ-2026-084 · Core Compute Cluster Rollout",
+        "font-size:var(--kb-text-body-sm);font-weight:var(--kb-text-body-sm-weight);line-height:var(--kb-text-body-sm-leading);letter-spacing:var(--kb-text-body-sm-tracking);"
+      ],
+      [
+        "--kb-text-caption",
+        "Caption · Axes & Timestamps",
+        "Updated 2026-12-08 09:41 UTC · Basis: Net Revenue",
+        "font-size:var(--kb-text-caption);font-weight:var(--kb-text-caption-weight);line-height:var(--kb-text-caption-leading);letter-spacing:var(--kb-text-caption-tracking);color:var(--wb-text-2);"
+      ],
+      [
+        "--kb-text-micro",
+        "Micro Mono · Kickers & Codes",
+        "W3C DTCG 2025.10 · TIER-2 SEMANTIC TOKEN",
+        "font-family:var(--kb-font-mono);font-size:var(--kb-text-micro);font-weight:var(--kb-text-micro-weight);line-height:var(--kb-text-micro-leading);letter-spacing:var(--kb-text-micro-tracking);color:var(--wb-accent);"
+      ]
     ],
     "spacing": [
-      ["--kb-space-0", 0, "Zero spacing reset baseline"],
-      ["--kb-space-1", 4, "Icon-to-label micro gap"],
-      ["--kb-space-2", 8, "Compact toolbar & dense ERP cell padding"],
-      ["--kb-space-3", 12, "List item & compact card gap"],
-      ["--kb-space-4", 16, "Standard mobile inset & default card padding"],
-      ["--kb-space-5", 20, "Comfortable panel inset"],
-      ["--kb-space-6", 24, "Dashboard module gap & desktop breathing room"],
-      ["--kb-space-8", 32, "Major section cadence"],
-      ["--kb-space-10", 40, "Hero breathing space"],
-      ["--kb-touch-min", 44, "Apple HIG / WCAG minimum touch hit target"],
-      ["--kb-space-12", 48, "Editorial section spacing"],
-      ["--kb-space-16", 64, "Hero vertical rhythm"]
+      [
+        "--kb-space-0",
+        "Zero spacing reset baseline"
+      ],
+      [
+        "--kb-space-1",
+        "Icon-to-label micro gap"
+      ],
+      [
+        "--kb-space-2",
+        "Compact toolbar & dense ERP cell padding"
+      ],
+      [
+        "--kb-space-3",
+        "List item & compact card gap"
+      ],
+      [
+        "--kb-space-4",
+        "Standard mobile inset & default card padding"
+      ],
+      [
+        "--kb-space-5",
+        "Comfortable panel inset"
+      ],
+      [
+        "--kb-space-6",
+        "Dashboard module gap & desktop breathing room"
+      ],
+      [
+        "--kb-space-8",
+        "Major section cadence"
+      ],
+      [
+        "--kb-space-10",
+        "Hero breathing space"
+      ],
+      [
+        "--kb-touch-min",
+        "Apple HIG / WCAG minimum touch hit target"
+      ],
+      [
+        "--kb-space-12",
+        "Editorial section spacing"
+      ],
+      [
+        "--kb-space-16",
+        "Hero vertical rhythm"
+      ]
     ],
     "breakpoints": [
-      ["--kb-bp-xs", "375px · Mobile H5"],
-      ["--kb-bp-sm", "640px · Side Panel"],
-      ["--kb-bp-md", "768px · Tablet Split"],
-      ["--kb-bp-lg", "1024px · Compact BI"],
-      ["--kb-bp-xl", "1280px · Full Cockpit"]
+      [
+        "--kb-bp-xs",
+        "Mobile H5"
+      ],
+      [
+        "--kb-bp-sm",
+        "Side Panel"
+      ],
+      [
+        "--kb-bp-md",
+        "Tablet Split"
+      ],
+      [
+        "--kb-bp-lg",
+        "Compact BI"
+      ],
+      [
+        "--kb-bp-xl",
+        "Full Cockpit"
+      ]
     ],
     "elevations": [
-      ["Shadow SM · Adaptive Lift", "--kb-shadow-sm", "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-sm);border:1px solid var(--kb-border);"],
-      ["Shadow MD · Adaptive Card", "--kb-shadow-md", "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-md);border:1px solid var(--kb-border);"],
-      ["Shadow LG · Adaptive Modal", "--kb-shadow-lg", "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-lg);border:1px solid var(--kb-border);"],
-      ["Focus Ring · Keyboard A11y", "--kb-focus-ring", "background:var(--kb-card);color:var(--kb-accent);border:1px solid var(--kb-accent);box-shadow:var(--kb-focus-ring);"],
-      ["Ceramic Outset · Tactile", "--kb-shadow-ceramic-outset", "background:#efece6;color:#2c2825;box-shadow:6px 6px 14px rgba(166,158,145,0.32),-5px -5px 12px rgba(255,255,255,0.92);"],
-      ["Ceramic Inset · Recessed", "--kb-shadow-ceramic-inset", "background:#efece6;color:#2c2825;box-shadow:var(--kb-shadow-ceramic-inset);"],
-      ["Obsidian Gold · Metallic", "--kb-shadow-obsidian-gold", "background:#0e1015;color:#dfb86c;box-shadow:0 12px 24px -8px rgba(0,0,0,0.65),0 0 0 1px rgba(223,184,108,0.34);"],
-      ["Brutal SM · Compact Offset", "--kb-shadow-brutal-sm", "background:#c8ff00;color:#111111;border:2px solid #111111;box-shadow:var(--kb-shadow-brutal-sm);"],
-      ["Brutal MD · Hard Offset", "--kb-shadow-brutal-md", "background:#c8ff00;color:#111111;border:2px solid #111111;box-shadow:4px 4px 0 #111111;"],
-      ["Glass · Spatial Top Light", "--kb-shadow-glass", "background:linear-gradient(135deg,#1e293b,#0f172a);color:#f8fafc;border:1px solid rgba(255,255,255,0.24);box-shadow:inset 0 1px 0 rgba(255,255,255,0.35),0 14px 28px -10px rgba(3,7,18,0.5);"]
+      [
+        "Shadow SM · Adaptive Lift",
+        "--kb-shadow-sm",
+        "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-sm);border:1px solid var(--kb-border);"
+      ],
+      [
+        "Shadow MD · Adaptive Card",
+        "--kb-shadow-md",
+        "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-md);border:1px solid var(--kb-border);"
+      ],
+      [
+        "Shadow LG · Adaptive Modal",
+        "--kb-shadow-lg",
+        "background:var(--kb-card);color:var(--kb-text);box-shadow:var(--kb-shadow-lg);border:1px solid var(--kb-border);"
+      ],
+      [
+        "Focus Ring · Keyboard A11y",
+        "--kb-focus-ring",
+        "background:var(--kb-card);color:var(--kb-accent);border:1px solid var(--kb-border-interactive);box-shadow:var(--kb-focus-ring);"
+      ],
+      [
+        "Ceramic Outset · Tactile",
+        "--kb-shadow-ceramic-outset",
+        "background:var(--kb-surface-canvas-ceramic);color:#2c2825;box-shadow:var(--kb-shadow-ceramic-outset);"
+      ],
+      [
+        "Ceramic Inset · Recessed",
+        "--kb-shadow-ceramic-inset",
+        "background:var(--kb-surface-canvas-ceramic);color:#2c2825;box-shadow:var(--kb-shadow-ceramic-inset);"
+      ],
+      [
+        "Obsidian Gold · Metallic",
+        "--kb-shadow-obsidian-gold",
+        "background:var(--kb-surface-obsidian);color:var(--kb-accent-gold);box-shadow:var(--kb-shadow-obsidian-gold);"
+      ],
+      [
+        "Brutal SM · Compact Offset",
+        "--kb-shadow-brutal-sm",
+        "background:var(--kb-accent-acid-lime);color:var(--kb-ink-brutal);border:2px solid var(--kb-ink-brutal);box-shadow:var(--kb-shadow-brutal-sm);"
+      ],
+      [
+        "Brutal MD · Hard Offset",
+        "--kb-shadow-brutal-md",
+        "background:var(--kb-accent-acid-lime);color:var(--kb-ink-brutal);border:2px solid var(--kb-ink-brutal);box-shadow:var(--kb-shadow-brutal-md);"
+      ],
+      [
+        "Glass · Spatial Top Light",
+        "--kb-shadow-glass",
+        "background:linear-gradient(135deg,#1e293b,#0f172a);color:#f8fafc;border:1px solid var(--kb-glass-border);box-shadow:var(--kb-shadow-glass);"
+      ]
     ],
     "motions": [
-      ["Out Expo · Drawers & Overlays", "--kb-ease-out-expo", "cubic-bezier(0.16, 1, 0.3, 1)", "420ms"],
-      ["Spring Snappy · Press & Bento", "--kb-ease-spring-snappy", "cubic-bezier(0.22, 1, 0.36, 1)", "300ms"],
-      ["Spring Bouncy · Island & Pills", "--kb-ease-spring-bouncy", "cubic-bezier(0.34, 1.56, 0.64, 1)", "380ms"],
-      ["Tactile Press · Mechanical Key", "--kb-ease-tactile", "cubic-bezier(0.4, 0, 0.2, 1)", "160ms"]
+      [
+        "Out Expo · Drawers & Overlays",
+        "--kb-ease-out-expo",
+        "--kb-duration-slow"
+      ],
+      [
+        "Spring Snappy · Press & Bento",
+        "--kb-ease-spring-snappy",
+        "--kb-duration-base"
+      ],
+      [
+        "Spring Bouncy · Island & Pills",
+        "--kb-ease-spring-bouncy",
+        "--kb-duration-slow"
+      ],
+      [
+        "Tactile Press · Mechanical Key",
+        "--kb-ease-tactile",
+        "--kb-duration-fast"
+      ]
     ],
     "durations": [
-      ["--kb-duration-instant", "90ms · Press"],
-      ["--kb-duration-fast", "160ms · Micro-FX"],
-      ["--kb-duration-base", "260ms · Standard"],
-      ["--kb-duration-slow", "420ms · Sheet/Drawer"],
-      ["--kb-duration-ambient", "8000ms · Ambient"],
-      ["--kb-opacity-disabled", "0.45 · Disabled"],
-      ["--kb-opacity-muted", "0.65 · Muted"],
-      ["--kb-opacity-subtle", "0.84 · Subtle"],
-      ["--kb-press-scale", "0.97 · Card Press"],
-      ["--kb-press-scale-btn", "0.95 · Button Press"],
-      ["--kb-tilt-max", "10deg · 3D Tilt"],
-      ["--kb-scroll-cancel", "8px · Scroll Cancel"]
+      [
+        "--kb-duration-instant",
+        "Press"
+      ],
+      [
+        "--kb-duration-fast",
+        "Micro-FX"
+      ],
+      [
+        "--kb-duration-base",
+        "Standard"
+      ],
+      [
+        "--kb-duration-slow",
+        "Sheet/Drawer"
+      ],
+      [
+        "--kb-duration-ambient",
+        "Ambient"
+      ],
+      [
+        "--kb-opacity-disabled",
+        "Disabled"
+      ],
+      [
+        "--kb-opacity-muted",
+        "Muted"
+      ],
+      [
+        "--kb-opacity-subtle",
+        "Subtle"
+      ],
+      [
+        "--kb-press-scale",
+        "Card Press"
+      ],
+      [
+        "--kb-press-scale-btn",
+        "Button Press"
+      ],
+      [
+        "--kb-tilt-max",
+        "3D Tilt"
+      ],
+      [
+        "--kb-scroll-cancel",
+        "Scroll Cancel"
+      ]
     ],
     "zLayers": [
-      ["--kb-z-base", "0", "Default document flow & base surface"],
-      ["--kb-z-dropdown", "20", "Dropdown menus, chart tooltips, autocomplete"],
-      ["--kb-z-sticky", "30", "Sticky table headers, frosted bars, sidebar"],
-      ["--kb-z-overlay", "40", "Backdrop scrims & mobile drawers"],
-      ["--kb-z-modal", "50", "Modals, bottom sheets, ⌘K command palette"],
-      ["--kb-z-popover", "60", "Glass action sheets & floating bulk bars"],
-      ["--kb-z-toast", "80", "Dynamic island toasts & system alerts"]
-    ]
+      [
+        "--kb-z-base",
+        "Default document flow & base surface"
+      ],
+      [
+        "--kb-z-dropdown",
+        "Dropdown menus, chart tooltips, autocomplete"
+      ],
+      [
+        "--kb-z-sticky",
+        "Sticky table headers, frosted bars, sidebar"
+      ],
+      [
+        "--kb-z-overlay",
+        "Backdrop scrims & mobile drawers"
+      ],
+      [
+        "--kb-z-modal",
+        "Modals, bottom sheets, ⌘K command palette"
+      ],
+      [
+        "--kb-z-popover",
+        "Glass action sheets & floating bulk bars"
+      ],
+      [
+        "--kb-z-toast",
+        "Dynamic island toasts & system alerts"
+      ]
+    ],
+    "compatTitle": "Compat Alias Map (compat.* · $deprecated -> Replacement)",
+    "compatColVar": "CSS Var / JSON Path",
+    "compatColVal": "Value",
+    "compatColStatus": "Status & Migration",
+    "compatSkin": "Skin alias (stable)",
+    "compatDeprecated": "Deprecated"
   },
   "interactions": {
     "title": "Mobile H5 Interaction & Compatibility Spec",
@@ -282,10 +539,26 @@
     "colBase": "Baseline Requirement",
     "colCompat": "Compatibility & Performance Rule",
     "rows": [
-      ["Tactile Press", "<code>-webkit-tap-highlight-color: transparent</code> + <code>touch-action: manipulation</code>", "Cancel <code>.is-pressed</code> immediately if pointer moves &gt; 8px"],
-      ["3D Shimmer Tilt", "<code>perspective(960px)</code> + CSS vars <code>--rx/--ry/--mx/--my</code>", "Batch via <code>requestAnimationFrame</code>; respect <code>prefers-reduced-motion</code>"],
-      ["Glassmorphism", "Declare both <code>-webkit-backdrop-filter</code> and <code>backdrop-filter</code>", "Use opaque fallback + <code>@supports</code>; max 3 large blur layers per viewport"],
-      ["Mobile Ergonomics", "Min hit target <code>44×44px</code>; enforce <code>tabular-nums</code>", "Use <code>100dvh</code>; reserve <code>env(safe-area-inset-bottom)</code>"]
+      [
+        "Tactile Press",
+        "<code>-webkit-tap-highlight-color: transparent</code> + <code>touch-action: manipulation</code>",
+        "Cancel <code>.is-pressed</code> immediately if pointer moves &gt; 8px"
+      ],
+      [
+        "3D Shimmer Tilt",
+        "<code>perspective(960px)</code> + CSS vars <code>--rx/--ry/--mx/--my</code>",
+        "Batch via <code>requestAnimationFrame</code>; respect <code>prefers-reduced-motion</code>"
+      ],
+      [
+        "Glassmorphism",
+        "Declare both <code>-webkit-backdrop-filter</code> and <code>backdrop-filter</code>",
+        "Use opaque fallback + <code>@supports</code>; max 3 large blur layers per viewport"
+      ],
+      [
+        "Mobile Ergonomics",
+        "Min hit target <code>44×44px</code>; enforce <code>tabular-nums</code>",
+        "Use <code>100dvh</code>; reserve <code>env(safe-area-inset-bottom)</code>"
+      ]
     ]
   },
   "adapters": {
@@ -297,11 +570,31 @@
     "colUsage": "Usage",
     "tw4Title": "Tailwind v4 Quick Setup",
     "rows": [
-      ["Vanilla HTML / CSS3 / JS", "<code>tokens/tokens.css</code> + <code>components/**/*.html</code>", "Zero dependencies — run directly or click Copy Snippet to embed"],
-      ["Tailwind CSS v4", "<code>adapters/tailwind/tailwind-theme.css</code>", "<code>@import</code> maps all <code>--kb-*</code> tokens to <code>@theme</code> &amp; <code>@utility</code>"],
-      ["Tailwind CSS v3", "<code>adapters/tailwind/tailwind.preset.js</code>", "Register <code>presets: [aiUiKbPreset]</code> inside <code>tailwind.config.js</code>"],
-      ["Headless Primitives", "<code>adapters/headless/interactions.js</code> (+ <code>.d.ts</code>)", "Framework-agnostic <code>createTactilePress</code> / <code>createTiltShimmer</code> with <code>destroy()</code>"],
-      ["Vue 3 SFC", "<code>adapters/vue3/composables.ts</code> + <code>ObsidianVipCard.vue</code>", "Provides <code>useTactilePress</code>, <code>useTiltShimmer</code>, and <code>vTactile</code> directive"]
+      [
+        "Vanilla HTML / CSS3 / JS",
+        "<code>tokens/tokens.css</code> + <code>components/**/*.html</code>",
+        "Zero dependencies — run directly or click Copy Snippet to embed"
+      ],
+      [
+        "Tailwind CSS v4",
+        "<code>adapters/tailwind/tailwind-theme.css</code>",
+        "<code>@import</code> maps all <code>--kb-*</code> tokens to <code>@theme</code> &amp; <code>@utility</code>"
+      ],
+      [
+        "Tailwind CSS v3",
+        "<code>adapters/tailwind/tailwind.preset.js</code>",
+        "Register <code>presets: [aiUiKbPreset]</code> inside <code>tailwind.config.js</code>"
+      ],
+      [
+        "Headless Primitives",
+        "<code>adapters/headless/interactions.js</code> (+ <code>.d.ts</code>)",
+        "Framework-agnostic <code>createTactilePress</code> / <code>createTiltShimmer</code> with <code>destroy()</code>"
+      ],
+      [
+        "Vue 3 SFC",
+        "<code>adapters/vue3/composables.ts</code> + <code>ObsidianVipCard.vue</code>",
+        "Provides <code>useTactilePress</code>, <code>useTiltShimmer</code>, and <code>vTactile</code> directive"
+      ]
     ]
   },
   "antiPatterns": {
@@ -312,17 +605,61 @@
     "colDont": "❌ DON'T",
     "colDo": "✅ DO (Standard)",
     "rules": [
-      ["1. Box-in-Box Shadow Fatigue", "Stacking 3+ nested rounded cards with heavy drop shadows", "Max 2 container layers per unit; separate via subtle surface tones or 1px hairlines; follow innerRadius = outerRadius - padding"],
-      ["2. Generic Purple-Blue AI Gradients", "Defaulting to #667eea -> #764ba2 + heavy dark shadows on every page", "Lock 1 dominant aesthetic per project and source all tokens from tokens/tokens.css (--kb-*)"],
-      ["3. Scroll-Flicker :active Press", "Cards flash/shrink on vertical scroll with gray iOS tap rectangles", "Set -webkit-tap-highlight-color: transparent and cancel press when pointer moves >8px"],
-      ["4. Bare backdrop-filter without Fallback", "Missing -webkit- prefix and opaque fallback makes text unreadable in low-end WebViews", "Declare readable translucent background first, then progressively enhance via @supports + isolation: isolate"],
-      ["5. Tiny Hit Targets & Ignored Safe Areas", "16px close icons; bottom action bars covered by the iOS home indicator", "Minimum 44x44px touch target, 100dvh full-height, reserve calc(16px + env(safe-area-inset-bottom))"],
-      ["6. Jumping Dynamic Numbers", "Proportional fonts cause countdowns, prices, and KPIs to jitter horizontally", "Always enforce font-variant-numeric: tabular-nums on metrics and tables"],
-      ["7. Desktop Hover-Only Actions", "Critical actions hidden behind :hover are unreachable on touch devices", "Base core interactions on Click/Tap/Pointer; respect prefers-reduced-motion"],
-      ["8. Fragile External CDNs & Image Links", "Offline or broken CDN links rot knowledge-base demos over time", "Keep benchmarks 100% zero-dependency single-file HTML + CSS + inline SVG + system font stacks"],
-      ["9. Text Overflow & Vertical Pill Wrapping", "Missing min-width: 0 in flex children or buttons squeezing into tall narrow columns", "Always add min-width: 0 on text wrappers, white-space: nowrap + flex-shrink: 0 on buttons/badges, minmax(0,1fr) on CSS grids"],
-      ["10. Native <button> Vertical Centering Trap", "Using <button> for multi-line grid tiles causes shorter cells to sink vertically", "Reset multi-line <button> cards with .kb-card-btn: flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left"],
-      ["11. Bare Native <select> Misalignment & Raw OS Popup", "Styling native <select> without appearance: none cramps the arrow against the right border, pins text to the top on macOS/WebView, and opens stark black-bordered OS menus", "Apply .kb-select (appearance: none + inline SVG chevron + background-color) for simple forms, or use a custom rounded Popover Select (see DV-27) in polished toolbars"]
+      [
+        "1. Box-in-Box Shadow Fatigue",
+        "Stacking 3+ nested rounded cards with heavy drop shadows",
+        "Max 2 container layers per unit; separate via subtle surface tones or 1px hairlines; follow innerRadius = outerRadius - padding"
+      ],
+      [
+        "2. Generic Purple-Blue AI Gradients",
+        "Defaulting to #667eea -> #764ba2 + heavy dark shadows on every page",
+        "Lock 1 dominant aesthetic per project and source all tokens from tokens/tokens.css (--kb-*)"
+      ],
+      [
+        "3. Scroll-Flicker :active Press",
+        "Cards flash/shrink on vertical scroll with gray iOS tap rectangles",
+        "Set -webkit-tap-highlight-color: transparent and cancel press when pointer moves >8px"
+      ],
+      [
+        "4. Bare backdrop-filter without Fallback",
+        "Missing -webkit- prefix and opaque fallback makes text unreadable in low-end WebViews",
+        "Declare readable translucent background first, then progressively enhance via @supports + isolation: isolate"
+      ],
+      [
+        "5. Tiny Hit Targets & Ignored Safe Areas",
+        "16px close icons; bottom action bars covered by the iOS home indicator",
+        "Minimum 44x44px touch target, 100dvh full-height, reserve calc(16px + env(safe-area-inset-bottom))"
+      ],
+      [
+        "6. Jumping Dynamic Numbers",
+        "Proportional fonts cause countdowns, prices, and KPIs to jitter horizontally",
+        "Always enforce font-variant-numeric: tabular-nums on metrics and tables"
+      ],
+      [
+        "7. Desktop Hover-Only Actions",
+        "Critical actions hidden behind :hover are unreachable on touch devices",
+        "Base core interactions on Click/Tap/Pointer; respect prefers-reduced-motion"
+      ],
+      [
+        "8. Fragile External CDNs & Image Links",
+        "Offline or broken CDN links rot knowledge-base demos over time",
+        "Keep benchmarks 100% zero-dependency single-file HTML + CSS + inline SVG + system font stacks"
+      ],
+      [
+        "9. Text Overflow & Vertical Pill Wrapping",
+        "Missing min-width: 0 in flex children or buttons squeezing into tall narrow columns",
+        "Always add min-width: 0 on text wrappers, white-space: nowrap + flex-shrink: 0 on buttons/badges, minmax(0,1fr) on CSS grids"
+      ],
+      [
+        "10. Native <button> Vertical Centering Trap",
+        "Using <button> for multi-line grid tiles causes shorter cells to sink vertically",
+        "Reset multi-line <button> cards with .kb-card-btn: flex-direction: column; justify-content: flex-start; align-items: stretch; text-align: left"
+      ],
+      [
+        "11. Bare Native <select> Misalignment & Raw OS Popup",
+        "Styling native <select> without appearance: none cramps the arrow against the right border, pins text to the top on macOS/WebView, and opens stark black-bordered OS menus",
+        "Apply .kb-select (appearance: none + inline SVG chevron + background-color) for simple forms, or use a custom rounded Popover Select (see DV-27) in polished toolbars"
+      ]
     ]
   },
   "standards": {
@@ -339,17 +676,57 @@
     "colEngLib": "Recommended Engine",
     "colEngHow": "How to Pair with ai-ui-kb Skins",
     "icons": [
-      ["Tabler Icons", "@tabler/icons-vue", "Primary · 5,800+ crisp industrial outlines (stroke=1.5)", "ERP (TPL-15) · Industrial (TPL-2) · Ops"],
-      ["Lucide", "lucide-vue-next / lucide-react", "Minimal geometric outlines used by Linear / Vercel / shadcn", "Fey Terminal (TPL-1) · ⌘K (FX-2) · Swiss (TPL-3)"],
-      ["Phosphor Icons", "@phosphor-icons/vue", "6 weights including signature duotone depth", "Apple Spatial Bento (TPL-4) · AI-Native · Glass"],
-      ["Iconify", "unplugin-icons", "Build-time inline SVG compilation · zero runtime bundle", "Multi-project unified icon foundation"]
+      [
+        "Tabler Icons",
+        "@tabler/icons-vue",
+        "Primary · 5,800+ crisp industrial outlines (stroke=1.5)",
+        "ERP (TPL-15) · Industrial (TPL-2) · Ops"
+      ],
+      [
+        "Lucide",
+        "lucide-vue-next / lucide-react",
+        "Minimal geometric outlines used by Linear / Vercel / shadcn",
+        "Fey Terminal (TPL-1) · ⌘K (FX-2) · Swiss (TPL-3)"
+      ],
+      [
+        "Phosphor Icons",
+        "@phosphor-icons/vue",
+        "6 weights including signature duotone depth",
+        "Apple Spatial Bento (TPL-4) · AI-Native · Glass"
+      ],
+      [
+        "Iconify",
+        "unplugin-icons",
+        "Build-time inline SVG compilation · zero runtime bundle",
+        "Multi-project unified icon foundation"
+      ]
     ],
     "engines": [
-      ["Tables & Heavy ERP Grids", "TanStack Table v8 · vxe-table v4 · AG Grid Enterprise", "TanStack for headless SaaS tables; vxe-table v4 (Vue 3) or AG Grid Enterprise for DevExpress-grade grouping/merge/virtual scroll → skin with TPL-15 / DV-25 / DV-26 / FM-23"],
-      ["Accessible Overlays & Selects", "Reka UI (Vue 3) / Radix (React)", "Focus traps, keyboard nav, collision-aware positioning → skin with OV-4 / FM-2"],
-      ["Form Validation", "VeeValidate + Zod / React Hook Form", "Schema-safe validation → pair with FM-1..FM-23"],
-      ["Data Visualization", "Inline SVG (Micro-charts) + ECharts 5 (Heavy BI)", "Zero-dep inline SVG for sparklines/rings/sankeys; inject --kb-chart-1..6 into ECharts"],
-      ["Motion & Typography", "CSS Springs + motion-v / Geist + JetBrains Mono", "Zero-dep CSS springs for 90% micro-interactions; tabular-nums on all numeric data"]
+      [
+        "Tables & Heavy ERP Grids",
+        "TanStack Table v8 · vxe-table v4 · AG Grid Enterprise",
+        "TanStack for headless SaaS tables; vxe-table v4 (Vue 3) or AG Grid Enterprise for DevExpress-grade grouping/merge/virtual scroll → skin with TPL-15 / DV-25 / DV-26 / FM-23"
+      ],
+      [
+        "Accessible Overlays & Selects",
+        "Reka UI (Vue 3) / Radix (React)",
+        "Focus traps, keyboard nav, collision-aware positioning → skin with OV-4 / FM-2"
+      ],
+      [
+        "Form Validation",
+        "VeeValidate + Zod / React Hook Form",
+        "Schema-safe validation → pair with FM-1..FM-23"
+      ],
+      [
+        "Data Visualization",
+        "Inline SVG (Micro-charts) + ECharts 5 (Heavy BI)",
+        "Zero-dep inline SVG for sparklines/rings/sankeys; inject --kb-chart-1..6 into ECharts"
+      ],
+      [
+        "Motion & Typography",
+        "CSS Springs + motion-v / Geist + JetBrains Mono",
+        "Zero-dep CSS springs for 90% micro-interactions; tabular-nums on all numeric data"
+      ]
     ]
   },
   "ai": {

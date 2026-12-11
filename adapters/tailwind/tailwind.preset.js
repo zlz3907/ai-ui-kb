@@ -38,6 +38,7 @@ export default {
             textMuted: 'var(--kb-text-muted)',
             border: 'var(--kb-border)',
             borderStrong: 'var(--kb-border-strong)',
+            borderInteractive: 'var(--kb-border-interactive)',
             accent: 'var(--kb-accent)',
             accentSolid: 'var(--kb-accent-solid)',
             accentOnSolid: 'var(--kb-accent-on-solid)',
