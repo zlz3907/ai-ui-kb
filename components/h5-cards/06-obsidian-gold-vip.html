@@ -53,7 +53,6 @@
     }
 
     .tilt-shell {
-      transform-style: preserve-3d;
       transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
       transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
       will-change: transform;
@@ -67,21 +66,14 @@
       position: relative;
       width: 100%;
       min-height: 238px;
-      transform-style: preserve-3d;
-      transition: transform 560ms cubic-bezier(0.22, 1, 0.36, 1);
-    }
-
-    .flip-inner.flipped {
-      transform: rotateY(180deg);
     }
 
     .vip-face {
-      position: absolute;
-      inset: 0;
+      position: relative;
+      width: 100%;
+      min-height: 238px;
       border-radius: 24px;
       padding: 22px;
-      backface-visibility: hidden;
-      -webkit-backface-visibility: hidden;
       overflow: hidden;
       background:
         repeating-linear-gradient(
@@ -103,26 +95,8 @@
       justify-content: space-between;
     }
 
-    .vip-front {
-      transform: rotateY(0deg);
-      visibility: visible;
-      pointer-events: auto;
-    }
-
-    .flip-inner.is-back-visible .vip-front {
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .vip-back {
-      transform: rotateY(180deg);
-      visibility: hidden;
-      pointer-events: none;
-    }
-
-    .flip-inner.is-back-visible .vip-back {
-      visibility: visible;
-      pointer-events: auto;
+    .vip-face[hidden] {
+      display: none !important;
     }
 
     /* Dynamic golden specular sweep */
@@ -371,7 +345,7 @@
         </section>
 
         <!-- Back Face -->
-        <section class="vip-face vip-back" id="vipBack" aria-label="曜石黑金会员卡背面" aria-hidden="true">
+        <section class="vip-face vip-back" id="vipBack" aria-label="曜石黑金会员卡背面" aria-hidden="true" hidden>
           <div class="gold-sheen" aria-hidden="true"></div>
           <div class="mag-stripe" aria-hidden="true"></div>
           <div class="back-body">
@@ -419,22 +393,47 @@
       const vipFront = document.getElementById('vipFront');
       const vipBack = document.getElementById('vipBack');
       const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let flipVisTimer = 0;
+      let flipped = false;
+      let flipTimer = 0;
+
+      const applyFaceState = (isBack) => {
+        if (vipFront) { vipFront.hidden = isBack; vipFront.setAttribute('aria-hidden', String(isBack)); }
+        if (vipBack) { vipBack.hidden = !isBack; vipBack.setAttribute('aria-hidden', String(!isBack)); }
+      };
 
       flipBtn.addEventListener('click', () => {
-        const flipped = flipInner.classList.toggle('flipped');
-        flipBtn.textContent = flipped ? '翻回曜石黑金正面' : '翻转查看专属核验码';
-        if (vipFront) vipFront.setAttribute('aria-hidden', String(flipped));
-        if (vipBack) vipBack.setAttribute('aria-hidden', String(!flipped));
-        clearTimeout(flipVisTimer);
-        if (reducedMotion) {
-          flipInner.classList.toggle('is-back-visible', flipped);
-        } else {
-          // Swap face visibility at the 90deg edge-on midpoint so Safari/WebKit never bleeds mirrored backface text
-          flipVisTimer = setTimeout(() => {
-            flipInner.classList.toggle('is-back-visible', flipInner.classList.contains('flipped'));
-          }, 220);
+        flipped = !flipped;
+        const targetBack = flipped;
+        flipBtn.textContent = targetBack ? '翻回曜石黑金正面' : '翻转查看专属核验码';
+        clearTimeout(flipTimer);
+        if (typeof flipInner.getAnimations === 'function') {
+          flipInner.getAnimations().forEach((a) => a.cancel());
         }
+
+        if (reducedMotion || typeof flipInner.animate !== 'function') {
+          applyFaceState(targetBack);
+          return;
+        }
+
+        // 2-phase edge-on swap driven by timer + Web Animations API (immune to Safari preserve-3d & background throttling)
+        const dir = targetBack ? 1 : -1;
+        flipInner.animate(
+          [
+            { transform: 'rotateY(0deg)' },
+            { transform: `rotateY(${dir * 90}deg)` }
+          ],
+          { duration: 220, easing: 'cubic-bezier(0.4, 0, 1, 1)' }
+        );
+        flipTimer = setTimeout(() => {
+          applyFaceState(targetBack);
+          flipInner.animate(
+            [
+              { transform: `rotateY(${-dir * 90}deg)` },
+              { transform: 'rotateY(0deg)' }
+            ],
+            { duration: 260, easing: 'cubic-bezier(0, 0, 0.2, 1)' }
+          );
+        }, 215);
       });
 
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

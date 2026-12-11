@@ -31,6 +31,8 @@ const tiltRef = ref<HTMLElement | null>(null);
 const btnRef = ref<HTMLElement | null>(null);
 const flipped = ref(false);
 const showBack = ref(false);
+const flipDeg = ref('0deg');
+const flipEase = ref<'out' | 'in' | 'instant'>('in');
 let flipTimer: ReturnType<typeof setTimeout> | undefined;
 
 useTiltShimmer(tiltRef, { maxDeg: 8, idleSheen: 0.45, activeSheen: 1 });
@@ -42,11 +44,21 @@ const toggleFlip = () => {
   const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduced) {
     showBack.value = flipped.value;
-  } else {
-    flipTimer = setTimeout(() => {
-      showBack.value = flipped.value;
-    }, 220);
+    flipEase.value = 'instant';
+    flipDeg.value = '0deg';
+    return;
   }
+  flipEase.value = 'in';
+  flipDeg.value = flipped.value ? '90deg' : '-90deg';
+  flipTimer = setTimeout(() => {
+    showBack.value = flipped.value;
+    flipEase.value = 'instant';
+    flipDeg.value = flipped.value ? '-90deg' : '90deg';
+    requestAnimationFrame(() => {
+      flipEase.value = 'out';
+      flipDeg.value = '0deg';
+    });
+  }, 230);
 };
 </script>
 
@@ -58,15 +70,16 @@ const toggleFlip = () => {
       class="kb-tilt-shell transition-transform duration-300 ease-kb-spring will-change-transform"
     >
       <div
-        class="relative min-h-[238px] w-full transition-transform duration-500 ease-kb-spring [transform-style:preserve-3d]"
-        :class="{ '[transform:rotateY(180deg)]': flipped }"
+        class="relative min-h-[238px] w-full"
+        :class="flipEase === 'instant' ? 'transition-none' : flipEase === 'out' ? 'transition-transform duration-[270ms] ease-out' : 'transition-transform duration-[230ms] ease-in'"
+        :style="{ transform: `rotateY(${flipDeg})` }"
       >
         <!-- Front Face -->
         <section
+          v-show="!showBack"
           aria-label="曜石黑金会员卡正面"
-          :aria-hidden="flipped"
-          class="kb-obsidian-face absolute inset-0 flex flex-col justify-between overflow-hidden rounded-kb-lg border border-kb-gold/35 p-5 shadow-kb-obsidian [-webkit-backface-visibility:hidden] [backface-visibility:hidden] [transform:rotateY(0deg)]"
-          :class="showBack ? 'invisible pointer-events-none' : 'visible pointer-events-auto'"
+          :aria-hidden="showBack"
+          class="kb-obsidian-face flex min-h-[238px] flex-col justify-between overflow-hidden rounded-kb-lg border border-kb-gold/35 p-5 shadow-kb-obsidian"
         >
           <div class="kb-gold-sheen pointer-events-none absolute inset-0 rounded-[inherit]" aria-hidden="true" />
 
@@ -115,10 +128,10 @@ const toggleFlip = () => {
 
         <!-- Back Face -->
         <section
+          v-show="showBack"
           aria-label="曜石黑金会员卡背面"
-          :aria-hidden="!flipped"
-          class="kb-obsidian-face absolute inset-0 flex flex-col justify-between overflow-hidden rounded-kb-lg border border-kb-gold/35 p-5 shadow-kb-obsidian [-webkit-backface-visibility:hidden] [backface-visibility:hidden] [transform:rotateY(180deg)]"
-          :class="showBack ? 'visible pointer-events-auto' : 'invisible pointer-events-none'"
+          :aria-hidden="!showBack"
+          class="kb-obsidian-face flex min-h-[238px] flex-col justify-between overflow-hidden rounded-kb-lg border border-kb-gold/35 p-5 shadow-kb-obsidian"
         >
           <div class="-mx-5 -mt-5 h-10 border-b border-kb-gold/20 bg-black/75" aria-hidden="true" />
           <div class="relative z-10 my-auto flex items-center justify-between gap-4">
