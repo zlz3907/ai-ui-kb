@@ -20,7 +20,7 @@ This skill connects any AI coding agent (**Antigravity, Claude Code, Cursor, Cod
 ## Source of Truth Files
 - **Structured Selection Manifest (212 Demos + 5-Dim Taxonomy)**: `registry.json` — includes top-level `taxonomy` dictionary (`industries`, `audiences`, `platforms`, `density`, `aesthetics`) and every component/template carries `industries[]`, `audiences[]`, `platforms[]`, `density`, normalized `aesthetic`, `bestFor`, `avoidWhen`, `pairsWith`, `reusableParts`, `themeSupport` (`dual` | `dark-only`), `scenarios`, `tokens`, and `interactions`.
 - **Curated External Ecosystem Standards**: `guidelines/ecosystem-standards.md` (Icons: Tabler / Lucide / Phosphor / Iconify; Headless Tables: TanStack Table v8; Forms & Primitives: Reka UI / Radix / Zod; Charts: Inline SVG / ECharts; Motion).
-- **W3C DTCG Design Tokens**: `tokens/tokens.css` & `tokens/design-tokens.json`.
+- **W3C DTCG 2025.10 Design Tokens (Format + Resolver)**: `tokens/design-tokens.resolver.json` + `tokens/design-tokens.json` + `tokens/themes/{light,dark}.tokens.json` → compiled into `tokens/tokens.css`.
 - **11 Mandatory Anti-Patterns**: `guidelines/anti-patterns.md`.
 - **Master AI Index**: `llms.txt`.
 
@@ -83,6 +83,6 @@ Trigger this mode whenever the user describes a project's domain/goals and asks 
 
 ## Non-Negotiable Quality Guardrails
 1. **Zero AI Slop**: Never default to purple-blue neon gradients, card-in-card shadow fatigue, or glowing sci-fi radar rings.
-2. **W3C DTCG Tokens & Dual Theme**: Reuse `--kb-*` variables (`tokens/tokens.css`) and always provide native Light + Dark theme adaptation unless explicitly building a `dark-only` signature cockpit.
-3. **Zero Overflow, Button & Select Alignment Bugs (`anti-patterns.md` #9–#11)**: `minmax(0, 1fr)` on Grid tracks, `min-width: 0` on text flex wrappers, `white-space: nowrap; flex-shrink: 0` on buttons/badges, `.kb-card-btn` on multi-line `<button>` cards, and **never ship bare native `<select>`** — always apply `.kb-select` (`-webkit-appearance: none; appearance: none; line-height: 1.2;` + dual-theme inline SVG chevron using `background-color`) or a custom rounded Popover Select (`DV-27` / `FM-2`) in toolbars.
+2. **W3C DTCG 2025.10 Single Source & WCAG 2.1 AA**: Reuse `--kb-*` variables (`tokens/tokens.css`, compiled from `tokens/design-tokens.resolver.json`), never hand-copy duplicated hex/duration/shadow constants in UI code, provide Light + Dark adaptation (except `dark-only` cockpits), and enforce `>= 4.5:1` text contrast (`1.4.3`), `>= 3:1` interactive borders/focus-ring/charts (`1.4.11`), and visible `:focus-visible` (`2.4.7`; never `outline: none`).
+3. **Zero Overflow, Layout & Select Alignment Bugs (`anti-patterns.md` #9–#11)**: Use `minmax(0, 1fr)` on Grid tracks and `min-width: 0` + `overflow-wrap: anywhere` on Flex/Grid text children; target `.row > div:first-child` (never broad `> div` that traps `.actions` at 50/50); stack/wrap on `<= 640px` with `>= 20%` width headroom for long i18n copy at `375px`; parameterize variable-count horizontal strips with `repeat(var(--n), minmax(0, 1fr))`; put `white-space: nowrap; flex-shrink: 0` on buttons/badges, `.kb-card-btn` on `<button>` cards, and `.kb-select` / custom popover select instead of bare native `<select>`.
 4. **Mobile Ergonomics**: `-webkit-tap-highlight-color: transparent`, `touch-action: manipulation`, `>= 44px` hit targets, `tabular-nums`, `100dvh`, `env(safe-area-inset-bottom)`, pointer scroll-cancel (`> 8px`), Safari `-webkit-backdrop-filter` + `@supports` fallback, and `prefers-reduced-motion`.

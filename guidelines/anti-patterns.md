@@ -57,17 +57,20 @@
 
 - **❌ DON'T**：
   - Flex/Grid 子项漏写 `min-width: 0`，导致长标题、长编号或 URL 把卡片横向撑破；
-  - 筛选栏 `.seg-group` 不写 `flex-wrap: wrap`，且按钮/胶囊漏写 `white-space: nowrap; flex-shrink: 0;`，窄屏下按钮被挤成 2~4 行竖条；
-  - 同排卡片（KPI / 成员 / 监控卡）中一张标题 1 行、一张标题 2 行，底部按钮或副标题未做对齐导致整排参差不齐；
-  - 顶栏左右两端同时长文本时互相挤压换行，右侧状态徽章掉到下一行悬空。
+  - 用 `.row > div { flex: 1 }` 这类宽泛子选择器把右侧 `.actions` 按钮组也拖进 50/50 均分，导致窄屏（`375px`）下按钮被挤出边界，尤其葡萄牙语/西班牙语长文案或 Linux 字体下直接触发横向滚动条；
+  - 筛选栏 `.seg-group` / 卡片头不写 `flex-wrap: wrap`，且左侧标题漏写 `ellipsis` / 右侧计数漏写 `flex-shrink: 0`，内容增长时彼此撞车；
+  - 固定条带列数（如写死 `repeat(4, 1fr)`）去装动态数量色阶或指标卡，增删 1 项就多出一行孤立碎片；
+  - 写 `outline: none;` 抹掉键盘焦点环，或展示页手写近似阴影/动画时长与 `tokens.css` 脱节。
 - **✅ DO**：
-  1. **防横向撑破铁律**：所有 CSS Grid 轨道使用 `minmax(0, 1fr)`；所有承载动态文字的 Flex/Grid 子容器必加 `min-width: 0`。
-  2. **按钮与状态徽章防变形**：所有单行按钮、Tag、状态胶囊、图标容器统一加 `white-space: nowrap; flex-shrink: 0;`；多按钮筛选栏统一加 `flex-wrap: wrap`。
-  3. **长文本截断与折行分级**：
+  1. **防横向撑破铁律**：所有 CSS Grid 轨道使用 `minmax(0, 1fr)`；承载动态文字、`<pre>` 或长 URL 的 Flex/Grid 子容器必加 `min-width: 0` 与 `overflow-wrap: anywhere`（代码块配 `overflow-x: auto`）。
+  2. **选择器精准避让 + 375px 多语言冗余**：弹性文本行只对第一个文本块设 `.row > div:first-child { min-width: 0; flex: 1 1 200px; }`，在 `max-width: 640px` 放开为 `100%` 并允许操作按钮组 `flex-wrap: wrap`，为多语言膨胀（+30%–50%）与跨系统字宽差异留足余量。
+  3. **动态列数用 CSS 变量参数化**：色阶卡、徽章条等按实际条数注入 `style="--n: <count>;"` 并用 `grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr))` 单行等分，永不手动写死列数。
+  4. **按钮与状态徽章防变形**：所有单行按钮、Tag、状态胶囊、图标容器统一加 `white-space: nowrap; flex-shrink: 0;`；多按钮筛选栏统一加 `flex-wrap: wrap`。
+  5. **长文本截断与折行分级**：
      - 顶栏标题、卡片副标题、编号、文件名：单行截断（`.kb-truncate`：`white-space: nowrap; overflow: hidden; text-overflow: ellipsis;`）；
      - 卡片摘要与列表主标题：限 2 行（`.kb-clamp-2` + `overflow-wrap: anywhere`）；
      - 正文说明：允许安全折行（`.kb-safe-wrap`）。
-  4. **同排卡片顶线与底线双对齐**：Grid 同行卡片保持默认 `align-items: stretch`，卡片容器（**尤其是用原生 `<button>` 做卡片时，浏览器默认垂直居中！**）必须显式写 `display: flex; flex-direction: column; justify-content: flex-start; align-items: stretch;`；底部操作栏或副信息加 `margin-top: auto`，且变量名/英文禁止使用 `word-break: break-all` 从单词中间硬劈断。
+  6. **同排卡片顶线与底线双对齐 + 可见焦点**：Grid 同行卡片保持默认 `align-items: stretch`，`<button>` 卡片使用 `.kb-card-btn`，底部信息加 `margin-top: auto`，变量名/英文禁止 `word-break: break-all`；交互边界对比度 `>= 3:1`（WCAG `1.4.11`）且全局保留 `:focus-visible`（WCAG `2.4.7`），展示页实时读取 `var(--kb-*)` 绝不手写副本。
 
 ## 10. 用原生 `<button>` 做多行卡片/格子未重置浏览器默认样式
 
