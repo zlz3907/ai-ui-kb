@@ -1,9 +1,16 @@
-# ai-ui-kb · AI 视觉与 UI 知识库
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-wordmark-zh-dark.svg" />
+    <img src="./assets/logo-wordmark-zh-light.svg" alt="AUK 傲刻" width="248" height="48" />
+  </picture>
+</p>
+
+# AUK 傲刻 · AI 视觉与 UI 知识库
 
 <p align="center">
   <strong>中文 | <a href="./README.en.md">🇺🇸 English README</a></strong><br/><br/>
-  <strong>专治「AI 写界面塑料感 &amp; 触控粗糙」的开源视觉与动效知识库（v3.4 · 212 套零凑数精选 · 中英双语工作台 &amp; Skill · 5 维行业标签 · DevExpress 级 ERP 套件）</strong><br/>
-  <em>AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector — Bilingual EN / 中文 Workbench, Agent Skill &amp; CLI · 212 Dual-Theme Zero-Dependency Demos</em>
+  <strong>专治「AI 写界面塑料感 &amp; 触控粗糙」的开源视觉与动效知识库（v3.4 · 212 套零凑数精选 · 中英双语工作台 &amp; Skill · 5 维行业标签 · DevExpress 级 ERP 套件 · Repo: <code>ai-ui-kb</code>）</strong><br/>
+  <em>AUK (ai-ui-kb) — AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector · Bilingual EN / 中文 Workbench, Agent Skill &amp; CLI · 212 Dual-Theme Zero-Dependency Demos</em>
 </p>
 
 <p align="center">

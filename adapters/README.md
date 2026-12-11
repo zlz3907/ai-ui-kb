@@ -61,6 +61,10 @@ export default {
 
 - [`composables.ts`](./vue3/composables.ts)：基于 Headless 原语封装的 `useTactilePress`、`useTiltShimmer` 及 `vTactile` 自定义指令（自动处理 `onMounted` / `watch` / `onBeforeUnmount`）。
 - [`ObsidianVipCard.vue`](./vue3/ObsidianVipCard.vue)：标准的 **Vue 3 (`<script setup lang="ts">`) + Tailwind + Headless** 转换示范。
+- [`erp-grid/`](./vue3/erp-grid/)：真正由 `filterSchema + columns + entityProviders` 驱动的通用 ERP 表格组件：
+  - [`ErpDataGrid.vue`](./vue3/erp-grid/ErpDataGrid.vue) & [`useErpDataGrid.ts`](./vue3/erp-grid/useErpDataGrid.ts)：零硬编码业务字段名，支持三档筛选（`minimal` / `standard` / `full`）、选项多选 OR + 未定义、日期口径与按日/按月准确月末转换、同名对象按稳定 ID 选择、0 值有效数值比较（顶部与列头规则统一）、FM-23 复合 AST 与 `#custom-filter-modal` 插槽、按 `tableKey` 独立持久化列配置。
+  - [`../headless/erp-grid-engine.js`](./headless/erp-grid-engine.js) & [`../headless/erp-grid-presets.js`](./headless/erp-grid-presets.js)：零依赖纯 ESM 筛选/聚合引擎，内置「销售台账 (`salesLedgerConfig`, 48 条)」与「库存查询 (`inventoryQueryConfig`, 36 条)」双表配置。
+  - [`ErpDataGridExample.vue`](./vue3/erp-grid/ErpDataGridExample.vue)：同一个 `<ErpDataGrid>` 仅切换配置即可跑通双表的完整示例。
 
 ### 给 AI（Cursor / Claude / Gemini）的框架转译指令
 

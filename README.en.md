@@ -1,8 +1,15 @@
-# ai-ui-kb · AI Visual & UI Knowledge Base
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-wordmark-dark.svg" />
+    <img src="./assets/logo-wordmark-light.svg" alt="AUK" width="248" height="48" />
+  </picture>
+</p>
+
+# AUK · AI Visual & UI Knowledge Base
 
 <p align="center">
   <strong>中文 | <a href="./README.md">切换至中文文档</a></strong><br/><br/>
-  <strong>Anti-AI-Slop Visual Consensus &amp; Project UI-Kit Architect for AI Coding Agents (v3.4 · 212 Curated Zero-Dependency Dual-Theme Demos)</strong><br/>
+  <strong>Anti-AI-Slop Visual Consensus &amp; Project UI-Kit Architect for AI Coding Agents (v3.4 · 212 Curated Zero-Dependency Dual-Theme Demos · Repo/CLI: <code>ai-ui-kb</code>)</strong><br/>
   <em>W3C DTCG 2025.10 Design Tokens · 5-Dimension Selection Taxonomy · DevExpress-Grade ERP Power Grid Suite · Automated Headless Chrome Light/Dark CI Audit</em>
 </p>
 
