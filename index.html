@@ -1241,7 +1241,7 @@
 
     .type-row {
       display: grid;
-      grid-template-columns: 184px minmax(0, 1fr) 152px;
+      grid-template-columns: 184px minmax(0, 1fr) auto;
       align-items: center;
       gap: 16px;
       padding: 14px 4px;
@@ -1279,6 +1279,10 @@
       text-align: right;
       font-variant-numeric: tabular-nums;
       white-space: nowrap;
+      min-width: 0;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .space-list {
@@ -1408,6 +1412,81 @@
       margin-top: 12px;
     }
 
+    .dt-theme-swatch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+    }
+
+    .dt-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 4px;
+      border: 1px solid rgba(128, 128, 128, 0.35);
+      flex-shrink: 0;
+    }
+
+    .dt-schema-box {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 14px;
+      align-items: stretch;
+    }
+
+    .dt-schema-pre {
+      margin: 0;
+      border: 1px solid var(--wb-border);
+      border-radius: 10px;
+      background: var(--wb-bg-subtle);
+      padding: 14px 16px;
+      font-family: var(--kb-font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      overflow-x: auto;
+      max-width: 100%;
+      white-space: pre;
+      tab-size: 2;
+    }
+
+    .dt-schema-card {
+      border: 1px solid var(--wb-border);
+      border-radius: 10px;
+      background: var(--wb-bg-subtle);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .dt-schema-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .dt-schema-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 6px;
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      font-weight: 650;
+      background: var(--wb-accent-soft);
+      color: var(--wb-accent);
+      border: 1px solid var(--wb-border);
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     @media (max-width: 860px) {
       .dt-tier-strip { grid-template-columns: minmax(0, 1fr); }
       .dt-tier-cell { border-right: none; border-bottom: 1px solid var(--wb-border); }
@@ -1419,6 +1498,7 @@
       .space-desc { display: none; }
       .motion-grid { grid-template-columns: minmax(0, 1fr); }
       .motion-card.is-playing .motion-dot { transform: translateX(120px); }
+      .dt-schema-box { grid-template-columns: minmax(0, 1fr); }
     }
 
     .spec-table {
@@ -1715,7 +1795,7 @@
   <aside class="cart-dock" id="cartDock" aria-label="Blueprint Kit Cart"></aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./i18n/i18n.js"></script>
+  <script src="./i18n/i18n.js?v=3.5.1"></script>
   <script>
     (function () {
       const RAW_BASE = 'https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/';
@@ -1834,6 +1914,7 @@
       ];
 
       let REGISTRY = FALLBACK_REGISTRY;
+      let TOKEN_DOC = null;
       let READY_CATS = [];
       let ALL_ITEMS = [];
       let PLANNED_CATS = [];
@@ -1873,7 +1954,7 @@
         targetStack: 'vue3-tw4' // vue3-tw4 | react-tw | vanilla
       };
 
-      const isSource = () => I18N.isSourceLocale();
+      const isSource = () => (typeof I18N.isSourceLocale === 'function' ? I18N.isSourceLocale() : (typeof I18N.isEn === 'function' ? !I18N.isEn() : true));
       const getRegDict = () => (typeof I18N.getRegistryDict === 'function' ? I18N.getRegistryDict() : null);
       const t = (key, params) => I18N.t(key, params);
       const itemTitle = (c) => (isSource() ? c.name : ((getRegDict()?.[c.id]?.name) || c.en || c.name));
@@ -2820,14 +2901,182 @@
       }
 
       // ======================================================================
-      // View 3: Design Tokens (W3C DTCG 3-Tier Industry Standard — Full i18n)
+      // View 3: Design Tokens (W3C DTCG 2025.10 Standard — Live JSON + Full i18n)
       // ======================================================================
+      function countDtcgTokens(node) {
+        if (!node || typeof node !== 'object' || Array.isArray(node)) return 0;
+        if ('$value' in node || '$ref' in node) return 1;
+        let total = 0;
+        for (const [k, v] of Object.entries(node)) {
+          if (k === '$root' || !k.startsWith('$')) total += countDtcgTokens(v);
+        }
+        return total;
+      }
+
+      function resolveDtcgToken(doc, val, seen = new Set()) {
+        if (typeof val === 'string' && /^\{[^${}.][^{}.]*(\.[^${}.][^{}.]*)*\}$/.test(val) && doc) {
+          if (seen.has(val)) return val;
+          const next = new Set(seen);
+          next.add(val);
+          let cur = doc;
+          for (const p of val.slice(1, -1).split('.')) {
+            if (!cur || typeof cur !== 'object' || !(p in cur)) return val;
+            cur = cur[p];
+          }
+          if (cur && typeof cur === 'object' && '$value' in cur) {
+            return resolveDtcgToken(doc, cur.$value, next);
+          }
+        }
+        return val;
+      }
+
+      function dtcgColorToCss(doc, val) {
+        const r = resolveDtcgToken(doc, val);
+        if (!r || typeof r !== 'object' || !Array.isArray(r.components)) return String(r || '');
+        const alpha = typeof r.alpha === 'number' ? r.alpha : 1;
+        if (alpha < 1) {
+          const [cr, cg, cb] = r.components.map((c) => Math.round(c * 255));
+          return 'rgba(' + cr + ', ' + cg + ', ' + cb + ', ' + alpha + ')';
+        }
+        return (r.hex || '#000000').toUpperCase();
+      }
+
+      function dtcgColorToRgb(doc, val) {
+        const r = resolveDtcgToken(doc, val);
+        if (!r || typeof r !== 'object' || !Array.isArray(r.components)) return null;
+        return r.components;
+      }
+
+      function wcagBadge(fgRgb, bgRgb) {
+        if (!fgRgb || !bgRgb) return '';
+        const lin = (c) => c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+        const lum = (rgb) => 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+        const l1 = lum(fgRgb), l2 = lum(bgRgb);
+        const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        const tier = ratio >= 7 ? 'AAA' : ratio >= 4.5 ? 'AA' : 'LOW';
+        return tier + ' ' + ratio.toFixed(1) + ':1';
+      }
+
       function renderTokens() {
-        const NEUTRALS = [
-          ['50', '#F8FAFC'], ['100', '#F1F5F9'], ['200', '#E2E8F0'], ['300', '#CBD5E1'],
-          ['400', '#94A3B8'], ['500', '#64748B'], ['600', '#475569'], ['700', '#334155'],
-          ['800', '#1E293B'], ['900', '#0F172A'], ['950', '#09090B']
+        const pColor = TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.color;
+        const nRamp = pColor && pColor.neutral;
+        const NEUTRALS = nRamp
+          ? ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900', '950'].map((step) => [
+              step,
+              dtcgColorToCss(TOKEN_DOC, nRamp[step] && nRamp[step].$value)
+            ])
+          : [
+              ['50', '#F8FAFC'], ['100', '#F1F5F9'], ['200', '#E2E8F0'], ['300', '#CBD5E1'],
+              ['400', '#94A3B8'], ['500', '#64748B'], ['600', '#475569'], ['700', '#334155'],
+              ['800', '#1E293B'], ['900', '#0F172A'], ['950', '#020617']
+            ];
+
+        const pRadius = TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.radius;
+        const RADII = pRadius
+          ? ['xs', 'sm', 'md', 'lg', 'xl', 'pill'].map((k) => {
+              const dv = pRadius[k] && pRadius[k].$value;
+              return [k, dv ? (dv.value + dv.unit) : '0px'];
+            })
+          : [['xs', '6px'], ['sm', '10px'], ['md', '16px'], ['lg', '24px'], ['xl', '32px'], ['pill', '9999px']];
+
+        const pLeading = TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.leading;
+        const LEADINGS = pLeading
+          ? ['tight', 'snug', 'normal'].map((k) => ['--kb-leading-' + k, pLeading[k] ? pLeading[k].$value : ''])
+          : [['--kb-leading-tight', 1.2], ['--kb-leading-snug', 1.4], ['--kb-leading-normal', 1.6]];
+
+        const getByPath = (root, pathStr) => {
+          let cur = root;
+          for (const seg of pathStr.split('.')) {
+            if (!cur || typeof cur !== 'object' || !(seg in cur)) return null;
+            cur = cur[seg];
+          }
+          return cur;
+        };
+
+        const semLight = TOKEN_DOC && TOKEN_DOC.semantic && TOKEN_DOC.semantic.theme && TOKEN_DOC.semantic.theme.light;
+        const semDark = TOKEN_DOC && TOKEN_DOC.semantic && TOKEN_DOC.semantic.theme && TOKEN_DOC.semantic.theme.dark;
+        const lightCardRgb = semLight ? dtcgColorToRgb(TOKEN_DOC, semLight.card && semLight.card.$value) : [1, 1, 1];
+        const darkCardRgb = semDark ? dtcgColorToRgb(TOKEN_DOC, semDark.card && semDark.card.$value) : [0.0784, 0.0902, 0.1255];
+        const lightTextRgb = semLight ? dtcgColorToRgb(TOKEN_DOC, semLight.text && semLight.text.$value) : [0.0588, 0.0902, 0.1647];
+        const darkTextRgb = semDark ? dtcgColorToRgb(TOKEN_DOC, semDark.text && semDark.text.$value) : [0.9725, 0.9804, 0.9882];
+
+        const THEME_SPECS = [
+          ['bg', 'bg', '--kb-bg', '{primitive.color.neutral.50}', '#F8FAFC', '{primitive.color.neutral.darkCanvas}', '#0B0D12', 'surface'],
+          ['card', 'card', '--kb-card', '{primitive.color.neutral.0}', '#FFFFFF', '{primitive.color.neutral.darkSurface}', '#141720', 'surface'],
+          ['cardSubtle', 'cardSubtle', '--kb-card-subtle', '{primitive.color.neutral.100}', '#F1F5F9', '{primitive.color.neutral.darkElevated}', '#1C202C', 'surface'],
+          ['text', 'text', '--kb-text', '{primitive.color.neutral.900}', '#0F172A', '{primitive.color.neutral.50}', '#F8FAFC', 'fg'],
+          ['textSecondary', 'textSecondary', '--kb-text-secondary', '{primitive.color.neutral.700}', '#334155', '{primitive.color.neutral.300}', '#CBD5E1', 'fg'],
+          ['textMuted', 'textMuted', '--kb-text-muted', '{primitive.color.neutral.600}', '#475569', '{primitive.color.neutral.400}', '#94A3B8', 'fg'],
+          ['border', 'border', '--kb-border', '{primitive.color.alpha.slate08}', 'rgba(15, 23, 42, 0.08)', '{primitive.color.alpha.white10}', 'rgba(255, 255, 255, 0.1)', 'stroke'],
+          ['borderStrong', 'borderStrong', '--kb-border-strong', '{primitive.color.alpha.slate16}', 'rgba(15, 23, 42, 0.16)', '{primitive.color.alpha.white20}', 'rgba(255, 255, 255, 0.2)', 'stroke'],
+          ['accent', 'accent', '--kb-accent', '{primitive.color.indigo.600}', '#4F46E5', '{primitive.color.indigo.400}', '#818CF8', 'fg'],
+          ['successFg', 'status.success.fg', '--kb-status-success-fg', '{primitive.color.emerald.700}', '#047857', '{primitive.color.emerald.400}', '#34D399', 'fg'],
+          ['warningFg', 'status.warning.fg', '--kb-status-warning-fg', '{primitive.color.amber.700}', '#B45309', '{primitive.color.amber.400}', '#FBBF24', 'fg'],
+          ['dangerFg', 'status.danger.fg', '--kb-status-danger-fg', '{primitive.color.red.700}', '#B91C1C', '{primitive.color.red.400}', '#F87171', 'fg'],
+          ['infoFg', 'status.info.fg', '--kb-status-info-fg', '{primitive.color.blue.700}', '#1D4ED8', '{primitive.color.blue.400}', '#60A5FA', 'fg']
         ];
+        const themeRoles = t('tokens.themeRoles') || {};
+        const THEME_ROWS = THEME_SPECS.map(([key, pathKey, cssVar, fbLightAlias, fbLightColor, fbDarkAlias, fbDarkColor, kind]) => {
+          const lTok = semLight ? getByPath(semLight, pathKey) : null;
+          const dTok = semDark ? getByPath(semDark, pathKey) : null;
+          const lightAlias = lTok && typeof lTok.$value === 'string' ? lTok.$value : fbLightAlias;
+          const darkAlias = dTok && typeof dTok.$value === 'string' ? dTok.$value : fbDarkAlias;
+          const lightColor = lTok ? dtcgColorToCss(TOKEN_DOC, lTok.$value) : fbLightColor;
+          const darkColor = dTok ? dtcgColorToCss(TOKEN_DOC, dTok.$value) : fbDarkColor;
+          let lightWcag = '';
+          let darkWcag = '';
+          if (TOKEN_DOC && kind === 'fg' && lTok && dTok) {
+            lightWcag = wcagBadge(dtcgColorToRgb(TOKEN_DOC, lTok.$value), lightCardRgb);
+            darkWcag = wcagBadge(dtcgColorToRgb(TOKEN_DOC, dTok.$value), darkCardRgb);
+          } else if (TOKEN_DOC && kind === 'surface' && lTok && dTok) {
+            lightWcag = wcagBadge(lightTextRgb, dtcgColorToRgb(TOKEN_DOC, lTok.$value));
+            darkWcag = wcagBadge(darkTextRgb, dtcgColorToRgb(TOKEN_DOC, dTok.$value));
+          }
+          return { key, cssVar, lightAlias, lightColor, lightWcag, darkAlias, darkColor, darkWcag, role: themeRoles[key] || key };
+        });
+
+        const COMP_PILLS = [
+          '--kb-btn-radius', '--kb-btn-height-min', '--kb-btn-primary-bg',
+          '--kb-input-border', '--kb-card-radius', '--kb-card-padding',
+          '--kb-table-header-bg', '--kb-badge-radius'
+        ];
+
+        const tokenCount = TOKEN_DOC ? countDtcgTokens(TOKEN_DOC) : 262;
+        const schemaUrl = (TOKEN_DOC && TOKEN_DOC.$schema) || 'https://www.designtokens.org/schemas/2025.10/format.json';
+        const sampleExcerpt = JSON.stringify({
+          $schema: schemaUrl,
+          primitive: {
+            color: {
+              indigo: {
+                600: (pColor && pColor.indigo && pColor.indigo['600']) || {
+                  $type: 'color',
+                  $value: { colorSpace: 'srgb', components: [0.3098, 0.2745, 0.898], hex: '#4f46e5' }
+                }
+              }
+            },
+            spacing: {
+              4: (TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.spacing && TOKEN_DOC.primitive.spacing['4']) || {
+                $type: 'dimension',
+                $value: { value: 16, unit: 'px' }
+              }
+            }
+          },
+          semantic: {
+            theme: {
+              dark: {
+                accent: (semDark && semDark.accent) || { $type: 'color', $value: '{primitive.color.indigo.400}' }
+              }
+            }
+          },
+          component: {
+            button: {
+              bgPrimary: (TOKEN_DOC && TOKEN_DOC.component && TOKEN_DOC.component.button && TOKEN_DOC.component.button.bgPrimary) || {
+                $type: 'color',
+                $value: '{semantic.theme.light.accentSolid}'
+              }
+            }
+          }
+        }, null, 2);
 
         const SEMANTIC_AND_CHART = (Array.isArray(t('tokens.semanticChart')) ? t('tokens.semanticChart') : []).map(([name, varName, hex]) => ({ name, varName, hex }));
         const TYPE_SCALE = Array.isArray(t('tokens.typeScale')) ? t('tokens.typeScale') : [];
@@ -2841,13 +3090,14 @@
         mainPane.innerHTML =
           '<header class="view-head">' +
             '<div>' +
-              '<p class="breadcrumb">01 FOUNDATIONS / W3C DTCG INDUSTRY STANDARD</p>' +
+              '<p class="breadcrumb">01 FOUNDATIONS / W3C DTCG 2025.10 STANDARD</p>' +
               '<h1 class="view-title">' + t('tokens.title') + '</h1>' +
               '<p class="view-sub">' + t('tokens.subHtml') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
               '<a class="btn btn-primary" href="./tokens/tokens.css" target="_blank" rel="noopener">' + t('tokens.openCss') + '</a>' +
               '<a class="btn" href="./tokens/design-tokens.json" target="_blank" rel="noopener">design-tokens.json ↗</a>' +
+              '<a class="btn" href="https://www.designtokens.org/tr/2025.10/format/" target="_blank" rel="noopener">' + t('tokens.specBtn') + '</a>' +
             '</div>' +
           '</header>' +
 
@@ -2861,14 +3111,17 @@
               '<div class="dt-tier-cell">' +
                 '<div class="dt-tier-kicker">TIER 2 · SEMANTIC</div>' +
                 '<div class="dt-tier-name">' + t('tokens.tier2Name') + '</div>' +
-                '<p class="dt-tier-desc"><code>--kb-bg</code> · <code>--kb-text</code> · <code>--kb-semantic-*</code> · <code>--kb-chart-*</code>' + t('tokens.tier2Desc') + '</p>' +
+                '<p class="dt-tier-desc"><code>--kb-bg</code> · <code>--kb-text</code>' + t('tokens.tier2Desc') + '</p>' +
               '</div>' +
               '<div class="dt-tier-cell">' +
-                '<div class="dt-tier-kicker">TIER 3 · COMPONENT</div>' +
+                '<div class="dt-tier-kicker">TIER 3 · COMPONENT & SKIN</div>' +
                 '<div class="dt-tier-name">' + t('tokens.tier3Name') + '</div>' +
                 '<p class="dt-tier-desc">' + t('tokens.tier3Desc') + '</p>' +
               '</div>' +
             '</section>' +
+            '<div class="bp-pills">' +
+              COMP_PILLS.map((v) => '<button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + '</button>').join('') +
+            '</div>' +
 
             '<section>' +
               '<h2 class="doc-block-title"><span>' + t('tokens.sec1Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec1Meta') + '</span></h2>' +
@@ -2883,6 +3136,23 @@
                   '</button>'
                 ).join('') +
               '</div>' +
+            '</section>' +
+
+            '<section>' +
+              '<h2 class="doc-block-title"><span>' + t('tokens.secThemeTitle') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.secThemeMeta') + '</span></h2>' +
+              '<div class="table-wrap"><table class="spec-table">' +
+                '<thead><tr><th>' + t('tokens.themeColVar') + '</th><th>' + t('tokens.themeColLight') + '</th><th>' + t('tokens.themeColDark') + '</th><th>' + t('tokens.themeColRole') + '</th></tr></thead>' +
+                '<tbody>' +
+                  THEME_ROWS.map((row) =>
+                    '<tr>' +
+                      '<td><button type="button" class="pill pill-mono" data-copy-var="' + row.cssVar + '">' + row.cssVar + '</button></td>' +
+                      '<td><span class="dt-theme-swatch"><span class="dt-dot" style="background:' + escapeHtml(row.lightColor) + ';"></span><span>' + escapeHtml(row.lightColor) + (row.lightWcag ? ' · ' + escapeHtml(row.lightWcag) : '') + '</span></span></td>' +
+                      '<td><span class="dt-theme-swatch"><span class="dt-dot" style="background:' + escapeHtml(row.darkColor) + ';"></span><span>' + escapeHtml(row.darkColor) + (row.darkWcag ? ' · ' + escapeHtml(row.darkWcag) : '') + '</span></span></td>' +
+                      '<td>' + escapeHtml(row.role) + '</td>' +
+                    '</tr>'
+                  ).join('') +
+                '</tbody>' +
+              '</table></div>' +
             '</section>' +
 
             '<section>' +
@@ -2926,6 +3196,9 @@
                 '<button type="button" class="pill pill-mono" data-copy-var="--kb-font-sans">--kb-font-sans · SF Pro / PingFang SC</button>' +
                 '<button type="button" class="pill pill-mono" data-copy-var="--kb-font-serif">--kb-font-serif · Iowan / Songti SC</button>' +
                 '<button type="button" class="pill pill-mono" data-copy-var="--kb-font-mono">--kb-font-mono · SF Mono / Tabular</button>' +
+                LEADINGS.map(([v, n]) =>
+                  '<button type="button" class="pill pill-mono" data-copy-var="' + v + '">' + v + ' (' + n + ')</button>'
+                ).join('') +
               '</div>' +
             '</section>' +
 
@@ -2951,7 +3224,7 @@
             '<section>' +
               '<h2 class="doc-block-title"><span>' + t('tokens.sec6Title') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.sec6Meta') + '</span></h2>' +
               '<div class="radius-demo">' +
-                [['xs', '6px'], ['sm', '10px'], ['md', '16px'], ['lg', '24px'], ['xl', '32px'], ['pill', '9999px']].map(([k, v]) =>
+                RADII.map(([k, v]) =>
                   '<button type="button" class="radius-sample" data-copy-var="--kb-radius-' + k + '" style="border-radius:' + v + ';"><span>--kb-radius-' + k + '</span><span style="opacity:.7;font-size:11px;">' + v + '</span></button>'
                 ).join('') +
               '</div>' +
@@ -2995,6 +3268,26 @@
                 '</tbody>' +
               '</table></div>' +
             '</section>' +
+
+            '<section>' +
+              '<h2 class="doc-block-title"><span>' + t('tokens.secSchemaTitle') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.secSchemaMeta') + '</span></h2>' +
+              '<div class="dt-schema-box">' +
+                '<pre class="dt-schema-pre">' + escapeHtml(sampleExcerpt) + '</pre>' +
+                '<div class="dt-schema-card">' +
+                  '<div class="dt-schema-meta">' +
+                    '<span class="dt-schema-badge">' + escapeHtml(t('tokens.schemaValidBadge', { count: tokenCount, wcag: '36/36' })) + '</span>' +
+                    '<span class="pill pill-mono">colorSpace: srgb</span>' +
+                    '<span class="pill pill-mono">dimension: px | rem</span>' +
+                    '<span class="pill pill-mono">duration: ms</span>' +
+                  '</div>' +
+                  '<p class="dt-tier-desc" style="margin:0;color:var(--wb-text-2);font-size:12.5px;">' + t('tokens.schemaNoteHtml') + '</p>' +
+                  '<div class="action-group">' +
+                    '<button type="button" class="btn btn-primary" id="copyTokenCmdBtn">' + t('tokens.copyCmdBtn') + '</button>' +
+                    '<a class="btn" href="./tokens/design-tokens.json" target="_blank" rel="noopener">JSON ↗</a>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</section>' +
           '</div>';
 
         mainPane.querySelectorAll('[data-copy-var]').forEach((b) => {
@@ -3005,6 +3298,13 @@
             copyText('var(' + b.dataset.copyVar + ')', t('stage.copiedVar', { v: b.dataset.copyVar }));
           });
         });
+
+        const cmdBtn = document.getElementById('copyTokenCmdBtn');
+        if (cmdBtn) {
+          cmdBtn.addEventListener('click', () => {
+            copyText('npm run tokens && npm run tokens:check', t('tokens.copiedCmd'));
+          });
+        }
       }
 
       // ======================================================================
@@ -3477,6 +3777,14 @@
               if (res.ok) REGISTRY = await res.json();
             } catch {
               // fallback already set
+            }
+          })(),
+          (async () => {
+            try {
+              const res = await fetch('./tokens/design-tokens.json', { cache: 'no-cache' });
+              if (res.ok) TOKEN_DOC = await res.json();
+            } catch {
+              // offline fallback handled in renderTokens()
             }
           })()
         ]);

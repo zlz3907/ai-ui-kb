@@ -10,7 +10,7 @@
    - `components/h5-cards/` 中的所有演示文件必须是**单文件自包含 HTML**（内联 CSS、原生 JS、内联 SVG）。
    - 不引入外部 CDN 脚本、在线图床或易失效字体外链，确保断网双击即可完整呈现。
 2. **严格对齐 Design Tokens**
-   - 新增风格或组件时，优先复用 [`tokens/tokens.css`](./tokens/tokens.css) 中的 `--kb-*` 变量；确有新视觉体系需补充时，同步更新 `tokens/design-tokens.json` 与 `tokens/tokens.css`。
+   - 新增风格或组件时，优先复用 [`tokens/tokens.css`](./tokens/tokens.css) 中的 `--kb-*` 变量；确有新视觉体系需补充时，修改 `tokens/design-tokens.json`（严格遵循 W3C DTCG `2025.10` 规范）并运行 `npm run tokens` 自动生成 `tokens/tokens.css`。
 3. **移动端 H5 工程底线**
    - 交互元素设置 `-webkit-tap-highlight-color: transparent` 与 `touch-action: manipulation`。
    - 触控热区不小于 `44px × 44px`；数值采用 `font-variant-numeric: tabular-nums`。

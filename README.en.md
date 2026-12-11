@@ -3,7 +3,7 @@
 <p align="center">
   <strong>中文 | <a href="./README.md">切换至中文文档</a></strong><br/><br/>
   <strong>Anti-AI-Slop Visual Consensus &amp; Project UI-Kit Architect for AI Coding Agents (v3.4 · 212 Curated Zero-Dependency Dual-Theme Demos)</strong><br/>
-  <em>W3C DTCG Design Tokens · 5-Dimension Selection Taxonomy · DevExpress-Grade ERP Power Grid Suite · Automated Headless Chrome Light/Dark CI Audit</em>
+  <em>W3C DTCG 2025.10 Design Tokens · 5-Dimension Selection Taxonomy · DevExpress-Grade ERP Power Grid Suite · Automated Headless Chrome Light/Dark CI Audit</em>
 </p>
 
 <p align="center">
@@ -26,7 +26,7 @@ AI coding assistants routinely default to generic purple-blue gradients, card-in
 - **212 Zero-Dependency Interactive Demos (Zero Filler)**: Every single file is a distinct, stateful Vanilla HTML/CSS3/JS/SVG prototype across **13 component categories (197 demos)** and **15 flagship full-page business blueprints**, featuring full **Light + Dark dual-theme** support and zero external CDNs.
 - **5-Dimension Controlled Taxonomy**: Every demo in [`registry.json`](./registry.json) is tagged by **`industries` (8)** × **`audiences` (5)** × **`platforms` (4)** × **`density` (3)** × **`aesthetics` (8)**, plus `bestFor`, `avoidWhen`, `pairsWith`, and `reusableParts` — preventing cross-industry visual mismatch.
 - **DevExpress-Grade Modern ERP Suite**: High-density enterprise benchmarks including **`TPL-15`** (ERP Power Grid Workbench), **`DV-25`** (N-level drag-to-group, cell merge, inline edit & dynamic `SUM/AVG/COUNT/MAX/MIN` summary grid), **`DV-26`** (compact accounting/category tree), and **`FM-23`** (16-operator recursive tree Filter Editor).
-- **W3C DTCG Tokens + Headless Ecosystem Standards**: 3-tier `--kb-*` design tokens ([`tokens/tokens.css`](./tokens/tokens.css)) paired with curated headless engine standards (`TanStack Table v8`, `vxe-table v4`, `AG Grid Enterprise`, `Reka UI / Radix`, `Zod`, `Tabler / Lucide / Phosphor Icons`).
+- **W3C DTCG 2025.10 Tokens + Headless Ecosystem Standards**: Strict [W3C DTCG 2025.10](https://www.designtokens.org/tr/2025.10/format/) 3-tier `--kb-*` tokens ([`tokens/design-tokens.json`](./tokens/design-tokens.json) compiled via `npm run tokens` into [`tokens/tokens.css`](./tokens/tokens.css)) paired with curated headless engine standards (`TanStack Table v8`, `vxe-table v4`, `AG Grid Enterprise`, `Reka UI / Radix`, `Zod`, `Tabler / Lucide / Phosphor Icons`).
 - **CI-Verified Quality (`0 defects`)**: Automated Headless Chrome multi-viewport Light (`320px`) & Dark (`373px` luminance check) + 5-dimension taxonomy validation via `npm run audit`.
 
 ---

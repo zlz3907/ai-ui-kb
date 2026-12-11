@@ -19,7 +19,7 @@ import os from 'node:os';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
-import { validateDtcg202510, generateTokensCss } from './build-tokens.mjs';
+import { validateDtcg202510, auditWcagContrast, generateTokensCss } from './build-tokens.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -105,12 +105,16 @@ const nonSourceLocales = localesConfig.locales.filter((l) => !l.isSource);
   if (errors.length) {
     throw new Error(`W3C DTCG 2025.10 validation failed:\n  - ${errors.join('\n  - ')}`);
   }
+  const wcag = auditWcagContrast(tokenDoc);
+  if (wcag.failures.length) {
+    throw new Error(`WCAG 2.1 AA contrast gate failed:\n  - ${wcag.failures.map((f) => `${f.name}: ${f.ratio}:1 (< ${f.min}:1)`).join('\n  - ')}`);
+  }
   const expectedCss = generateTokensCss(tokenDoc);
   const actualCss = fs.readFileSync(path.join(ROOT, 'tokens/tokens.css'), 'utf8');
   if (actualCss !== expectedCss) {
     throw new Error('tokens/tokens.css is out of sync with tokens/design-tokens.json (run `npm run tokens`)');
   }
-  console.log(`✓ W3C DTCG 2025.10 valid (${tokenCount} tokens) & tokens/tokens.css parity OK`);
+  console.log(`✓ W3C DTCG 2025.10 valid (${tokenCount} tokens), WCAG AA (${wcag.passed}/${wcag.total}) & tokens/tokens.css parity OK`);
 }
 
 // 2. Validate standalone JS/MJS files

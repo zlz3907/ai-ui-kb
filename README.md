@@ -18,7 +18,7 @@
 
 ## 核心亮点
 
-- **212 套零依赖单文件精选范本（全量明暗双态 + 无头 Chrome 多断点质检）**：拒绝廉价换色凑数，每一套均为独立高频 UI/交互原型——覆盖 **W3C DTCG Design Tokens** + **生态标准推荐** + **表格与数据可视化 26（DV-1~26，含 DevExpress 级拖拽分组/汇总/合并表与紧凑科目树）** + **表单与日期输入 23（FM-1~23，含 16 运算符树状 Filter Editor）** + **潮流微交互与动效 20（FX-1~20）** + **AI 专属组件 18（AI-1~18）** + **流行风格卡片 14（01~14）** + **动效按钮与微控件 14（CT-1~14）** + **手势弹层与反馈 12（OV-1~12）** + **导航与布局容器 12（NV-1~12）** + **系统态与管理原语 12（ST-1~12）** + **编辑器与代码画布 12（ED-1~12）** + **计费交易与财资 12（CM-1~12）** + **协同办公与看板 12（CL-1~12）** + **移动 H5 原生手势 10（MB-1~10）** + **15 套旗舰整页模板（含 `TPL-15` 现代高密度 ERP 单据与多维分组工作台）**。
+- **212 套零依赖单文件精选范本（全量明暗双态 + 无头 Chrome 多断点质检）**：拒绝廉价换色凑数，每一套均为独立高频 UI/交互原型——覆盖 **W3C DTCG 2025.10 Design Tokens** + **生态标准推荐** + **表格与数据可视化 26（DV-1~26，含 DevExpress 级拖拽分组/汇总/合并表与紧凑科目树）** + **表单与日期输入 23（FM-1~23，含 16 运算符树状 Filter Editor）** + **潮流微交互与动效 20（FX-1~20）** + **AI 专属组件 18（AI-1~18）** + **流行风格卡片 14（01~14）** + **动效按钮与微控件 14（CT-1~14）** + **手势弹层与反馈 12（OV-1~12）** + **导航与布局容器 12（NV-1~12）** + **系统态与管理原语 12（ST-1~12）** + **编辑器与代码画布 12（ED-1~12）** + **计费交易与财资 12（CM-1~12）** + **协同办公与看板 12（CL-1~12）** + **移动 H5 原生手势 10（MB-1~10）** + **15 套旗舰整页模板（含 `TPL-15` 现代高密度 ERP 单据与多维分组工作台）**。
 - **5 维行业/受众受控标签体系 & 一句话项目选型**：`registry.json` 内置 **行业领域（8 类）× 受众角色（5 类）× 终端形态（4 类）× 信息密度（3 类）× 视觉流派（8 类）** 标准标签字典及每套组件的 `bestFor / avoidWhen / pairsWith / reusableParts`，支持展墙多维秒筛、CLI `--industry / --audience / --platform` 精准过滤与全局 Agent Skill 一句话选型。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
@@ -33,9 +33,9 @@ ai-ui-kb/
 ├── llms.txt                             # AI 总索引（Cursor / Claude / Gemini 直接读取）
 ├── registry.json                        # 5 层架构数据清单（驱动工作台、CLI 与未来扩展）
 ├── index.html                           # 零依赖 GitHub Pages 工作台（去盒化展墙 + 375px 手机框 + 去壳纯片段）
-├── tokens/                              # 01 Foundations：色彩、圆角、阴影、动效物理变量
-│   ├── design-tokens.json
-│   └── tokens.css
+├── tokens/                              # 01 Foundations：W3C DTCG 2025.10 视觉变量（JSON 单源 -> CSS 编译）
+│   ├── design-tokens.json               # 严格遵循 W3C DTCG 2025.10 正式规范的唯一真理源
+│   └── tokens.css                       # 由 `npm run tokens` 自动生成的 --kb-* CSS 变量与工具原语
 ├── guidelines/                          # 01 Foundations：AI 写 H5 视觉红线
 │   └── anti-patterns.md                 # 8 大 Do / Don't 正反对照规范
 ├── interactions/                        # 02 Interactions：移动端 H5 工程规范
