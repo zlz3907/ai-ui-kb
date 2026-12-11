@@ -1051,20 +1051,57 @@
 
     .btn-primary:hover { filter: brightness(1.07); background: var(--kb-accent-solid); }
 
-    /* Compact 2-bar header & toolbar on #card:* stage routes */
-    .view-head--card {
-      padding: 9px 24px;
-      align-items: center;
-      gap: 8px 14px;
-      flex-wrap: nowrap;
+    /* Compact 1-row App Bar & App-Shell Stage Layout on #card:* routes */
+    .card-app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      min-height: 100dvh;
     }
 
-    .view-head--card > div:first-child {
+    .view-head--card {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: 8px 20px;
+      background: var(--wb-bg);
+      border-bottom: 1px solid var(--wb-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: nowrap;
+      min-height: 50px;
+    }
+
+    .card-bar-left {
       flex: 1 1 0%;
       min-width: 0;
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 7px;
+    }
+
+    .card-back-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
+      color: var(--wb-text-2);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 13px;
+      line-height: 1;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .card-back-btn:hover {
+      background: var(--wb-bg-hover);
+      color: var(--wb-text);
+      border-color: var(--wb-border-strong);
     }
 
     .card-head-code {
@@ -1082,7 +1119,7 @@
     }
 
     .view-head--card .view-title {
-      font-size: 16px;
+      font-size: 15px;
       font-weight: 750;
       line-height: 1.25;
       min-width: 0;
@@ -1091,22 +1128,54 @@
       text-overflow: ellipsis;
     }
 
-    .card-head-cat {
-      font-size: 12px;
+    .card-info-btn {
+      appearance: none;
+      height: 26px;
+      padding: 0 7px;
+      border-radius: 6px;
+      border: 1px solid var(--wb-border);
+      background: transparent;
       color: var(--wb-text-3);
+      font-size: 11.5px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      flex-shrink: 0;
       white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      min-width: 0;
-      flex-shrink: 1;
-      padding-left: 8px;
-      border-left: 1px solid var(--wb-border);
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .card-info-btn:hover {
+      background: var(--wb-bg-hover);
+      color: var(--wb-text);
+      border-color: var(--wb-border-strong);
+    }
+
+    .card-info-btn.active {
+      background: var(--wb-accent-soft);
+      color: var(--wb-accent);
+      border-color: color-mix(in srgb, var(--wb-accent) 35%, var(--wb-border));
+    }
+
+    .card-bar-center {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .card-bar-center .seg-btn {
+      padding: 4px 9px;
+      font-size: 11.5px;
     }
 
     .view-head--card .action-group {
       flex: 0 0 auto;
       flex-wrap: nowrap;
-      gap: 6px;
+      align-items: center;
+      gap: 5px;
     }
 
     .view-head--card .btn {
@@ -1115,108 +1184,146 @@
       border-radius: 7px;
     }
 
-    .toolbar--card {
-      padding: 6px 24px;
-      gap: 8px 12px;
-      flex-wrap: nowrap;
+    .card-theme-btn {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 7px;
+      border: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
+      color: var(--wb-text);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 13px;
     }
 
-    .toolbar--card .toolbar-left {
+    .card-theme-btn:hover { background: var(--wb-bg-hover); border-color: var(--wb-border-strong); }
+
+    /* Collapsible Top Info Strip (toggled by ⓘ) */
+    .card-info-drawer {
+      background: var(--wb-bg-subtle);
+      border-bottom: 1px solid var(--wb-border);
+      padding: 10px 20px;
       display: flex;
-      align-items: center;
-      gap: 8px;
       flex-wrap: wrap;
-      flex-shrink: 0;
-    }
-
-    .toolbar--card .toolbar-right {
-      display: flex;
       align-items: center;
-      justify-content: flex-end;
-      gap: 8px;
-      min-width: 0;
-      flex: 1 1 auto;
-    }
-
-    .toolbar--card .seg-btn {
-      padding: 4px 10px;
+      justify-content: space-between;
+      gap: 8px 16px;
       font-size: 12px;
+      color: var(--wb-text-2);
     }
 
-    .toolbar--card .pill {
-      flex-shrink: 0;
-      white-space: nowrap;
-      font-size: 11px;
-      padding: 2px 8px;
+    .card-info-drawer[hidden] { display: none; }
+
+    .card-info-main {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+      flex: 1 1 360px;
+    }
+
+    .card-info-title-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px 10px;
+      color: var(--wb-text);
+      font-weight: 650;
+    }
+
+    .card-info-en {
+      font-weight: 500;
+      color: var(--wb-text-3);
+      font-size: 11.5px;
+    }
+
+    .card-info-sub {
+      font-size: 11.5px;
+      color: var(--wb-text-3);
+      line-height: 1.45;
+    }
+
+    .card-info-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
     }
 
     .toolbar-file-path {
       font-family: var(--kb-font-mono);
-      font-size: 11.5px;
-      color: var(--wb-text-3);
-      min-width: 0;
+      font-size: 11px;
+      color: var(--wb-text-2);
+      background: var(--wb-bg);
+      border: 1px solid var(--wb-border);
+      border-radius: 6px;
+      padding: 3px 8px;
+      cursor: pointer;
+      max-width: 100%;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
 
-    @media (max-width: 1120px) {
-      .card-head-cat { display: none; }
+    .toolbar-file-path:hover {
+      border-color: var(--wb-accent);
+      color: var(--wb-accent);
     }
 
-    @media (max-width: 960px) {
+    @media (max-width: 1220px) {
       .view-head--card {
         flex-wrap: wrap;
-        padding: 10px 16px;
+        padding: 8px 16px;
+        gap: 6px 10px;
       }
-      .view-head--card > div:first-child { flex: 1 1 100%; max-width: 100%; min-width: 0; }
+      .card-bar-left { flex: 1 1 auto; }
+      .card-bar-center { order: 3; flex: 1 1 100%; justify-content: flex-start; flex-wrap: wrap; }
+    }
+
+    @media (max-width: 860px) {
+      .view-head--card {
+        position: static;
+        padding: 10px 14px;
+      }
+      .card-bar-left { flex: 1 1 100%; max-width: 100%; }
       .view-head--card .action-group {
         flex: 1 1 100%;
         max-width: 100%;
-        min-width: 0;
         flex-wrap: wrap;
       }
-      .toolbar--card {
-        flex-wrap: wrap;
-        padding: 8px 16px;
-      }
-      .toolbar--card .toolbar-left {
-        flex: 1 1 100%;
-        max-width: 100%;
-        min-width: 0;
-        flex-shrink: 1;
-      }
-      .toolbar--card .toolbar-right {
-        flex: 1 1 100%;
-        max-width: 100%;
-        min-width: 0;
-        justify-content: flex-start;
-        flex-wrap: wrap;
-      }
-      .toolbar-file-path { max-width: 100%; }
+      .card-info-drawer { padding: 10px 14px; }
     }
 
     /* ========================================================================
-       Single-Focus Immersive Stage (Zero Card-in-Card!)
+       Single-Focus Immersive Stage (Zero Card-in-Card, Full-Height Seamless Canvas)
        ======================================================================== */
     .stage-canvas {
       position: relative;
-      min-height: 540px;
+      flex: 1 0 auto;
+      min-height: 460px;
       display: grid;
       place-items: center;
-      padding: 28px 20px;
+      padding: 24px 20px;
       border-bottom: 1px solid var(--wb-border);
       transition: background 220ms ease;
     }
 
-    /* Canvas mode: full-bleed native environment, no competing outer frame */
+    /* Canvas mode: full-bleed native environment, stretches edge-to-edge */
     .stage-canvas.mode-canvas {
       padding: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: stretch;
     }
 
     .stage-canvas.mode-canvas iframe {
       width: 100%;
-      height: 600px;
+      min-height: 460px;
+      flex: 1 0 auto;
       border: 0;
       display: block;
       transition: height 200ms ease;
@@ -1342,15 +1449,94 @@
       tab-size: 2;
     }
 
-    /* Flat Spec Metadata Strip (Hairline columns, zero card boxes) */
-    .spec-strip {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+    /* Collapsible Bottom Spec Drawer + Sticky App Pager */
+    .spec-drawer {
+      background: var(--wb-bg);
       border-bottom: 1px solid var(--wb-border);
     }
 
+    .spec-drawer-bar {
+      padding: 7px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      background: var(--wb-bg-subtle);
+      border-bottom: 1px solid var(--wb-border);
+    }
+
+    .spec-drawer.is-collapsed .spec-drawer-bar {
+      border-bottom-color: transparent;
+    }
+
+    .spec-drawer-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .spec-toggle-btn {
+      appearance: none;
+      border: 1px solid var(--wb-border-strong);
+      background: var(--wb-bg);
+      color: var(--wb-text);
+      padding: 4px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .spec-toggle-btn:hover { border-color: var(--wb-accent); color: var(--wb-accent); }
+
+    .spec-toggle-chev {
+      display: inline-block;
+      font-size: 10px;
+      transition: transform 180ms ease;
+    }
+
+    .spec-drawer:not(.is-collapsed) .spec-toggle-chev {
+      transform: rotate(180deg);
+    }
+
+    .spec-summary-chip {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--wb-bg);
+      border: 1px solid var(--wb-border);
+      color: var(--wb-text-2);
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .spec-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      background: var(--wb-bg);
+      transition: opacity 160ms ease;
+    }
+
+    .spec-drawer.is-collapsed .spec-strip {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      pointer-events: none;
+    }
+
     .spec-col {
-      padding: 20px 28px;
+      padding: 16px 22px;
       border-right: 1px solid var(--wb-border);
       min-width: 0;
     }
@@ -1361,10 +1547,10 @@
       font-family: var(--kb-font-mono);
       font-size: 10.5px;
       font-weight: 700;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.04em;
       text-transform: uppercase;
       color: var(--wb-text-3);
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     .spec-pills {
@@ -1374,11 +1560,35 @@
     }
 
     .pill {
-      font-size: 12px;
+      font-size: 11.5px;
       padding: 3px 9px;
       border-radius: 6px;
       background: var(--wb-bg-subtle);
       border: 1px solid var(--wb-border);
+      color: var(--wb-text-2);
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    button.pill {
+      cursor: pointer;
+      transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+    }
+
+    button.pill:hover {
+      border-color: var(--wb-accent);
+      color: var(--wb-accent);
+      background: var(--wb-accent-soft);
+    }
+
+    .pill-muted {
+      font-size: 11.5px;
+      padding: 2px 8px;
+      border-radius: 5px;
+      background: color-mix(in srgb, var(--wb-text) 5%, transparent);
+      border: none;
       color: var(--wb-text-2);
       max-width: 100%;
       overflow: hidden;
@@ -1397,24 +1607,77 @@
       color: var(--wb-accent);
     }
 
+    .spec-callout {
+      margin-top: 8px;
+      padding: 5px 9px;
+      border-radius: 6px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      color: var(--wb-text-2);
+      border-left: 2.5px solid var(--wb-border-strong);
+      background: var(--wb-bg-subtle);
+    }
+
+    .spec-callout.is-good {
+      border-left-color: var(--wb-success);
+      background: color-mix(in srgb, var(--wb-success) 7%, var(--wb-bg-subtle));
+    }
+
+    .spec-callout.is-warn {
+      border-left-color: var(--wb-danger);
+      background: color-mix(in srgb, var(--wb-danger) 7%, var(--wb-bg-subtle));
+      color: var(--wb-danger);
+    }
+
     .pager {
-      padding: 18px 32px 28px;
+      padding: 10px 20px;
       display: flex;
       flex-wrap: wrap;
+      align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
+      background: var(--wb-bg);
     }
+
+    .pager--sticky {
+      position: sticky;
+      bottom: 0;
+      z-index: 25;
+      border-top: 1px solid var(--wb-border);
+      margin-top: auto;
+    }
+
+    .pager-pos {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--wb-text-3);
+      white-space: nowrap;
+      border: 1px solid transparent;
+      background: transparent;
+      padding: 4px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .pager-pos:hover { color: var(--wb-accent); background: var(--wb-bg-subtle); }
 
     .pager .btn {
       min-width: 0;
-      max-width: calc(50% - 6px);
+      max-width: calc(44% - 12px);
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+      padding: 6px 11px;
+      font-size: 12px;
     }
 
     @media (max-width: 640px) {
+      .pager { padding: 10px 14px; }
+      .pager-pos { display: none; }
       .pager .btn { max-width: 100%; width: 100%; }
+      .spec-drawer-bar { padding: 8px 14px; }
+      .spec-col { padding: 14px; }
     }
 
     /* ========================================================================
@@ -3406,6 +3669,8 @@
         stageMode: 'canvas', // canvas | phone
         viewTab: 'preview', // preview | code
         codeTab: 'snippet', // snippet | full | vue3
+        cardInfoOpen: false,
+        specExpanded: false,
         search: '',
         openGroups: new Set(),
         cart: new Set(),
@@ -4037,10 +4302,14 @@
               const doc = iframe.contentDocument;
               if (!doc || !doc.body) return;
 
-              if (!doc.getElementById('__kb_autofit_guard')) {
+              const hasExplicitStage = Boolean(doc.querySelector('.stage') && doc.querySelector('.stage') !== doc.body);
+              const existingGuard = doc.getElementById('__kb_autofit_guard');
+              if (!existingGuard) {
                 const style = doc.createElement('style');
                 style.id = '__kb_autofit_guard';
-                style.textContent = 'html, body { min-height: 0 !important; height: auto !important; }';
+                style.textContent = hasExplicitStage
+                  ? 'html { height: 100% !important; min-height: 100% !important; } body { min-height: 100% !important; height: auto !important; }'
+                  : 'html, body { min-height: 0 !important; height: auto !important; }';
                 (doc.head || doc.documentElement).appendChild(style);
               }
 
@@ -4063,7 +4332,14 @@
               }
 
               lastH = nextH;
-              iframe.style.height = nextH + 'px';
+              if (hasExplicitStage) {
+                iframe.style.minHeight = nextH + 'px';
+                iframe.style.height = 'auto';
+                iframe.style.flex = '1 0 auto';
+              } else {
+                iframe.style.height = nextH + 'px';
+                iframe.style.flex = '0 0 auto';
+              }
             } catch {
               // Cross-origin / file:// fallback keeps CSS default height
             }
@@ -4711,12 +4987,20 @@
           '<rect class="brand-slot" x="16.3" y="18.2" width="9.2" height="7.3" rx="2.1"/>' +
         '</svg>';
 
+      const RAIL_SEARCH_SVG =
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          '<circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/>' +
+        '</svg>';
+
       function renderMiniRail() {
         if (!miniRail) return;
         const tplCat = READY_CATS.find((c) => c.id === 'templates');
         const compCats = READY_CATS.filter((c) => c.id !== 'templates');
         const orderedCats = [...(tplCat ? [tplCat] : []), ...compCats];
         const isOv = state.route === 'overview';
+        const activeCardCatId = state.route.startsWith('card:')
+          ? (ALL_ITEMS.find((x) => x.id === state.route.slice(5))?.categoryId || '')
+          : '';
         const curTheme = getTheme();
         const themeIcon = curTheme === 'dark' ? '☀️' : '🌙';
         const ovTip = (t('nav.overview') || 'Overview') + ' (' + ALL_ITEMS.length + ')';
@@ -4724,12 +5008,12 @@
 
         miniRail.innerHTML =
           '<button type="button" class="mini-rail-btn is-brand" data-mini-cat="all" data-tip="' + escapeHtml(ovTip) + '" aria-label="' + escapeHtml(ovTip) + '">' + BRAND_LOGO_SVG + '</button>' +
-          '<button type="button" class="mini-rail-btn" id="miniCmdBtn" data-tip="⌘K" aria-label="⌘K">⌕</button>' +
+          '<button type="button" class="mini-rail-btn" id="miniCmdBtn" data-tip="⌘K" aria-label="⌘K">' + RAIL_SEARCH_SVG + '</button>' +
           '<div class="mini-rail-scroll">' +
             '<button type="button" class="mini-rail-btn' + (isOv && state.overviewCat === 'all' ? ' active' : '') + '" data-mini-cat="all" data-tip="' + escapeHtml((t('overview.all') || 'All') + ' (' + ALL_ITEMS.length + ')') + '" aria-label="ALL">ALL</button>' +
             orderedCats.map((cat) => {
               const pfx = getCatPrefix(cat.id, cat.prefix) || cat.id.slice(0, 3).toUpperCase();
-              const active = isOv && state.overviewCat === cat.id;
+              const active = (isOv && state.overviewCat === cat.id) || (activeCardCatId === cat.id);
               const tip = pfx + ' · ' + catTitle(cat) + ' (' + cat.items.length + ')';
               return '<button type="button" class="mini-rail-btn' + (active ? ' active' : '') + '" data-mini-cat="' + cat.id + '" data-tip="' + escapeHtml(tip) + '" aria-label="' + escapeHtml(tip) + '">' + escapeHtml(pfx) + '</button>';
             }).join('') +
@@ -5481,13 +5765,14 @@
       }
 
       // ======================================================================
-      // View 2: Single-Focus Component Stage (Zero Card-in-Card!)
+      // View 2: Single-Focus Component Stage (App Shell: 1-Row Top Bar + Seamless Stage + Collapsible Bottom Spec Drawer)
       // ======================================================================
       function renderCardStage(cardId) {
         const idx = ALL_ITEMS.findIndex((c) => c.id === cardId);
-        const card = ALL_ITEMS[idx] || ALL_ITEMS[0];
-        const prev = ALL_ITEMS[(idx - 1 + ALL_ITEMS.length) % ALL_ITEMS.length];
-        const next = ALL_ITEMS[(idx + 1) % ALL_ITEMS.length];
+        const safeIdx = idx >= 0 ? idx : 0;
+        const card = ALL_ITEMS[safeIdx];
+        const prev = ALL_ITEMS[(safeIdx - 1 + ALL_ITEMS.length) % ALL_ITEMS.length];
+        const next = ALL_ITEMS[(safeIdx + 1) % ALL_ITEMS.length];
         const hasVue = Boolean(card.adapters && card.adapters.vue3);
 
         const curTheme = getTheme();
@@ -5503,11 +5788,13 @@
           : t('stage.dualTheme');
         const cardCatObj = READY_CATS.find((x) => x.id === card.categoryId);
         const cardCatTitle = cardCatObj ? catTitle(cardCatObj) : card.categoryLabel;
+        const codeStr = displayCode(card);
+        const npxCmd = 'npx github:zlz3907/ai-ui-kb add ' + card.num + ' --snippet --with-tokens';
 
         const stageContent = state.viewTab === 'preview'
           ? (state.stageMode === 'canvas'
               ? '<div class="stage-canvas mode-canvas" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
-                  '<iframe src="./' + card.file + '?theme=' + curTheme + '&lang=' + state.lang + '" data-autofit="1" scrolling="no" title="' + itemTitle(card) + '"></iframe>' +
+                  '<iframe src="./' + card.file + '?theme=' + curTheme + '&lang=' + state.lang + '" data-autofit="1" scrolling="no" title="' + escapeHtml(itemTitle(card)) + '"></iframe>' +
                 '</div>'
               : '<div class="stage-canvas mode-phone">' +
                   '<div class="phone-bezel">' +
@@ -5515,12 +5802,12 @@
                       '<div class="phone-status" data-phone-status="1" data-fixed-dark="' + fixedDark + '" style="color:' + statusColor + ';">' +
                         '<span>09:41</span><div class="phone-island"></div><span>5G · 100%</span>' +
                       '</div>' +
-                      '<iframe src="./' + card.file + '?embed=1&phone=1&theme=' + curTheme + '&lang=' + state.lang + '" title="' + itemTitle(card) + ' Mobile Preview"></iframe>' +
+                      '<iframe src="./' + card.file + '?embed=1&phone=1&theme=' + curTheme + '&lang=' + state.lang + '" title="' + escapeHtml(itemTitle(card)) + ' Mobile Preview"></iframe>' +
                       '<div class="phone-home" data-phone-home="1" data-fixed-dark="' + fixedDark + '" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';"><span style="background:' + homeBarColor + ';"></span></div>' +
                     '</div>' +
                   '</div>' +
                 '</div>')
-          : '<div class="code-pane">' +
+          : '<div class="code-pane" style="flex:1 0 auto;">' +
               '<div class="code-bar">' +
                 '<div class="code-tabs">' +
                   '<button type="button" class="code-tab ' + (state.codeTab === 'snippet' ? 'active' : '') + '" data-codetab="snippet">' + t('stage.codeSnippet') + '</button>' +
@@ -5532,107 +5819,171 @@
               '<pre class="code-pre" id="codeOutput">' + t('stage.loadingCode') + '</pre>' +
             '</div>';
 
-        const cardFullTip = (itemFullTitle(card) !== itemTitle(card) ? itemFullTitle(card) + ' · ' : '') + itemSubTitle(card, cardCatTitle) + ' · ' + t('stage.subTail');
+        const scenarios = itemScenarios(card);
+        const bestFor = itemBestFor(card);
+        const avoidWhen = itemAvoidWhen(card);
+        const reusableParts = itemReusableParts(card);
+        const interactions = itemInteractions(card);
+        const hasScenBlock = scenarios.length || bestFor || avoidWhen;
+        const aesLabel = card.aesthetic ? taxLabel('aesthetics', card.aesthetic) : '';
 
         mainPane.innerHTML =
-          '<header class="view-head view-head--card">' +
-            '<div title="' + escapeHtml(cardFullTip) + '">' +
-              '<span class="card-head-code">' + escapeHtml(displayCode(card)) + '</span>' +
-              '<h1 class="view-title">' + escapeHtml(itemTitle(card)) + '</h1>' +
-              '<span class="card-head-cat">' + escapeHtml(cardCatTitle) + '</span>' +
-            '</div>' +
-            '<div class="action-group">' +
-              '<button class="btn ' + (state.cart.has(card.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + card.id + '">' + (state.cart.has(card.id) ? t('stage.inCart') : t('stage.addCart')) + '</button>' +
-              '<button class="btn btn-primary" type="button" id="copySnippetBtn">' + t('stage.copySnippet') + '</button>' +
-              '<button class="btn" type="button" id="copyAiBtn">' + t('stage.copyAi') + '</button>' +
-              '<a class="btn" href="./' + card.file + '?lang=' + state.lang + '" target="_blank" rel="noopener">' + t('stage.fullscreen') + '</a>' +
-            '</div>' +
-          '</header>' +
-
-          '<div class="toolbar toolbar--card">' +
-            '<div class="toolbar-left">' +
-              '<div class="seg-group" role="tablist">' +
-                '<button type="button" class="seg-btn ' + (state.viewTab === 'preview' ? 'active' : '') + '" data-vtab="preview">' + t('stage.tabPreview') + '</button>' +
-                '<button type="button" class="seg-btn ' + (state.viewTab === 'code' ? 'active' : '') + '" data-vtab="code">' + t('stage.tabCode') + '</button>' +
+          '<div class="card-app-shell">' +
+            '<header class="view-head view-head--card">' +
+              '<div class="card-bar-left">' +
+                '<button type="button" class="card-back-btn" id="cardBackBtn" title="' + escapeHtml(t('stage.backCatalog')) + '" aria-label="' + escapeHtml(t('stage.backCatalog')) + '">←</button>' +
+                '<span class="card-head-code">' + escapeHtml(codeStr) + '</span>' +
+                '<h1 class="view-title" title="' + escapeHtml(itemFullTitle(card)) + '">' + escapeHtml(itemTitle(card)) + '</h1>' +
+                '<button type="button" class="card-info-btn' + (state.cardInfoOpen ? ' active' : '') + '" id="cardInfoBtn" aria-expanded="' + Boolean(state.cardInfoOpen) + '" title="' + escapeHtml(t('stage.infoLabel')) + '">ⓘ <span>' + escapeHtml(t('stage.infoLabel')) + '</span></button>' +
               '</div>' +
-              (state.viewTab === 'preview'
-                ? '<div class="seg-group" role="tablist">' +
-                    '<button type="button" class="seg-btn ' + (state.stageMode === 'canvas' ? 'active' : '') + '" data-smode="canvas">' + t('stage.modeCanvas') + '</button>' +
-                    '<button type="button" class="seg-btn ' + (state.stageMode === 'phone' ? 'active' : '') + '" data-smode="phone">' + t('stage.modePhone') + '</button>' +
-                  '</div>'
-                : '') +
-            '</div>' +
-            '<div class="toolbar-right">' +
-              '<span class="pill">' + themeTag + '</span>' +
-              '<span class="toolbar-file-path" title="' + escapeHtml(card.file) + '">' + escapeHtml(card.file) + '</span>' +
-            '</div>' +
-          '</div>' +
-
-          stageContent +
-
-          (() => {
-            const scenarios = itemScenarios(card);
-            const bestFor = itemBestFor(card);
-            const avoidWhen = itemAvoidWhen(card);
-            const reusableParts = itemReusableParts(card);
-            const interactions = itemInteractions(card);
-            const hasScenBlock = scenarios.length || bestFor || avoidWhen;
-            return '<section class="spec-strip">' +
-              '<div class="spec-col">' +
-                '<p class="spec-label">' + t('stage.taxLabel') + '</p>' +
-                '<div class="spec-pills">' +
-                  (card.industries || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterIndustry:' + id + '">' + t('overview.taxIndustry') + ' · ' + escapeHtml(taxLabel('industries', id)) + '</button>').join('') +
-                  (card.audiences || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterAudience:' + id + '">' + t('overview.taxAudience') + ' · ' + escapeHtml(taxLabel('audiences', id)) + '</button>').join('') +
-                  (card.platforms || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterPlatform:' + id + '">' + t('overview.taxPlatform') + ' · ' + escapeHtml(taxLabel('platforms', id)) + '</button>').join('') +
-                  (card.density ? '<button type="button" class="pill" data-jump-tax="filterDensity:' + card.density + '">' + t('overview.taxDensity') + ' · ' + escapeHtml(taxLabel('density', card.density)) + '</button>' : '') +
-                  (card.aesthetic ? '<button type="button" class="pill pill-mono" data-jump-tax="filterAesthetic:' + card.aesthetic + '">' + t('overview.taxAesthetic') + ' · ' + escapeHtml(taxLabel('aesthetics', card.aesthetic)) + '</button>' : '') +
+              '<div class="card-bar-center">' +
+                '<div class="seg-group" role="tablist">' +
+                  '<button type="button" class="seg-btn ' + (state.viewTab === 'preview' ? 'active' : '') + '" data-vtab="preview">' + t('stage.tabPreview') + '</button>' +
+                  '<button type="button" class="seg-btn ' + (state.viewTab === 'code' ? 'active' : '') + '" data-vtab="code">' + t('stage.tabCode') + '</button>' +
                 '</div>' +
-                (hasScenBlock
-                  ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.scenariosLabel') + '</p>' +
-                    '<div class="spec-pills">' + scenarios.map((s) => '<span class="pill" title="' + escapeHtml(s) + '">' + escapeHtml(s) + '</span>').join('') + '</div>' +
-                    (bestFor ? '<p style="margin-top:10px;font-size:12px;color:var(--wb-text-2);line-height:1.5;"><strong>' + t('stage.bestForPrefix') + '</strong>' + escapeHtml(bestFor) + '</p>' : '') +
-                    (avoidWhen ? '<p style="margin-top:4px;font-size:12px;color:var(--wb-danger);line-height:1.5;"><strong>' + t('stage.avoidWhenPrefix') + '</strong>' + escapeHtml(avoidWhen) + '</p>' : '')
-                  : '<p class="spec-label" style="margin-top:12px;">' + t('stage.techProfileLabel') + '</p>' +
-                    '<p style="font-size:12px;color:var(--wb-text-2);line-height:1.6;">' +
-                    t(card.themeSupport === 'dark-only' ? 'stage.techProfileDark' : 'stage.techProfileDual', {
-                      density: escapeHtml(taxLabel('density', card.density || 'medium')),
-                      aesthetic: escapeHtml(taxLabel('aesthetics', card.aesthetic || 'linear-minimal'))
-                    }) + '</p>') +
-              '</div>' +
-              '<div class="spec-col">' +
-                '<p class="spec-label">' + t('stage.tokensLabel') + '</p>' +
-                '<div class="spec-pills">' + card.tokens.map((tk) => '<button type="button" class="pill pill-mono" data-copy-var="' + tk + '">' + tk + '</button>').join('') + '</div>' +
-                (reusableParts.length
-                  ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.reusableLabel') + '</p><div class="spec-pills">' + reusableParts.map((p) => '<span class="pill" title="' + escapeHtml(p) + '">' + escapeHtml(p) + '</span>').join('') + '</div>'
-                  : (!isSource() ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.cliPullLabel') + '</p><div class="spec-pills"><button type="button" class="pill pill-mono" data-copy-var="npx github:zlz3907/ai-ui-kb add ' + card.num + ' --snippet --with-tokens">npx add ' + card.num + '</button></div>' : '')) +
-              '</div>' +
-              '<div class="spec-col">' +
-                (interactions.length
-                  ? '<p class="spec-label">' + t('stage.interactionsLabel') + '</p><div class="spec-pills">' + interactions.map((x) => '<span class="pill" title="' + escapeHtml(x) + '">' + escapeHtml(x) + '</span>').join('') + '</div>'
-                  : '<p class="spec-label">' + t('stage.platformsLabel') + '</p><div class="spec-pills">' + (card.platforms || []).map((id) => '<span class="pill">' + escapeHtml(taxLabel('platforms', id)) + '</span>').join('') + '</div>') +
-                (card.pairsWith && card.pairsWith.length
-                  ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.pairsLabel') + '</p><div class="spec-pills">' +
-                      card.pairsWith.map((code) => {
-                        const hit = ALL_ITEMS.find((x) => String(x.num).toLowerCase() === String(code).toLowerCase());
-                        return hit
-                          ? '<button type="button" class="pill pill-mono" data-route="card:' + hit.id + '">' + hit.num + ' ' + itemTitle(hit) + ' →</button>'
-                          : '<span class="pill pill-mono">' + escapeHtml(code) + '</span>';
-                      }).join('') +
+                (state.viewTab === 'preview'
+                  ? '<div class="seg-group" role="tablist">' +
+                      '<button type="button" class="seg-btn ' + (state.stageMode === 'canvas' ? 'active' : '') + '" data-smode="canvas">' + t('stage.modeCanvas') + '</button>' +
+                      '<button type="button" class="seg-btn ' + (state.stageMode === 'phone' ? 'active' : '') + '" data-smode="phone">' + t('stage.modePhone') + '</button>' +
                     '</div>'
                   : '') +
               '</div>' +
-            '</section>';
-          })() +
+              '<div class="action-group">' +
+                '<button class="card-theme-btn" id="stageThemeBtn" type="button" title="' + escapeHtml(themeTag) + '" aria-label="Toggle Light/Dark Theme">' + (curTheme === 'dark' ? '☀️' : '🌙') + '</button>' +
+                '<button class="btn ' + (state.cart.has(card.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + card.id + '">' + (state.cart.has(card.id) ? t('stage.inCart') : t('stage.addCart')) + '</button>' +
+                '<button class="btn btn-primary" type="button" id="copySnippetBtn">' + t('stage.copySnippet') + '</button>' +
+                '<button class="btn" type="button" id="copyAiBtn">' + t('stage.copyAi') + '</button>' +
+                '<a class="btn" href="./' + card.file + '?lang=' + state.lang + '" target="_blank" rel="noopener">' + t('stage.fullscreen') + '</a>' +
+              '</div>' +
+            '</header>' +
 
-          '<nav class="pager">' +
-            '<button type="button" class="btn" data-route="card:' + prev.id + '">← ' + prev.num + ' ' + itemTitle(prev) + '</button>' +
-            '<button type="button" class="btn" data-route="card:' + next.id + '">' + next.num + ' ' + itemTitle(next) + ' →</button>' +
-          '</nav>';
+            '<div class="card-info-drawer" id="cardInfoDrawer"' + (state.cardInfoOpen ? '' : ' hidden') + '>' +
+              '<div class="card-info-main">' +
+                '<div class="card-info-title-row">' +
+                  '<span>' + escapeHtml(itemFullTitle(card)) + '</span>' +
+                  (card.en ? '<span class="card-info-en">' + escapeHtml(card.en) + '</span>' : '') +
+                  '<button type="button" class="pill" id="cardCatJumpBtn">' + escapeHtml(cardCatTitle) + ' →</button>' +
+                '</div>' +
+                '<p class="card-info-sub">' + escapeHtml(t('stage.subTail')) + '</p>' +
+              '</div>' +
+              '<div class="card-info-meta">' +
+                '<span class="pill">' + themeTag + '</span>' +
+                '<button type="button" class="toolbar-file-path" data-copy-path="' + escapeHtml(card.file) + '" title="' + escapeHtml(card.file) + '">' + escapeHtml(card.file) + '</button>' +
+                '<button type="button" class="pill pill-mono" data-copy-var="' + escapeHtml(npxCmd) + '">npx add ' + escapeHtml(card.num) + '</button>' +
+              '</div>' +
+            '</div>' +
 
-        // Wire toolbar controls
+            stageContent +
+
+            '<section class="spec-drawer' + (state.specExpanded ? '' : ' is-collapsed') + '" id="specDrawer">' +
+              '<div class="spec-drawer-bar">' +
+                '<div class="spec-drawer-left">' +
+                  '<button type="button" class="spec-toggle-btn" id="specToggleBtn" aria-expanded="' + Boolean(state.specExpanded) + '">' +
+                    '<span>' + escapeHtml(t('stage.specDrawerLabel')) + '</span>' +
+                    '<span class="spec-toggle-chev" aria-hidden="true">⌃</span>' +
+                  '</button>' +
+                  (aesLabel ? '<button type="button" class="pill" data-jump-tax="filterAesthetic:' + card.aesthetic + '">' + escapeHtml(aesLabel) + '</button>' : '') +
+                  '<span class="spec-summary-chip">' + card.tokens.length + ' Tokens</span>' +
+                  (interactions.length ? '<span class="spec-summary-chip">' + interactions.length + ' · ' + escapeHtml(interactions[0]) + '</span>' : '') +
+                '</div>' +
+                '<button type="button" class="pill pill-mono" data-copy-var="' + escapeHtml(npxCmd) + '">npx add ' + escapeHtml(card.num) + '</button>' +
+              '</div>' +
+              '<div class="spec-strip">' +
+                '<div class="spec-col">' +
+                  '<p class="spec-label">' + t('stage.taxLabel') + '</p>' +
+                  '<div class="spec-pills">' +
+                    (card.industries || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterIndustry:' + id + '">' + t('overview.taxIndustry') + ' · ' + escapeHtml(taxLabel('industries', id)) + '</button>').join('') +
+                    (card.audiences || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterAudience:' + id + '">' + t('overview.taxAudience') + ' · ' + escapeHtml(taxLabel('audiences', id)) + '</button>').join('') +
+                    (card.platforms || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterPlatform:' + id + '">' + t('overview.taxPlatform') + ' · ' + escapeHtml(taxLabel('platforms', id)) + '</button>').join('') +
+                    (card.density ? '<button type="button" class="pill" data-jump-tax="filterDensity:' + card.density + '">' + t('overview.taxDensity') + ' · ' + escapeHtml(taxLabel('density', card.density)) + '</button>' : '') +
+                    (card.aesthetic ? '<button type="button" class="pill pill-mono" data-jump-tax="filterAesthetic:' + card.aesthetic + '">' + t('overview.taxAesthetic') + ' · ' + escapeHtml(taxLabel('aesthetics', card.aesthetic)) + '</button>' : '') +
+                  '</div>' +
+                  (hasScenBlock
+                    ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.scenariosLabel') + '</p>' +
+                      '<div class="spec-pills">' + scenarios.map((s) => '<span class="pill-muted" title="' + escapeHtml(s) + '">' + escapeHtml(s) + '</span>').join('') + '</div>' +
+                      (bestFor ? '<div class="spec-callout is-good"><strong>' + t('stage.bestForPrefix') + '</strong>' + escapeHtml(bestFor) + '</div>' : '') +
+                      (avoidWhen ? '<div class="spec-callout is-warn"><strong>' + t('stage.avoidWhenPrefix') + '</strong>' + escapeHtml(avoidWhen) + '</div>' : '')
+                    : '<p class="spec-label" style="margin-top:12px;">' + t('stage.techProfileLabel') + '</p>' +
+                      '<p style="font-size:12px;color:var(--wb-text-2);line-height:1.6;">' +
+                      t(card.themeSupport === 'dark-only' ? 'stage.techProfileDark' : 'stage.techProfileDual', {
+                        density: escapeHtml(taxLabel('density', card.density || 'medium')),
+                        aesthetic: escapeHtml(taxLabel('aesthetics', card.aesthetic || 'linear-minimal'))
+                      }) + '</p>') +
+                '</div>' +
+                '<div class="spec-col">' +
+                  '<p class="spec-label">' + t('stage.tokensLabel') + '</p>' +
+                  '<div class="spec-pills">' + card.tokens.map((tk) => '<button type="button" class="pill pill-mono" data-copy-var="' + tk + '">' + tk + '</button>').join('') + '</div>' +
+                  (reusableParts.length
+                    ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.reusableLabel') + '</p><div class="spec-pills">' + reusableParts.map((p) => '<span class="pill-muted" title="' + escapeHtml(p) + '">' + escapeHtml(p) + '</span>').join('') + '</div>'
+                    : '') +
+                  '<p class="spec-label" style="margin-top:12px;">' + t('stage.cliPullLabel') + '</p>' +
+                  '<div class="spec-pills"><button type="button" class="pill pill-mono" data-copy-var="' + escapeHtml(npxCmd) + '">npx add ' + escapeHtml(card.num) + ' --snippet --with-tokens</button></div>' +
+                '</div>' +
+                '<div class="spec-col">' +
+                  (interactions.length
+                    ? '<p class="spec-label">' + t('stage.interactionsLabel') + '</p><div class="spec-pills">' + interactions.map((x) => '<span class="pill-muted" title="' + escapeHtml(x) + '">' + escapeHtml(x) + '</span>').join('') + '</div>'
+                    : '<p class="spec-label">' + t('stage.platformsLabel') + '</p><div class="spec-pills">' + (card.platforms || []).map((id) => '<span class="pill-muted">' + escapeHtml(taxLabel('platforms', id)) + '</span>').join('') + '</div>') +
+                  (card.pairsWith && card.pairsWith.length
+                    ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.pairsLabel') + '</p><div class="spec-pills">' +
+                        card.pairsWith.map((code) => {
+                          const targetNorm = normCode(code);
+                          const hit = ALL_ITEMS.find((x) => normCode(x.num) === targetNorm || normCode(displayCode(x)) === targetNorm);
+                          return hit
+                            ? '<button type="button" class="pill pill-mono" data-route="card:' + hit.id + '">' + escapeHtml(displayCode(hit) + ' ' + itemTitle(hit)) + ' →</button>'
+                            : '<span class="pill pill-mono">' + escapeHtml(code) + '</span>';
+                        }).join('') +
+                      '</div>'
+                    : '') +
+                '</div>' +
+              '</div>' +
+            '</section>' +
+
+            '<nav class="pager pager--sticky">' +
+              '<button type="button" class="btn" data-route="card:' + prev.id + '">← ' + escapeHtml(displayCode(prev) + ' ' + itemTitle(prev)) + '</button>' +
+              '<button type="button" class="pager-pos" data-route="overview" title="' + escapeHtml(t('stage.backCatalog')) + '">' + (safeIdx + 1) + ' / ' + ALL_ITEMS.length + '</button>' +
+              '<button type="button" class="btn" data-route="card:' + next.id + '">' + escapeHtml(displayCode(next) + ' ' + itemTitle(next)) + ' →</button>' +
+            '</nav>' +
+          '</div>';
+
+        // Wire toolbar & drawers
         if (state.viewTab === 'preview' && state.stageMode === 'canvas') {
-          bindAutoFitIframes(mainPane, 600, 72);
+          bindAutoFitIframes(mainPane, 460, 48);
         }
+        const backBtn = document.getElementById('cardBackBtn');
+        if (backBtn) backBtn.addEventListener('click', () => navigate('overview'));
+        const catJumpBtn = document.getElementById('cardCatJumpBtn');
+        if (catJumpBtn) {
+          catJumpBtn.addEventListener('click', () => {
+            state.overviewCat = card.categoryId || 'all';
+            state.overviewLimit = 16;
+            navigate('overview');
+          });
+        }
+        const infoBtn = document.getElementById('cardInfoBtn');
+        const infoDrawer = document.getElementById('cardInfoDrawer');
+        if (infoBtn && infoDrawer) {
+          infoBtn.addEventListener('click', () => {
+            state.cardInfoOpen = !state.cardInfoOpen;
+            infoDrawer.hidden = !state.cardInfoOpen;
+            infoBtn.classList.toggle('active', state.cardInfoOpen);
+            infoBtn.setAttribute('aria-expanded', String(state.cardInfoOpen));
+          });
+        }
+        const specBtn = document.getElementById('specToggleBtn');
+        const specDrawer = document.getElementById('specDrawer');
+        if (specBtn && specDrawer) {
+          specBtn.addEventListener('click', () => {
+            state.specExpanded = !state.specExpanded;
+            specDrawer.classList.toggle('is-collapsed', !state.specExpanded);
+            specBtn.setAttribute('aria-expanded', String(state.specExpanded));
+          });
+        }
+        const stageThemeBtn = document.getElementById('stageThemeBtn');
+        if (stageThemeBtn) stageThemeBtn.addEventListener('click', toggleTheme);
+
+        mainPane.querySelectorAll('[data-copy-path]').forEach((b) => {
+          b.addEventListener('click', () => copyText(b.dataset.copyPath, t('stage.copiedPath')));
+        });
         mainPane.querySelectorAll('[data-vtab]').forEach((b) => {
           b.addEventListener('click', () => {
             state.viewTab = b.dataset.vtab;
@@ -6906,6 +7257,18 @@
             toggleRail();
           }
         }
+        if ((e.key === 'ArrowLeft' || e.key === 'ArrowRight') && !e.metaKey && !e.ctrlKey && !e.altKey && state.route.startsWith('card:') && (!cmdBackdrop || !cmdBackdrop.classList.contains('open'))) {
+          const tag = (document.activeElement && document.activeElement.tagName) || '';
+          if (tag !== 'INPUT' && tag !== 'TEXTAREA' && tag !== 'SELECT' && ALL_ITEMS.length) {
+            const idx = ALL_ITEMS.findIndex((x) => x.id === state.route.slice(5));
+            if (idx >= 0) {
+              e.preventDefault();
+              const delta = e.key === 'ArrowRight' ? 1 : -1;
+              const nextItem = ALL_ITEMS[(idx + delta + ALL_ITEMS.length) % ALL_ITEMS.length];
+              navigate('card:' + nextItem.id);
+            }
+          }
+        }
         if (e.key === 'Escape' && cmdBackdrop && cmdBackdrop.classList.contains('open')) {
           closeCmdPalette();
         }
@@ -6918,6 +7281,8 @@
         document.getElementById('mobileThemeBtn').textContent = icon;
         const miniBtn = document.getElementById('miniThemeBtn');
         if (miniBtn) miniBtn.textContent = icon;
+        const stageBtn = document.getElementById('stageThemeBtn');
+        if (stageBtn) stageBtn.textContent = icon;
       };
       const applyTheme = (theme) => {
         document.documentElement.setAttribute('data-theme', theme);
