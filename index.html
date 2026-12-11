@@ -8,6 +8,8 @@
   <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
   <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" />
+  <link rel="preload" href="./registry.json?v=3.5.2" as="fetch" crossorigin />
+  <link rel="preload" href="./i18n/locales.json?v=3.5.2" as="fetch" crossorigin />
   <link rel="stylesheet" href="./tokens/tokens.css" />
   <style>
     :root {
@@ -1728,6 +1730,29 @@
       pointer-events: none;
     }
 
+    .wall-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+      transition: transform 280ms var(--wb-ease-spring);
+    }
+
+    .wall-cell:hover .wall-thumb {
+      transform: scale(1.022);
+    }
+
+    .wall-sentinel {
+      padding: 22px 24px 36px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--wb-border);
+    }
+
     .wall-hover-bar {
       position: absolute;
       left: 10px;
@@ -3084,7 +3109,7 @@
   </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="./i18n/i18n.js?v=3.5.1"></script>
+  <script src="./i18n/i18n.js?v=3.5.2"></script>
   <script>
     (function () {
       const RAW_BASE = 'https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/';
@@ -3690,6 +3715,12 @@
       }
 
       function syncIframeThemes(theme) {
+        document.querySelectorAll('img.wall-thumb').forEach((img) => {
+          const nextSrc = theme === 'dark' ? img.dataset.thumbDark : img.dataset.thumbLight;
+          if (nextSrc && img.getAttribute('src') !== nextSrc) {
+            img.src = nextSrc;
+          }
+        });
         document.querySelectorAll('iframe').forEach((ifr) => {
           if (ifr.dataset && ifr.dataset.src) {
             ifr.dataset.src = ifr.dataset.src.replace(/([?&]theme=)(?:light|dark)/, '$1' + theme);
@@ -4589,7 +4620,41 @@
       let wallViewportRO = null;
       let wallBoardRO = null;
       let wallLazyIO = null;
+      let wallScrollIO = null;
       let wallPackTimer = null;
+      const THUMB_VER = '3.5.2';
+
+      function getThumbUrl(c, theme) {
+        const isDarkOnly = c.themeSupport === 'dark-only' || c.stageTone === 'dark';
+        const dir = (theme === 'dark' || isDarkOnly) ? 'dark' : 'light';
+        return './thumbs/' + dir + '/' + c.id + '.webp?v=' + THUMB_VER;
+      }
+
+      function fallbackWallThumbToIframe(img) {
+        if (!img || !img.parentNode || img.dataset.didFallback === '1') return;
+        img.dataset.didFallback = '1';
+        const vp = img.parentNode;
+        const ifr = document.createElement('iframe');
+        ifr.className = 'wall-iframe';
+        ifr.src = img.dataset.fallbackSrc;
+        ifr.dataset.vw = img.dataset.vw || '680';
+        ifr.dataset.vh = img.dataset.vh || '460';
+        ifr.scrolling = 'no';
+        ifr.tabIndex = -1;
+        ifr.title = img.alt || '';
+        img.replaceWith(ifr);
+        scaleWallViewport(vp);
+        if (wallViewportRO) wallViewportRO.observe(vp);
+      }
+
+      function bindWallThumbFallbacks(rootEl) {
+        if (!rootEl) return;
+        rootEl.querySelectorAll('img.wall-thumb').forEach((img) => {
+          if (img.dataset.boundErr === '1') return;
+          img.dataset.boundErr = '1';
+          img.addEventListener('error', () => fallbackWallThumbToIframe(img), { once: true });
+        });
+      }
 
       function getItemAspect(c) {
         if (c.categoryId === 'templates') return { vw: 1280, vh: 800, ratioLabel: '16:10' };
@@ -4667,21 +4732,16 @@
         if (wallViewportRO) { wallViewportRO.disconnect(); wallViewportRO = null; }
         if (wallBoardRO) { wallBoardRO.disconnect(); wallBoardRO = null; }
         if (wallLazyIO) { wallLazyIO.disconnect(); wallLazyIO = null; }
+        if (wallScrollIO) { wallScrollIO.disconnect(); wallScrollIO = null; }
         clearTimeout(wallPackTimer);
       }
 
       function mountWallPreviews(boardEl, onReflow) {
         cleanupWallObservers();
         if (!boardEl) return;
+        bindWallThumbFallbacks(boardEl);
         const vps = Array.from(boardEl.querySelectorAll('.wall-viewport'));
         vps.forEach(scaleWallViewport);
-
-        const loadIframe = (ifr) => {
-          if (!ifr || ifr.dataset.mounted === '1') return;
-          ifr.dataset.mounted = '1';
-          ifr.addEventListener('load', () => ifr.classList.add('is-loaded'), { once: true });
-          ifr.src = ifr.dataset.src;
-        };
 
         if (typeof ResizeObserver !== 'undefined') {
           wallViewportRO = new ResizeObserver((list) => {
@@ -4697,31 +4757,9 @@
               if (Math.abs(nextW - mountedAvailW) < 12) return;
               mountedAvailW = nextW;
               if (typeof onReflow === 'function') onReflow(nextW);
-            }, 300);
+            }, 240);
           });
           wallBoardRO.observe(boardEl);
-        }
-
-        if (typeof IntersectionObserver !== 'undefined') {
-          const vh = window.innerHeight || 900;
-          wallLazyIO = new IntersectionObserver((ents) => {
-            for (const ent of ents) {
-              if (!ent.isIntersecting) continue;
-              const ifr = ent.target.querySelector('iframe.wall-iframe');
-              loadIframe(ifr);
-              wallLazyIO.unobserve(ent.target);
-            }
-          }, { rootMargin: '280px 0px' });
-          vps.forEach((vp) => {
-            const rect = vp.getBoundingClientRect();
-            if (rect.top < vh + 280) {
-              loadIframe(vp.querySelector('iframe.wall-iframe'));
-            } else {
-              wallLazyIO.observe(vp);
-            }
-          });
-        } else {
-          vps.forEach((vp) => loadIframe(vp.querySelector('iframe.wall-iframe')));
         }
       }
 
@@ -4886,11 +4924,16 @@
         const availW = getBoardInnerWidth();
         const curTheme = getTheme();
 
-        const renderWallCellMarkup = (c, res, flexStyle) => {
+        let renderedCount = shownScored.length;
+
+        const renderWallCellMarkup = (c, res, flexStyle, idx = 0) => {
           const asp = getItemAspect(c);
           const bgLight = c.stageBg;
           const bgDark = getStageBg(c, 'dark');
           const bgNow = getStageBg(c, curTheme);
+          const thumbLight = getThumbUrl(c, 'light');
+          const thumbDark = getThumbUrl(c, 'dark');
+          const thumbNow = getThumbUrl(c, curTheme);
           const code = displayCode(c);
           const indTag = (c.industries || []).slice(0, 1).map((id) => taxLabel('industries', id)).join('');
           const audTag = (c.audiences || []).slice(0, 1).map((id) => taxLabel('audiences', id)).join('');
@@ -4904,7 +4947,7 @@
           return (
             '<article class="wall-cell"' + (flexStyle ? ' style="' + flexStyle + '"' : '') + '>' +
               '<div class="wall-viewport" data-route="card:' + c.id + '" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';aspect-ratio:' + asp.vw + ' / ' + asp.vh + ';">' +
-                '<iframe class="wall-iframe" data-src="./' + c.file + '?embed=1&theme=' + curTheme + '&lang=' + state.lang + '" data-vw="' + asp.vw + '" data-vh="' + asp.vh + '" scrolling="no" tabindex="-1" title="' + escapeHtml(itemTitle(c)) + '"></iframe>' +
+                '<img class="wall-thumb" src="' + thumbNow + '" data-thumb-light="' + thumbLight + '" data-thumb-dark="' + thumbDark + '" data-fallback-src="./' + c.file + '?embed=1&theme=' + curTheme + '&lang=' + state.lang + '" data-vw="' + asp.vw + '" data-vh="' + asp.vh + '" alt="' + escapeHtml(itemTitle(c)) + '" loading="' + (idx < 6 ? 'eager' : 'lazy') + '" decoding="async"' + (idx < 4 ? ' fetchpriority="high"' : '') + ' />' +
                 '<div class="wall-hover-bar">' +
                   '<button type="button" class="wall-hover-btn primary" data-route="card:' + c.id + '">' + escapeHtml(t('overview.openPreview')) + '</button>' +
                   '<button type="button" class="wall-hover-btn' + (picked ? ' is-picked' : '') + '" data-cart-toggle="' + c.id + '">' + escapeHtml(picked ? t('overview.picked') : t('overview.pick')) + '</button>' +
@@ -4924,8 +4967,8 @@
           );
         };
 
-        const computeJustifiedStyles = (wWidth) => {
-          const rows = packWallRows(shownScored, wWidth);
+        const computeJustifiedStyles = (wWidth, list = shownScored) => {
+          const rows = packWallRows(list, wWidth);
           const packKey = 'j|' + rows.map((r) => r.entries.length + (r.isTail ? 't' : '')).join(',');
           const flexes = [];
           for (const row of rows) {
@@ -4953,35 +4996,35 @@
           };
         };
 
-        const buildWallBoardInner = (wWidth) => {
+        const buildWallBoardInner = (wWidth, list = shownScored) => {
           if (state.overviewView === 'masonry') {
             const colsCount = getWallMasonryCols(wWidth);
             const cols = Array.from({ length: colsCount }, () => []);
             const colHeights = Array(colsCount).fill(0);
             const colW = (wWidth - (colsCount - 1) * 14) / colsCount;
-            for (const entry of shownScored) {
+            list.forEach((entry, idx) => {
               let minIdx = 0;
               for (let i = 1; i < colsCount; i++) {
                 if (colHeights[i] < colHeights[minIdx]) minIdx = i;
               }
               const asp = getItemAspect(entry.item);
-              cols[minIdx].push(entry);
+              cols[minIdx].push({ entry, idx });
               colHeights[minIdx] += (colW / (asp.vw / asp.vh)) + 54 + 14;
-            }
+            });
             return {
-              packKey: 'm|' + colsCount,
+              packKey: 'm|' + colsCount + '|' + list.length,
               telemetry: wWidth + 'px · ' + colsCount + ' × ' + t('overview.viewMasonry'),
               html: '<div class="wall-masonry">' + cols.map((colList) =>
-                '<div class="wall-masonry-col">' + colList.map((e) => renderWallCellMarkup(e.item, e.res, '')).join('') + '</div>'
+                '<div class="wall-masonry-col">' + colList.map(({ entry: e, idx }) => renderWallCellMarkup(e.item, e.res, '', idx)).join('') + '</div>'
               ).join('') + '</div>'
             };
           }
-          const plan = computeJustifiedStyles(wWidth);
+          const plan = computeJustifiedStyles(wWidth, list);
           return {
             packKey: plan.packKey,
             telemetry: plan.telemetry,
-            html: shownScored.map((e, idx) =>
-              renderWallCellMarkup(e.item, e.res, 'flex:' + plan.flexes[idx] + ';max-width:100%;')
+            html: list.map((e, idx) =>
+              renderWallCellMarkup(e.item, e.res, 'flex:' + plan.flexes[idx] + ';max-width:100%;', idx)
             ).join('')
           };
         };
@@ -5031,7 +5074,7 @@
               }).join('') +
             '</div>' +
             '<div class="overview-meta-row">' +
-              '<span style="font-size:12px;color:var(--wb-text-3);">' +
+              '<span id="ovShowingText" style="font-size:12px;color:var(--wb-text-3);">' +
                 (state.overviewView === 'index'
                   ? t('overview.showingIndex', { total: filteredItems.length })
                   : t('overview.showing', { shown: shownScored.length, total: filteredItems.length })) +
@@ -5087,8 +5130,8 @@
                 : '<section class="wall-board' + (state.overviewView === 'wall' ? ' is-justified' : '') + '" id="wallBoard" aria-label="' + t('overview.wallAria') + '">' + initialBoard.html + '</section>')) +
 
           ((state.overviewView === 'wall' || state.overviewView === 'masonry') && remaining > 0
-            ? '<div style="padding:24px 32px 36px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;border-bottom:1px solid var(--wb-border);">' +
-                '<button class="btn btn-primary" type="button" id="loadMoreBtn">' + t('overview.loadMore', { step: Math.min(12, remaining), remaining }) + '</button>' +
+            ? '<div class="wall-sentinel" id="wallScrollSentinel">' +
+                '<button class="btn btn-primary" type="button" id="loadMoreBtn">' + t('overview.loadMore', { step: Math.min(16, remaining), remaining }) + '</button>' +
                 (filteredItems.length <= 24 ? '<button class="btn" type="button" id="loadAllBtn">' + t('overview.loadAll', { total: filteredItems.length }) + '</button>' : '') +
               '</div>'
             : '');
@@ -5162,27 +5205,85 @@
         if (resetBtn) resetBtn.addEventListener('click', resetAllTax);
         const emptyResetBtn = document.getElementById('emptyResetBtn');
         if (emptyResetBtn) emptyResetBtn.addEventListener('click', resetAllTax);
+        const boardEl = document.getElementById('wallBoard');
+        let activePackKey = initialBoard.packKey;
+        let isAppending = false;
+
+        const appendMoreWallItems = (step = 16) => {
+          if (isAppending || renderedCount >= scoredItems.length || !boardEl) return;
+          isAppending = true;
+          const nextCount = Math.min(scoredItems.length, renderedCount + step);
+          const nextSlice = scoredItems.slice(renderedCount, nextCount);
+          const curShown = scoredItems.slice(0, nextCount);
+          const prevCount = renderedCount;
+          renderedCount = nextCount;
+          state.overviewLimit = Math.max(state.overviewLimit, nextCount);
+
+          if (state.overviewView === 'masonry') {
+            const cols = Array.from(boardEl.querySelectorAll('.wall-masonry-col'));
+            if (cols.length) {
+              nextSlice.forEach((entry, offset) => {
+                let minCol = cols[0];
+                let minH = minCol.offsetHeight;
+                for (let i = 1; i < cols.length; i++) {
+                  if (cols[i].offsetHeight < minH) {
+                    minH = cols[i].offsetHeight;
+                    minCol = cols[i];
+                  }
+                }
+                minCol.insertAdjacentHTML('beforeend', renderWallCellMarkup(entry.item, entry.res, '', prevCount + offset));
+              });
+              activePackKey = 'm|' + cols.length + '|' + renderedCount;
+            }
+            const telEl = document.getElementById('wallTelemetry');
+            if (telEl && cols.length) telEl.textContent = getBoardInnerWidth(boardEl) + 'px · ' + cols.length + ' × ' + t('overview.viewMasonry');
+          } else {
+            const wWidth = getBoardInnerWidth(boardEl);
+            const plan = computeJustifiedStyles(wWidth, curShown);
+            activePackKey = plan.packKey;
+            const newHtml = nextSlice.map((e, offset) => {
+              const idx = prevCount + offset;
+              return renderWallCellMarkup(e.item, e.res, 'flex:' + plan.flexes[idx] + ';max-width:100%;', idx);
+            }).join('');
+            boardEl.insertAdjacentHTML('beforeend', newHtml);
+            const cells = boardEl.children;
+            for (let i = 0; i < cells.length && i < plan.flexes.length; i++) {
+              cells[i].style.flex = plan.flexes[i];
+            }
+            const telEl = document.getElementById('wallTelemetry');
+            if (telEl && plan.telemetry) telEl.textContent = plan.telemetry;
+          }
+
+          bindWallThumbFallbacks(boardEl);
+          const showEl = document.getElementById('ovShowingText');
+          if (showEl) showEl.textContent = t('overview.showing', { shown: renderedCount, total: filteredItems.length });
+
+          const rem = scoredItems.length - renderedCount;
+          const sentinel = document.getElementById('wallScrollSentinel');
+          if (rem <= 0) {
+            if (wallScrollIO) { wallScrollIO.disconnect(); wallScrollIO = null; }
+            if (sentinel) sentinel.remove();
+          } else {
+            const mBtn = document.getElementById('loadMoreBtn');
+            if (mBtn) mBtn.textContent = t('overview.loadMore', { step: Math.min(16, rem), remaining: rem });
+          }
+          isAppending = false;
+        };
+
         const moreBtn = document.getElementById('loadMoreBtn');
         if (moreBtn) {
-          moreBtn.addEventListener('click', () => {
-            state.overviewLimit += 12;
-            renderOverview();
-          });
+          moreBtn.addEventListener('click', () => appendMoreWallItems(16));
         }
         const allBtn = document.getElementById('loadAllBtn');
         if (allBtn) {
-          allBtn.addEventListener('click', () => {
-            state.overviewLimit = filteredItems.length;
-            renderOverview();
-          });
+          allBtn.addEventListener('click', () => appendMoreWallItems(scoredItems.length - renderedCount));
         }
-        const boardEl = document.getElementById('wallBoard');
         if (boardEl) {
-          let activePackKey = initialBoard.packKey;
           const handleReflow = (nextW) => {
+            const curShown = scoredItems.slice(0, renderedCount);
             const telEl = document.getElementById('wallTelemetry');
             if (state.overviewView === 'wall') {
-              const plan = computeJustifiedStyles(nextW);
+              const plan = computeJustifiedStyles(nextW, curShown);
               if (telEl && plan.telemetry) telEl.textContent = plan.telemetry;
               if (plan.packKey === activePackKey) return;
               activePackKey = plan.packKey;
@@ -5193,7 +5294,7 @@
               boardEl.querySelectorAll('.wall-viewport').forEach(scaleWallViewport);
               return;
             }
-            const nextBoard = buildWallBoardInner(nextW);
+            const nextBoard = buildWallBoardInner(nextW, curShown);
             if (telEl && nextBoard.telemetry) telEl.textContent = nextBoard.telemetry;
             if (nextBoard.packKey === activePackKey) return;
             activePackKey = nextBoard.packKey;
@@ -5201,6 +5302,16 @@
             mountWallPreviews(boardEl, handleReflow);
           };
           mountWallPreviews(boardEl, handleReflow);
+
+          const sentinelEl = document.getElementById('wallScrollSentinel');
+          if (sentinelEl && typeof IntersectionObserver !== 'undefined') {
+            wallScrollIO = new IntersectionObserver((ents) => {
+              if (ents.some((ent) => ent.isIntersecting) && renderedCount < scoredItems.length) {
+                appendMoreWallItems(16);
+              }
+            }, { rootMargin: '220px 0px' });
+            wallScrollIO.observe(sentinelEl);
+          }
         }
       }
 
@@ -5573,6 +5684,11 @@
       }
 
       function renderTokens() {
+        if (!TOKEN_RESOLVER) {
+          ensureTokenDocs().then((ok) => {
+            if (ok && state.route === 'tokens') renderTokens();
+          });
+        }
         const L = TOKEN_LIGHT;
         const D = TOKEN_DARK;
         const hasDoc = !!(L && D);
@@ -6735,60 +6851,71 @@
         }
       });
 
-      // Bootstrap i18n + registry in parallel (no-cache so updates show up immediately)
-      async function init() {
-        await Promise.all([
-          I18N.init('./i18n/'),
-          (async () => {
-            try {
-              const res = await fetch('./registry.json', { cache: 'no-cache' });
-              if (res.ok) REGISTRY = await res.json();
-            } catch {
-              // fallback already set
-            }
-          })(),
-          (async () => {
+      let tokenDocsPromise = null;
+      function ensureTokenDocs() {
+        if (TOKEN_RESOLVER && TOKEN_LIGHT && TOKEN_DARK) return Promise.resolve(true);
+        if (!tokenDocsPromise) {
+          tokenDocsPromise = (async () => {
             try {
               const get = async (rel) => {
-                const res = await fetch('./tokens/' + rel, { cache: 'no-cache' });
+                const res = await fetch('./tokens/' + rel + '?v=' + THUMB_VER);
                 if (!res.ok) throw new Error(rel);
                 return res.json();
               };
               const resolver = await get('design-tokens.resolver.json');
               const files = {};
-              const loadSrc = async (srcs) => {
-                const out = [];
-                for (const s of srcs) {
-                  if (s && s.$ref) {
-                    if (!files[s.$ref]) files[s.$ref] = await get(s.$ref);
-                    out.push(files[s.$ref]);
-                  } else out.push(s);
+              const loadSrc = async (srcs) => Promise.all(srcs.map(async (s) => {
+                if (s && s.$ref) {
+                  if (!files[s.$ref]) files[s.$ref] = await get(s.$ref);
+                  return files[s.$ref];
                 }
-                return out;
-              };
+                return s;
+              }));
               const resolveCtx = async (themeCtx) => {
-                const layers = [];
+                const chunks = [];
                 for (const item of resolver.resolutionOrder) {
                   const m = /^#\/(sets|modifiers)\/(.+)$/.exec(item.$ref || '');
                   if (!m) continue;
-                  if (m[1] === 'sets') layers.push(...(await loadSrc(resolver.sets[m[2]].sources)));
+                  if (m[1] === 'sets') chunks.push(loadSrc(resolver.sets[m[2]].sources));
                   else {
                     const mod = resolver.modifiers[m[2]];
-                    layers.push(...(await loadSrc(mod.contexts[m[2] === 'theme' ? themeCtx : mod.default])));
+                    chunks.push(loadSrc(mod.contexts[m[2] === 'theme' ? themeCtx : mod.default]));
                   }
                 }
-                return mergeTokenDocs(layers);
+                const nested = await Promise.all(chunks);
+                return mergeTokenDocs(nested.flat());
               };
-              TOKEN_LIGHT = await resolveCtx('light');
-              TOKEN_DARK = await resolveCtx('dark');
+              const [lightDoc, darkDoc] = await Promise.all([resolveCtx('light'), resolveCtx('dark')]);
+              TOKEN_LIGHT = lightDoc;
+              TOKEN_DARK = darkDoc;
               TOKEN_DOC = TOKEN_LIGHT;
               TOKEN_RESOLVER = resolver;
               TOKEN_FILES = files;
+              return true;
             } catch {
-              // offline (file://) fallback handled in renderTokens()
+              return false;
+            }
+          })();
+        }
+        return tokenDocsPromise;
+      }
+
+      // Bootstrap i18n + registry in parallel; defer heavy token JSON docs unless route is #tokens
+      async function init() {
+        const initial = location.hash.replace(/^#/, '') || 'overview';
+        const bootTasks = [
+          I18N.init('./i18n/'),
+          (async () => {
+            try {
+              const res = await fetch('./registry.json?v=' + THUMB_VER);
+              if (res.ok) REGISTRY = await res.json();
+            } catch {
+              // fallback already set
             }
           })()
-        ]);
+        ];
+        if (initial === 'tokens') bootTasks.push(ensureTokenDocs());
+        await Promise.all(bootTasks);
         syncLangChrome();
 
         const compLayer = REGISTRY.architecture.find((x) => x.id === 'components');
@@ -6809,7 +6936,6 @@
           ...REGISTRY.architecture.filter((a) => a.status === 'planned')
         ];
 
-        const initial = location.hash.replace(/^#/, '') || 'overview';
         state.route = initial;
         if (initial.startsWith('card:')) {
           const hit = ALL_ITEMS.find((x) => x.id === initial.slice(5));
@@ -6818,6 +6944,14 @@
         applyRailState(state.railCollapsed);
         renderSidebar();
         renderMain();
+
+        if (initial !== 'tokens') {
+          if (typeof window.requestIdleCallback === 'function') {
+            window.requestIdleCallback(() => ensureTokenDocs(), { timeout: 2500 });
+          } else {
+            setTimeout(() => ensureTokenDocs(), 1500);
+          }
+        }
       }
 
       init();

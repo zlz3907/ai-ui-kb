@@ -4,6 +4,7 @@
  */
 (function (global) {
   const STORAGE_KEY = 'ai-ui-kb-lang';
+  const ASSET_VER = '3.5.2';
 
   const DEFAULT_CONFIG = {
     defaultLocale: 'zh',
@@ -124,7 +125,7 @@
     if (!isSupported(code)) return Promise.resolve(null);
     if (dicts[code]) return Promise.resolve(dicts[code]);
     if (!dictPromises[code]) {
-      dictPromises[code] = fetch(baseDir + code + '.json', { cache: 'no-cache' })
+      dictPromises[code] = fetch(baseDir + code + '.json?v=' + ASSET_VER)
         .then((res) => (res.ok ? res.json() : {}))
         .then((data) => { dicts[code] = data || {}; return dicts[code]; })
         .catch(() => ({}));
@@ -137,7 +138,7 @@
     if (!meta || meta.isSource) return Promise.resolve(null);
     if (registryDicts[code]) return Promise.resolve(registryDicts[code]);
     if (!registryPromises[code]) {
-      registryPromises[code] = fetch(baseDir + 'registry.' + code + '.json', { cache: 'no-cache' })
+      registryPromises[code] = fetch(baseDir + 'registry.' + code + '.json?v=' + ASSET_VER)
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => { if (data) registryDicts[code] = data; return data; })
         .catch(() => null);
@@ -162,8 +163,11 @@
 
   async function init(basePath) {
     baseDir = basePath || './i18n/';
+    const initialGuess = detectLocale();
+    const earlyAssets = ensureLocaleAssets(initialGuess);
+
     try {
-      const res = await fetch(baseDir + 'locales.json', { cache: 'no-cache' });
+      const res = await fetch(baseDir + 'locales.json?v=' + ASSET_VER);
       if (res.ok) {
         const loaded = await res.json();
         if (loaded && Array.isArray(loaded.locales) && loaded.locales.length) {
@@ -175,15 +179,16 @@
     }
 
     locale = detectLocale();
-    const preload = [ensureLocaleAssets(config.defaultLocale || 'zh')];
-    if (config.fallbackLocale && config.fallbackLocale !== config.defaultLocale) {
-      preload.push(loadDict(config.fallbackLocale));
-    }
-    if (locale !== config.defaultLocale) {
-      preload.push(ensureLocaleAssets(locale));
-    }
-    await Promise.all(preload);
+    await (locale === initialGuess ? earlyAssets : ensureLocaleAssets(locale));
     syncDocument();
+
+    // Prefetch fallback/default dictionaries non-blocking in the background
+    if (config.fallbackLocale && config.fallbackLocale !== locale) {
+      loadDict(config.fallbackLocale);
+    }
+    if (config.defaultLocale && config.defaultLocale !== locale) {
+      loadDict(config.defaultLocale);
+    }
     return locale;
   }
 
