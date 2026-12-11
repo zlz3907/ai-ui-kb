@@ -291,6 +291,17 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         const byRow = new Map();
         for (const b of bars) { if (!byRow.has(b.row)) byRow.set(b.row, new Set()); byRow.get(b.row).add(b.barTop); }
         for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'swatch-misaligned', row });
+
+        for (const card of d.querySelectorAll('.dt-schema-card, .dt-tier-cell')) {
+          const pr = card.getBoundingClientRect();
+          for (const child of card.querySelectorAll('code, .dt-schema-badge, .pill')) {
+            const cr = child.getBoundingClientRect();
+            const textClipped = child.classList.contains('dt-schema-badge') && child.scrollWidth > child.clientWidth + 1;
+            if (cr.right > pr.right + 1 || textClipped) {
+              issues.push({ type: 'tokens-card-inner-overflow', sel: child.className || child.tagName, text: (child.textContent || '').slice(0, 40) });
+            }
+          }
+        }
       }
       if (hash === '#anti-patterns') {
         const rogueBtns = d.querySelectorAll('.spec-table button');

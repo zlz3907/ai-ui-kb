@@ -1174,7 +1174,8 @@
     .dt-tier-desc code {
       font-family: var(--kb-font-mono);
       font-size: 11px;
-      white-space: nowrap;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     .spec-table td:first-child {
@@ -1430,10 +1431,10 @@
     }
 
     .dt-schema-box {
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
-      gap: 14px;
-      align-items: stretch;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
     }
 
     .dt-schema-pre {
@@ -1458,9 +1459,25 @@
       padding: 16px;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      justify-content: flex-start;
       gap: 12px;
       min-width: 0;
+      overflow: hidden;
+    }
+
+    .dt-schema-note {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--wb-text-2);
+      line-height: 1.65;
+      overflow-wrap: anywhere;
+    }
+
+    .dt-schema-note code {
+      font-family: var(--kb-font-mono);
+      font-size: 11.5px;
+      overflow-wrap: anywhere;
+      word-break: break-word;
     }
 
     .dt-schema-meta {
@@ -1498,7 +1515,6 @@
       .space-desc { display: none; }
       .motion-grid { grid-template-columns: minmax(0, 1fr); }
       .motion-card.is-playing .motion-dot { transform: translateX(120px); }
-      .dt-schema-box { grid-template-columns: minmax(0, 1fr); }
     }
 
     .spec-table {
@@ -3043,40 +3059,32 @@
 
         const tokenCount = TOKEN_DOC ? countDtcgTokens(TOKEN_DOC) : 262;
         const schemaUrl = (TOKEN_DOC && TOKEN_DOC.$schema) || 'https://www.designtokens.org/schemas/2025.10/format.json';
+        const exIndigo = (pColor && pColor.indigo && pColor.indigo['600']) || {
+          $type: 'color',
+          $value: { colorSpace: 'srgb', components: [0.3098, 0.2745, 0.898], hex: '#4f46e5' }
+        };
+        const exSpace4 = (TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.spacing && TOKEN_DOC.primitive.spacing['4']) || {
+          $type: 'dimension',
+          $value: { value: 16, unit: 'px' }
+        };
+        const exDarkAccent = (semDark && semDark.accent) || { $type: 'color', $value: '{primitive.color.indigo.400}' };
+        const exBtnBg = (TOKEN_DOC && TOKEN_DOC.component && TOKEN_DOC.component.button && TOKEN_DOC.component.button.bgPrimary) || {
+          $type: 'color',
+          $value: '{semantic.theme.light.accentSolid}'
+        };
         const sampleExcerpt = JSON.stringify({
           $schema: schemaUrl,
           primitive: {
-            color: {
-              indigo: {
-                600: (pColor && pColor.indigo && pColor.indigo['600']) || {
-                  $type: 'color',
-                  $value: { colorSpace: 'srgb', components: [0.3098, 0.2745, 0.898], hex: '#4f46e5' }
-                }
-              }
-            },
-            spacing: {
-              4: (TOKEN_DOC && TOKEN_DOC.primitive && TOKEN_DOC.primitive.spacing && TOKEN_DOC.primitive.spacing['4']) || {
-                $type: 'dimension',
-                $value: { value: 16, unit: 'px' }
-              }
-            }
+            color: { indigo: { 600: { $type: exIndigo.$type, $value: exIndigo.$value } } },
+            spacing: { 4: { $type: exSpace4.$type, $value: exSpace4.$value } }
           },
           semantic: {
-            theme: {
-              dark: {
-                accent: (semDark && semDark.accent) || { $type: 'color', $value: '{primitive.color.indigo.400}' }
-              }
-            }
+            theme: { dark: { accent: { $type: exDarkAccent.$type, $value: exDarkAccent.$value } } }
           },
           component: {
-            button: {
-              bgPrimary: (TOKEN_DOC && TOKEN_DOC.component && TOKEN_DOC.component.button && TOKEN_DOC.component.button.bgPrimary) || {
-                $type: 'color',
-                $value: '{semantic.theme.light.accentSolid}'
-              }
-            }
+            button: { bgPrimary: { $type: exBtnBg.$type, $value: exBtnBg.$value } }
           }
-        }, null, 2);
+        }, null, 2).replace(/\[\n\s+([0-9.,\s\n]+?)\n\s+\]/g, (_, nums) => '[' + nums.replace(/\s+/g, ' ').trim() + ']');
 
         const SEMANTIC_AND_CHART = (Array.isArray(t('tokens.semanticChart')) ? t('tokens.semanticChart') : []).map(([name, varName, hex]) => ({ name, varName, hex }));
         const TYPE_SCALE = Array.isArray(t('tokens.typeScale')) ? t('tokens.typeScale') : [];
@@ -3272,20 +3280,22 @@
             '<section>' +
               '<h2 class="doc-block-title"><span>' + t('tokens.secSchemaTitle') + '</span><span style="font-family:var(--kb-font-mono);font-size:11px;color:var(--wb-text-3);">' + t('tokens.secSchemaMeta') + '</span></h2>' +
               '<div class="dt-schema-box">' +
-                '<pre class="dt-schema-pre">' + escapeHtml(sampleExcerpt) + '</pre>' +
                 '<div class="dt-schema-card">' +
                   '<div class="dt-schema-meta">' +
-                    '<span class="dt-schema-badge">' + escapeHtml(t('tokens.schemaValidBadge', { count: tokenCount, wcag: '36/36' })) + '</span>' +
+                    '<span class="dt-schema-badge">W3C DTCG 2025.10</span>' +
+                    '<span class="dt-schema-badge">WCAG AA 36/36</span>' +
+                    '<span class="dt-schema-badge">' + tokenCount + ' Tokens</span>' +
                     '<span class="pill pill-mono">colorSpace: srgb</span>' +
                     '<span class="pill pill-mono">dimension: px | rem</span>' +
                     '<span class="pill pill-mono">duration: ms</span>' +
                   '</div>' +
-                  '<p class="dt-tier-desc" style="margin:0;color:var(--wb-text-2);font-size:12.5px;">' + t('tokens.schemaNoteHtml') + '</p>' +
+                  '<p class="dt-schema-note">' + t('tokens.schemaNoteHtml') + '</p>' +
                   '<div class="action-group">' +
                     '<button type="button" class="btn btn-primary" id="copyTokenCmdBtn">' + t('tokens.copyCmdBtn') + '</button>' +
                     '<a class="btn" href="./tokens/design-tokens.json" target="_blank" rel="noopener">JSON ↗</a>' +
                   '</div>' +
                 '</div>' +
+                '<pre class="dt-schema-pre">' + escapeHtml(sampleExcerpt) + '</pre>' +
               '</div>' +
             '</section>' +
           '</div>';
