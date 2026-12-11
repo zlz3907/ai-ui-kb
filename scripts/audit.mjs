@@ -19,6 +19,7 @@ import os from 'node:os';
 import { execFile, execFileSync } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { validateDtcg202510, generateTokensCss } from './build-tokens.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -51,35 +52,65 @@ function findChrome() {
   return null;
 }
 
-// 1. Validate JSON files, i18n dictionary key parity, and all demo EN packs
-for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json', 'i18n/zh.json', 'i18n/en.json', 'i18n/registry.en.json']) {
+// 1. Validate JSON files, locales.json, i18n dictionary key parity, and all demo locale packs
+for (const jf of ['registry.json', 'package.json', 'tokens/design-tokens.json', 'i18n/locales.json']) {
   JSON.parse(fs.readFileSync(path.join(ROOT, jf), 'utf8'));
 }
+const localesConfig = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/locales.json'), 'utf8'));
+if (!Array.isArray(localesConfig.locales) || !localesConfig.locales.length) {
+  throw new Error('i18n/locales.json must contain a non-empty locales array');
+}
+const defaultLocaleCode = localesConfig.defaultLocale || 'zh';
+const nonSourceLocales = localesConfig.locales.filter((l) => !l.isSource);
 {
-  const zhDict = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/zh.json'), 'utf8'));
-  const enDict = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n/en.json'), 'utf8'));
   const flatKeys = (obj, pfx = '') => Object.entries(obj).flatMap(([k, v]) => {
     const p = pfx ? `${pfx}.${k}` : k;
     return v && typeof v === 'object' && !Array.isArray(v) ? flatKeys(v, p) : [p];
   });
-  const zk = new Set(flatKeys(zhDict));
-  const ek = new Set(flatKeys(enDict));
-  const missingEn = [...zk].filter((k) => !ek.has(k));
-  const missingZh = [...ek].filter((k) => !zk.has(k));
-  if (missingEn.length || missingZh.length) {
-    throw new Error(`i18n key mismatch — missing in en.json: [${missingEn.join(', ')}], missing in zh.json: [${missingZh.join(', ')}]`);
-  }
+  const baseDict = JSON.parse(fs.readFileSync(path.join(ROOT, `i18n/${defaultLocaleCode}.json`), 'utf8'));
+  const baseKeys = new Set(flatKeys(baseDict));
   const demoPackDir = path.join(ROOT, 'i18n/demos');
-  const demoPacks = fs.readdirSync(demoPackDir).filter((f) => f.endsWith('.en.json'));
-  for (const pf of demoPacks) {
-    const pack = JSON.parse(fs.readFileSync(path.join(demoPackDir, pf), 'utf8'));
-    for (const [k, v] of Object.entries(pack)) {
-      if (typeof v !== 'string' || /[\u4e00-\u9fa5]/.test(v)) {
-        throw new Error(`Invalid/CJK EN value in i18n/demos/${pf} for key "${k}": "${v}"`);
+  let demoPackCount = 0;
+
+  for (const loc of localesConfig.locales) {
+    if (loc.code === defaultLocaleCode) continue;
+    const dict = JSON.parse(fs.readFileSync(path.join(ROOT, `i18n/${loc.code}.json`), 'utf8'));
+    const locKeys = new Set(flatKeys(dict));
+    const missingInLoc = [...baseKeys].filter((k) => !locKeys.has(k));
+    const extraInLoc = [...locKeys].filter((k) => !baseKeys.has(k));
+    if (missingInLoc.length || extraInLoc.length) {
+      throw new Error(`i18n key mismatch for "${loc.code}" — missing: [${missingInLoc.join(', ')}], extra in ${loc.code}.json: [${extraInLoc.join(', ')}]`);
+    }
+    if (!loc.isSource) {
+      JSON.parse(fs.readFileSync(path.join(ROOT, `i18n/registry.${loc.code}.json`), 'utf8'));
+      const demoPacks = fs.readdirSync(demoPackDir).filter((f) => f.endsWith(`.${loc.code}.json`));
+      demoPackCount += demoPacks.length;
+      for (const pf of demoPacks) {
+        const pack = JSON.parse(fs.readFileSync(path.join(demoPackDir, pf), 'utf8'));
+        for (const [k, v] of Object.entries(pack)) {
+          if (typeof v !== 'string' || (!loc.usesCjk && /[\u4e00-\u9fa5]/.test(v))) {
+            throw new Error(`Invalid/CJK ${loc.code} value in i18n/demos/${pf} for key "${k}": "${v}"`);
+          }
+        }
       }
     }
   }
-  console.log(`✓ JSON files, i18n key parity (zh/en) & ${demoPacks.length} demo EN packs valid`);
+  console.log(`✓ JSON files, ${localesConfig.locales.length} locales (${localesConfig.locales.map((l) => l.code).join('/')}) key parity & ${demoPackCount} demo packs valid`);
+}
+
+// 1b. Validate W3C DTCG 2025.10 compliance & tokens/tokens.css parity
+{
+  const tokenDoc = JSON.parse(fs.readFileSync(path.join(ROOT, 'tokens/design-tokens.json'), 'utf8'));
+  const { tokenCount, errors } = validateDtcg202510(tokenDoc);
+  if (errors.length) {
+    throw new Error(`W3C DTCG 2025.10 validation failed:\n  - ${errors.join('\n  - ')}`);
+  }
+  const expectedCss = generateTokensCss(tokenDoc);
+  const actualCss = fs.readFileSync(path.join(ROOT, 'tokens/tokens.css'), 'utf8');
+  if (actualCss !== expectedCss) {
+    throw new Error('tokens/tokens.css is out of sync with tokens/design-tokens.json (run `npm run tokens`)');
+  }
+  console.log(`✓ W3C DTCG 2025.10 valid (${tokenCount} tokens) & tokens/tokens.css parity OK`);
 }
 
 // 2. Validate standalone JS/MJS files
@@ -90,6 +121,7 @@ for (const jsf of [
   'adapters/headless/interactions.js',
   'adapters/tailwind/tailwind.preset.js',
   'scripts/audit.mjs',
+  'scripts/build-tokens.mjs',
   'scripts/sync-catalog.mjs',
 ]) {
   if (fs.existsSync(path.join(ROOT, jsf))) {
@@ -163,25 +195,32 @@ for (const it of regItems) {
   if (!validAes.has(it.aesthetic)) {
     throw new Error(`Invalid aesthetic tag on ${it.id}: ${it.aesthetic}`);
   }
-  for (const arrField of ['scenariosEn', 'reusablePartsEn', 'interactionsEn']) {
-    const arr = it[arrField];
-    if (!Array.isArray(arr) || !arr.length) {
-      throw new Error(`Missing or empty ${arrField} on ${it.id}`);
+}
+for (const loc of nonSourceLocales) {
+  const regDict = JSON.parse(fs.readFileSync(path.join(ROOT, `i18n/registry.${loc.code}.json`), 'utf8'));
+  for (const it of regItems) {
+    const entry = regDict[it.id];
+    if (!entry) throw new Error(`Missing ${it.id} in i18n/registry.${loc.code}.json`);
+    for (const arrField of ['scenarios', 'reusableParts', 'interactions']) {
+      const arr = entry[arrField];
+      if (!Array.isArray(arr) || !arr.length) {
+        throw new Error(`Missing or empty ${arrField} on ${it.id} in i18n/registry.${loc.code}.json`);
+      }
+      for (const s of arr) {
+        if (typeof s !== 'string' || !s.trim() || (!loc.usesCjk && /[\u4e00-\u9fa5]/.test(s))) {
+          throw new Error(`Invalid/CJK value in ${arrField} on ${it.id} (${loc.code}): "${s}"`);
+        }
+      }
     }
-    for (const s of arr) {
-      if (typeof s !== 'string' || !s.trim() || /[\u4e00-\u9fff]/.test(s)) {
-        throw new Error(`Invalid/CJK value in ${arrField} on ${it.id}: "${s}"`);
+    for (const strField of ['bestFor', 'avoidWhen']) {
+      const val = entry[strField];
+      if (typeof val !== 'string' || !val.trim() || (!loc.usesCjk && /[\u4e00-\u9fa5]/.test(val))) {
+        throw new Error(`Invalid/CJK value in ${strField} on ${it.id} (${loc.code}): "${val}"`);
       }
     }
   }
-  for (const strField of ['bestForEn', 'avoidWhenEn']) {
-    const val = it[strField];
-    if (typeof val !== 'string' || !val.trim() || /[\u4e00-\u9fff]/.test(val)) {
-      throw new Error(`Invalid/CJK value in ${strField} on ${it.id}: "${val}"`);
-    }
-  }
 }
-console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy + EN metadata verified`);
+console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy + ${nonSourceLocales.length} locale metadata pack(s) verified`);
 
 // 5. Real Headless Chrome Multi-Viewport Visual Overflow, Wrap & Dark-Mode Audit
 const chrome = findChrome();
@@ -204,11 +243,13 @@ const MIME = {
 };
 
 function buildHarness(batchComps, checkIndex) {
+  const nonSrcList = nonSourceLocales.map((l) => ({ code: l.code, usesCjk: Boolean(l.usesCjk) }));
   return `<!DOCTYPE html><html><body style="margin:0;padding:0">
 <div id="out">RUNNING</div>
 <script>
 const comps = ${JSON.stringify(batchComps)};
 const checkIndex = ${JSON.stringify(checkIndex)};
+const nonSourceLocales = ${JSON.stringify(nonSrcList)};
 (async () => {
   const report = [];
 
@@ -254,35 +295,38 @@ const checkIndex = ${JSON.stringify(checkIndex)};
       if (issues.length) report.push({ target: 'index.html' + hash + '@' + w, issues });
       ifr.remove();
     }
-    // Bilingual EN i18n completeness + zero-CJK-leak + layout regression check
-    for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
-      const ifr = document.createElement('iframe');
-      ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
-      ifr.src = '/index.html?lang=en' + hash;
-      document.body.appendChild(ifr);
-      await new Promise(res => { ifr.onload = () => setTimeout(res, 220); });
-      const d = ifr.contentDocument;
-      const win = ifr.contentWindow;
-      const issues = [];
-      if (d.documentElement.scrollWidth > w + 1) issues.push({ type: 'en-index-overflow-x', sw: d.documentElement.scrollWidth, w });
-      const chromeText = ((d.getElementById('sidebar')?.innerText || '') + '\\n' + (d.getElementById('mainPane')?.innerText || ''))
-        .replace(/(^|\\s)中(\\s|$)/g, ' ');
-      const cjkLeaks = chromeText.match(/[\\u4e00-\\u9fa5]+/g) || [];
-      if (cjkLeaks.length) issues.push({ type: 'en-cjk-leak', samples: [...new Set(cjkLeaks)].slice(0, 6) });
-      for (const el of d.querySelectorAll('.seg-btn, .btn, .cat-toggle')) {
-        const cs = win.getComputedStyle(el);
-        if (cs.display === 'none') continue;
-        const r = el.getBoundingClientRect();
-        if (r.height > 44) issues.push({ type: 'en-btn-wrapped', sel: el.className, h: Math.round(r.height) });
-      }
-      if (hash.startsWith('#card:')) {
-        const specText = d.querySelector('.spec-strip')?.innerText || '';
-        if (!/Target Scenarios & Guardrails/i.test(specText) || !specText.includes('Best for:') || !specText.includes('Avoid when:')) {
-          issues.push({ type: 'en-missing-guardrails', sample: specText.slice(0, 120) });
+    // Multi-locale i18n completeness + zero-CJK-leak + layout regression check
+    for (const loc of nonSourceLocales) {
+      for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
+        const ifr = document.createElement('iframe');
+        ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
+        ifr.src = '/index.html?lang=' + loc.code + hash;
+        document.body.appendChild(ifr);
+        await new Promise(res => { ifr.onload = () => setTimeout(res, 220); });
+        const d = ifr.contentDocument;
+        const win = ifr.contentWindow;
+        const issues = [];
+        if (d.documentElement.scrollWidth > w + 1) issues.push({ type: loc.code + '-index-overflow-x', sw: d.documentElement.scrollWidth, w });
+        if (!loc.usesCjk) {
+          const chromeText = ((d.getElementById('sidebar')?.innerText || '') + '\\n' + (d.getElementById('mainPane')?.innerText || ''));
+          const cjkLeaks = chromeText.match(/[\\u4e00-\\u9fa5]+/g) || [];
+          if (cjkLeaks.length) issues.push({ type: loc.code + '-cjk-leak', samples: [...new Set(cjkLeaks)].slice(0, 6) });
         }
+        for (const el of d.querySelectorAll('.seg-btn, .btn, .cat-toggle, .lang-btn')) {
+          const cs = win.getComputedStyle(el);
+          if (cs.display === 'none') continue;
+          const r = el.getBoundingClientRect();
+          if (r.height > 44) issues.push({ type: loc.code + '-btn-wrapped', sel: el.className, h: Math.round(r.height) });
+        }
+        if (loc.code === 'en' && hash.startsWith('#card:')) {
+          const specText = d.querySelector('.spec-strip')?.innerText || '';
+          if (!/Target Scenarios & Guardrails/i.test(specText) || !specText.includes('Best for:') || !specText.includes('Avoid when:')) {
+            issues.push({ type: 'en-missing-guardrails', sample: specText.slice(0, 120) });
+          }
+        }
+        if (issues.length) report.push({ target: 'index.html?lang=' + loc.code + hash + '@' + w, issues });
+        ifr.remove();
       }
-      if (issues.length) report.push({ target: 'index.html?lang=en' + hash + '@' + w, issues });
-      ifr.remove();
     }
     // Regression guard: ensure auto-fit iframes for templates without .stage never enter a 100vh ResizeObserver runaway loop
     for (const tplHash of ['#card:tpl-11-notion-knowledge-wiki', '#card:tpl-12-grafana-metrics-explorer', '#card:tpl-14-raycast-ai-command-hub']) {
@@ -302,7 +346,7 @@ const checkIndex = ${JSON.stringify(checkIndex)};
     }
   }
 
-  const auditOne = (w, c, dark, lang) => new Promise((resolve) => {
+  const auditOne = (w, c, dark, lang, usesCjk) => new Promise((resolve) => {
     const ifr = document.createElement('iframe');
     ifr.style.cssText = 'width:' + w + 'px;height:620px;border:0;display:block;';
     ifr.src = '/' + c + '?embed=1&phone=1' + (dark ? '&theme=dark' : '') + (lang ? '&lang=' + lang : '');
@@ -310,12 +354,12 @@ const checkIndex = ${JSON.stringify(checkIndex)};
     ifr.onload = async () => {
       const d = ifr.contentDocument;
       const win = ifr.contentWindow;
-      if (lang === 'en' && win && win.AiUiDemoI18n && win.AiUiDemoI18n.ready) {
+      if (lang && win && win.AiUiDemoI18n && win.AiUiDemoI18n.ready) {
         try {
           await win.AiUiDemoI18n.ready;
         } catch {}
       }
-      await new Promise((r) => setTimeout(r, lang === 'en' ? 40 : 25));
+      await new Promise((r) => setTimeout(r, lang ? 40 : 25));
       const issues = [];
       if (d.documentElement.scrollWidth > w + 1) issues.push({ type: 'page-overflow-x', sw: d.documentElement.scrollWidth, w });
 
@@ -328,7 +372,7 @@ const checkIndex = ${JSON.stringify(checkIndex)};
         }
       }
 
-      if (lang === 'en') {
+      if (lang && !usesCjk) {
         const leaks = new Set();
         const walker = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT);
         let tn;
@@ -344,7 +388,7 @@ const checkIndex = ${JSON.stringify(checkIndex)};
           const val = (el.value || '').trim();
           if (/[\\u4e00-\\u9fa5]/.test(val)) leaks.add('VAL:' + val.slice(0, 48));
         });
-        if (leaks.size) issues.push({ type: 'demo-en-cjk-leak', samples: [...leaks].slice(0, 5) });
+        if (leaks.size) issues.push({ type: 'demo-' + lang + '-cjk-leak', samples: [...leaks].slice(0, 5) });
       }
 
       for (const el of d.querySelectorAll('button, .st-badge, .status-pill, .pill, .perk-pill, .health-pill, .event-badge, .live-badge, .phase-pill, .tag-pill, .node-tab, .f-chip, .f-pill, .mode-btn, .seg-btn, .dock-btn, .tab-btn, .g-sub')) {
@@ -372,12 +416,14 @@ const checkIndex = ${JSON.stringify(checkIndex)};
 
   const jobs = [];
   for (const c of comps) {
-    jobs.push([320, c, false, '']);
-    jobs.push([373, c, true, '']);
-    jobs.push([373, c, false, 'en']);
+    jobs.push([320, c, false, '', true]);
+    jobs.push([373, c, true, '', true]);
+    for (const loc of nonSourceLocales) {
+      jobs.push([373, c, false, loc.code, loc.usesCjk]);
+    }
   }
   for (let i = 0; i < jobs.length; i += 8) {
-    await Promise.all(jobs.slice(i, i + 8).map(([w, c, dk, lg]) => auditOne(w, c, dk, lg)));
+    await Promise.all(jobs.slice(i, i + 8).map(([w, c, dk, lg, cjk]) => auditOne(w, c, dk, lg, cjk)));
   }
   document.getElementById('out').textContent = JSON.stringify(report);
 })();

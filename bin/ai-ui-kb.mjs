@@ -40,6 +40,15 @@ async function loadRegistry() {
   return JSON.parse(raw);
 }
 
+async function loadJsonOrNull(relPath) {
+  try {
+    const raw = await loadFile(relPath);
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
 function getAllItems(registry) {
   const items = [];
   const compLayer = registry.architecture.find((x) => x.id === 'components');
@@ -220,7 +229,21 @@ async function main() {
   const items = getAllItems(registry);
 
   const { positional, flags } = parseFlags(rest);
-  const en = flags.lang === 'en';
+  const localesCfg = (await loadJsonOrNull('i18n/locales.json')) || {
+    defaultLocale: 'zh',
+    fallbackLocale: 'en',
+    locales: [{ code: 'zh', isSource: true }, { code: 'en', isSource: false }]
+  };
+  const lang = flags.lang || localesCfg.defaultLocale || 'zh';
+  const langMeta = (localesCfg.locales || []).find((l) => l.code === lang);
+  const isSource = langMeta ? Boolean(langMeta.isSource) : lang === (localesCfg.defaultLocale || 'zh');
+  const en = !isSource;
+  const langRegDict = !isSource ? await loadJsonOrNull(`i18n/registry.${lang}.json`) : null;
+  const itemLocTitle = (it) => (isSource ? it.name : (langRegDict?.[it.id]?.name || it.en || it.name));
+  const itemLocBestFor = (it) => (isSource ? (it.bestFor || '') : (langRegDict?.[it.id]?.bestFor || it.bestForEn || ''));
+  const itemLocAvoidWhen = (it) => (isSource ? (it.avoidWhen || '') : (langRegDict?.[it.id]?.avoidWhen || it.avoidWhenEn || ''));
+  const itemLocReusable = (it) => (isSource ? (it.reusableParts || []) : (langRegDict?.[it.id]?.reusableParts || it.reusablePartsEn || []));
+  const taxLocLabel = (group, opt) => (isSource ? opt.label : (langRegDict?._taxonomy?.[group]?.[opt.id] || opt.en || opt.label));
 
   if (cmd === 'taxonomy') {
     const tax = registry.taxonomy || {};
@@ -228,7 +251,7 @@ async function main() {
     for (const [group, list] of Object.entries(tax)) {
       console.log(`  [${group}]`);
       for (const opt of list) {
-        const lbl = en ? (opt.en || opt.label) : opt.label;
+        const lbl = taxLocLabel(group, opt);
         console.log(`    • ${opt.id.padEnd(20)} ${lbl.padEnd(22)} ${en ? '' : opt.desc}`);
       }
       console.log('');
@@ -258,7 +281,7 @@ async function main() {
       for (const it of list) {
         const vueTag = it.adapters?.vue3 ? ' (Vue 3 SFC)' : '';
         const ind = (it.industries || []).slice(0, 2).join(',');
-        const title = en ? (it.en || it.name) : it.name;
+        const title = itemLocTitle(it);
         console.log(`    • ${String(it.num).padEnd(6)} ${it.id.padEnd(36)} ${title}${vueTag}  [${ind}]`);
       }
       console.log('');
@@ -278,12 +301,14 @@ async function main() {
     const pool = hasFacetFlags ? filterByTaxonomy(items) : items;
     const activePool = pool.length ? pool : items;
     const scored = activePool.map((it) => {
+      const ld = langRegDict?.[it.id];
       const hay = [
         it.name, it.en, it.aesthetic || '', it.bestFor || '', it.avoidWhen || '',
         it.bestForEn || '', it.avoidWhenEn || '',
         ...(it.industries || []), ...(it.audiences || []), ...(it.platforms || []), it.density || '',
         ...(it.scenarios || []), ...(it.interactions || []), ...(it.reusableParts || []),
-        ...(it.scenariosEn || []), ...(it.interactionsEn || []), ...(it.reusablePartsEn || [])
+        ...(it.scenariosEn || []), ...(it.interactionsEn || []), ...(it.reusablePartsEn || []),
+        ...(ld ? [ld.name || '', ld.bestFor || '', ld.avoidWhen || '', ...(ld.scenarios || []), ...(ld.interactions || []), ...(ld.reusableParts || [])] : [])
       ].join(' ').toLowerCase();
       let score = hasFacetFlags ? 4 : 0;
       for (const tk of tokens) {
@@ -328,17 +353,20 @@ async function main() {
       : `\n✦ ai-ui-kb 项目专属组件库选型建议（${[reqText ? `需求：「${reqText}」` : '', facetDesc].filter(Boolean).join(' | ')}）\n`);
     for (const it of finalKit) {
       const tags = `${(it.industries || []).join('/')} · ${(it.audiences || []).join('/')} · ${(it.platforms || []).join('/')}`;
-      const title = en ? (it.en || it.name) : it.name;
+      const title = itemLocTitle(it);
       console.log(`  [${String(it.num).padEnd(6)}] ${title} (${it.aesthetic || 'linear-minimal'} | ${it.density || 'medium'})`);
       console.log(`           ${en ? 'Tags: ' : '标签：'}${tags}`);
+      const bestFor = itemLocBestFor(it);
+      const avoidWhen = itemLocAvoidWhen(it);
+      const reusable = itemLocReusable(it);
       if (en) {
-        if (it.bestForEn) console.log(`           Best for: ${it.bestForEn}`);
-        if (it.avoidWhenEn) console.log(`           Avoid when: ${it.avoidWhenEn}`);
-        if (it.reusablePartsEn?.length) console.log(`           Reusable: ${it.reusablePartsEn.join(' · ')}`);
+        if (bestFor) console.log(`           Best for: ${bestFor}`);
+        if (avoidWhen) console.log(`           Avoid when: ${avoidWhen}`);
+        if (reusable.length) console.log(`           Reusable: ${reusable.join(' · ')}`);
       } else {
-        if (it.bestFor) console.log(`           适用：${it.bestFor}`);
-        if (it.avoidWhen) console.log(`           慎用：${it.avoidWhen}`);
-        if (it.reusableParts?.length) console.log(`           可拆模块：${it.reusableParts.join(' · ')}`);
+        if (bestFor) console.log(`           适用：${bestFor}`);
+        if (avoidWhen) console.log(`           慎用：${avoidWhen}`);
+        if (reusable.length) console.log(`           可拆模块：${reusable.join(' · ')}`);
       }
     }
     const codes = finalKit.map((x) => x.num).join(' ');
@@ -418,7 +446,7 @@ async function main() {
   if (cmd === 'prompt') {
     if (en) {
       const refs = targets
-        .map((t, i) => `${i + 1}. [${t.num}] ${t.en || t.name}: ${RAW_BASE}${t.file}`)
+        .map((t, i) => `${i + 1}. [${t.num}] ${itemLocTitle(t)}: ${RAW_BASE}${t.file}`)
         .join('\n');
       console.log(
         `Please read the ai-ui-kb Visual Knowledge Base index and guardrails first:\n` +

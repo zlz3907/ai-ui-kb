@@ -323,7 +323,9 @@ function normalizeItem(meta, relFile, catId) {
   if (!merged.scenarios) merged.scenarios = [];
   if (!merged.tokens) merged.tokens = ['--kb-accent-indigo', '--kb-border-subtle', '--kb-font-mono'];
   if (!merged.interactions) merged.interactions = [];
-  const enMeta = enRegistry[merged.id] || {};
+  const enMeta = (!merged.id.startsWith('_') && Object.prototype.hasOwnProperty.call(enRegistry, merged.id))
+    ? enRegistry[merged.id]
+    : {};
   merged.scenariosEn = meta.scenariosEn || enMeta.scenarios || merged.scenariosEn || [];
   merged.bestForEn = meta.bestForEn || enMeta.bestFor || merged.bestForEn || '';
   merged.avoidWhenEn = meta.avoidWhenEn || enMeta.avoidWhen || merged.avoidWhenEn || '';

@@ -141,6 +141,13 @@
       flex-shrink: 0;
     }
 
+    .lang-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+
     .lang-btn {
       height: 32px;
       padding: 0 9px;
@@ -157,10 +164,61 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 4px;
       transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
     }
 
     .lang-btn:hover { background: var(--wb-bg-subtle); color: var(--wb-text-1); border-color: var(--wb-border-strong); }
+
+    .lang-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      right: 0;
+      min-width: 152px;
+      padding: 4px;
+      border-radius: 10px;
+      background: var(--wb-bg);
+      border: 1px solid var(--wb-border-strong);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+      z-index: 60;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .lang-menu.open { display: flex; }
+
+    .lang-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 9px;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--wb-text-2);
+      font-family: var(--kb-font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .lang-opt:hover { background: var(--wb-bg-hover); color: var(--wb-text-1); }
+
+    .lang-opt.active { background: var(--wb-accent-soft); color: var(--wb-accent); font-weight: 600; }
+
+    .lang-opt-code {
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      opacity: 0.78;
+      margin-right: 6px;
+    }
 
     .sb-search {
       padding: 10px 14px;
@@ -1610,7 +1668,10 @@
     <button class="icon-btn" id="menuBtn" type="button" aria-label="Toggle navigation">☰</button>
     <span class="brand"><span class="brand-mark">KB</span> ai-ui-kb</span>
     <div class="icon-btn-group">
-      <button class="lang-btn" id="mobileLangBtn" type="button" aria-label="Switch Language">EN</button>
+      <div class="lang-wrap" id="mobileLangWrap">
+        <button class="lang-btn" id="mobileLangBtn" type="button" aria-label="Switch language" aria-haspopup="menu" aria-expanded="false">中文 ▾</button>
+        <div class="lang-menu" id="mobileLangMenu" role="menu"></div>
+      </div>
       <button class="icon-btn" id="mobileThemeBtn" type="button" aria-label="Toggle theme">🌙</button>
     </div>
   </div>
@@ -1626,7 +1687,10 @@
           <span class="ver-pill">v3.5</span>
         </a>
         <div class="icon-btn-group">
-          <button class="lang-btn" id="langBtn" type="button" aria-label="Switch Language" title="Switch Chinese / English">EN</button>
+          <div class="lang-wrap" id="langWrap">
+            <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language" aria-haspopup="menu" aria-expanded="false">中文 ▾</button>
+            <div class="lang-menu" id="langMenu" role="menu"></div>
+          </div>
           <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle Light/Dark Theme" title="Toggle Light/Dark Theme">🌙</button>
         </div>
       </div>
@@ -1779,15 +1843,19 @@
         init: async () => 'zh',
         t: (k) => k,
         getLocale: () => 'zh',
+        getLocales: () => [{ code: 'zh', htmlLang: 'zh-CN', shortLabel: '中文', nativeName: '简体中文', isSource: true, usesCjk: true }],
+        getLocaleMeta: () => ({ code: 'zh', htmlLang: 'zh-CN', shortLabel: '中文', nativeName: '简体中文', isSource: true, usesCjk: true }),
+        getRegistryDict: () => null,
+        isSourceLocale: () => true,
         isEn: () => false,
-        setLocale: (l) => l,
-        toggleLocale: () => 'zh',
+        setLocale: async (l) => l,
+        toggleLocale: async () => 'zh',
         onChange: () => {}
       };
 
       // View state
       let state = {
-        lang: I18N.getLocale(), // zh | en
+        lang: I18N.getLocale(),
         route: 'overview', // overview | card:<id> | tokens | anti-patterns | interactions | adapters | ai | roadmap:<id>
         overviewCat: 'all',
         overviewLimit: 12,
@@ -1805,16 +1873,30 @@
         targetStack: 'vue3-tw4' // vue3-tw4 | react-tw | vanilla
       };
 
-      const isEn = () => I18N.isEn();
+      const isSource = () => I18N.isSourceLocale();
+      const getRegDict = () => (typeof I18N.getRegistryDict === 'function' ? I18N.getRegistryDict() : null);
       const t = (key, params) => I18N.t(key, params);
-      const itemTitle = (c) => (isEn() ? (c.en || c.name) : c.name);
-      const itemSubTitle = (c, catLabel) => (isEn() ? (c.num + (catLabel ? ' · ' + catLabel : '')) : (c.en || c.num));
-      const catTitle = (cat) => (isEn() ? (cat.en || cat.label) : cat.label);
-      const itemScenarios = (c) => (isEn() ? (Array.isArray(c.scenariosEn) ? c.scenariosEn : []) : (c.scenarios || []));
-      const itemBestFor = (c) => (isEn() ? (c.bestForEn || '') : (c.bestFor || ''));
-      const itemAvoidWhen = (c) => (isEn() ? (c.avoidWhenEn || '') : (c.avoidWhen || ''));
-      const itemReusableParts = (c) => (isEn() ? (Array.isArray(c.reusablePartsEn) ? c.reusablePartsEn : []) : (c.reusableParts || []));
-      const itemInteractions = (c) => (isEn() ? (Array.isArray(c.interactionsEn) ? c.interactionsEn : []) : (c.interactions || []));
+      const itemTitle = (c) => (isSource() ? c.name : ((getRegDict()?.[c.id]?.name) || c.en || c.name));
+      const itemSubTitle = (c, catLabel) => (isSource() ? (c.en || c.num) : (c.num + (catLabel ? ' · ' + catLabel : '')));
+      const catTitle = (cat) => (isSource() ? cat.label : ((getRegDict()?._categories?.[cat.id]) || cat.en || cat.label));
+      const layerTitle = (l) => (isSource() ? l.label : ((getRegDict()?._layers?.[l.id]) || l.en || l.label));
+      const itemMetaArr = (c, field, enField) => {
+        if (isSource()) return Array.isArray(c[field]) ? c[field] : [];
+        const dictArr = getRegDict()?.[c.id]?.[field];
+        if (Array.isArray(dictArr) && dictArr.length) return dictArr;
+        return state.lang === 'en' && Array.isArray(c[enField]) ? c[enField] : [];
+      };
+      const itemMetaStr = (c, field, enField) => {
+        if (isSource()) return c[field] || '';
+        const dictVal = getRegDict()?.[c.id]?.[field];
+        if (typeof dictVal === 'string' && dictVal) return dictVal;
+        return state.lang === 'en' ? (c[enField] || '') : '';
+      };
+      const itemScenarios = (c) => itemMetaArr(c, 'scenarios', 'scenariosEn');
+      const itemBestFor = (c) => itemMetaStr(c, 'bestFor', 'bestForEn');
+      const itemAvoidWhen = (c) => itemMetaStr(c, 'avoidWhen', 'avoidWhenEn');
+      const itemReusableParts = (c) => itemMetaArr(c, 'reusableParts', 'reusablePartsEn');
+      const itemInteractions = (c) => itemMetaArr(c, 'interactions', 'interactionsEn');
 
       function getTaxonomy() {
         return REGISTRY.taxonomy || { industries: [], audiences: [], platforms: [], density: [], aesthetics: [] };
@@ -1824,16 +1906,38 @@
         const list = getTaxonomy()[group] || [];
         const hit = list.find((x) => x.id === id);
         if (!hit) return id;
-        return isEn() ? (hit.en || hit.label) : hit.label;
+        return isSource() ? hit.label : ((getRegDict()?._taxonomy?.[group]?.[id]) || hit.en || hit.label);
+      }
+
+      function renderLangMenus() {
+        const list = typeof I18N.getLocales === 'function' ? I18N.getLocales() : [];
+        const html = list.map((loc) =>
+          '<button type="button" class="lang-opt' + (loc.code === state.lang ? ' active' : '') + '" data-set-lang="' + escapeHtml(loc.code) + '" role="menuitem">' +
+            '<span><span class="lang-opt-code">' + escapeHtml(loc.shortLabel || loc.code.toUpperCase()) + '</span>' + escapeHtml(loc.nativeName || loc.code) + '</span>' +
+            '<span>' + (loc.code === state.lang ? '✓' : '') + '</span>' +
+          '</button>'
+        ).join('');
+        const m1 = document.getElementById('langMenu');
+        const m2 = document.getElementById('mobileLangMenu');
+        if (m1) m1.innerHTML = html;
+        if (m2) m2.innerHTML = html;
       }
 
       function syncLangChrome() {
         state.lang = I18N.getLocale();
-        const btnTxt = t('meta.langSwitchLabel');
-        const lb1 = document.getElementById('langBtn');
-        const lb2 = document.getElementById('mobileLangBtn');
-        if (lb1) lb1.textContent = btnTxt !== 'meta.langSwitchLabel' ? btnTxt : (isEn() ? '中' : 'EN');
-        if (lb2) lb2.textContent = btnTxt !== 'meta.langSwitchLabel' ? btnTxt : (isEn() ? '中' : 'EN');
+        const meta = typeof I18N.getLocaleMeta === 'function' ? I18N.getLocaleMeta() : null;
+        const activeLabel = (meta && meta.shortLabel) || state.lang.toUpperCase();
+        const switchAria = t('meta.langSwitchAria');
+        const ariaTxt = switchAria && switchAria !== 'meta.langSwitchAria' ? switchAria : 'Switch language';
+        for (const id of ['langBtn', 'mobileLangBtn']) {
+          const btn = document.getElementById(id);
+          if (btn) {
+            btn.textContent = activeLabel + ' ▾';
+            btn.setAttribute('aria-label', ariaTxt);
+            btn.setAttribute('title', ariaTxt);
+          }
+        }
+        renderLangMenus();
         if (searchInput) {
           const ph = t('nav.searchPlaceholder');
           if (ph && ph !== 'nav.searchPlaceholder') searchInput.placeholder = ph;
@@ -1858,25 +1962,22 @@
       }
 
       function buildBlueprintPrompt(items, stack) {
-        if (isEn()) {
-          const refs = items.map((c, i) => (i + 1) + '. [' + c.num + '] ' + (c.en || c.name) + ': ' + RAW_BASE + c.file).join('\n');
-          return (
-            'Please read the ai-ui-kb Visual Knowledge Base index and guardrails first:\n' +
-            '- Master Index: ' + RAW_BASE + 'llms.txt\n' +
-            '- W3C DTCG Design Tokens: ' + RAW_BASE + 'tokens/tokens.css\n' +
-            '- 11 Anti-Patterns (Do / Don\'t): ' + RAW_BASE + 'guidelines/anti-patterns.md\n\n' +
-            'Compose and adapt the following ' + items.length + ' curated benchmark(s):\n' + refs + '\n\n' +
-            'Preserve their visual craftsmanship, layout hierarchy, dual Light/Dark tokens (`--kb-*`), and tactile micro-interactions, translating them cleanly into my [' + stackLabel(stack) + '] project (strip demo shells and wire real domain data).'
-          );
-        }
-        const refs = items.map((c, i) => (i + 1) + '. [' + c.num + '] ' + c.name + '：' + RAW_BASE + c.file).join('\n');
+        const sep = isSource() ? '：' : ': ';
+        const refs = items.map((c, i) => (i + 1) + '. [' + c.num + '] ' + itemTitle(c) + sep + RAW_BASE + c.file).join('\n');
+        const tpl = t('cart.blueprintPrompt', {
+          count: items.length,
+          refs,
+          stack: stackLabel(stack),
+          rawBase: RAW_BASE
+        });
+        if (tpl && tpl !== 'cart.blueprintPrompt') return tpl;
         return (
-          '请先阅读我的视觉知识库索引与红线：\n' +
-          '- 总索引：' + RAW_BASE + 'llms.txt\n' +
-          '- W3C DTCG 视觉变量：' + RAW_BASE + 'tokens/tokens.css\n' +
-          '- 11 大反面教材红线：' + RAW_BASE + 'guidelines/anti-patterns.md\n\n' +
-          '本次需要组合复用以下 ' + items.length + ' 个精品基准件：\n' + refs + '\n\n' +
-          '请严格保留上述范本的视觉材质、非对称构图与物理微交互，无损转译并集成到我的【' + stackLabel(stack) + '】项目中（自动剥离 demo 壳子、复用 --kb-* 变量、对接真实业务数据与路由）。'
+          'Please read the ai-ui-kb Visual Knowledge Base index and guardrails first:\n' +
+          '- Master Index: ' + RAW_BASE + 'llms.txt\n' +
+          '- W3C DTCG Design Tokens: ' + RAW_BASE + 'tokens/tokens.css\n' +
+          '- 11 Anti-Patterns (Do / Don\'t): ' + RAW_BASE + 'guidelines/anti-patterns.md\n\n' +
+          'Compose and adapt the following ' + items.length + ' curated benchmark(s):\n' + refs + '\n\n' +
+          'Preserve their visual craftsmanship, layout hierarchy, dual Light/Dark tokens (`--kb-*`), and tactile micro-interactions, translating them cleanly into my [' + stackLabel(stack) + '] project (strip demo shells and wire real domain data).'
         );
       }
 
@@ -2216,11 +2317,13 @@
           taxLabel('density', c.density || ''),
           taxLabel('aesthetics', c.aesthetic || '')
         ].join(' ');
+        const locDict = getRegDict()?.[c.id];
         const hay = [
           pfx, numStr, codeWithPfx, c.id, c.name, c.en, c.file,
           catLabelStr || c.categoryLabel || '',
           ...(c.scenarios || []), c.bestFor || '', c.avoidWhen || '', ...(c.reusableParts || []), ...(c.interactions || []),
           ...(c.scenariosEn || []), c.bestForEn || '', c.avoidWhenEn || '', ...(c.reusablePartsEn || []), ...(c.interactionsEn || []),
+          ...(locDict ? [locDict.name || '', ...(locDict.scenarios || []), locDict.bestFor || '', locDict.avoidWhen || '', ...(locDict.reusableParts || []), ...(locDict.interactions || [])] : []),
           taxWords
         ].join(' ').toLowerCase();
         return hay.includes(q);
@@ -2349,11 +2452,11 @@
         const shownItems = filteredItems.slice(0, state.overviewLimit);
         const remaining = Math.max(0, filteredItems.length - shownItems.length);
 
-        const renderTaxSelect = (id, label, list, val) =>
+        const renderTaxSelect = (id, group, label, list, val) =>
           '<select class="tax-select' + (val !== 'all' ? ' is-active' : '') + '" id="' + id + '" aria-label="' + label + '">' +
             '<option value="all">' + label + t('overview.taxAllSuffix') + '</option>' +
             (list || []).map((opt) =>
-              '<option value="' + opt.id + '"' + (val === opt.id ? ' selected' : '') + '>' + label + ' · ' + (isEn() ? (opt.en || opt.label) : opt.label) + '</option>'
+              '<option value="' + opt.id + '"' + (val === opt.id ? ' selected' : '') + '>' + label + ' · ' + escapeHtml(taxLabel(group, opt.id)) + '</option>'
             ).join('') +
           '</select>';
 
@@ -2378,8 +2481,8 @@
               const iaDesc = t('overview.iaSummaries.' + l.id, { compCount, tplCount });
               return '<button type="button" class="ia-cell" data-route="' + iaRouteMap[l.id] + '">' +
                 '<div class="ia-num">' + l.order + ' · ' + l.en.toUpperCase() + (l.status === 'planned' ? ' · PLAN' : '') + '</div>' +
-                '<div class="ia-name">' + (isEn() ? l.en : l.label) + '</div>' +
-                '<p class="ia-desc">' + (iaDesc && !iaDesc.startsWith('overview.iaSummaries.') ? iaDesc : (isEn() ? (l.summaryEn || l.summary) : l.summary)) + '</p>' +
+                '<div class="ia-name">' + escapeHtml(layerTitle(l)) + '</div>' +
+                '<p class="ia-desc">' + (iaDesc && !iaDesc.startsWith('overview.iaSummaries.') ? iaDesc : (isSource() ? l.summary : (l.summaryEn || l.summary))) + '</p>' +
               '</button>';
             }).join('') +
           '</section>' +
@@ -2397,11 +2500,11 @@
 
           '<section class="tax-filter-bar" aria-label="' + t('overview.taxAria') + '">' +
             '<span class="tax-label">' + t('overview.taxFilterLabel') + '</span>' +
-            renderTaxSelect('taxInd', t('overview.taxIndustry'), tax.industries, state.filterIndustry) +
-            renderTaxSelect('taxAud', t('overview.taxAudience'), tax.audiences, state.filterAudience) +
-            renderTaxSelect('taxPlat', t('overview.taxPlatform'), tax.platforms, state.filterPlatform) +
-            renderTaxSelect('taxDens', t('overview.taxDensity'), tax.density, state.filterDensity) +
-            renderTaxSelect('taxAes', t('overview.taxAesthetic'), tax.aesthetics, state.filterAesthetic) +
+            renderTaxSelect('taxInd', 'industries', t('overview.taxIndustry'), tax.industries, state.filterIndustry) +
+            renderTaxSelect('taxAud', 'audiences', t('overview.taxAudience'), tax.audiences, state.filterAudience) +
+            renderTaxSelect('taxPlat', 'platforms', t('overview.taxPlatform'), tax.platforms, state.filterPlatform) +
+            renderTaxSelect('taxDens', 'density', t('overview.taxDensity'), tax.density, state.filterDensity) +
+            renderTaxSelect('taxAes', 'aesthetics', t('overview.taxAesthetic'), tax.aesthetics, state.filterAesthetic) +
             (hasTaxFilter ? '<button type="button" class="tax-reset" id="taxResetBtn">' + t('overview.taxReset') + '</button>' : '') +
           '</section>' +
 
@@ -2621,7 +2724,7 @@
                 '<div class="spec-pills">' + card.tokens.map((tk) => '<button type="button" class="pill pill-mono" data-copy-var="' + tk + '">' + tk + '</button>').join('') + '</div>' +
                 (reusableParts.length
                   ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.reusableLabel') + '</p><div class="spec-pills">' + reusableParts.map((p) => '<span class="pill" title="' + escapeHtml(p) + '">' + escapeHtml(p) + '</span>').join('') + '</div>'
-                  : (isEn() ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.cliPullLabel') + '</p><div class="spec-pills"><button type="button" class="pill pill-mono" data-copy-var="npx github:zlz3907/ai-ui-kb add ' + card.num + ' --snippet --with-tokens">npx add ' + card.num + '</button></div>' : '')) +
+                  : (!isSource() ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.cliPullLabel') + '</p><div class="spec-pills"><button type="button" class="pill pill-mono" data-copy-var="npx github:zlz3907/ai-ui-kb add ' + card.num + ' --snippet --with-tokens">npx add ' + card.num + '</button></div>' : '')) +
               '</div>' +
               '<div class="spec-col">' +
                 (interactions.length
@@ -3111,7 +3214,7 @@
             '<div>' +
               '<p class="breadcrumb">ROADMAP / SCALABLE ARCHITECTURE</p>' +
               '<h1 class="view-title">' + catTitle(target) + t('roadmap.suffix') + '</h1>' +
-              '<p class="view-sub">' + (isEn() ? target.en : target.en) + t('roadmap.subHtml') + '</p>' +
+              '<p class="view-sub">' + escapeHtml(target.en || catTitle(target)) + t('roadmap.subHtml') + '</p>' +
             '</div>' +
             '<div class="action-group">' +
               '<a class="btn btn-primary" href="https://github.com/zlz3907/ai-ui-kb/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener">' + t('roadmap.contribBtn') + '</a>' +
@@ -3281,9 +3384,32 @@
       document.getElementById('themeBtn').addEventListener('click', toggleTheme);
       document.getElementById('mobileThemeBtn').addEventListener('click', toggleTheme);
 
-      // Language switching via i18n module (persisted + URL ?lang=en|zh sync + live iframe sync)
-      const toggleLang = () => {
-        const nextLang = I18N.toggleLocale();
+      // Language switching via i18n module (popover menu + persisted + URL ?lang= sync + live iframe sync)
+      const closeLangMenus = () => {
+        for (const [menuId, btnId] of [['langMenu', 'langBtn'], ['mobileLangMenu', 'mobileLangBtn']]) {
+          const m = document.getElementById(menuId);
+          const b = document.getElementById(btnId);
+          if (m) m.classList.remove('open');
+          if (b) b.setAttribute('aria-expanded', 'false');
+        }
+      };
+
+      const toggleLangMenu = (menuId, btnId) => {
+        const m = document.getElementById(menuId);
+        const b = document.getElementById(btnId);
+        if (!m) return;
+        const willOpen = !m.classList.contains('open');
+        closeLangMenus();
+        if (willOpen) {
+          m.classList.add('open');
+          if (b) b.setAttribute('aria-expanded', 'true');
+        }
+      };
+
+      const selectLang = async (code) => {
+        closeLangMenus();
+        if (!code || code === state.lang) return;
+        const nextLang = await I18N.setLocale(code, true);
         syncLangChrome();
         renderSidebar();
         renderCartDock();
@@ -3291,8 +3417,30 @@
         syncIframeLangs(nextLang);
         showToast(t('meta.switchedToast'));
       };
-      document.getElementById('langBtn').addEventListener('click', toggleLang);
-      document.getElementById('mobileLangBtn').addEventListener('click', toggleLang);
+
+      document.getElementById('langBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleLangMenu('langMenu', 'langBtn');
+      });
+      document.getElementById('mobileLangBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleLangMenu('mobileLangMenu', 'mobileLangBtn');
+      });
+      for (const menuId of ['langMenu', 'mobileLangMenu']) {
+        const menuEl = document.getElementById(menuId);
+        if (menuEl) {
+          menuEl.addEventListener('click', (e) => {
+            const opt = e.target.closest('[data-set-lang]');
+            if (opt) selectLang(opt.dataset.setLang);
+          });
+        }
+      }
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.lang-wrap')) closeLangMenus();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeLangMenus();
+      });
 
       try {
         const savedTheme = localStorage.getItem('ai-ui-kb-theme');

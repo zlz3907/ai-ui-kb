@@ -15,23 +15,33 @@
 
   const STORAGE_KEY = 'ai-ui-kb-lang';
   const CJK_RE = /[\u4e00-\u9fa5]/;
+  const LOCALE_CODE_RE = /^[a-z]{2}(?:-[A-Za-z0-9]{2,4})?$/;
   const ATTRS = ['placeholder', 'title', 'aria-label', 'alt', 'data-tip', 'data-label'];
   const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT']);
+
+  const DEFAULT_LOCALES = {
+    defaultLocale: 'zh',
+    fallbackLocale: 'en',
+    locales: [
+      { code: 'zh', htmlLang: 'zh-CN', dir: 'ltr', matchPrefixes: ['zh'], isSource: true, usesCjk: true },
+      { code: 'en', htmlLang: 'en', dir: 'ltr', matchPrefixes: ['en'], isSource: false, usesCjk: false }
+    ]
+  };
 
   const origText = new WeakMap();
   const origAttrs = new WeakMap();
   let origTitle = null;
 
-  function detectLang() {
+  function detectLangHint() {
     try {
       const qp = new URLSearchParams(location.search).get('lang');
-      if (qp === 'en' || qp === 'zh') return qp;
+      if (qp && LOCALE_CODE_RE.test(qp)) return qp;
       if (window.parent && window.parent !== window && window.parent.AiUiI18n) {
         const pl = window.parent.AiUiI18n.getLocale();
-        if (pl === 'en' || pl === 'zh') return pl;
+        if (pl && LOCALE_CODE_RE.test(pl)) return pl;
       }
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === 'en' || saved === 'zh') return saved;
+      if (saved && LOCALE_CODE_RE.test(saved)) return saved;
       const nav = String(navigator.language || '').toLowerCase();
       if (nav && !nav.startsWith('zh')) return 'en';
     } catch {
@@ -95,10 +105,12 @@
 
   const NUM_RE = /\d+(?:[.,]\d+)*/g;
 
-  function buildEngine(commonDict, catDict) {
+  function buildEngine(commonDict, catDict, lang, localeMeta) {
     const exact = Object.assign({}, commonDict || {}, catDict || {});
     const numTemplates = new Map();
     const phrases = [];
+    const isEnLocale = lang === 'en';
+    const usesCjk = Boolean(localeMeta && localeMeta.usesCjk);
 
     for (const [k, v] of Object.entries(exact)) {
       if (typeof v !== 'string' || !k) continue;
@@ -161,9 +173,11 @@
         let changed = false;
         const rebuilt = parts.map((part) => {
           if (!part || !CJK_RE.test(part)) {
-            if (part === '：') return ': ';
-            if (part === '（') return ' (';
-            if (part === '）') return ')';
+            if (!usesCjk) {
+              if (part === '：') return ': ';
+              if (part === '（') return ' (';
+              if (part === '）') return ')';
+            }
             return part;
           }
           const t = part.trim();
@@ -181,13 +195,13 @@
       // Longest-match multi-char CJK phrase fallback (never substitutes 1-char keys inside words)
       let out = core;
       for (let i = 0; i < phrases.length && CJK_RE.test(out); i++) {
-        const [zh, en] = phrases[i];
-        if (out.includes(zh)) {
-          out = out.split(zh).join(en);
+        const [src, dst] = phrases[i];
+        if (out.includes(src)) {
+          out = out.split(src).join(dst);
         }
       }
-      // Number + 1-char Chinese unit suffix & standalone connector cleanup
-      if (CJK_RE.test(out)) {
+      // English-specific unit & Wan suffixes
+      if (isEnLocale && CJK_RE.test(out)) {
         out = out
           .replace(/共\s*(\d+)/g, '$1')
           .replace(/(\d+(?:\.\d+)?)\s*万(?![\u4e00-\u9fa5])/g, (_, n) => {
@@ -198,10 +212,12 @@
           .replace(/(\d+)\s*([项条单日号人次份笔套件组列行页个天月年户分席台卷停])(?![\u4e00-\u9fa5])/g, (_, n, u) => n + (UNIT_MAP[u] ?? ''))
           .replace(/(^|\s)与(\s|$)/g, '$1&$2');
       }
-      // Clean Chinese punctuation & spacing left around translated segments
-      if (out !== core) {
+      // Clean Chinese punctuation & spacing left around translated segments (non-CJK locales only)
+      if (!usesCjk && out !== core) {
+        if (isEnLocale) {
+          out = out.replace(/([a-z0-9])(Subtotal|Total|Avg|Max|Min)\b/g, '$1 $2');
+        }
         out = out
-          .replace(/([a-z0-9])(Subtotal|Total|Avg|Max|Min)\b/g, '$1 $2')
           .replace(/([A-Za-z0-9])「/g, '$1 "')
           .replace(/：/g, ': ')
           .replace(/，/g, ', ')
@@ -219,31 +235,70 @@
     return { translateText };
   }
 
-  let currentLang = detectLang();
-  let engine = null;
-  let enginePromise = null;
+  let currentLang = detectLangHint();
+  let appliedLang = null;
+  let localesConfig = DEFAULT_LOCALES;
+  let localesPromise = null;
+  const engines = new Map();
+  const enginePromises = new Map();
   let observer = null;
   let isApplying = false;
   let pendingRaf = false;
 
-  async function ensureEngine() {
-    if (engine) return engine;
-    if (!enginePromise) {
-      const { base, cat } = detectBaseAndCat();
-      enginePromise = Promise.all([
-        fetchJsonCached(base + 'common.en.json'),
-        fetchJsonCached(base + cat + '.en.json')
-      ]).then(([commonDict, catDict]) => {
-        engine = buildEngine(commonDict, catDict);
-        return engine;
+  async function ensureLocalesConfig() {
+    try {
+      if (window.parent && window.parent !== window && window.parent.AiUiI18n && typeof window.parent.AiUiI18n.getLocales === 'function') {
+        const list = window.parent.AiUiI18n.getLocales();
+        if (Array.isArray(list) && list.length) {
+          const def = list.find((l) => l.isSource) || list[0];
+          localesConfig = { defaultLocale: def.code, fallbackLocale: 'en', locales: list };
+          return localesConfig;
+        }
+      }
+    } catch {}
+    if (!localesPromise) {
+      const { base } = detectBaseAndCat();
+      localesPromise = fetchJsonCached(base + '../locales.json').then((cfg) => {
+        if (cfg && Array.isArray(cfg.locales) && cfg.locales.length) {
+          localesConfig = cfg;
+        }
+        return localesConfig;
       });
     }
-    return enginePromise;
+    return localesPromise;
   }
 
-  function processElementAttrs(el, toEn) {
+  function getLocaleMeta(lang) {
+    const list = localesConfig.locales || DEFAULT_LOCALES.locales;
+    return list.find((l) => l.code === lang) || { code: lang, htmlLang: lang, dir: 'ltr', isSource: lang === 'zh', usesCjk: lang === 'zh' };
+  }
+
+  function isSourceLang(lang) {
+    const meta = getLocaleMeta(lang);
+    return meta.isSource !== undefined ? Boolean(meta.isSource) : lang === (localesConfig.defaultLocale || 'zh');
+  }
+
+  async function ensureEngine(lang) {
+    if (engines.has(lang)) return engines.get(lang);
+    if (!enginePromises.has(lang)) {
+      const { base, cat } = detectBaseAndCat();
+      const meta = getLocaleMeta(lang);
+      const p = Promise.all([
+        fetchJsonCached(base + 'common.' + lang + '.json'),
+        fetchJsonCached(base + cat + '.' + lang + '.json')
+      ]).then(([commonDict, catDict]) => {
+        const eng = buildEngine(commonDict, catDict, lang, meta);
+        engines.set(lang, eng);
+        return eng;
+      });
+      enginePromises.set(lang, p);
+    }
+    return enginePromises.get(lang);
+  }
+
+  function processElementAttrs(el, toTranslated, eng) {
     if (!el || el.nodeType !== 1) return;
-    if (toEn) {
+    if (toTranslated && eng) {
       let saved = origAttrs.get(el);
       for (const attr of ATTRS) {
         if (!el.hasAttribute(attr)) continue;
@@ -252,10 +307,8 @@
         if (CJK_RE.test(cur)) {
           if (!saved) { saved = {}; origAttrs.set(el, saved); }
           saved[attr] = cur;
-          const next = engine.translateText(cur);
+          const next = eng.translateText(cur);
           if (next !== cur) el.setAttribute(attr, next);
-        } else if (saved && saved[attr]) {
-          // Already translated
         }
       }
       // Also translate <input> / <textarea> prefilled Chinese values when not actively focused
@@ -264,7 +317,7 @@
         if (cur && CJK_RE.test(cur)) {
           if (!saved) { saved = {}; origAttrs.set(el, saved); }
           saved.__value = cur;
-          const next = engine.translateText(cur);
+          const next = eng.translateText(cur);
           if (next !== cur) el.value = next;
         }
       }
@@ -283,11 +336,11 @@
     }
   }
 
-  function walkAndApply(root, toEn) {
+  function walkAndApply(root, toTranslated, eng) {
     if (!root) return;
     if (root.nodeType === 1) {
       if (SKIP_TAGS.has(root.tagName)) return;
-      processElementAttrs(root, toEn);
+      processElementAttrs(root, toTranslated, eng);
     }
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
@@ -298,14 +351,14 @@
     let node;
     while ((node = walker.nextNode())) {
       if (node.nodeType === 1) {
-        processElementAttrs(node, toEn);
+        processElementAttrs(node, toTranslated, eng);
       } else if (node.nodeType === 3) {
         const val = node.nodeValue;
         if (!val) continue;
-        if (toEn) {
+        if (toTranslated && eng) {
           if (CJK_RE.test(val)) {
             origText.set(node, val);
-            const next = engine.translateText(val);
+            const next = eng.translateText(val);
             if (next !== val) node.nodeValue = next;
           }
         } else {
@@ -318,21 +371,25 @@
     }
   }
 
-  function applyDocument(toEn) {
+  function applyDocument(toTranslated, eng, lang, meta) {
     if (!document.body) return;
     isApplying = true;
     try {
-      document.documentElement.setAttribute('data-lang', toEn ? 'en' : 'zh');
-      document.documentElement.lang = toEn ? 'en' : 'zh-CN';
-      if (toEn) {
+      const m = meta || getLocaleMeta(lang || currentLang);
+      const code = lang || currentLang;
+      document.documentElement.setAttribute('data-lang', code);
+      document.documentElement.lang = (m && m.htmlLang) || code;
+      document.documentElement.dir = (m && m.dir) || 'ltr';
+      if (toTranslated && eng) {
         if (origTitle === null) origTitle = document.title;
         if (CJK_RE.test(document.title)) {
-          document.title = engine.translateText(document.title);
+          document.title = eng.translateText(document.title);
         }
       } else if (origTitle !== null) {
         document.title = origTitle;
       }
-      walkAndApply(document.body, toEn);
+      walkAndApply(document.body, toTranslated, eng);
+      appliedLang = toTranslated ? code : (localesConfig.defaultLocale || 'zh');
     } finally {
       isApplying = false;
     }
@@ -340,13 +397,18 @@
 
   function startObserver() {
     if (observer || !document.body) return;
-    observer = new MutationObserver((mutations) => {
-      if (isApplying || currentLang !== 'en' || !engine) return;
+    observer = new MutationObserver(() => {
+      if (isApplying || isSourceLang(currentLang)) return;
+      const eng = engines.get(currentLang);
+      if (!eng) return;
       if (!pendingRaf) {
         pendingRaf = true;
         Promise.resolve().then(() => {
           pendingRaf = false;
-          if (currentLang === 'en' && engine) applyDocument(true);
+          if (!isSourceLang(currentLang)) {
+            const activeEng = engines.get(currentLang);
+            if (activeEng) applyDocument(true, activeEng, currentLang);
+          }
         });
       }
     });
@@ -360,19 +422,28 @@
   }
 
   async function setLang(next) {
-    if (next !== 'en' && next !== 'zh') return;
+    if (!next || !LOCALE_CODE_RE.test(next)) return;
     currentLang = next;
-    if (next === 'en') {
-      await ensureEngine();
-      applyDocument(true);
-      startObserver();
-    } else {
-      applyDocument(false);
+    await ensureLocalesConfig();
+    if (currentLang !== next) return; // superseded by newer call
+    const meta = getLocaleMeta(next);
+    if (isSourceLang(next)) {
+      applyDocument(false, null, next, meta);
+      return;
     }
+    // Restore source Chinese strings before applying another non-source locale
+    if (appliedLang && appliedLang !== next && !isSourceLang(appliedLang)) {
+      const srcCode = localesConfig.defaultLocale || 'zh';
+      applyDocument(false, null, srcCode, getLocaleMeta(srcCode));
+    }
+    const eng = await ensureEngine(next);
+    if (currentLang !== next) return;
+    applyDocument(true, eng, next, meta);
+    startObserver();
   }
 
   window.addEventListener('message', (e) => {
-    if (e.data && e.data.type === 'ai-ui-kb-lang' && (e.data.lang === 'en' || e.data.lang === 'zh')) {
+    if (e.data && e.data.type === 'ai-ui-kb-lang' && typeof e.data.lang === 'string' && LOCALE_CODE_RE.test(e.data.lang)) {
       setLang(e.data.lang);
     }
   });
@@ -381,10 +452,12 @@
   let readyPromise = new Promise((r) => { readyResolve = r; });
 
   function boot() {
-    if (currentLang === 'en') {
-      setLang('en').finally(() => readyResolve && readyResolve());
+    if (!isSourceLang(currentLang)) {
+      setLang(currentLang).finally(() => readyResolve && readyResolve());
     } else {
-      document.documentElement.setAttribute('data-lang', 'zh');
+      const meta = getLocaleMeta(currentLang);
+      document.documentElement.setAttribute('data-lang', currentLang);
+      document.documentElement.lang = (meta && meta.htmlLang) || currentLang;
       readyResolve && readyResolve();
     }
   }
