@@ -292,7 +292,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         for (const b of bars) { if (!byRow.has(b.row)) byRow.set(b.row, new Set()); byRow.get(b.row).add(b.barTop); }
         for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'swatch-misaligned', row });
 
-        for (const card of d.querySelectorAll('.dt-schema-card, .dt-tier-cell')) {
+        for (const card of d.querySelectorAll('.dt-schema-card, .dt-tier-cell, .dt-status-card')) {
           const pr = card.getBoundingClientRect();
           for (const child of card.querySelectorAll('code, .dt-schema-badge, .pill')) {
             const cr = child.getBoundingClientRect();
@@ -302,6 +302,61 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
             }
           }
         }
+
+        // Workbench Light & Dark WCAG 2.1 AA rendered contrast self-check
+        const parseRgba = (str) => {
+          const s = String(str || '').trim();
+          if (!s.startsWith('rgb')) return null;
+          const parts = s.slice(s.indexOf('(') + 1, s.lastIndexOf(')')).split(',').map((x) => Number(x.trim()));
+          if (parts.length < 3 || parts.some((n) => Number.isNaN(n))) return null;
+          return [parts[0] / 255, parts[1] / 255, parts[2] / 255, parts.length >= 4 ? parts[3] : 1];
+        };
+        const composite = (fg, bg) => {
+          if (!fg || !bg) return fg || bg || [1, 1, 1, 1];
+          const a = fg[3];
+          return [fg[0] * a + bg[0] * (1 - a), fg[1] * a + bg[1] * (1 - a), fg[2] * a + bg[2] * (1 - a), 1];
+        };
+        const lum = (rgb) => {
+          const lin = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+          return 0.2126 * lin(rgb[0]) + 0.7152 * lin(rgb[1]) + 0.0722 * lin(rgb[2]);
+        };
+        const ratio = (c1, c2) => {
+          const l1 = lum(c1), l2 = lum(c2);
+          return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+        };
+        const prevTheme = d.documentElement.getAttribute('data-theme') || 'light';
+        for (const mode of ['light', 'dark']) {
+          d.documentElement.setAttribute('data-theme', mode);
+          void d.body.offsetHeight;
+          const bodyBg = parseRgba(win.getComputedStyle(d.body).backgroundColor);
+          const bodyFg = parseRgba(win.getComputedStyle(d.body).color);
+          const stripEl = d.querySelector('.dt-tier-strip');
+          const stripBg = stripEl ? composite(parseRgba(win.getComputedStyle(stripEl).backgroundColor), bodyBg) : bodyBg;
+          const descEl = d.querySelector('.dt-tier-desc');
+          const descFg = descEl ? parseRgba(win.getComputedStyle(descEl).color) : null;
+          const btnEl = d.querySelector('.view-head .btn-primary');
+          const btnBg = btnEl ? composite(parseRgba(win.getComputedStyle(btnEl).backgroundColor), bodyBg) : null;
+          const btnFg = btnEl ? parseRgba(win.getComputedStyle(btnEl).color) : null;
+
+          const checks = [];
+          if (bodyFg && bodyBg) checks.push(['body-text', ratio(composite(bodyFg, bodyBg), bodyBg)]);
+          if (descFg && stripBg) checks.push(['tier-desc-muted', ratio(composite(descFg, stripBg), stripBg)]);
+          if (descFg && bodyBg) checks.push(['body-muted', ratio(composite(descFg, bodyBg), bodyBg)]);
+          if (btnFg && btnBg) checks.push(['btn-primary', ratio(composite(btnFg, btnBg), btnBg)]);
+          for (const cardEl of d.querySelectorAll('.dt-status-card')) {
+            const cBg = composite(parseRgba(win.getComputedStyle(cardEl).backgroundColor), bodyBg);
+            const badge = cardEl.querySelector('.dt-status-badge');
+            if (badge) {
+              const bBg = composite(parseRgba(win.getComputedStyle(badge).backgroundColor), cBg);
+              const bFg = composite(parseRgba(win.getComputedStyle(badge).color), bBg);
+              checks.push(['status-badge:' + (badge.textContent || '').trim(), ratio(bFg, bBg)]);
+            }
+          }
+          for (const [label, r] of checks) {
+            if (r < 4.5) issues.push({ type: 'wb-wcag-fail', mode, label, ratio: Math.round(r * 100) / 100 });
+          }
+        }
+        d.documentElement.setAttribute('data-theme', prevTheme);
       }
       if (hash === '#anti-patterns') {
         const rogueBtns = d.querySelectorAll('.spec-table button');
@@ -469,9 +524,9 @@ await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
 const { port } = server.address();
 
 try {
-  const CHUNK_SIZE = 24;
+  const CHUNK_SIZE = Math.max(8, Math.floor(72 / (2 + nonSourceLocales.length)));
   const allDefects = [];
-  const batches = [{ slice: [], checkIndex: true, label: 'index.html (ZH/EN)' }];
+  const batches = [{ slice: [], checkIndex: true, label: `index.html (${localesConfig.locales.map((l) => l.code).join('/')})` }];
   for (let i = 0; i < compHtml.length; i += CHUNK_SIZE) {
     batches.push({ slice: compHtml.slice(i, i + CHUNK_SIZE), checkIndex: false, label: `demos ${i + 1}..${Math.min(compHtml.length, i + CHUNK_SIZE)}` });
   }
@@ -483,14 +538,14 @@ try {
       '--headless=new',
       '--disable-gpu',
       '--no-sandbox',
-      '--virtual-time-budget=25000',
+      '--virtual-time-budget=40000',
       '--dump-dom',
       `http://127.0.0.1:${port}/__ci_audit__`,
     ];
     const { stdout } = await execFileAsync(chrome, args, {
       encoding: 'utf8',
       maxBuffer: 25 * 1024 * 1024,
-      timeout: 60000,
+      timeout: 90000,
     });
     const m = stdout.match(/<div id="out">([\s\S]*?)<\/div>/);
     if (!m || m[1] === 'RUNNING') throw new Error(`Failed to read audit output from Chrome batch ${bi + 1}/${batches.length} (${b.label})`);
@@ -503,7 +558,7 @@ try {
     console.error(JSON.stringify(allDefects, null, 2));
     process.exit(1);
   }
-  console.log(`✓ Headless Chrome multi-viewport Light/Dark + ZH/EN audit passed: 0 defects across index.html + ${compHtml.length} demos!`);
+  console.log(`✓ Headless Chrome multi-viewport Light/Dark + ${localesConfig.locales.map((l) => l.code.toUpperCase()).join('/')} audit passed: 0 defects across index.html + ${compHtml.length} demos!`);
 } finally {
   server.close();
 }
