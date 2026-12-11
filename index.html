@@ -1184,22 +1184,52 @@
       border-radius: 7px;
     }
 
-    .card-theme-btn {
-      width: 30px;
+    .view-head--card .lang-btn {
       height: 30px;
-      padding: 0;
+      padding: 0 8px;
       border-radius: 7px;
-      border: 1px solid var(--wb-border);
-      background: var(--wb-bg-subtle);
-      color: var(--wb-text);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      font-size: 13px;
     }
 
-    .card-theme-btn:hover { background: var(--wb-bg-hover); border-color: var(--wb-border-strong); }
+    .card-theme-pill {
+      appearance: none;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 650;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+    }
+
+    .card-theme-pill.is-dual {
+      border: 1px solid color-mix(in srgb, var(--wb-accent) 42%, var(--wb-border));
+      background: var(--wb-accent-soft);
+      color: var(--wb-accent);
+      cursor: pointer;
+    }
+
+    .card-theme-pill.is-dual:hover {
+      background: color-mix(in srgb, var(--wb-accent) 18%, var(--wb-bg));
+      border-color: var(--wb-accent);
+    }
+
+    .card-theme-pill.is-dual.is-dark-active {
+      background: var(--wb-text);
+      border-color: var(--wb-text);
+      color: var(--wb-bg);
+    }
+
+    .card-theme-pill.is-locked {
+      border: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
+      color: var(--wb-text-3);
+      opacity: 0.72;
+      cursor: not-allowed;
+    }
 
     /* Collapsible Top Info Strip (toggled by ⓘ) */
     .card-info-drawer {
@@ -1289,6 +1319,7 @@
         padding: 10px 14px;
       }
       .card-bar-left { flex: 1 1 100%; max-width: 100%; }
+      .view-head--card .lang-wrap { display: none; }
       .view-head--card .action-group {
         flex: 1 1 100%;
         max-width: 100%;
@@ -1449,13 +1480,51 @@
       tab-size: 2;
     }
 
-    /* Collapsible Bottom Spec Drawer + Sticky App Pager */
-    .spec-drawer {
+    /* Sticky Bottom Dock + Upward-Sliding Spec Drawer Above Canvas */
+    .card-bottom-dock {
+      position: sticky;
+      bottom: 0;
+      z-index: 28;
+      margin-top: auto;
       background: var(--wb-bg);
+      border-top: 1px solid var(--wb-border);
+    }
+
+    .spec-drawer-panel {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 100%;
+      z-index: 29;
+      background: var(--wb-bg);
+      border-top: 1px solid var(--wb-border-strong);
       border-bottom: 1px solid var(--wb-border);
+      box-shadow: 0 -16px 38px -10px rgba(15, 23, 42, 0.16);
+      max-height: min(62dvh, 420px);
+      overflow-y: auto;
+      transform: translateY(0);
+      opacity: 1;
+      transition: opacity 160ms ease, transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    [data-theme="dark"] .spec-drawer-panel {
+      box-shadow: 0 -20px 46px -8px rgba(0, 0, 0, 0.56);
+    }
+
+    .card-bottom-dock.is-collapsed .spec-drawer-panel {
+      max-height: 0;
+      overflow: hidden;
+      opacity: 0;
+      border-top-width: 0;
+      border-bottom-width: 0;
+      box-shadow: none;
+      transform: translateY(8px);
+      pointer-events: none;
     }
 
     .spec-drawer-bar {
+      position: relative;
+      z-index: 30;
       padding: 7px 20px;
       display: flex;
       flex-wrap: wrap;
@@ -1464,10 +1533,6 @@
       gap: 8px 12px;
       background: var(--wb-bg-subtle);
       border-bottom: 1px solid var(--wb-border);
-    }
-
-    .spec-drawer.is-collapsed .spec-drawer-bar {
-      border-bottom-color: transparent;
     }
 
     .spec-drawer-left {
@@ -1496,7 +1561,12 @@
       flex-shrink: 0;
     }
 
-    .spec-toggle-btn:hover { border-color: var(--wb-accent); color: var(--wb-accent); }
+    .spec-toggle-btn:hover,
+    .card-bottom-dock:not(.is-collapsed) .spec-toggle-btn {
+      border-color: var(--wb-accent);
+      color: var(--wb-accent);
+      background: var(--wb-accent-soft);
+    }
 
     .spec-toggle-chev {
       display: inline-block;
@@ -1504,7 +1574,7 @@
       transition: transform 180ms ease;
     }
 
-    .spec-drawer:not(.is-collapsed) .spec-toggle-chev {
+    .card-bottom-dock:not(.is-collapsed) .spec-toggle-chev {
       transform: rotate(180deg);
     }
 
@@ -1525,14 +1595,6 @@
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       background: var(--wb-bg);
-      transition: opacity 160ms ease;
-    }
-
-    .spec-drawer.is-collapsed .spec-strip {
-      max-height: 0;
-      overflow: hidden;
-      opacity: 0;
-      pointer-events: none;
     }
 
     .spec-col {
@@ -1630,7 +1692,7 @@
     }
 
     .pager {
-      padding: 10px 20px;
+      padding: 8px 20px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -1640,11 +1702,8 @@
     }
 
     .pager--sticky {
-      position: sticky;
-      bottom: 0;
-      z-index: 25;
-      border-top: 1px solid var(--wb-border);
-      margin-top: auto;
+      position: relative;
+      z-index: 30;
     }
 
     .pager-pos {
@@ -3975,8 +4034,10 @@
         ).join('');
         const m1 = document.getElementById('langMenu');
         const m2 = document.getElementById('mobileLangMenu');
+        const m3 = document.getElementById('stageLangMenu');
         if (m1) m1.innerHTML = html;
         if (m2) m2.innerHTML = html;
+        if (m3) m3.innerHTML = html;
       }
 
       function syncLangChrome() {
@@ -3985,7 +4046,7 @@
         const activeLabel = (meta && meta.shortLabel) || state.lang.toUpperCase();
         const switchAria = t('meta.langSwitchAria');
         const ariaTxt = switchAria && switchAria !== 'meta.langSwitchAria' ? switchAria : 'Switch language';
-        for (const id of ['langBtn', 'mobileLangBtn']) {
+        for (const id of ['langBtn', 'mobileLangBtn', 'stageLangBtn']) {
           const btn = document.getElementById(id);
           if (btn) {
             btn.textContent = activeLabel + ' ▾';
@@ -5783,9 +5844,11 @@
         const fixedDark = card.stageTone === 'dark' ? '1' : '0';
         const statusColor = isDark ? '#f8fafc' : '#111827';
         const homeBarColor = isDark ? '#ffffff' : '#111827';
-        const themeTag = card.themeSupport === 'dark-only' || card.stageTone === 'dark'
-          ? t('stage.darkOnly')
-          : t('stage.dualTheme');
+        const isDarkOnlyCard = card.themeSupport === 'dark-only' || card.stageTone === 'dark';
+        const themeTag = isDarkOnlyCard ? t('stage.darkOnly') : t('stage.dualTheme');
+        const themePillHtml = isDarkOnlyCard
+          ? '<button type="button" class="card-theme-pill is-locked" disabled aria-disabled="true" title="' + escapeHtml(themeTag) + '">' + escapeHtml(themeTag) + '</button>'
+          : '<button type="button" class="card-theme-pill is-dual' + (curTheme === 'dark' ? ' is-dark-active' : '') + '" id="stageThemeBtn" aria-pressed="' + (curTheme === 'dark') + '" title="' + escapeHtml(themeTag) + '">' + escapeHtml(themeTag) + '</button>';
         const cardCatObj = READY_CATS.find((x) => x.id === card.categoryId);
         const cardCatTitle = cardCatObj ? catTitle(cardCatObj) : card.categoryLabel;
         const codeStr = displayCode(card);
@@ -5849,7 +5912,11 @@
                   : '') +
               '</div>' +
               '<div class="action-group">' +
-                '<button class="card-theme-btn" id="stageThemeBtn" type="button" title="' + escapeHtml(themeTag) + '" aria-label="Toggle Light/Dark Theme">' + (curTheme === 'dark' ? '☀️' : '🌙') + '</button>' +
+                '<div class="lang-wrap" id="stageLangWrap">' +
+                  '<button class="lang-btn" id="stageLangBtn" type="button" aria-label="Switch language" aria-haspopup="menu" aria-expanded="false">中文 ▾</button>' +
+                  '<div class="lang-menu" id="stageLangMenu" role="menu"></div>' +
+                '</div>' +
+                themePillHtml +
                 '<button class="btn ' + (state.cart.has(card.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + card.id + '">' + (state.cart.has(card.id) ? t('stage.inCart') : t('stage.addCart')) + '</button>' +
                 '<button class="btn btn-primary" type="button" id="copySnippetBtn">' + t('stage.copySnippet') + '</button>' +
                 '<button class="btn" type="button" id="copyAiBtn">' + t('stage.copyAi') + '</button>' +
@@ -5867,7 +5934,6 @@
                 '<p class="card-info-sub">' + escapeHtml(t('stage.subTail')) + '</p>' +
               '</div>' +
               '<div class="card-info-meta">' +
-                '<span class="pill">' + themeTag + '</span>' +
                 '<button type="button" class="toolbar-file-path" data-copy-path="' + escapeHtml(card.file) + '" title="' + escapeHtml(card.file) + '">' + escapeHtml(card.file) + '</button>' +
                 '<button type="button" class="pill pill-mono" data-copy-var="' + escapeHtml(npxCmd) + '">npx add ' + escapeHtml(card.num) + '</button>' +
               '</div>' +
@@ -5875,7 +5941,58 @@
 
             stageContent +
 
-            '<section class="spec-drawer' + (state.specExpanded ? '' : ' is-collapsed') + '" id="specDrawer">' +
+            '<div class="card-bottom-dock' + (state.specExpanded ? '' : ' is-collapsed') + '" id="specDrawer">' +
+              '<section class="spec-drawer-panel" id="specDrawerPanel" aria-label="' + escapeHtml(t('stage.specDrawerLabel')) + '">' +
+                '<div class="spec-strip">' +
+                  '<div class="spec-col">' +
+                    '<p class="spec-label">' + t('stage.taxLabel') + '</p>' +
+                    '<div class="spec-pills">' +
+                      (card.industries || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterIndustry:' + id + '">' + t('overview.taxIndustry') + ' · ' + escapeHtml(taxLabel('industries', id)) + '</button>').join('') +
+                      (card.audiences || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterAudience:' + id + '">' + t('overview.taxAudience') + ' · ' + escapeHtml(taxLabel('audiences', id)) + '</button>').join('') +
+                      (card.platforms || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterPlatform:' + id + '">' + t('overview.taxPlatform') + ' · ' + escapeHtml(taxLabel('platforms', id)) + '</button>').join('') +
+                      (card.density ? '<button type="button" class="pill" data-jump-tax="filterDensity:' + card.density + '">' + t('overview.taxDensity') + ' · ' + escapeHtml(taxLabel('density', card.density)) + '</button>' : '') +
+                      (card.aesthetic ? '<button type="button" class="pill pill-mono" data-jump-tax="filterAesthetic:' + card.aesthetic + '">' + t('overview.taxAesthetic') + ' · ' + escapeHtml(taxLabel('aesthetics', card.aesthetic)) + '</button>' : '') +
+                    '</div>' +
+                    (hasScenBlock
+                      ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.scenariosLabel') + '</p>' +
+                        '<div class="spec-pills">' + scenarios.map((s) => '<span class="pill-muted" title="' + escapeHtml(s) + '">' + escapeHtml(s) + '</span>').join('') + '</div>' +
+                        (bestFor ? '<div class="spec-callout is-good"><strong>' + t('stage.bestForPrefix') + '</strong>' + escapeHtml(bestFor) + '</div>' : '') +
+                        (avoidWhen ? '<div class="spec-callout is-warn"><strong>' + t('stage.avoidWhenPrefix') + '</strong>' + escapeHtml(avoidWhen) + '</div>' : '')
+                      : '<p class="spec-label" style="margin-top:12px;">' + t('stage.techProfileLabel') + '</p>' +
+                        '<p style="font-size:12px;color:var(--wb-text-2);line-height:1.6;">' +
+                        t(card.themeSupport === 'dark-only' ? 'stage.techProfileDark' : 'stage.techProfileDual', {
+                          density: escapeHtml(taxLabel('density', card.density || 'medium')),
+                          aesthetic: escapeHtml(taxLabel('aesthetics', card.aesthetic || 'linear-minimal'))
+                        }) + '</p>') +
+                  '</div>' +
+                  '<div class="spec-col">' +
+                    '<p class="spec-label">' + t('stage.tokensLabel') + '</p>' +
+                    '<div class="spec-pills">' + card.tokens.map((tk) => '<button type="button" class="pill pill-mono" data-copy-var="' + tk + '">' + tk + '</button>').join('') + '</div>' +
+                    (reusableParts.length
+                      ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.reusableLabel') + '</p><div class="spec-pills">' + reusableParts.map((p) => '<span class="pill-muted" title="' + escapeHtml(p) + '">' + escapeHtml(p) + '</span>').join('') + '</div>'
+                      : '') +
+                    '<p class="spec-label" style="margin-top:12px;">' + t('stage.cliPullLabel') + '</p>' +
+                    '<div class="spec-pills"><button type="button" class="pill pill-mono" data-copy-var="' + escapeHtml(npxCmd) + '">npx add ' + escapeHtml(card.num) + ' --snippet --with-tokens</button></div>' +
+                  '</div>' +
+                  '<div class="spec-col">' +
+                    (interactions.length
+                      ? '<p class="spec-label">' + t('stage.interactionsLabel') + '</p><div class="spec-pills">' + interactions.map((x) => '<span class="pill-muted" title="' + escapeHtml(x) + '">' + escapeHtml(x) + '</span>').join('') + '</div>'
+                      : '<p class="spec-label">' + t('stage.platformsLabel') + '</p><div class="spec-pills">' + (card.platforms || []).map((id) => '<span class="pill-muted">' + escapeHtml(taxLabel('platforms', id)) + '</span>').join('') + '</div>') +
+                    (card.pairsWith && card.pairsWith.length
+                      ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.pairsLabel') + '</p><div class="spec-pills">' +
+                          card.pairsWith.map((code) => {
+                            const targetNorm = normCode(code);
+                            const hit = ALL_ITEMS.find((x) => normCode(x.num) === targetNorm || normCode(displayCode(x)) === targetNorm);
+                            return hit
+                              ? '<button type="button" class="pill pill-mono" data-route="card:' + hit.id + '">' + escapeHtml(displayCode(hit) + ' ' + itemTitle(hit)) + ' →</button>'
+                              : '<span class="pill pill-mono">' + escapeHtml(code) + '</span>';
+                          }).join('') +
+                        '</div>'
+                      : '') +
+                  '</div>' +
+                '</div>' +
+              '</section>' +
+
               '<div class="spec-drawer-bar">' +
                 '<div class="spec-drawer-left">' +
                   '<button type="button" class="spec-toggle-btn" id="specToggleBtn" aria-expanded="' + Boolean(state.specExpanded) + '">' +
@@ -5888,61 +6005,13 @@
                 '</div>' +
                 '<button type="button" class="pill pill-mono" data-copy-var="' + escapeHtml(npxCmd) + '">npx add ' + escapeHtml(card.num) + '</button>' +
               '</div>' +
-              '<div class="spec-strip">' +
-                '<div class="spec-col">' +
-                  '<p class="spec-label">' + t('stage.taxLabel') + '</p>' +
-                  '<div class="spec-pills">' +
-                    (card.industries || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterIndustry:' + id + '">' + t('overview.taxIndustry') + ' · ' + escapeHtml(taxLabel('industries', id)) + '</button>').join('') +
-                    (card.audiences || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterAudience:' + id + '">' + t('overview.taxAudience') + ' · ' + escapeHtml(taxLabel('audiences', id)) + '</button>').join('') +
-                    (card.platforms || []).map((id) => '<button type="button" class="pill" data-jump-tax="filterPlatform:' + id + '">' + t('overview.taxPlatform') + ' · ' + escapeHtml(taxLabel('platforms', id)) + '</button>').join('') +
-                    (card.density ? '<button type="button" class="pill" data-jump-tax="filterDensity:' + card.density + '">' + t('overview.taxDensity') + ' · ' + escapeHtml(taxLabel('density', card.density)) + '</button>' : '') +
-                    (card.aesthetic ? '<button type="button" class="pill pill-mono" data-jump-tax="filterAesthetic:' + card.aesthetic + '">' + t('overview.taxAesthetic') + ' · ' + escapeHtml(taxLabel('aesthetics', card.aesthetic)) + '</button>' : '') +
-                  '</div>' +
-                  (hasScenBlock
-                    ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.scenariosLabel') + '</p>' +
-                      '<div class="spec-pills">' + scenarios.map((s) => '<span class="pill-muted" title="' + escapeHtml(s) + '">' + escapeHtml(s) + '</span>').join('') + '</div>' +
-                      (bestFor ? '<div class="spec-callout is-good"><strong>' + t('stage.bestForPrefix') + '</strong>' + escapeHtml(bestFor) + '</div>' : '') +
-                      (avoidWhen ? '<div class="spec-callout is-warn"><strong>' + t('stage.avoidWhenPrefix') + '</strong>' + escapeHtml(avoidWhen) + '</div>' : '')
-                    : '<p class="spec-label" style="margin-top:12px;">' + t('stage.techProfileLabel') + '</p>' +
-                      '<p style="font-size:12px;color:var(--wb-text-2);line-height:1.6;">' +
-                      t(card.themeSupport === 'dark-only' ? 'stage.techProfileDark' : 'stage.techProfileDual', {
-                        density: escapeHtml(taxLabel('density', card.density || 'medium')),
-                        aesthetic: escapeHtml(taxLabel('aesthetics', card.aesthetic || 'linear-minimal'))
-                      }) + '</p>') +
-                '</div>' +
-                '<div class="spec-col">' +
-                  '<p class="spec-label">' + t('stage.tokensLabel') + '</p>' +
-                  '<div class="spec-pills">' + card.tokens.map((tk) => '<button type="button" class="pill pill-mono" data-copy-var="' + tk + '">' + tk + '</button>').join('') + '</div>' +
-                  (reusableParts.length
-                    ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.reusableLabel') + '</p><div class="spec-pills">' + reusableParts.map((p) => '<span class="pill-muted" title="' + escapeHtml(p) + '">' + escapeHtml(p) + '</span>').join('') + '</div>'
-                    : '') +
-                  '<p class="spec-label" style="margin-top:12px;">' + t('stage.cliPullLabel') + '</p>' +
-                  '<div class="spec-pills"><button type="button" class="pill pill-mono" data-copy-var="' + escapeHtml(npxCmd) + '">npx add ' + escapeHtml(card.num) + ' --snippet --with-tokens</button></div>' +
-                '</div>' +
-                '<div class="spec-col">' +
-                  (interactions.length
-                    ? '<p class="spec-label">' + t('stage.interactionsLabel') + '</p><div class="spec-pills">' + interactions.map((x) => '<span class="pill-muted" title="' + escapeHtml(x) + '">' + escapeHtml(x) + '</span>').join('') + '</div>'
-                    : '<p class="spec-label">' + t('stage.platformsLabel') + '</p><div class="spec-pills">' + (card.platforms || []).map((id) => '<span class="pill-muted">' + escapeHtml(taxLabel('platforms', id)) + '</span>').join('') + '</div>') +
-                  (card.pairsWith && card.pairsWith.length
-                    ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.pairsLabel') + '</p><div class="spec-pills">' +
-                        card.pairsWith.map((code) => {
-                          const targetNorm = normCode(code);
-                          const hit = ALL_ITEMS.find((x) => normCode(x.num) === targetNorm || normCode(displayCode(x)) === targetNorm);
-                          return hit
-                            ? '<button type="button" class="pill pill-mono" data-route="card:' + hit.id + '">' + escapeHtml(displayCode(hit) + ' ' + itemTitle(hit)) + ' →</button>'
-                            : '<span class="pill pill-mono">' + escapeHtml(code) + '</span>';
-                        }).join('') +
-                      '</div>'
-                    : '') +
-                '</div>' +
-              '</div>' +
-            '</section>' +
 
-            '<nav class="pager pager--sticky">' +
-              '<button type="button" class="btn" data-route="card:' + prev.id + '">← ' + escapeHtml(displayCode(prev) + ' ' + itemTitle(prev)) + '</button>' +
-              '<button type="button" class="pager-pos" data-route="overview" title="' + escapeHtml(t('stage.backCatalog')) + '">' + (safeIdx + 1) + ' / ' + ALL_ITEMS.length + '</button>' +
-              '<button type="button" class="btn" data-route="card:' + next.id + '">' + escapeHtml(displayCode(next) + ' ' + itemTitle(next)) + ' →</button>' +
-            '</nav>' +
+              '<nav class="pager pager--sticky">' +
+                '<button type="button" class="btn" data-route="card:' + prev.id + '">← ' + escapeHtml(displayCode(prev) + ' ' + itemTitle(prev)) + '</button>' +
+                '<button type="button" class="pager-pos" data-route="overview" title="' + escapeHtml(t('stage.backCatalog')) + '">' + (safeIdx + 1) + ' / ' + ALL_ITEMS.length + '</button>' +
+                '<button type="button" class="btn" data-route="card:' + next.id + '">' + escapeHtml(displayCode(next) + ' ' + itemTitle(next)) + ' →</button>' +
+              '</nav>' +
+            '</div>' +
           '</div>';
 
         // Wire toolbar & drawers
@@ -5980,6 +6049,21 @@
         }
         const stageThemeBtn = document.getElementById('stageThemeBtn');
         if (stageThemeBtn) stageThemeBtn.addEventListener('click', toggleTheme);
+        syncLangChrome();
+        const stageLangBtn = document.getElementById('stageLangBtn');
+        const stageLangMenu = document.getElementById('stageLangMenu');
+        if (stageLangBtn) {
+          stageLangBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLangMenu('stageLangMenu', 'stageLangBtn');
+          });
+        }
+        if (stageLangMenu) {
+          stageLangMenu.addEventListener('click', (e) => {
+            const opt = e.target.closest('[data-set-lang]');
+            if (opt) selectLang(opt.dataset.setLang);
+          });
+        }
 
         mainPane.querySelectorAll('[data-copy-path]').forEach((b) => {
           b.addEventListener('click', () => copyText(b.dataset.copyPath, t('stage.copiedPath')));
@@ -7269,8 +7353,18 @@
             }
           }
         }
-        if (e.key === 'Escape' && cmdBackdrop && cmdBackdrop.classList.contains('open')) {
-          closeCmdPalette();
+        if (e.key === 'Escape') {
+          if (cmdBackdrop && cmdBackdrop.classList.contains('open')) {
+            closeCmdPalette();
+            return;
+          }
+          if (state.specExpanded) {
+            state.specExpanded = false;
+            const sd = document.getElementById('specDrawer');
+            const sb = document.getElementById('specToggleBtn');
+            if (sd) sd.classList.add('is-collapsed');
+            if (sb) sb.setAttribute('aria-expanded', 'false');
+          }
         }
       });
 
@@ -7282,7 +7376,10 @@
         const miniBtn = document.getElementById('miniThemeBtn');
         if (miniBtn) miniBtn.textContent = icon;
         const stageBtn = document.getElementById('stageThemeBtn');
-        if (stageBtn) stageBtn.textContent = icon;
+        if (stageBtn) {
+          stageBtn.classList.toggle('is-dark-active', theme === 'dark');
+          stageBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+        }
       };
       const applyTheme = (theme) => {
         document.documentElement.setAttribute('data-theme', theme);
@@ -7299,7 +7396,7 @@
 
       // Language switching via i18n module (popover menu + persisted + URL ?lang= sync + live iframe sync)
       const closeLangMenus = () => {
-        for (const [menuId, btnId] of [['langMenu', 'langBtn'], ['mobileLangMenu', 'mobileLangBtn']]) {
+        for (const [menuId, btnId] of [['langMenu', 'langBtn'], ['mobileLangMenu', 'mobileLangBtn'], ['stageLangMenu', 'stageLangBtn']]) {
           const m = document.getElementById(menuId);
           const b = document.getElementById(btnId);
           if (m) m.classList.remove('open');
