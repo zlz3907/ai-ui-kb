@@ -425,6 +425,14 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
           const r = el.getBoundingClientRect();
           if (r.height > 44) issues.push({ type: loc.code + '-btn-wrapped', sel: el.className, h: Math.round(r.height) });
         }
+        for (const cell of d.querySelectorAll('.wall-cell')) {
+          const cr = cell.getBoundingClientRect();
+          for (const btn of cell.querySelectorAll('.wall-actions .btn')) {
+            if (btn.getBoundingClientRect().right > cr.right - 2) {
+              issues.push({ type: loc.code + '-wall-btn-cramped', right: Math.round(btn.getBoundingClientRect().right), cellRight: Math.round(cr.right) });
+            }
+          }
+        }
         if (loc.code === 'en' && hash.startsWith('#card:')) {
           const specText = d.querySelector('.spec-strip')?.innerText || '';
           if (!/Target Scenarios & Guardrails/i.test(specText) || !specText.includes('Best for:') || !specText.includes('Avoid when:')) {
@@ -575,14 +583,14 @@ try {
       '--headless=new',
       '--disable-gpu',
       '--no-sandbox',
-      '--virtual-time-budget=40000',
+      `--virtual-time-budget=${b.checkIndex ? 60000 : 40000}`,
       '--dump-dom',
       `http://127.0.0.1:${port}/__ci_audit__`,
     ];
     const { stdout } = await execFileAsync(chrome, args, {
       encoding: 'utf8',
       maxBuffer: 25 * 1024 * 1024,
-      timeout: 90000,
+      timeout: 120000,
     });
     const m = stdout.match(/<div id="out">([\s\S]*?)<\/div>/);
     if (!m || m[1] === 'RUNNING') throw new Error(`Failed to read audit output from Chrome batch ${bi + 1}/${batches.length} (${b.label})`);

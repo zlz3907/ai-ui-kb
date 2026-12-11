@@ -30,7 +30,10 @@
 
   const origText = new WeakMap();
   const origAttrs = new WeakMap();
+  const translatedText = new WeakMap();
+  const translatedAttrs = new WeakMap();
   let origTitle = null;
+  let translatedTitle = null;
 
   function detectLangHint() {
     try {
@@ -158,6 +161,18 @@
         '次': ' ejecs', '份': ' docs', '笔': ' txns', '套': ' kits', '件': ' pzas', '组': ' grupos',
         '列': ' cols', '行': ' filas', '页': ' págs', '个': '', '天': 'd', '月': 'm', '年': '',
         '户': ' cuentas', '分': ' pts', '席': ' asientos', '台': ' hosts', '卷': ' vols', '停': ' off'
+      },
+      ru: {
+        '项': ' эл.', '条': ' зап.', '单': ' зак.', '日': '', '号': '', '人': ' чел.',
+        '次': ' раз', '份': ' док.', '笔': ' оп.', '套': ' наб.', '件': ' шт.', '组': ' гр.',
+        '列': ' кол.', '行': ' стр.', '页': ' с.', '个': '', '天': 'д', '月': 'м', '年': '',
+        '户': ' сч.', '分': ' б.', '席': ' мест', '台': ' узл.', '卷': ' том.', '停': ' выкл'
+      },
+      th: {
+        '项': ' รายการ', '条': ' รายการ', '单': ' ออเดอร์', '日': '', '号': '', '人': ' คน',
+        '次': ' ครั้ง', '份': ' ฉบับ', '笔': ' รายการ', '套': ' ชุด', '件': ' ชิ้น', '组': ' กลุ่ม',
+        '列': ' คอล.', '行': ' แถว', '页': ' หน้า', '个': '', '天': 'วัน', '月': 'ด.', '年': '',
+        '户': ' บัญชี', '分': ' คะแนน', '席': ' ที่นั่ง', '台': ' โฮสต์', '卷': ' โวล.', '停': ' ปิด'
       }
     };
     const UNIT_MAP = LOCALE_UNITS[lang] || LOCALE_UNITS.en;
@@ -213,13 +228,19 @@
         if (changed) core = rebuilt; // fall through to phrase replacement on residual CJK
       }
 
-      // Longest-match multi-char CJK phrase fallback (never substitutes 1-char keys inside words)
+      // Longest-match multi-char CJK phrase fallback (single-pass placeholder tokens prevent Kanji cross-corruption)
       let out = core;
+      const tokens = [];
       for (let i = 0; i < phrases.length && CJK_RE.test(out); i++) {
         const [src, dst] = phrases[i];
         if (out.includes(src)) {
-          out = out.split(src).join(dst);
+          const tok = `\u0000${tokens.length}\u0000`;
+          tokens.push(dst);
+          out = out.split(src).join(tok);
         }
+      }
+      if (tokens.length) {
+        out = out.replace(/\u0000(\d+)\u0000/g, (_, idx) => tokens[Number(idx)] ?? '');
       }
       // Non-CJK unit & Wan suffix fallback
       if (!usesCjk && CJK_RE.test(out)) {
@@ -317,32 +338,41 @@
     return enginePromises.get(lang);
   }
 
-  function processElementAttrs(el, toTranslated, eng) {
+  function processElementAttrs(el, toTranslated, eng, lang) {
     if (!el || el.nodeType !== 1) return;
     if (toTranslated && eng) {
       let saved = origAttrs.get(el);
+      let trMap = translatedAttrs.get(el);
+      if (!trMap || trMap.lang !== lang) {
+        trMap = { lang, attrs: {} };
+        translatedAttrs.set(el, trMap);
+      }
       for (const attr of ATTRS) {
         if (!el.hasAttribute(attr)) continue;
         const cur = el.getAttribute(attr);
         if (!cur) continue;
+        if (trMap.attrs[attr] === cur) continue;
         if (CJK_RE.test(cur)) {
           if (!saved) { saved = {}; origAttrs.set(el, saved); }
           saved[attr] = cur;
           const next = eng.translateText(cur);
+          trMap.attrs[attr] = next;
           if (next !== cur) el.setAttribute(attr, next);
         }
       }
       // Also translate <input> / <textarea> prefilled Chinese values when not actively focused
       if ((el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && document.activeElement !== el) {
         const cur = el.value;
-        if (cur && CJK_RE.test(cur)) {
+        if (cur && trMap.attrs.__value !== cur && CJK_RE.test(cur)) {
           if (!saved) { saved = {}; origAttrs.set(el, saved); }
           saved.__value = cur;
           const next = eng.translateText(cur);
+          trMap.attrs.__value = next;
           if (next !== cur) el.value = next;
         }
       }
     } else {
+      translatedAttrs.delete(el);
       const saved = origAttrs.get(el);
       if (saved) {
         for (const attr of ATTRS) {
@@ -357,11 +387,11 @@
     }
   }
 
-  function walkAndApply(root, toTranslated, eng) {
+  function walkAndApply(root, toTranslated, eng, lang) {
     if (!root) return;
     if (root.nodeType === 1) {
       if (SKIP_TAGS.has(root.tagName)) return;
-      processElementAttrs(root, toTranslated, eng);
+      processElementAttrs(root, toTranslated, eng, lang);
     }
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
@@ -372,17 +402,21 @@
     let node;
     while ((node = walker.nextNode())) {
       if (node.nodeType === 1) {
-        processElementAttrs(node, toTranslated, eng);
+        processElementAttrs(node, toTranslated, eng, lang);
       } else if (node.nodeType === 3) {
         const val = node.nodeValue;
         if (!val) continue;
         if (toTranslated && eng) {
+          const prevTr = translatedText.get(node);
+          if (prevTr && prevTr.lang === lang && prevTr.value === val) continue;
           if (CJK_RE.test(val)) {
             origText.set(node, val);
             const next = eng.translateText(val);
+            translatedText.set(node, { lang, value: next });
             if (next !== val) node.nodeValue = next;
           }
         } else {
+          translatedText.delete(node);
           const saved = origText.get(node);
           if (saved !== undefined && node.nodeValue !== saved) {
             node.nodeValue = saved;
@@ -403,13 +437,18 @@
       document.documentElement.dir = (m && m.dir) || 'ltr';
       if (toTranslated && eng) {
         if (origTitle === null) origTitle = document.title;
-        if (CJK_RE.test(document.title)) {
-          document.title = eng.translateText(document.title);
+        if (!(translatedTitle && translatedTitle.lang === code && translatedTitle.value === document.title) && CJK_RE.test(document.title)) {
+          const nextTitle = eng.translateText(document.title);
+          translatedTitle = { lang: code, value: nextTitle };
+          document.title = nextTitle;
         }
-      } else if (origTitle !== null) {
-        document.title = origTitle;
+      } else {
+        translatedTitle = null;
+        if (origTitle !== null) {
+          document.title = origTitle;
+        }
       }
-      walkAndApply(document.body, toTranslated, eng);
+      walkAndApply(document.body, toTranslated, eng, code);
       appliedLang = toTranslated ? code : (localesConfig.defaultLocale || 'zh');
     } finally {
       isApplying = false;
