@@ -30,12 +30,23 @@ withDefaults(defineProps<Props>(), {
 const tiltRef = ref<HTMLElement | null>(null);
 const btnRef = ref<HTMLElement | null>(null);
 const flipped = ref(false);
+const showBack = ref(false);
+let flipTimer: ReturnType<typeof setTimeout> | undefined;
 
 useTiltShimmer(tiltRef, { maxDeg: 8, idleSheen: 0.45, activeSheen: 1 });
 const { isPressed } = useTactilePress(btnRef);
 
 const toggleFlip = () => {
   flipped.value = !flipped.value;
+  clearTimeout(flipTimer);
+  const reduced = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduced) {
+    showBack.value = flipped.value;
+  } else {
+    flipTimer = setTimeout(() => {
+      showBack.value = flipped.value;
+    }, 220);
+  }
 };
 </script>
 
@@ -53,7 +64,9 @@ const toggleFlip = () => {
         <!-- Front Face -->
         <section
           aria-label="曜石黑金会员卡正面"
-          class="kb-obsidian-face absolute inset-0 flex flex-col justify-between overflow-hidden rounded-kb-lg border border-kb-gold/35 p-5 shadow-kb-obsidian [backface-visibility:hidden]"
+          :aria-hidden="flipped"
+          class="kb-obsidian-face absolute inset-0 flex flex-col justify-between overflow-hidden rounded-kb-lg border border-kb-gold/35 p-5 shadow-kb-obsidian [-webkit-backface-visibility:hidden] [backface-visibility:hidden] [transform:rotateY(0deg)]"
+          :class="showBack ? 'invisible pointer-events-none' : 'visible pointer-events-auto'"
         >
           <div class="kb-gold-sheen pointer-events-none absolute inset-0 rounded-[inherit]" aria-hidden="true" />
 
@@ -103,7 +116,9 @@ const toggleFlip = () => {
         <!-- Back Face -->
         <section
           aria-label="曜石黑金会员卡背面"
-          class="kb-obsidian-face absolute inset-0 flex flex-col justify-between overflow-hidden rounded-kb-lg border border-kb-gold/35 p-5 shadow-kb-obsidian [backface-visibility:hidden] [transform:rotateY(180deg)]"
+          :aria-hidden="!flipped"
+          class="kb-obsidian-face absolute inset-0 flex flex-col justify-between overflow-hidden rounded-kb-lg border border-kb-gold/35 p-5 shadow-kb-obsidian [-webkit-backface-visibility:hidden] [backface-visibility:hidden] [transform:rotateY(180deg)]"
+          :class="showBack ? 'visible pointer-events-auto' : 'invisible pointer-events-none'"
         >
           <div class="-mx-5 -mt-5 h-10 border-b border-kb-gold/20 bg-black/75" aria-hidden="true" />
           <div class="relative z-10 my-auto flex items-center justify-between gap-4">

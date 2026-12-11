@@ -103,8 +103,26 @@
       justify-content: space-between;
     }
 
+    .vip-front {
+      transform: rotateY(0deg);
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .flip-inner.is-back-visible .vip-front {
+      visibility: hidden;
+      pointer-events: none;
+    }
+
     .vip-back {
       transform: rotateY(180deg);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .flip-inner.is-back-visible .vip-back {
+      visibility: visible;
+      pointer-events: auto;
     }
 
     /* Dynamic golden specular sweep */
@@ -285,6 +303,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .tilt-shell { transform: none !important; }
+      .flip-inner, .vip-front, .vip-back { transition: none !important; }
     }
   </style>
   <script>
@@ -309,7 +328,7 @@
     <div class="tilt-shell" id="tiltShell">
       <div class="flip-inner" id="flipInner">
         <!-- Front Face -->
-        <section class="vip-face" aria-label="曜石黑金会员卡正面">
+        <section class="vip-face vip-front" id="vipFront" aria-label="曜石黑金会员卡正面" aria-hidden="false">
           <div class="gold-sheen" aria-hidden="true"></div>
 
           <div class="vip-top">
@@ -352,7 +371,7 @@
         </section>
 
         <!-- Back Face -->
-        <section class="vip-face vip-back" aria-label="曜石黑金会员卡背面">
+        <section class="vip-face vip-back" id="vipBack" aria-label="曜石黑金会员卡背面" aria-hidden="true">
           <div class="gold-sheen" aria-hidden="true"></div>
           <div class="mag-stripe" aria-hidden="true"></div>
           <div class="back-body">
@@ -397,10 +416,25 @@
       const tiltShell = document.getElementById('tiltShell');
       const flipInner = document.getElementById('flipInner');
       const flipBtn = document.getElementById('flipBtn');
+      const vipFront = document.getElementById('vipFront');
+      const vipBack = document.getElementById('vipBack');
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      let flipVisTimer = 0;
 
       flipBtn.addEventListener('click', () => {
         const flipped = flipInner.classList.toggle('flipped');
         flipBtn.textContent = flipped ? '翻回曜石黑金正面' : '翻转查看专属核验码';
+        if (vipFront) vipFront.setAttribute('aria-hidden', String(flipped));
+        if (vipBack) vipBack.setAttribute('aria-hidden', String(!flipped));
+        clearTimeout(flipVisTimer);
+        if (reducedMotion) {
+          flipInner.classList.toggle('is-back-visible', flipped);
+        } else {
+          // Swap face visibility at the 90deg edge-on midpoint so Safari/WebKit never bleeds mirrored backface text
+          flipVisTimer = setTimeout(() => {
+            flipInner.classList.toggle('is-back-visible', flipInner.classList.contains('flipped'));
+          }, 220);
+        }
       });
 
       if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
