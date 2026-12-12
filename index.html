@@ -15,6 +15,8 @@
   <link rel="stylesheet" href="./tokens/tokens.css" />
   <style>
     :root {
+      --wb-header-h: 54px;
+      --wb-doc-max-w: 1120px;
       --wb-sidebar-w: 300px;
       --wb-rail-w: 56px;
       --wb-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -75,18 +77,18 @@
        ======================================================================== */
     .workbench {
       display: flex;
-      min-height: 100vh;
-      min-height: 100dvh;
+      min-height: calc(100vh - var(--wb-header-h));
+      min-height: calc(100dvh - var(--wb-header-h));
       width: 100%;
     }
 
     /* Sidebar Shell + Collapsible Mini Rail */
     .sidebar-shell {
       position: sticky;
-      top: 0;
+      top: var(--wb-header-h);
       left: 0;
-      height: 100vh;
-      height: 100dvh;
+      height: calc(100vh - var(--wb-header-h));
+      height: calc(100dvh - var(--wb-header-h));
       flex-shrink: 0;
       z-index: 40;
       display: flex;
@@ -212,7 +214,7 @@
     .mini-rail-btn.active {
       background: var(--wb-accent);
       border-color: transparent;
-      color: #ffffff;
+      color: var(--kb-accent-on-solid);
     }
     .mini-rail-btn.is-brand {
       height: 32px;
@@ -270,7 +272,7 @@
       font-size: 11.5px;
       font-weight: 600;
       white-space: nowrap;
-      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.24);
+      box-shadow: var(--kb-shadow-md);
       opacity: 0;
       transform: translateY(-50%) translateX(-4px);
       transition: opacity 120ms ease, transform 140ms var(--wb-ease-spring);
@@ -281,12 +283,25 @@
     }
 
     .sb-head {
-      padding: 13px 12px 11px;
+      padding: 11px 12px;
       border-bottom: 1px solid var(--wb-border);
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 6px;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .sb-head-title {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--wb-text-2);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .brand {
@@ -404,7 +419,24 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .auk-beak { transition: none; transform: none !important; }
+      .auk-beak,
+      .sidebar,
+      .sb-full,
+      .sb-mini-rail,
+      .rail-edge-btn svg,
+      .rail-tooltip,
+      .btn,
+      .motion-dot,
+      .wall-hover-bar,
+      .toast,
+      .site-nav-link,
+      .home-show-card {
+        transition: none !important;
+      }
+      .auk-beak,
+      .home-show-card:hover {
+        transform: none !important;
+      }
     }
 
     .ver-pill {
@@ -477,7 +509,7 @@
       border-radius: 10px;
       background: var(--wb-bg);
       border: 1px solid var(--wb-border-strong);
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+      box-shadow: var(--kb-shadow-lg);
       z-index: 60;
       flex-direction: column;
       gap: 2px;
@@ -1042,17 +1074,140 @@
     }
 
     /* Mobile topbar */
-    .mobile-bar {
-      display: none;
+    /* ========================================================================
+       Unified Sticky Global Header (.site-header)
+       ======================================================================== */
+    .site-header {
       position: sticky;
       top: 0;
-      z-index: 35;
-      height: 54px;
-      padding: 0 14px;
+      z-index: 45;
+      height: var(--wb-header-h);
+      width: 100%;
       border-bottom: 1px solid var(--wb-border);
       background: var(--wb-bg);
+    }
+
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+      .site-header {
+        background: color-mix(in srgb, var(--wb-bg) 90%, transparent);
+        -webkit-backdrop-filter: blur(12px) saturate(160%);
+        backdrop-filter: blur(12px) saturate(160%);
+        isolation: isolate;
+      }
+    }
+
+    .site-header-inner {
+      width: 100%;
+      height: 100%;
+      padding: 0 24px;
+      display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .site-header-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-shrink: 0;
+    }
+
+    .site-menu-btn {
+      display: none;
+    }
+
+    .site-nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+      overflow-x: auto;
+      scrollbar-width: none;
+      height: 100%;
+    }
+    .site-nav-links::-webkit-scrollbar { display: none; }
+
+    .site-nav-link {
+      position: relative;
+      appearance: none;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--wb-text-2);
+      font-size: 13px;
+      font-weight: 550;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .site-nav-link:hover {
+      background: var(--wb-bg-hover);
+      color: var(--wb-text);
+    }
+
+    .site-nav-link.active {
+      color: var(--wb-text);
+      font-weight: 650;
+      background: var(--wb-bg-hover);
+    }
+
+    .site-nav-link.active::after {
+      content: '';
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      bottom: 2px;
+      height: 2px;
+      border-radius: 2px;
+      background: var(--wb-accent);
+    }
+
+    .site-nav-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .site-cmd-btn {
+      height: 32px;
+      padding: 0 9px;
+      border-radius: 8px;
+      border: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
+      color: var(--wb-text-2);
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-size: 12px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .site-cmd-btn:hover {
+      background: var(--wb-bg-hover);
+      color: var(--wb-text);
+      border-color: var(--wb-border-strong);
+    }
+
+    @media (max-width: 1040px) {
+      .site-header-inner { padding: 0 16px; gap: 10px; }
+      .site-nav-link { padding: 0 8px; font-size: 12.5px; }
     }
 
     .drawer-backdrop {
@@ -1060,7 +1215,7 @@
       position: fixed;
       inset: 0;
       background: rgba(0, 0, 0, 0.45);
-      z-index: 38;
+      z-index: 50;
     }
 
     /* ========================================================================
@@ -1157,10 +1312,11 @@
       }
     }
 
-    /* Documentation view header: stack lightweight icon+text inline links under .view-sub */
+    /* Documentation view header: centered reading column matching .doc-body */
     .view-head--doc {
+      padding: 24px 0 22px;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: stretch;
       justify-content: flex-start;
       gap: 0;
     }
@@ -1168,6 +1324,9 @@
     .view-head--doc > div:first-child {
       flex: none;
       width: 100%;
+      max-width: var(--wb-doc-max-w);
+      margin: 0 auto;
+      padding: 0 32px;
       min-width: 0;
     }
 
@@ -1317,11 +1476,14 @@
       align-items: center;
       gap: 5px;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
       transition: background 140ms ease, transform 120ms ease;
     }
 
     .btn:hover { background: var(--wb-bg-hover); }
-    .btn:active { transform: scale(0.97); }
+    @media (hover: hover) and (pointer: fine) {
+      .btn:active { transform: scale(0.97); }
+    }
 
     .btn-primary {
       background: var(--kb-accent-solid);
@@ -1335,13 +1497,13 @@
     .card-app-shell {
       display: flex;
       flex-direction: column;
-      min-height: 100vh;
-      min-height: 100dvh;
+      min-height: calc(100vh - var(--wb-header-h));
+      min-height: calc(100dvh - var(--wb-header-h));
     }
 
     .view-head--card {
       position: sticky;
-      top: 0;
+      top: var(--wb-header-h);
       z-index: 30;
       padding: 8px 20px;
       background: var(--wb-bg);
@@ -1715,7 +1877,7 @@
       padding: 0 4px;
       border-radius: 999px;
       background: var(--wb-accent);
-      color: #ffffff;
+      color: var(--kb-accent-on-solid);
       font-family: var(--kb-font-mono);
       font-size: 10px;
       font-weight: 700;
@@ -2637,9 +2799,11 @@
         isolation: isolate;
       }
     }
-    .wall-cell:hover .wall-hover-bar {
-      opacity: 1;
-      transform: translateY(0);
+    @media (hover: hover) {
+      .wall-cell:hover .wall-hover-bar {
+        opacity: 1;
+        transform: translateY(0);
+      }
     }
 
     .wall-hover-btn {
@@ -2767,25 +2931,33 @@
        ======================================================================== */
     .doc-subnav {
       position: sticky;
-      top: 0;
+      top: var(--wb-header-h);
       z-index: 25;
       min-height: 48px;
-      padding: 8px 32px;
+      padding: 0;
       border-bottom: 1px solid var(--wb-border);
       background: var(--wb-bg);
-      display: flex;
-      align-items: center;
-      gap: 8px;
       min-width: 0;
       max-width: 100%;
       overflow-x: hidden;
     }
+    .doc-subnav-inner {
+      width: 100%;
+      max-width: var(--wb-doc-max-w);
+      margin: 0 auto;
+      padding: 8px 32px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
     .doc-subnav .seg-group {
       flex-wrap: nowrap;
       overflow-x: auto;
+      width: fit-content;
       max-width: 100%;
       min-width: 0;
-      flex: 1 1 0%;
+      flex: 0 1 auto;
       scrollbar-width: none;
     }
     .doc-subnav .seg-group::-webkit-scrollbar { display: none; }
@@ -2803,30 +2975,11 @@
       color: var(--wb-text-2);
       margin-bottom: 14px;
     }
-    .doc-subnav-back {
-      width: 30px;
-      height: 30px;
-      border-radius: 7px;
-      border: 1px solid var(--wb-border);
-      background: var(--wb-bg);
-      color: var(--wb-text-2);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      flex-shrink: 0;
-      font-size: 13px;
-      line-height: 1;
-      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
-    }
-    .doc-subnav-back:hover {
-      background: var(--wb-bg-hover);
-      color: var(--wb-text);
-      border-color: var(--wb-border-strong);
-    }
 
     .doc-body {
-      padding: 28px 32px 48px;
-      max-width: 980px;
+      padding: 28px 32px 56px;
+      max-width: var(--wb-doc-max-w);
+      margin: 0 auto;
       width: 100%;
       min-width: 0;
       display: flex;
@@ -3201,6 +3354,8 @@
       cursor: pointer;
       gap: 10px;
       min-width: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
 
     .motion-card:hover { border-color: var(--wb-accent); }
@@ -3658,7 +3813,7 @@
       border-radius: 10px;
       font-size: 13px;
       font-weight: 600;
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      box-shadow: var(--kb-shadow-lg);
       opacity: 0;
       transform: translateY(14px);
       pointer-events: none;
@@ -3974,7 +4129,12 @@
 
     @media (max-width: 860px) {
       .workbench { display: block; }
-      .mobile-bar { display: flex; }
+      .site-header-inner { padding: 0 12px; gap: 8px; }
+      .site-menu-btn { display: grid; width: 38px; height: 38px; }
+      .site-nav-links, .site-gh-btn, .site-cmd-kbd { display: none; }
+      .site-cmd-btn { width: 38px; height: 38px; padding: 0; justify-content: center; background: var(--wb-bg); }
+      .site-header .icon-btn { width: 38px; height: 38px; }
+      .site-header .lang-btn { height: 38px; padding: 0 9px; }
       .sidebar-shell { position: static; height: auto; width: 0; }
       .rail-edge-btn, .sb-mini-rail, .rail-tooltip { display: none; }
       .sidebar {
@@ -3985,6 +4145,7 @@
         height: 100dvh;
         width: 300px;
         max-width: 86vw;
+        z-index: 55;
         transform: translateX(-100%);
         transition: transform 240ms cubic-bezier(0.16, 1, 0.3, 1);
       }
@@ -3992,8 +4153,9 @@
       .sidebar.is-collapsed .sb-full { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
       .sidebar.open { transform: translateX(0); }
       .drawer-backdrop.open { display: block; }
-      .view-head, .toolbar, .overview-band, .doc-subnav, .doc-body, .pager { padding-left: 16px; padding-right: 16px; }
-      .doc-subnav { position: static; }
+      .view-head, .toolbar, .overview-band, .doc-subnav-inner, .view-head--doc > div:first-child, .doc-body, .pager { padding-left: 16px; padding-right: 16px; }
+      .view-head--doc { padding-left: 0; padding-right: 0; }
+      .doc-subnav { padding: 0; position: static; }
       .brand-mark--hero { width: 46px; height: 36px; }
       .overview-hero-row { gap: 11px; }
       .cmd-backdrop { padding-top: 24px; }
@@ -4925,7 +5087,7 @@
        Dedicated Portal Homepage (#home) — Full-Width Brand & Showcase Portal
        ======================================================================== */
     @media (min-width: 861px) {
-      .workbench.is-home .sidebar-shell {
+      .workbench.no-rail .sidebar-shell {
         position: fixed;
         left: -9999px;
         width: 0;
@@ -4941,58 +5103,6 @@
       display: flex;
       flex-direction: column;
       background: var(--wb-bg);
-    }
-
-    .home-nav {
-      position: sticky;
-      top: 0;
-      z-index: 30;
-      height: 54px;
-      padding: 0 28px;
-      border-bottom: 1px solid var(--wb-border);
-      background: color-mix(in srgb, var(--wb-bg) 92%, transparent);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-    }
-
-    .home-nav-links {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      min-width: 0;
-      overflow-x: auto;
-      scrollbar-width: none;
-    }
-    .home-nav-links::-webkit-scrollbar { display: none; }
-
-    .home-nav-link {
-      appearance: none;
-      border: 1px solid transparent;
-      background: transparent;
-      color: var(--wb-text-2);
-      font-size: 13px;
-      font-weight: 550;
-      padding: 6px 10px;
-      border-radius: 7px;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      transition: background 140ms ease, color 140ms ease;
-    }
-    .home-nav-link:hover {
-      background: var(--wb-bg-hover);
-      color: var(--wb-text);
-    }
-
-    .home-nav-actions {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
     }
 
     .home-container {
@@ -5324,13 +5434,13 @@
     }
 
     @media (max-width: 860px) {
-      .home-nav { display: none; }
       .home-container { padding: 0 16px; }
       .home-hero { padding: 26px 0 22px; }
       .home-pillars-grid { grid-template-columns: minmax(0, 1fr); }
     }
 
     @media (max-width: 640px) {
+      .site-header .ver-pill { display: none; }
       .home-showcase-grid { grid-template-columns: minmax(0, 1fr); }
       .home-stats-grid { grid-template-columns: minmax(0, 1fr); }
       .home-stat-cell { border-right: none; border-bottom: 1px solid var(--wb-border); padding: 12px 14px; }
@@ -5340,36 +5450,56 @@
   </style>
 </head>
 <body>
-  <div class="mobile-bar">
-    <button class="icon-btn" id="menuBtn" type="button" aria-label="Toggle navigation">☰</button>
-    <a class="brand" href="#home" data-route="home" data-brand-link aria-label="AUK 傲刻">
-      <span class="brand-lockup" aria-hidden="true">
-        <svg class="brand-auk-sm" viewBox="0 0 1290 1000" fill="none">
-          <path class="auk-body" fill-rule="evenodd" d="M0 1000L441.160814 197.889429A381.96601125010517 381.96601125010517 0 0 1 1021.368529 89.363071C875.000000 136.000000 691.331306 256.966011 760.081306 381.966011L1100 1000H760.0813061875579L550 618.0339887498948L339.91869381244214 1000ZM710.84551 145.898034a65 65 0 1 0 130 0a65 65 0 1 0 -130 0Z"/>
-          <path class="auk-beak" fill-rule="evenodd" d="M828 358C845 274 950 198 1084 134L1264 205Q1289 215 1261 224Z"/>
-        </svg>
-        <svg class="brand-wordmark-en" viewBox="0 0 358 102" fill="none">
-          <path class="auk-en" fill-rule="evenodd" d="M0 100 48 0H80L101.6 45 77.9 53 64 22 28 100ZM44 76 105 52.08 128 100H100L89 76Z"/>
-          <path class="auk-en" fill-rule="evenodd" d="M129 0H155V53C155 70 164.6 79.5 181 79.5S207 70 207 53V0H233V53C233 83 213 102 181 102S129 83 129 53Z"/>
-          <path class="auk-en" fill-rule="evenodd" d="M251 0H277V41L321 0H356L303 49 358 100H322L277 57V100H251Z"/>
-        </svg>
-        <svg class="brand-wordmark-cn" viewBox="0 0 160 80" fill="none">
-          <g class="auk-cn">
-            <path transform="translate(0 66) scale(0.076 -0.076)" d="M308 581V484H413V407H270V311H354C347 169 322 55 240 -12V603C260 647 278 692 294 737V651H413V581ZM210 850C169 704 100 558 22 462C42 432 71 363 81 333C98 353 114 376 130 400V-89H240V-16C263 -33 300 -74 313 -93C382 -32 420 50 441 154H521C516 72 510 39 502 28C495 20 488 18 477 18C466 18 446 18 420 21C433 -5 443 -45 445 -76C481 -77 515 -75 534 -72C557 -69 575 -61 591 -40C597 -32 603 -20 607 -3C626 -27 653 -73 661 -96C716 -55 760 -7 795 49C826 -4 863 -52 910 -89C926 -60 963 -12 984 9C928 48 885 101 852 163C896 276 917 412 929 571H968V672H786C798 724 809 778 818 831L711 850C693 718 662 587 614 490V581H522V651H630V746H522V836H413V746H297L321 818ZM522 407V484H611C604 469 596 454 587 441C596 433 607 420 618 407ZM459 311H638V383L661 352L683 390C696 314 715 236 742 164C710 100 667 47 609 5C618 44 623 107 628 206C629 220 630 245 630 245H454ZM758 571H827C821 476 811 389 793 313C772 389 758 470 749 545Z"/>
-            <path transform="translate(82 66) scale(0.076 -0.076)" d="M823 838V50C823 33 816 27 799 27C780 26 720 25 665 28C681 -4 698 -55 703 -86C790 -87 850 -83 890 -65C929 -47 942 -16 942 50V838ZM648 740V176H761V740ZM437 592C421 559 403 527 382 497L227 489C269 530 310 576 346 623H605V733H408C398 770 374 820 349 857L236 831C254 801 270 765 281 733H42V623H207C171 574 134 533 119 519C96 497 77 481 57 477C69 446 87 392 93 369C115 378 147 384 298 395C227 322 141 263 49 221C70 198 106 147 120 122C295 215 453 368 545 557ZM502 403C406 229 231 90 37 11C58 -13 95 -65 109 -92C208 -45 303 17 388 92C444 42 507 -16 539 -55L625 22C589 61 521 119 465 165C522 225 572 291 612 362Z"/>
-          </g>
-        </svg>
-      </span>
-    </a>
-    <div class="icon-btn-group">
-      <button class="icon-btn" id="mobileCmdBtn" type="button" aria-label="Smart Search">⌕</button>
-      <div class="lang-wrap" id="mobileLangWrap">
-        <button class="lang-btn" id="mobileLangBtn" type="button" aria-label="Switch language" aria-haspopup="menu" aria-expanded="false">中文 ▾</button>
-        <div class="lang-menu" id="mobileLangMenu" role="menu"></div>
+  <header class="site-header" id="siteHeader">
+    <div class="site-header-inner">
+      <div class="site-header-left">
+        <button class="icon-btn site-menu-btn" id="menuBtn" type="button" aria-label="Toggle navigation">☰</button>
+        <a class="brand" href="#home" data-route="home" data-brand-link aria-label="AUK 傲刻">
+          <span class="brand-lockup" aria-hidden="true">
+            <svg class="brand-auk-sm" viewBox="0 0 1290 1000" fill="none">
+              <path class="auk-body" fill-rule="evenodd" d="M0 1000L441.160814 197.889429A381.96601125010517 381.96601125010517 0 0 1 1021.368529 89.363071C875.000000 136.000000 691.331306 256.966011 760.081306 381.966011L1100 1000H760.0813061875579L550 618.0339887498948L339.91869381244214 1000ZM710.84551 145.898034a65 65 0 1 0 130 0a65 65 0 1 0 -130 0Z"/>
+              <path class="auk-beak" fill-rule="evenodd" d="M828 358C845 274 950 198 1084 134L1264 205Q1289 215 1261 224Z"/>
+            </svg>
+            <svg class="brand-wordmark-en" viewBox="0 0 358 102" fill="none">
+              <path class="auk-en" fill-rule="evenodd" d="M0 100 48 0H80L101.6 45 77.9 53 64 22 28 100ZM44 76 105 52.08 128 100H100L89 76Z"/>
+              <path class="auk-en" fill-rule="evenodd" d="M129 0H155V53C155 70 164.6 79.5 181 79.5S207 70 207 53V0H233V53C233 83 213 102 181 102S129 83 129 53Z"/>
+              <path class="auk-en" fill-rule="evenodd" d="M251 0H277V41L321 0H356L303 49 358 100H322L277 57V100H251Z"/>
+            </svg>
+            <svg class="brand-wordmark-cn" viewBox="0 0 160 80" fill="none">
+              <g class="auk-cn">
+                <path transform="translate(0 66) scale(0.076 -0.076)" d="M308 581V484H413V407H270V311H354C347 169 322 55 240 -12V603C260 647 278 692 294 737V651H413V581ZM210 850C169 704 100 558 22 462C42 432 71 363 81 333C98 353 114 376 130 400V-89H240V-16C263 -33 300 -74 313 -93C382 -32 420 50 441 154H521C516 72 510 39 502 28C495 20 488 18 477 18C466 18 446 18 420 21C433 -5 443 -45 445 -76C481 -77 515 -75 534 -72C557 -69 575 -61 591 -40C597 -32 603 -20 607 -3C626 -27 653 -73 661 -96C716 -55 760 -7 795 49C826 -4 863 -52 910 -89C926 -60 963 -12 984 9C928 48 885 101 852 163C896 276 917 412 929 571H968V672H786C798 724 809 778 818 831L711 850C693 718 662 587 614 490V581H522V651H630V746H522V836H413V746H297L321 818ZM522 407V484H611C604 469 596 454 587 441C596 433 607 420 618 407ZM459 311H638V383L661 352L683 390C696 314 715 236 742 164C710 100 667 47 609 5C618 44 623 107 628 206C629 220 630 245 630 245H454ZM758 571H827C821 476 811 389 793 313C772 389 758 470 749 545Z"/>
+                <path transform="translate(82 66) scale(0.076 -0.076)" d="M823 838V50C823 33 816 27 799 27C780 26 720 25 665 28C681 -4 698 -55 703 -86C790 -87 850 -83 890 -65C929 -47 942 -16 942 50V838ZM648 740V176H761V740ZM437 592C421 559 403 527 382 497L227 489C269 530 310 576 346 623H605V733H408C398 770 374 820 349 857L236 831C254 801 270 765 281 733H42V623H207C171 574 134 533 119 519C96 497 77 481 57 477C69 446 87 392 93 369C115 378 147 384 298 395C227 322 141 263 49 221C70 198 106 147 120 122C295 215 453 368 545 557ZM502 403C406 229 231 90 37 11C58 -13 95 -65 109 -92C208 -45 303 17 388 92C444 42 507 -16 539 -55L625 22C589 61 521 119 465 165C522 225 572 291 612 362Z"/>
+              </g>
+            </svg>
+          </span>
+          <span class="ver-pill">v3.5</span>
+        </a>
       </div>
-      <button class="icon-btn" id="mobileThemeBtn" type="button" aria-label="Toggle theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      <nav class="site-nav-links" id="siteNavLinks" aria-label="Primary">
+        <button type="button" class="site-nav-link" data-top-nav="home" data-route="home">首页</button>
+        <button type="button" class="site-nav-link" data-top-nav="gallery">组件展墙</button>
+        <button type="button" class="site-nav-link" data-top-nav="templates">整页模板</button>
+        <button type="button" class="site-nav-link" data-top-nav="foundations" data-route="tokens">规范底座</button>
+        <button type="button" class="site-nav-link" data-top-nav="engineering" data-route="quickstart">工程与 AI</button>
+      </nav>
+      <div class="site-nav-actions">
+        <button class="site-cmd-btn" id="topCmdBtn" type="button" aria-label="Smart Search" title="⌘K">
+          <span aria-hidden="true">⌕</span>
+          <span class="site-cmd-kbd search-kbd">⌘K</span>
+        </button>
+        <a class="icon-btn site-gh-btn" href="https://github.com/zlz3907/ai-ui-kb" target="_blank" rel="noopener" title="GitHub Repository ↗" aria-label="GitHub Repository">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/>
+          </svg>
+        </a>
+        <div class="lang-wrap" id="topLangWrap">
+          <button class="lang-btn" id="topLangBtn" type="button" aria-label="Switch language" aria-haspopup="menu" aria-expanded="false">中文 ▾</button>
+          <div class="lang-menu" id="topLangMenu" role="menu"></div>
+        </div>
+        <button class="icon-btn" id="topThemeBtn" type="button" aria-label="Toggle Light/Dark Theme" title="Toggle Light/Dark Theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
+      </div>
     </div>
-  </div>
+  </header>
   <div class="drawer-backdrop" id="backdrop"></div>
 
   <div class="workbench">
@@ -5379,33 +5509,8 @@
         <div class="sb-mini-rail" id="miniRail" aria-label="Quick category rail"></div>
         <div class="sb-full">
           <div class="sb-head">
-            <a class="brand" href="#home" data-route="home" data-brand-link aria-label="AUK 傲刻">
-              <span class="brand-lockup" aria-hidden="true">
-                <svg class="brand-auk-sm" viewBox="0 0 1290 1000" fill="none">
-                  <path class="auk-body" fill-rule="evenodd" d="M0 1000L441.160814 197.889429A381.96601125010517 381.96601125010517 0 0 1 1021.368529 89.363071C875.000000 136.000000 691.331306 256.966011 760.081306 381.966011L1100 1000H760.0813061875579L550 618.0339887498948L339.91869381244214 1000ZM710.84551 145.898034a65 65 0 1 0 130 0a65 65 0 1 0 -130 0Z"/>
-                  <path class="auk-beak" fill-rule="evenodd" d="M828 358C845 274 950 198 1084 134L1264 205Q1289 215 1261 224Z"/>
-                </svg>
-                <svg class="brand-wordmark-en" viewBox="0 0 358 102" fill="none">
-                  <path class="auk-en" fill-rule="evenodd" d="M0 100 48 0H80L101.6 45 77.9 53 64 22 28 100ZM44 76 105 52.08 128 100H100L89 76Z"/>
-                  <path class="auk-en" fill-rule="evenodd" d="M129 0H155V53C155 70 164.6 79.5 181 79.5S207 70 207 53V0H233V53C233 83 213 102 181 102S129 83 129 53Z"/>
-                  <path class="auk-en" fill-rule="evenodd" d="M251 0H277V41L321 0H356L303 49 358 100H322L277 57V100H251Z"/>
-                </svg>
-                <svg class="brand-wordmark-cn" viewBox="0 0 160 80" fill="none">
-                  <g class="auk-cn">
-                    <path transform="translate(0 66) scale(0.076 -0.076)" d="M308 581V484H413V407H270V311H354C347 169 322 55 240 -12V603C260 647 278 692 294 737V651H413V581ZM210 850C169 704 100 558 22 462C42 432 71 363 81 333C98 353 114 376 130 400V-89H240V-16C263 -33 300 -74 313 -93C382 -32 420 50 441 154H521C516 72 510 39 502 28C495 20 488 18 477 18C466 18 446 18 420 21C433 -5 443 -45 445 -76C481 -77 515 -75 534 -72C557 -69 575 -61 591 -40C597 -32 603 -20 607 -3C626 -27 653 -73 661 -96C716 -55 760 -7 795 49C826 -4 863 -52 910 -89C926 -60 963 -12 984 9C928 48 885 101 852 163C896 276 917 412 929 571H968V672H786C798 724 809 778 818 831L711 850C693 718 662 587 614 490V581H522V651H630V746H522V836H413V746H297L321 818ZM522 407V484H611C604 469 596 454 587 441C596 433 607 420 618 407ZM459 311H638V383L661 352L683 390C696 314 715 236 742 164C710 100 667 47 609 5C618 44 623 107 628 206C629 220 630 245 630 245H454ZM758 571H827C821 476 811 389 793 313C772 389 758 470 749 545Z"/>
-                    <path transform="translate(82 66) scale(0.076 -0.076)" d="M823 838V50C823 33 816 27 799 27C780 26 720 25 665 28C681 -4 698 -55 703 -86C790 -87 850 -83 890 -65C929 -47 942 -16 942 50V838ZM648 740V176H761V740ZM437 592C421 559 403 527 382 497L227 489C269 530 310 576 346 623H605V733H408C398 770 374 820 349 857L236 831C254 801 270 765 281 733H42V623H207C171 574 134 533 119 519C96 497 77 481 57 477C69 446 87 392 93 369C115 378 147 384 298 395C227 322 141 263 49 221C70 198 106 147 120 122C295 215 453 368 545 557ZM502 403C406 229 231 90 37 11C58 -13 95 -65 109 -92C208 -45 303 17 388 92C444 42 507 -16 539 -55L625 22C589 61 521 119 465 165C522 225 572 291 612 362Z"/>
-                  </g>
-                </svg>
-              </span>
-              <span class="ver-pill">v3.5</span>
-            </a>
-            <div class="icon-btn-group">
-              <div class="lang-wrap" id="langWrap">
-                <button class="lang-btn" id="langBtn" type="button" aria-label="Switch language" aria-haspopup="menu" aria-expanded="false">中文 ▾</button>
-                <div class="lang-menu" id="langMenu" role="menu"></div>
-              </div>
-              <button class="icon-btn" id="themeBtn" type="button" aria-label="Toggle Light/Dark Theme" title="Toggle Light/Dark Theme"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg></button>
-            </div>
+            <span class="sb-head-title" id="sbHeadTitle">知识库目录</span>
+            <button type="button" class="icon-btn" id="sbCloseBtn" aria-label="Collapse sidebar" title="Collapse sidebar ([)">×</button>
           </div>
 
           <div class="sb-search">
@@ -5463,7 +5568,6 @@
     <main class="main-pane" id="mainPane"></main>
   </div>
   <div class="rail-tooltip" id="railTooltip" aria-hidden="true"></div>
-  <div class="lang-menu lang-menu--floating" id="miniLangMenu" role="menu"></div>
 
   <aside class="cart-dock" id="cartDock" aria-label="Blueprint Kit Cart"></aside>
   <div class="cmd-backdrop" id="cmdBackdrop" role="dialog" aria-modal="true" aria-label="Smart Command Search">
@@ -5954,16 +6058,47 @@
             '<span>' + (loc.code === state.lang ? '✓' : '') + '</span>' +
           '</button>'
         ).join('');
-        const m1 = document.getElementById('langMenu');
-        const m2 = document.getElementById('mobileLangMenu');
-        const m3 = document.getElementById('stageLangMenu');
-        const m4 = document.getElementById('miniLangMenu');
-        const m5 = document.getElementById('homeLangMenu');
-        if (m1) m1.innerHTML = html;
-        if (m2) m2.innerHTML = html;
-        if (m3) m3.innerHTML = html;
-        if (m4) m4.innerHTML = html;
-        if (m5) m5.innerHTML = html;
+        const m = document.getElementById('topLangMenu');
+        if (m) m.innerHTML = html;
+      }
+
+      const FOUNDATION_ROUTES = ['tokens', 'dtcg-wcag', 'anti-patterns', 'standards', 'interactions', 'brand'];
+      const ENGINEERING_ROUTES = ['quickstart', 'adapters', 'ai'];
+
+      function getTopNavSection() {
+        const r = state.route;
+        if (r === 'home') return 'home';
+        if (r === 'overview') return state.overviewCat === 'templates' ? 'templates' : 'gallery';
+        if (r.startsWith('card:')) {
+          const item = ALL_ITEMS.find((x) => x.id === r.slice(5));
+          return item && item.categoryId === 'templates' ? 'templates' : 'gallery';
+        }
+        if (r.startsWith('roadmap:')) return 'gallery';
+        if (FOUNDATION_ROUTES.includes(r)) return 'foundations';
+        if (ENGINEERING_ROUTES.includes(r)) return 'engineering';
+        return 'home';
+      }
+
+      function syncSiteHeader() {
+        const navEl = document.getElementById('siteNavLinks');
+        if (!navEl) return;
+        const tplCount = READY_CATS.find((c) => c.id === 'templates')?.items.length || 0;
+        const labels = {
+          home: t('home.navHome'),
+          gallery: t('home.navGallery') + (ALL_ITEMS.length ? ' (' + ALL_ITEMS.length + ')' : ''),
+          templates: t('home.navTemplates') + (tplCount ? ' (' + tplCount + ')' : ''),
+          foundations: t('home.navFoundations'),
+          engineering: t('home.navEngineering')
+        };
+        const activeSec = getTopNavSection();
+        navEl.querySelectorAll('[data-top-nav]').forEach((btn) => {
+          const key = btn.dataset.topNav;
+          if (labels[key]) btn.textContent = labels[key];
+          const isAct = key === activeSec;
+          btn.classList.toggle('active', isAct);
+          if (isAct) btn.setAttribute('aria-current', 'page');
+          else btn.removeAttribute('aria-current');
+        });
       }
 
       function syncLangChrome() {
@@ -5972,21 +6107,19 @@
         const activeLabel = (meta && meta.shortLabel) || state.lang.toUpperCase();
         const switchAria = t('meta.langSwitchAria');
         const ariaTxt = switchAria && switchAria !== 'meta.langSwitchAria' ? switchAria : 'Switch language';
-        for (const id of ['langBtn', 'mobileLangBtn', 'stageLangBtn', 'homeLangBtn']) {
-          const btn = document.getElementById(id);
-          if (btn) {
-            btn.innerHTML = getLangBtnInnerHtml(state.lang, activeLabel);
-            btn.setAttribute('aria-label', ariaTxt);
-            btn.setAttribute('title', ariaTxt);
-          }
+        const topLangBtn = document.getElementById('topLangBtn');
+        if (topLangBtn) {
+          topLangBtn.innerHTML = getLangBtnInnerHtml(state.lang, activeLabel);
+          topLangBtn.setAttribute('aria-label', ariaTxt);
+          topLangBtn.setAttribute('title', ariaTxt);
         }
-        const miniLangBtn = document.getElementById('miniLangBtn');
-        if (miniLangBtn) {
-          miniLangBtn.innerHTML = getLangFlagHtml(state.lang);
-          miniLangBtn.setAttribute('aria-label', ariaTxt);
-          miniLangBtn.setAttribute('data-tip', ((meta && meta.nativeName) || activeLabel) + ' · ' + ariaTxt);
+        const sbHeadTitle = document.getElementById('sbHeadTitle');
+        if (sbHeadTitle) {
+          const dirTxt = t('nav.directoryTitle');
+          if (dirTxt && dirTxt !== 'nav.directoryTitle') sbHeadTitle.textContent = dirTxt;
         }
         renderLangMenus();
+        syncSiteHeader();
         const bName = t('meta.brandName');
         const bSub = t('meta.brandSub');
         const fullBrand = (bName && bName !== 'meta.brandName' ? bName : 'AUK') + (bSub && bSub !== 'meta.brandSub' && bSub ? ' ' + bSub : '');
@@ -6864,12 +6997,17 @@
 
         const allCompOpen = compCats.every((c) => state.openGroups.has(c.id));
 
+        const sbHeadTitle = document.getElementById('sbHeadTitle');
+        if (sbHeadTitle) {
+          const dirTxt = t('nav.directoryTitle');
+          if (dirTxt && dirTxt !== 'nav.directoryTitle') sbHeadTitle.textContent = dirTxt;
+        }
+
         sidebarNav.innerHTML =
           '<div>' +
             '<div class="nav-list">' +
               itemBtn('home', '<span class="nav-item-txt">' + escapeHtml(t('nav.home')) + '</span>') +
               itemBtn('overview', '<span class="nav-item-txt">' + escapeHtml(t('nav.overview') + ' (' + ALL_ITEMS.length + ')') + '</span>') +
-              itemBtn('quickstart', '<span class="nav-item-txt">' + escapeHtml(t('nav.quickstart')) + '</span>') +
             '</div>' +
           '</div>' +
 
@@ -6928,6 +7066,7 @@
           '<div>' +
             '<div class="nav-group-label"><span>' + escapeHtml(t('nav.groupEngineering')) + '</span></div>' +
             '<div class="nav-list">' +
+              itemBtn('quickstart', '<span class="nav-item-txt">' + escapeHtml(t('nav.quickstart')) + '</span>') +
               itemBtn('adapters', '<span class="nav-item-txt">' + escapeHtml(t('nav.adapters')) + '</span>') +
               itemBtn('ai', '<span class="nav-item-txt">' + escapeHtml(t('nav.ai')) + '</span>') +
             '</div>' +
@@ -7051,22 +7190,8 @@
         const activeCardCatId = state.route.startsWith('card:')
           ? (ALL_ITEMS.find((x) => x.id === state.route.slice(5))?.categoryId || '')
           : '';
-        const curTheme = getTheme();
-        const themeIconSvg = getThemeIconSvg(curTheme);
-        const stripOrderNum = (s) => String(s || '').replace(/^\d+\s*[·.]\s*/, '').trim();
-        const homeTip = t('nav.home') || 'Home';
-        const tokTip = stripOrderNum(t('nav.groupFoundations')) || t('nav.tokens') || 'Tokens';
-        const cliTip = stripOrderNum(t('nav.groupEngineering')) || t('nav.ai') || 'Engineering & AI';
-        const tokActive = ['tokens', 'dtcg-wcag', 'anti-patterns', 'standards', 'interactions', 'brand'].includes(state.route);
-        const cliActive = ['adapters', 'ai'].includes(state.route);
-        const langMeta = typeof I18N.getLocaleMeta === 'function' ? I18N.getLocaleMeta() : null;
-        const switchAria = t('meta.langSwitchAria');
-        const langAria = switchAria && switchAria !== 'meta.langSwitchAria' ? switchAria : 'Switch language';
-        const langTip = ((langMeta && (langMeta.nativeName || langMeta.shortLabel)) || state.lang.toUpperCase()) + ' · ' + langAria;
 
         miniRail.innerHTML =
-          '<button type="button" class="mini-rail-btn is-brand' + (state.route === 'home' ? ' active' : '') + '" data-mini-route="home" data-tip="' + escapeHtml(homeTip) + '" aria-label="' + escapeHtml(homeTip) + '">' + BRAND_AUK_SM_SVG + '</button>' +
-          '<button type="button" class="mini-rail-btn" id="miniCmdBtn" data-tip="⌘K" aria-label="⌘K">' + RAIL_SEARCH_SVG + '</button>' +
           '<div class="mini-rail-scroll">' +
             '<button type="button" class="mini-rail-btn' + (isOv && state.overviewCat === 'all' ? ' active' : '') + '" data-mini-cat="all" data-tip="' + escapeHtml((t('overview.all') || 'All') + ' (' + ALL_ITEMS.length + ')') + '" aria-label="ALL">ALL</button>' +
             orderedCats.map((cat) => {
@@ -7075,18 +7200,20 @@
               const tip = pfx + ' · ' + catTitle(cat) + ' (' + cat.items.length + ')';
               return '<button type="button" class="mini-rail-btn' + (active ? ' active' : '') + '" data-mini-cat="' + cat.id + '" data-tip="' + escapeHtml(tip) + '" aria-label="' + escapeHtml(tip) + '">' + escapeHtml(pfx) + '</button>';
             }).join('') +
-          '</div>' +
-          '<div class="mini-rail-foot">' +
-            '<button type="button" class="mini-rail-btn' + (state.route === 'quickstart' ? ' active' : '') + '" data-mini-route="quickstart" data-tip="' + escapeHtml(t('nav.quickstart')) + '" aria-label="' + escapeHtml(t('nav.quickstart')) + '">' + RAIL_GUIDE_SVG + '</button>' +
-            '<button type="button" class="mini-rail-btn' + (tokActive ? ' active' : '') + '" data-mini-route="tokens" data-tip="' + escapeHtml(tokTip) + '" aria-label="' + escapeHtml(tokTip) + '">TK</button>' +
-            '<button type="button" class="mini-rail-btn' + (cliActive ? ' active' : '') + '" data-mini-route="adapters" data-tip="' + escapeHtml(cliTip) + '" aria-label="' + escapeHtml(cliTip) + '">CLI</button>' +
-            '<span class="mini-rail-sep" aria-hidden="true"></span>' +
-            '<button type="button" class="mini-rail-btn" id="miniLangBtn" data-tip="' + escapeHtml(langTip) + '" aria-label="' + escapeHtml(langAria) + '" aria-haspopup="menu" aria-expanded="false">' + getLangFlagHtml(state.lang) + '</button>' +
-            '<button type="button" class="mini-rail-btn" id="miniThemeBtn" data-tip="' + (curTheme === 'dark' ? 'Light' : 'Dark') + '" aria-label="Theme">' + themeIconSvg + '</button>' +
           '</div>';
       }
 
       if (railEdgeBtn) railEdgeBtn.addEventListener('click', toggleRail);
+      const sbCloseBtn = document.getElementById('sbCloseBtn');
+      if (sbCloseBtn) {
+        sbCloseBtn.addEventListener('click', () => {
+          if (window.innerWidth <= 860) closeDrawer();
+          else {
+            applyRailState(true);
+            try { localStorage.setItem('ai-ui-kb-rail-collapsed', '1'); } catch {}
+          }
+        });
+      }
       if (miniRail) {
         miniRail.addEventListener('click', (e) => {
           const catBtn = e.target.closest('[data-mini-cat]');
@@ -7095,38 +7222,10 @@
             state.overviewLimit = 16;
             navigate('overview');
             window.scrollTo({ top: 0, behavior: 'smooth' });
-            return;
-          }
-          const rtBtn = e.target.closest('[data-mini-route]');
-          if (rtBtn) {
-            navigate(rtBtn.dataset.miniRoute);
-            return;
-          }
-          if (e.target.closest('#miniCmdBtn')) {
-            openCmdPalette();
-            return;
-          }
-          const langBtn = e.target.closest('#miniLangBtn');
-          if (langBtn) {
-            e.stopPropagation();
-            if (railTooltip) railTooltip.classList.remove('show');
-            const m = document.getElementById('miniLangMenu');
-            if (m) {
-              const r = langBtn.getBoundingClientRect();
-              m.style.left = (r.right + 10) + 'px';
-              m.style.bottom = Math.max(10, window.innerHeight - r.bottom) + 'px';
-            }
-            toggleLangMenu('miniLangMenu', 'miniLangBtn');
-            return;
-          }
-          if (e.target.closest('#miniThemeBtn')) {
-            toggleTheme();
           }
         });
         miniRail.addEventListener('mouseover', (e) => {
           if (!state.railCollapsed || !railTooltip) return;
-          const mLang = document.getElementById('miniLangMenu');
-          if (mLang && mLang.classList.contains('open')) { railTooltip.classList.remove('show'); return; }
           const btn = e.target.closest('[data-tip]');
           if (!btn) { railTooltip.classList.remove('show'); return; }
           const r = btn.getBoundingClientRect();
@@ -7304,10 +7403,6 @@
         const curTheme = getTheme();
         const tplCount = READY_CATS.find((c) => c.id === 'templates')?.items.length || 0;
         const compCount = ALL_ITEMS.length - tplCount;
-        const langMeta = typeof I18N.getLocaleMeta === 'function' ? I18N.getLocaleMeta() : null;
-        const langShort = (langMeta && langMeta.shortLabel) || state.lang.toUpperCase();
-        const brandLockupHtml = document.querySelector('.sb-head .brand-lockup')?.outerHTML || BRAND_AUK_SM_SVG;
-        const githubSvg = '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844a9.59 9.59 0 0 1 2.504.337c1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.02 10.02 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>';
 
         const showcaseIds = [
           'tpl-15-erp-power-grid-workbench',
@@ -7326,28 +7421,6 @@
 
         mainPane.innerHTML =
           '<div class="home-shell">' +
-            '<header class="home-nav">' +
-              '<a class="brand" href="#home" data-route="home" data-brand-link aria-label="AUK 傲刻">' +
-                brandLockupHtml +
-                '<span class="ver-pill">v3.5</span>' +
-              '</a>' +
-              '<nav class="home-nav-links" aria-label="Primary">' +
-                '<button type="button" class="home-nav-link" data-route="overview">' + escapeHtml(t('home.navGallery')) + ' (' + ALL_ITEMS.length + ')</button>' +
-                '<button type="button" class="home-nav-link" id="homeNavTpl">' + escapeHtml(t('home.navTemplates')) + ' (' + tplCount + ')</button>' +
-                '<button type="button" class="home-nav-link" data-route="quickstart">' + escapeHtml(t('home.navQuickstart')) + '</button>' +
-                '<button type="button" class="home-nav-link" data-route="tokens">' + escapeHtml(t('home.navFoundations')) + '</button>' +
-                '<button type="button" class="home-nav-link" data-route="brand">' + escapeHtml(t('home.navBrand')) + '</button>' +
-              '</nav>' +
-              '<div class="home-nav-actions">' +
-                '<a class="icon-btn" href="https://github.com/zlz3907/ai-ui-kb" target="_blank" rel="noopener" title="GitHub ↗" aria-label="GitHub Repository">' + githubSvg + '</a>' +
-                '<div class="lang-wrap" id="homeLangWrap">' +
-                  '<button class="lang-btn" id="homeLangBtn" type="button" aria-label="' + escapeHtml(t('meta.langSwitchAria')) + '" aria-haspopup="menu" aria-expanded="false">' + getLangBtnInnerHtml(state.lang, langShort) + '</button>' +
-                  '<div class="lang-menu" id="homeLangMenu" role="menu"></div>' +
-                '</div>' +
-                '<button class="icon-btn" id="homeThemeBtn" type="button" aria-label="' + escapeHtml(t('stage.dualTheme')) + '" title="' + escapeHtml(t('stage.dualTheme')) + '">' + getThemeIconSvg(curTheme) + '</button>' +
-              '</div>' +
-            '</header>' +
-
             '<div class="home-container">' +
               '<section class="home-hero">' +
                 '<p class="home-eyebrow">' + escapeHtml(t('home.eyebrow')) + '</p>' +
@@ -7470,31 +7543,12 @@
             '</div>' +
           '</div>';
 
-        renderLangMenus();
-        const homeThemeBtn = document.getElementById('homeThemeBtn');
-        if (homeThemeBtn) homeThemeBtn.addEventListener('click', toggleTheme);
-        const homeLangBtn = document.getElementById('homeLangBtn');
-        const homeLangMenu = document.getElementById('homeLangMenu');
-        if (homeLangBtn) {
-          homeLangBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleLangMenu('homeLangMenu', 'homeLangBtn');
-          });
-        }
-        if (homeLangMenu) {
-          homeLangMenu.addEventListener('click', (e) => {
-            const opt = e.target.closest('[data-set-lang]');
-            if (opt) selectLang(opt.dataset.setLang);
-          });
-        }
         const goTemplates = () => {
           state.overviewCat = 'templates';
           state.overviewLimit = 16;
           navigate('overview');
         };
-        const hTpl1 = document.getElementById('homeNavTpl');
         const hTpl2 = document.getElementById('homePillarTplBtn');
-        if (hTpl1) hTpl1.addEventListener('click', goTemplates);
         if (hTpl2) hTpl2.addEventListener('click', goTemplates);
 
         const homeCmdBtn = document.getElementById('homeCmdBtn');
@@ -7790,7 +7844,6 @@
             '<div class="ov-bar-left">' +
               '<h1 class="view-title" title="' + escapeHtml(t('overview.title')) + '">' + t('overview.title') + '</h1>' +
               '<span class="ov-ver-badge">v3.5 · ' + ALL_ITEMS.length + '</span>' +
-              '<button type="button" class="card-info-btn ov-guide-btn" data-route="quickstart" title="' + escapeHtml(t('nav.quickstart')) + '">' + RAIL_GUIDE_SVG + '<span>' + escapeHtml(t('nav.quickstartShort')) + '</span></button>' +
               '<button type="button" class="card-info-btn' + (state.ovInfoOpen ? ' active' : '') + '" id="ovInfoBtn" aria-expanded="' + Boolean(state.ovInfoOpen) + '" title="' + escapeHtml(t('overview.infoBtn')) + '">ⓘ <span>' + escapeHtml(t('overview.infoBtn')) + '</span></button>' +
             '</div>' +
             '<div class="ov-bar-right">' +
@@ -7966,6 +8019,7 @@
           b.addEventListener('click', () => {
             state.overviewCat = b.dataset.ocat;
             state.overviewLimit = 16;
+            syncSiteHeader();
             renderMiniRail();
             renderOverview();
           });
@@ -8259,10 +8313,6 @@
                   : '') +
               '</div>' +
               '<div class="action-group">' +
-                '<div class="lang-wrap" id="stageLangWrap">' +
-                  '<button class="lang-btn" id="stageLangBtn" type="button" aria-label="' + escapeHtml(t('meta.langSwitchAria')) + '" aria-haspopup="menu" aria-expanded="false">' + getLangBtnInnerHtml(state.lang, (typeof I18N.getLocaleMeta === 'function' ? I18N.getLocaleMeta()?.shortLabel : null) || state.lang.toUpperCase()) + '</button>' +
-                  '<div class="lang-menu" id="stageLangMenu" role="menu"></div>' +
-                '</div>' +
                 themePillHtml +
                 '<button class="btn ' + (state.cart.has(card.id) ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + card.id + '">' + (state.cart.has(card.id) ? t('stage.inCart') : t('stage.addCart')) + '</button>' +
                 '<button class="btn btn-primary" type="button" id="copySnippetBtn">' + t('stage.copySnippet') + '</button>' +
@@ -8398,20 +8448,6 @@
         const stageThemeBtn = document.getElementById('stageThemeBtn');
         if (stageThemeBtn) stageThemeBtn.addEventListener('click', toggleTheme);
         syncLangChrome();
-        const stageLangBtn = document.getElementById('stageLangBtn');
-        const stageLangMenu = document.getElementById('stageLangMenu');
-        if (stageLangBtn) {
-          stageLangBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleLangMenu('stageLangMenu', 'stageLangBtn');
-          });
-        }
-        if (stageLangMenu) {
-          stageLangMenu.addEventListener('click', (e) => {
-            const opt = e.target.closest('[data-set-lang]');
-            if (opt) selectLang(opt.dataset.setLang);
-          });
-        }
 
         mainPane.querySelectorAll('[data-copy-path]').forEach((b) => {
           b.addEventListener('click', () => copyText(b.dataset.copyPath, t('stage.copiedPath')));
@@ -8649,11 +8685,12 @@
               ['brand', 'nav.brand']
             ];
         return '<nav class="doc-subnav" aria-label="Section sub-navigation">' +
-          '<button type="button" class="doc-subnav-back" data-route="overview" title="' + escapeHtml(t('stage.backCatalog')) + '" aria-label="' + escapeHtml(t('stage.backCatalog')) + '">←</button>' +
-          '<div class="seg-group" role="tablist">' +
-            tabs.map(([rt, key]) =>
-              '<button type="button" class="seg-btn' + (state.route === rt ? ' active' : '') + '" data-route="' + rt + '">' + escapeHtml(t(key)) + '</button>'
-            ).join('') +
+          '<div class="doc-subnav-inner">' +
+            '<div class="seg-group" role="tablist">' +
+              tabs.map(([rt, key]) =>
+                '<button type="button" class="seg-btn' + (state.route === rt ? ' active' : '') + '" data-route="' + rt + '">' + escapeHtml(t(key)) + '</button>'
+              ).join('') +
+            '</div>' +
           '</div>' +
         '</nav>';
       }
@@ -10017,8 +10054,14 @@
       function renderMain() {
         cleanupWallObservers();
         const r = state.route;
+        const isDocRoute = FOUNDATION_ROUTES.includes(r) || ENGINEERING_ROUTES.includes(r);
         const wb = document.querySelector('.workbench');
-        if (wb) wb.classList.toggle('is-home', r === 'home');
+        if (wb) {
+          wb.classList.toggle('is-home', r === 'home');
+          wb.classList.toggle('is-doc', isDocRoute);
+          wb.classList.toggle('no-rail', r === 'home' || isDocRoute);
+        }
+        syncSiteHeader();
         if (r === 'home') return renderHome();
         if (r === 'overview') return renderOverview();
         if (r === 'quickstart') return renderQuickstartView();
@@ -10325,8 +10368,25 @@
 
       const openCmdBtn = document.getElementById('openCmdBtn');
       if (openCmdBtn) openCmdBtn.addEventListener('click', () => openCmdPalette());
-      const mobileCmdBtn = document.getElementById('mobileCmdBtn');
-      if (mobileCmdBtn) mobileCmdBtn.addEventListener('click', () => openCmdPalette());
+      const topCmdBtn = document.getElementById('topCmdBtn');
+      if (topCmdBtn) topCmdBtn.addEventListener('click', () => openCmdPalette());
+      const siteNavLinks = document.getElementById('siteNavLinks');
+      if (siteNavLinks) {
+        siteNavLinks.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-top-nav]');
+          if (!btn) return;
+          const sec = btn.dataset.topNav;
+          if (sec === 'gallery') {
+            if (state.overviewCat === 'templates') state.overviewCat = 'all';
+            state.overviewLimit = 16;
+            navigate('overview');
+          } else if (sec === 'templates') {
+            state.overviewCat = 'templates';
+            state.overviewLimit = 16;
+            navigate('overview');
+          }
+        });
+      }
       const cmdCloseBtn = document.getElementById('cmdCloseBtn');
       if (cmdCloseBtn) cmdCloseBtn.addEventListener('click', closeCmdPalette);
       if (cmdBackdrop) {
@@ -10442,20 +10502,13 @@
       // Theme switching (persisted + live zero-reload sync to all embedded iframes)
       const syncThemeBtns = (theme) => {
         const iconSvg = getThemeIconSvg(theme);
-        document.getElementById('themeBtn').innerHTML = iconSvg;
-        document.getElementById('mobileThemeBtn').innerHTML = iconSvg;
-        const miniBtn = document.getElementById('miniThemeBtn');
-        if (miniBtn) {
-          miniBtn.innerHTML = iconSvg;
-          miniBtn.setAttribute('data-tip', theme === 'dark' ? 'Light' : 'Dark');
-        }
+        const topThemeBtn = document.getElementById('topThemeBtn');
+        if (topThemeBtn) topThemeBtn.innerHTML = iconSvg;
         const stageBtn = document.getElementById('stageThemeBtn');
         if (stageBtn) {
           stageBtn.classList.toggle('is-dark-active', theme === 'dark');
           stageBtn.setAttribute('aria-pressed', String(theme === 'dark'));
         }
-        const homeThemeBtn = document.getElementById('homeThemeBtn');
-        if (homeThemeBtn) homeThemeBtn.innerHTML = iconSvg;
       };
       const applyTheme = (theme) => {
         document.documentElement.setAttribute('data-theme', theme);
@@ -10467,22 +10520,20 @@
         const next = getTheme() === 'dark' ? 'light' : 'dark';
         applyTheme(next);
       };
-      document.getElementById('themeBtn').addEventListener('click', toggleTheme);
-      document.getElementById('mobileThemeBtn').addEventListener('click', toggleTheme);
+      const topThemeBtnEl = document.getElementById('topThemeBtn');
+      if (topThemeBtnEl) topThemeBtnEl.addEventListener('click', toggleTheme);
 
       // Language switching via i18n module (popover menu + persisted + URL ?lang= sync + live iframe sync)
       const closeLangMenus = () => {
-        for (const [menuId, btnId] of [['langMenu', 'langBtn'], ['mobileLangMenu', 'mobileLangBtn'], ['stageLangMenu', 'stageLangBtn'], ['miniLangMenu', 'miniLangBtn'], ['homeLangMenu', 'homeLangBtn']]) {
-          const m = document.getElementById(menuId);
-          const b = document.getElementById(btnId);
-          if (m) m.classList.remove('open');
-          if (b) b.setAttribute('aria-expanded', 'false');
-        }
+        const m = document.getElementById('topLangMenu');
+        const b = document.getElementById('topLangBtn');
+        if (m) m.classList.remove('open');
+        if (b) b.setAttribute('aria-expanded', 'false');
       };
 
       const toggleLangMenu = (menuId, btnId) => {
-        const m = document.getElementById(menuId);
-        const b = document.getElementById(btnId);
+        const m = document.getElementById(menuId || 'topLangMenu');
+        const b = document.getElementById(btnId || 'topLangBtn');
         if (!m) return;
         const willOpen = !m.classList.contains('open');
         closeLangMenus();
@@ -10504,25 +10555,22 @@
         showToast(t('meta.switchedToast'));
       };
 
-      document.getElementById('langBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleLangMenu('langMenu', 'langBtn');
-      });
-      document.getElementById('mobileLangBtn').addEventListener('click', (e) => {
-        e.stopPropagation();
-        toggleLangMenu('mobileLangMenu', 'mobileLangBtn');
-      });
-      for (const menuId of ['langMenu', 'mobileLangMenu', 'miniLangMenu']) {
-        const menuEl = document.getElementById(menuId);
-        if (menuEl) {
-          menuEl.addEventListener('click', (e) => {
-            const opt = e.target.closest('[data-set-lang]');
-            if (opt) selectLang(opt.dataset.setLang);
-          });
-        }
+      const topLangBtnEl = document.getElementById('topLangBtn');
+      const topLangMenuEl = document.getElementById('topLangMenu');
+      if (topLangBtnEl) {
+        topLangBtnEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          toggleLangMenu('topLangMenu', 'topLangBtn');
+        });
+      }
+      if (topLangMenuEl) {
+        topLangMenuEl.addEventListener('click', (e) => {
+          const opt = e.target.closest('[data-set-lang]');
+          if (opt) selectLang(opt.dataset.setLang);
+        });
       }
       document.addEventListener('click', (e) => {
-        if (!e.target.closest('.lang-wrap') && !e.target.closest('#miniLangBtn') && !e.target.closest('#miniLangMenu')) closeLangMenus();
+        if (!e.target.closest('.lang-wrap')) closeLangMenus();
       });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeLangMenus();
