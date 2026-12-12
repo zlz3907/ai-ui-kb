@@ -19,7 +19,8 @@
   <a href="./skills/ai-ui-kb/SKILL.md">⚡ Agent Skill (SKILL.md)</a> ·
   <a href="./llms.txt">🤖 llms.txt</a> ·
   <a href="./guidelines/anti-patterns.md">🚫 10 Anti-Patterns</a> ·
-  <a href="./assets/brand/auk-process.html">🪶 Brand Spec Demo</a>
+  <a href="https://zlz3907.github.io/ai-ui-kb/?lang=en#brand">🪶 Brand &amp; Logo Spec</a> ·
+  <a href="./TRADEMARKS.md">⚖️ Trademark Policy</a>
 </p>
 
 ---
@@ -96,4 +97,5 @@ Explore all 212 live demos with 5-dimension filtering, instant Light/Dark toggle
 
 ## License
 
-Released under the [MIT License](./LICENSE) © 2026 [zlz3907](https://github.com/zlz3907).
+- **Code, Demos & Tokens**: Released under the [MIT License](./LICENSE) © 2026 [zlz3907](https://github.com/zlz3907).
+- **Brand Names & Logos (`AUK` / `傲刻`, `assets/`)**: Copyright © 2026 zlz3907. All Rights Reserved (excluded from MIT License — see [TRADEMARKS.md](./TRADEMARKS.md) and the [Brand & Logo Spec](https://zlz3907.github.io/ai-ui-kb/?lang=en#brand)).

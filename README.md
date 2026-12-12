@@ -19,7 +19,8 @@
   <a href="./llms.txt">🤖 llms.txt</a> ·
   <a href="./skills/ai-ui-kb/SKILL.md">⚡ Agent Skill</a> ·
   <a href="./guidelines/anti-patterns.md">🚫 反面教材</a> ·
-  <a href="./assets/brand/auk-process.html">🪶 品牌制图演示</a>
+  <a href="https://zlz3907.github.io/ai-ui-kb/#brand">🪶 品牌与标志规范</a> ·
+  <a href="./TRADEMARKS.md">⚖️ 品牌版权政策</a>
 </p>
 
 ---
@@ -141,4 +142,5 @@ Full English documentation is available in **[README.en.md](./README.en.md)** an
 - **Core-First + Thin Framework Adapters**: Ready for **Vanilla H5**, **Tailwind CSS (v3 & v4)**, **Headless ESM/TS**, and **Vue 3 Composables + SFC** (`adapters/`).
 - **Agent-Ready Distribution**: `llms.txt`, structured `registry.json`, installable Agent Skill (`skills/ai-ui-kb/SKILL.md`), zero-dependency Node CLI (`bin/ai-ui-kb.mjs`), and a live de-boxed GitHub Pages workbench (`index.html`).
 
-Released under the [MIT License](./LICENSE) © 2026 [zlz3907](https://github.com/zlz3907).
+- **代码与组件开源协议**：[MIT License](./LICENSE) © 2026 [zlz3907](https://github.com/zlz3907)。
+- **品牌与商标保留权利**：**AUK / 傲刻** 名称、海雀图形标志与 `assets/` 视觉资产版权归原作者所有，不适用 MIT 开源授权，详见 [TRADEMARKS.md](./TRADEMARKS.md) 与 [品牌规范页](https://zlz3907.github.io/ai-ui-kb/#brand)。
