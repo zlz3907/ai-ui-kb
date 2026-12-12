@@ -392,6 +392,13 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
       }
       if (hash === '#overview') {
         if (d.querySelector('.ia-strip')) issues.push({ type: 'overview-legacy-ia-strip-present' });
+        if (d.querySelector('.overview-cats')) issues.push({ type: 'overview-clipped-cat-strip-present' });
+        const ovCatSel = d.getElementById('ovCatSelect');
+        if (!ovCatSel || ovCatSel.options.length < 15) {
+          issues.push({ type: 'overview-cat-select-missing' });
+        } else if (ovCatSel.getBoundingClientRect().right > w + 1) {
+          issues.push({ type: 'overview-cat-select-clipped', right: Math.round(ovCatSel.getBoundingClientRect().right), w });
+        }
         if (d.querySelector('.wall-hover-bar') || d.querySelector('.wall-open-badge')) {
           issues.push({ type: 'overview-redundant-hover-chrome-present' });
         }

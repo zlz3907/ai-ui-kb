@@ -2189,15 +2189,26 @@
       background: var(--wb-bg-subtle);
     }
 
-    .seg-group.overview-cats {
-      flex: 1 1 auto;
+    .ov-cat-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1 1 240px;
       min-width: 0;
-      flex-wrap: nowrap;
-      overflow-x: auto;
       max-width: 100%;
-      scrollbar-width: none;
     }
-    .seg-group.overview-cats::-webkit-scrollbar { display: none; }
+    .tax-select.ov-cat-select {
+      width: auto;
+      max-width: min(290px, 100%);
+      flex: 0 1 auto;
+      min-width: 0;
+    }
+    @media (max-width: 768px) {
+      .tax-select.ov-cat-select {
+        max-width: 100%;
+        flex: 1 1 160px;
+      }
+    }
 
     .tax-filter-bar {
       padding: 9px 20px;
@@ -7909,12 +7920,18 @@
           '</div>' +
 
           '<section class="overview-band">' +
-            '<div class="seg-group overview-cats" role="tablist" aria-label="' + t('overview.catAria') + '">' +
-              '<button type="button" class="seg-btn ' + (state.overviewCat === 'all' ? 'active' : '') + '" data-ocat="all">' + t('overview.all') + ' (' + ALL_ITEMS.length + ')</button>' +
-              READY_CATS.map((cat) => {
-                const pfx = getCatPrefix(cat.id, cat.prefix);
-                return '<button type="button" class="seg-btn ' + (state.overviewCat === cat.id ? 'active' : '') + '" data-ocat="' + cat.id + '">' + (pfx ? pfx + ' · ' : '') + escapeHtml(catTitle(cat)) + ' (' + cat.items.length + ')</button>';
-              }).join('') +
+            '<div class="ov-cat-bar">' +
+              '<label class="tax-label" for="ovCatSelect">' + escapeHtml(t('overview.catLabel')) + '</label>' +
+              '<select class="tax-select ov-cat-select' + (state.overviewCat !== 'all' ? ' is-active' : '') + '" id="ovCatSelect" aria-label="' + escapeHtml(t('overview.catAria')) + '">' +
+                '<option value="all"' + (state.overviewCat === 'all' ? ' selected' : '') + '>' + escapeHtml(t('overview.all')) + ' (' + ALL_ITEMS.length + ')</option>' +
+                READY_CATS.map((cat) => {
+                  const pfx = getCatPrefix(cat.id, cat.prefix);
+                  return '<option value="' + cat.id + '"' + (state.overviewCat === cat.id ? ' selected' : '') + '>' + (pfx ? pfx + ' · ' : '') + escapeHtml(catTitle(cat)) + ' (' + cat.items.length + ')</option>';
+                }).join('') +
+              '</select>' +
+              (state.overviewCat !== 'all'
+                ? '<button type="button" class="tax-reset" id="ovCatResetBtn">' + escapeHtml(t('overview.all')) + ' ✕</button>'
+                : '') +
             '</div>' +
             '<div class="overview-tools">' +
               '<span class="ov-count-pill" id="ovShowingText" title="' + escapeHtml(showingFullText) + '">' +
@@ -8047,14 +8064,24 @@
         if (ovCopyBtn) ovCopyBtn.addEventListener('click', copyLlmsAction);
         const ovCopyCompact = document.getElementById('ovCopyLlmsCompact');
         if (ovCopyCompact) ovCopyCompact.addEventListener('click', copyLlmsAction);
-        mainPane.querySelectorAll('[data-ocat]').forEach((b) => {
-          b.addEventListener('click', () => {
-            state.overviewCat = b.dataset.ocat;
+        const ovCatSelect = document.getElementById('ovCatSelect');
+        if (ovCatSelect) {
+          ovCatSelect.addEventListener('change', () => {
+            state.overviewCat = ovCatSelect.value || 'all';
             state.overviewLimit = 16;
             renderMiniRail();
             renderOverview();
           });
-        });
+        }
+        const ovCatResetBtn = document.getElementById('ovCatResetBtn');
+        if (ovCatResetBtn) {
+          ovCatResetBtn.addEventListener('click', () => {
+            state.overviewCat = 'all';
+            state.overviewLimit = 16;
+            renderMiniRail();
+            renderOverview();
+          });
+        }
         mainPane.querySelectorAll('[data-ovview]').forEach((b) => {
           b.addEventListener('click', () => {
             state.overviewView = b.dataset.ovview;
