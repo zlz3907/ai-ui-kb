@@ -483,6 +483,13 @@
 
     .lang-menu.open { display: flex; }
 
+    .lang-menu--floating {
+      position: fixed;
+      top: auto;
+      right: auto;
+      z-index: 65;
+    }
+
     .lang-opt {
       width: 100%;
       display: flex;
@@ -1387,12 +1394,6 @@
       transition: background 140ms ease, color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
     }
 
-    .card-theme-pill.is-icon-only {
-      width: 32px;
-      padding: 0;
-      justify-content: center;
-    }
-
     .card-theme-pill.is-dual {
       border: 1px solid color-mix(in srgb, var(--wb-accent) 42%, var(--wb-border));
       background: var(--wb-accent-soft);
@@ -1637,8 +1638,6 @@
       .view-head--overview { padding: 8px 16px; }
       .view-head--overview .ov-bar-left { flex: 1 1 100%; }
       .view-head--overview .ov-bar-right { flex: 1 1 100%; max-width: 100%; }
-      .view-head--overview .lang-wrap,
-      .view-head--overview .card-theme-pill,
       .view-head--overview .ov-llms-compact { display: none; }
       .ov-search-wrap { width: 100%; flex: 1 1 100%; }
     }
@@ -4358,6 +4357,7 @@
     <main class="main-pane" id="mainPane"></main>
   </div>
   <div class="rail-tooltip" id="railTooltip" aria-hidden="true"></div>
+  <div class="lang-menu lang-menu--floating" id="miniLangMenu" role="menu"></div>
 
   <aside class="cart-dock" id="cartDock" aria-label="Blueprint Kit Cart"></aside>
   <div class="cmd-backdrop" id="cmdBackdrop" role="dialog" aria-modal="true" aria-label="Smart Command Search">
@@ -4847,7 +4847,7 @@
         const m1 = document.getElementById('langMenu');
         const m2 = document.getElementById('mobileLangMenu');
         const m3 = document.getElementById('stageLangMenu');
-        const m4 = document.getElementById('ovLangMenu');
+        const m4 = document.getElementById('miniLangMenu');
         if (m1) m1.innerHTML = html;
         if (m2) m2.innerHTML = html;
         if (m3) m3.innerHTML = html;
@@ -4860,13 +4860,19 @@
         const activeLabel = (meta && meta.shortLabel) || state.lang.toUpperCase();
         const switchAria = t('meta.langSwitchAria');
         const ariaTxt = switchAria && switchAria !== 'meta.langSwitchAria' ? switchAria : 'Switch language';
-        for (const id of ['langBtn', 'mobileLangBtn', 'stageLangBtn', 'ovLangBtn']) {
+        for (const id of ['langBtn', 'mobileLangBtn', 'stageLangBtn']) {
           const btn = document.getElementById(id);
           if (btn) {
             btn.innerHTML = getLangBtnInnerHtml(state.lang, activeLabel);
             btn.setAttribute('aria-label', ariaTxt);
             btn.setAttribute('title', ariaTxt);
           }
+        }
+        const miniLangBtn = document.getElementById('miniLangBtn');
+        if (miniLangBtn) {
+          miniLangBtn.innerHTML = getLangFlagHtml(state.lang);
+          miniLangBtn.setAttribute('aria-label', ariaTxt);
+          miniLangBtn.setAttribute('data-tip', ((meta && meta.nativeName) || activeLabel) + ' · ' + ariaTxt);
         }
         renderLangMenus();
         const bName = t('meta.brandName');
@@ -5834,6 +5840,7 @@
           sidebar.scrollTop = 0;
         }
         if (railTooltip) railTooltip.classList.remove('show');
+        if (typeof closeLangMenus === 'function') closeLangMenus();
         const tip = t('nav.toggleRail');
         const label = tip && tip !== 'nav.toggleRail' ? tip : 'Expand / collapse sidebar ([)';
         for (const btn of [railEdgeBtn, document.getElementById('ovRailToggleBtn')]) {
@@ -5904,6 +5911,10 @@
         const cliTip = stripOrderNum(t('nav.groupEngineering')) || t('nav.ai') || 'Engineering & AI';
         const tokActive = ['tokens', 'dtcg-wcag', 'anti-patterns', 'standards', 'interactions', 'brand'].includes(state.route);
         const cliActive = ['adapters', 'ai'].includes(state.route);
+        const langMeta = typeof I18N.getLocaleMeta === 'function' ? I18N.getLocaleMeta() : null;
+        const switchAria = t('meta.langSwitchAria');
+        const langAria = switchAria && switchAria !== 'meta.langSwitchAria' ? switchAria : 'Switch language';
+        const langTip = ((langMeta && (langMeta.nativeName || langMeta.shortLabel)) || state.lang.toUpperCase()) + ' · ' + langAria;
 
         miniRail.innerHTML =
           '<button type="button" class="mini-rail-btn is-brand" data-mini-cat="all" data-tip="' + escapeHtml(ovTip) + '" aria-label="' + escapeHtml(ovTip) + '">' + BRAND_AUK_SM_SVG + '</button>' +
@@ -5921,6 +5932,7 @@
             '<button type="button" class="mini-rail-btn' + (tokActive ? ' active' : '') + '" data-mini-route="tokens" data-tip="' + escapeHtml(tokTip) + '" aria-label="' + escapeHtml(tokTip) + '">TK</button>' +
             '<button type="button" class="mini-rail-btn' + (cliActive ? ' active' : '') + '" data-mini-route="adapters" data-tip="' + escapeHtml(cliTip) + '" aria-label="' + escapeHtml(cliTip) + '">CLI</button>' +
             '<span class="mini-rail-sep" aria-hidden="true"></span>' +
+            '<button type="button" class="mini-rail-btn" id="miniLangBtn" data-tip="' + escapeHtml(langTip) + '" aria-label="' + escapeHtml(langAria) + '" aria-haspopup="menu" aria-expanded="false">' + getLangFlagHtml(state.lang) + '</button>' +
             '<button type="button" class="mini-rail-btn" id="miniThemeBtn" data-tip="' + (curTheme === 'dark' ? 'Light' : 'Dark') + '" aria-label="Theme">' + themeIconSvg + '</button>' +
           '</div>';
       }
@@ -5945,6 +5957,19 @@
             openCmdPalette();
             return;
           }
+          const langBtn = e.target.closest('#miniLangBtn');
+          if (langBtn) {
+            e.stopPropagation();
+            if (railTooltip) railTooltip.classList.remove('show');
+            const m = document.getElementById('miniLangMenu');
+            if (m) {
+              const r = langBtn.getBoundingClientRect();
+              m.style.left = (r.right + 10) + 'px';
+              m.style.bottom = Math.max(10, window.innerHeight - r.bottom) + 'px';
+            }
+            toggleLangMenu('miniLangMenu', 'miniLangBtn');
+            return;
+          }
           if (e.target.closest('#miniThemeBtn')) {
             toggleTheme();
           }
@@ -5961,6 +5986,7 @@
         });
         miniRail.addEventListener('mouseleave', () => {
           if (railTooltip) railTooltip.classList.remove('show');
+        if (typeof closeLangMenus === 'function') closeLangMenus();
         });
       }
 
@@ -6382,9 +6408,6 @@
         const showingFullText = state.overviewView === 'index'
           ? t('overview.showingIndex', { total: filteredItems.length })
           : t('overview.showing', { shown: shownScored.length, total: filteredItems.length });
-        const curOvTheme = getTheme();
-        const ovLangMeta = typeof I18N.getLocaleMeta === 'function' ? I18N.getLocaleMeta() : null;
-        const ovLangShort = (ovLangMeta && ovLangMeta.shortLabel) || state.lang.toUpperCase();
 
         mainPane.innerHTML =
           '<header class="view-head view-head--overview">' +
@@ -6403,11 +6426,6 @@
                 '</div>' +
               '</div>' +
               '<button class="btn ov-llms-compact" type="button" id="ovCopyLlmsCompact" title="' + escapeHtml(t('overview.copyLlms')) + '">llms.txt ↗</button>' +
-              '<div class="lang-wrap" id="ovLangWrap">' +
-                '<button class="lang-btn" id="ovLangBtn" type="button" aria-label="' + escapeHtml(t('meta.langSwitchAria')) + '" aria-haspopup="menu" aria-expanded="false">' + getLangBtnInnerHtml(state.lang, ovLangShort) + '</button>' +
-                '<div class="lang-menu" id="ovLangMenu" role="menu"></div>' +
-              '</div>' +
-              '<button type="button" class="card-theme-pill is-dual is-icon-only' + (curOvTheme === 'dark' ? ' is-dark-active' : '') + '" id="ovThemeBtn" aria-pressed="' + String(curOvTheme === 'dark') + '" aria-label="' + escapeHtml(t('stage.dualTheme')) + '" title="' + escapeHtml(t('stage.dualTheme')) + '">' + getThemeIconSvg(curOvTheme) + '</button>' +
             '</div>' +
           '</header>' +
 
@@ -6520,24 +6538,6 @@
             ovFilterDrawer.hidden = !state.ovFiltersOpen;
             ovFilterBtn.classList.toggle('active', state.ovFiltersOpen || hasTaxFilter);
             ovFilterBtn.setAttribute('aria-expanded', String(state.ovFiltersOpen));
-          });
-        }
-
-        const ovThemeBtn = document.getElementById('ovThemeBtn');
-        if (ovThemeBtn) ovThemeBtn.addEventListener('click', toggleTheme);
-
-        const ovLangBtn = document.getElementById('ovLangBtn');
-        const ovLangMenu = document.getElementById('ovLangMenu');
-        if (ovLangBtn) {
-          ovLangBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            toggleLangMenu('ovLangMenu', 'ovLangBtn');
-          });
-        }
-        if (ovLangMenu) {
-          ovLangMenu.addEventListener('click', (e) => {
-            const opt = e.target.closest('[data-set-lang]');
-            if (opt) selectLang(opt.dataset.setLang);
           });
         }
 
@@ -8755,12 +8755,10 @@
           miniBtn.innerHTML = iconSvg;
           miniBtn.setAttribute('data-tip', theme === 'dark' ? 'Light' : 'Dark');
         }
-        for (const id of ['stageThemeBtn', 'ovThemeBtn']) {
-          const btn = document.getElementById(id);
-          if (!btn) continue;
-          btn.classList.toggle('is-dark-active', theme === 'dark');
-          btn.setAttribute('aria-pressed', String(theme === 'dark'));
-          if (id === 'ovThemeBtn') btn.innerHTML = iconSvg;
+        const stageBtn = document.getElementById('stageThemeBtn');
+        if (stageBtn) {
+          stageBtn.classList.toggle('is-dark-active', theme === 'dark');
+          stageBtn.setAttribute('aria-pressed', String(theme === 'dark'));
         }
       };
       const applyTheme = (theme) => {
@@ -8778,7 +8776,7 @@
 
       // Language switching via i18n module (popover menu + persisted + URL ?lang= sync + live iframe sync)
       const closeLangMenus = () => {
-        for (const [menuId, btnId] of [['langMenu', 'langBtn'], ['mobileLangMenu', 'mobileLangBtn'], ['stageLangMenu', 'stageLangBtn'], ['ovLangMenu', 'ovLangBtn']]) {
+        for (const [menuId, btnId] of [['langMenu', 'langBtn'], ['mobileLangMenu', 'mobileLangBtn'], ['stageLangMenu', 'stageLangBtn'], ['miniLangMenu', 'miniLangBtn']]) {
           const m = document.getElementById(menuId);
           const b = document.getElementById(btnId);
           if (m) m.classList.remove('open');
@@ -8818,7 +8816,7 @@
         e.stopPropagation();
         toggleLangMenu('mobileLangMenu', 'mobileLangBtn');
       });
-      for (const menuId of ['langMenu', 'mobileLangMenu']) {
+      for (const menuId of ['langMenu', 'mobileLangMenu', 'miniLangMenu']) {
         const menuEl = document.getElementById(menuId);
         if (menuEl) {
           menuEl.addEventListener('click', (e) => {
@@ -8828,7 +8826,7 @@
         }
       }
       document.addEventListener('click', (e) => {
-        if (!e.target.closest('.lang-wrap')) closeLangMenus();
+        if (!e.target.closest('.lang-wrap') && !e.target.closest('#miniLangBtn') && !e.target.closest('#miniLangMenu')) closeLangMenus();
       });
       document.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') closeLangMenus();

@@ -295,6 +295,7 @@ const MIME = {
   '.md': 'text/markdown; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.png': 'image/png',
   '.webp': 'image/webp',
 };
 
@@ -308,9 +309,33 @@ const checkIndex = ${JSON.stringify(checkIndex)};
 const nonSourceLocales = ${JSON.stringify(nonSrcList)};
 (async () => {
   const report = [];
+  const checkFlagSwatches = (d, issues, prefix = '') => {
+    for (const card of d.querySelectorAll('.flag-swatch-card')) {
+      const icon = card.querySelector('.flag-swatch-icon');
+      const meta = card.querySelector('.flag-swatch-meta');
+      if (!icon || !meta) {
+        issues.push({ type: prefix + 'flag-swatch-missing-parts' });
+        continue;
+      }
+      const cardRect = card.getBoundingClientRect();
+      const iconRect = icon.getBoundingClientRect();
+      const metaRect = meta.getBoundingClientRect();
+      if (iconRect.right > metaRect.left + 1) {
+        issues.push({ type: prefix + 'flag-swatch-not-horizontal', iconRight: Math.round(iconRect.right), metaLeft: Math.round(metaRect.left) });
+      }
+      const iconCy = iconRect.top + iconRect.height / 2;
+      const metaCy = metaRect.top + metaRect.height / 2;
+      if (Math.abs(iconCy - metaCy) > 3) {
+        issues.push({ type: prefix + 'flag-swatch-vertical-misaligned', iconCy: Math.round(iconCy), metaCy: Math.round(metaCy) });
+      }
+      if (metaRect.right > cardRect.right + 1) {
+        issues.push({ type: prefix + 'flag-swatch-overflow', metaRight: Math.round(metaRect.right), cardRight: Math.round(cardRect.right) });
+      }
+    }
+  };
 
   if (checkIndex) {
-    for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards']]) {
+    for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [375, '#standards'], [1280, '#brand'], [375, '#brand']]) {
       const ifr = document.createElement('iframe');
       ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
       ifr.src = '/index.html' + hash;
@@ -342,6 +367,29 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
                 issues.push({ type: 'mini-rail-doc-missing', route: rt });
               }
             }
+            if (!mr.querySelector('#miniLangBtn') || !mr.querySelector('#miniThemeBtn')) {
+              issues.push({ type: 'mini-rail-controls-missing' });
+            }
+          }
+          if (d.querySelector('.view-head--overview #ovLangBtn, .view-head--overview #ovThemeBtn')) {
+            issues.push({ type: 'overview-top-right-controls-should-be-removed' });
+          }
+          const railBtn = d.getElementById('railEdgeBtn');
+          const sbEl = d.getElementById('sidebar');
+          if (railBtn && sbEl && sbEl.classList.contains('is-collapsed')) {
+            sbEl.style.transition = 'none';
+            railBtn.click();
+            void sbEl.offsetWidth;
+            const sbRect = sbEl.getBoundingClientRect();
+            for (const el of sbEl.querySelectorAll('.sb-head .brand, .sb-head .lang-btn, .sb-head #themeBtn')) {
+              const r = el.getBoundingClientRect();
+              if (r.right > sbRect.right + 0.5 || r.left < -0.5) {
+                issues.push({ type: 'sb-head-clipped', cls: el.id || el.className, right: Math.round(r.right), sbRight: Math.round(sbRect.right) });
+              }
+            }
+            railBtn.click();
+            void sbEl.offsetWidth;
+            sbEl.style.transition = '';
           }
         }
 
@@ -475,12 +523,15 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         const rogueBtns = d.querySelectorAll('.spec-table button');
         if (rogueBtns.length > 0) issues.push({ type: 'unescaped-html-button-in-table', count: rogueBtns.length });
       }
+      if (hash === '#standards') {
+        checkFlagSwatches(d, issues);
+      }
       if (issues.length) report.push({ target: 'index.html' + hash + '@' + w, issues });
       ifr.remove();
     }
     // Multi-locale i18n completeness + zero-CJK-leak + layout regression check
     for (const loc of nonSourceLocales) {
-      for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
+      for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#brand'], [375, '#brand'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
         const ifr = document.createElement('iframe');
         ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
         ifr.src = '/index.html?lang=' + loc.code + hash;
@@ -508,6 +559,9 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
               issues.push({ type: loc.code + '-wall-btn-cramped', right: Math.round(btn.getBoundingClientRect().right), cellRight: Math.round(cr.right) });
             }
           }
+        }
+        if (hash === '#standards') {
+          checkFlagSwatches(d, issues, loc.code + '-');
         }
         if (hash.startsWith('#card:')) {
           const vh = d.querySelector('.view-head--card');
