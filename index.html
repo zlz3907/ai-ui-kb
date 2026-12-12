@@ -7710,7 +7710,7 @@
                     const subTxt = (catObj ? catTitle(catObj) : c.categoryLabel) + (itemScenarios(c).length ? ' · ' + itemScenarios(c).slice(0, 2).join(' · ') : '');
                     return '<article class="home-show-card' + (idx === 0 ? ' is-lead' : '') + '" data-route="card:' + c.id + '">' +
                       '<div class="home-show-vp" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" data-fixed-dark="' + isFixedDark + '" data-skel-tone="' + (isDarkNow ? 'dark' : 'light') + '" style="background:' + bgNow + ';">' +
-                        '<img class="home-show-thumb" src="' + thumbNow + '" data-thumb-light="' + thumbLight + '" data-thumb-dark="' + thumbDark + '" alt="' + escapeHtml(itemTitle(c)) + '" loading="eager" decoding="async" />' +
+                        '<img class="home-show-thumb" src="' + thumbNow + '" data-thumb-light="' + thumbLight + '" data-thumb-dark="' + thumbDark + '" alt="' + escapeHtml(itemTitle(c)) + '" loading="eager" />' +
                       '</div>' +
                       '<div class="home-show-foot">' +
                         '<div style="min-width:0;flex:1;">' +
@@ -7964,7 +7964,7 @@
 
         let renderedCount = shownScored.length;
 
-        const renderWallCellMarkup = (c, res, flexStyle, idx = 0) => {
+        const renderWallCellMarkup = (c, res, flexStyle, idx = 0, eagerLoad = (idx < 36)) => {
           const asp = getItemAspect(c);
           const bgLight = c.stageBg;
           const bgDark = getStageBg(c, 'dark');
@@ -7996,7 +7996,7 @@
           return (
             '<article class="wall-cell"' + (flexStyle ? ' style="' + flexStyle + '"' : '') + '>' +
               '<div class="wall-viewport" data-route="card:' + c.id + '" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" data-fixed-dark="' + (isDarkOnly ? '1' : '0') + '" data-skel-tone="' + (isDarkNow ? 'dark' : 'light') + '" style="background:' + bgNow + ';aspect-ratio:' + asp.vw + ' / ' + asp.vh + ';">' +
-                '<img class="wall-thumb" src="' + thumbNow + '" data-thumb-light="' + thumbLight + '" data-thumb-dark="' + thumbDark + '" data-fallback-src="./' + c.file + '?embed=1&theme=' + curTheme + '&lang=' + state.lang + '" data-vw="' + asp.vw + '" data-vh="' + asp.vh + '" alt="' + escapeHtml(itemTitle(c)) + '" loading="' + (idx < 36 ? 'eager' : 'lazy') + '" decoding="async"' + (idx < 4 ? ' fetchpriority="high"' : '') + ' />' +
+                '<img class="wall-thumb" src="' + thumbNow + '" data-thumb-light="' + thumbLight + '" data-thumb-dark="' + thumbDark + '" data-fallback-src="./' + c.file + '?embed=1&theme=' + curTheme + '&lang=' + state.lang + '" data-vw="' + asp.vw + '" data-vh="' + asp.vh + '" alt="' + escapeHtml(itemTitle(c)) + '" loading="' + (eagerLoad ? 'eager' : 'lazy') + '"' + (idx < 4 ? ' fetchpriority="high"' : '') + ' />' +
               '</div>' +
               '<div class="wall-caption">' +
                 '<div class="wall-cap-head">' +
@@ -8397,6 +8397,7 @@
           if (isAppending || renderedCount >= scoredItems.length || !boardEl) return;
           isAppending = true;
           const chunkSize = step > 24 ? 24 : step;
+          const batchEager = step <= 24;
           const nextCount = Math.min(scoredItems.length, renderedCount + chunkSize);
           const remainingAfterThis = Math.max(0, step - chunkSize);
           const nextSlice = scoredItems.slice(renderedCount, nextCount);
@@ -8416,7 +8417,7 @@
                   if (colHeights[i] < colHeights[minIdx]) minIdx = i;
                 }
                 const asp = getItemAspect(entry.item);
-                colHtml[minIdx] += renderWallCellMarkup(entry.item, entry.res, '', prevCount + offset);
+                colHtml[minIdx] += renderWallCellMarkup(entry.item, entry.res, '', prevCount + offset, batchEager);
                 colHeights[minIdx] += Math.round(280 * (asp.vh / asp.vw)) + 76;
               });
               cols.forEach((col, i) => {
@@ -8432,7 +8433,7 @@
             activePackKey = plan.packKey;
             const newHtml = nextSlice.map((e, offset) => {
               const idx = prevCount + offset;
-              return renderWallCellMarkup(e.item, e.res, 'flex:' + plan.flexes[idx] + ';max-width:100%;', idx);
+              return renderWallCellMarkup(e.item, e.res, 'flex:' + plan.flexes[idx] + ';max-width:100%;', idx, batchEager);
             }).join('');
             boardEl.insertAdjacentHTML('beforeend', newHtml);
             const cells = boardEl.children;
