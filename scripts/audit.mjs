@@ -430,6 +430,30 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
             if (allBtnReset) allBtnReset.click();
           }
         }
+        if (d.getElementById('ovInfoDrawer')) {
+          issues.push({ type: 'overview-legacy-inline-info-drawer-present' });
+        }
+        const ovInfoBtnEl = d.getElementById('ovInfoBtn');
+        const aboutBackdropEl = d.getElementById('aboutBackdrop');
+        if (!ovInfoBtnEl || !aboutBackdropEl) {
+          issues.push({ type: 'overview-about-modal-missing' });
+        } else if (w >= 1280) {
+          ovInfoBtnEl.click();
+          if (!aboutBackdropEl.classList.contains('open')) {
+            issues.push({ type: 'overview-about-modal-did-not-open' });
+          } else {
+            const abBody = d.getElementById('aboutBody');
+            if (abBody && abBody.querySelector('.btn, button')) {
+              issues.push({ type: 'overview-about-modal-should-not-have-buttons' });
+            }
+            const abDlg = aboutBackdropEl.querySelector('.about-dialog');
+            if (abDlg && abDlg.getBoundingClientRect().right > w + 1) {
+              issues.push({ type: 'overview-about-modal-overflow' });
+            }
+            const abClose = d.getElementById('aboutCloseBtn');
+            if (abClose) abClose.click();
+          }
+        }
         if (d.querySelector('.wall-hover-bar') || d.querySelector('.wall-open-badge')) {
           issues.push({ type: 'overview-redundant-hover-chrome-present' });
         }

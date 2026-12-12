@@ -3997,6 +3997,164 @@
 
     .cmd-backdrop.open { display: flex; }
 
+    .about-backdrop {
+      align-items: center;
+      padding: 24px 16px;
+      z-index: 92;
+    }
+
+    .about-dialog {
+      width: 560px;
+      max-width: 100%;
+      max-height: min(84vh, 660px);
+      background: var(--wb-bg);
+      border: 1px solid var(--wb-border-strong);
+      border-radius: var(--kb-radius-md);
+      box-shadow: var(--kb-shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .about-head {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--wb-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .about-head-main {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .about-head-main .brand-mark--about {
+      width: 34px;
+      height: 28px;
+      flex-shrink: 0;
+      color: var(--wb-text);
+    }
+
+    .about-title-wrap {
+      min-width: 0;
+    }
+
+    .about-title {
+      font-size: 16px;
+      font-weight: 750;
+      letter-spacing: -0.01em;
+      color: var(--wb-text);
+      line-height: 1.25;
+    }
+
+    .about-kicker {
+      margin-top: 2px;
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      color: var(--wb-text-3);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .about-close-btn {
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
+      color: var(--wb-text-2);
+      font-size: 17px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .about-close-btn:hover {
+      background: var(--wb-bg-hover);
+      border-color: var(--wb-border-strong);
+      color: var(--wb-text);
+    }
+
+    .about-body {
+      padding: 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .about-lead {
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: var(--wb-text-2);
+    }
+
+    .about-pillars {
+      display: flex;
+      flex-direction: column;
+      border: 1px solid var(--wb-border);
+      border-radius: var(--kb-radius-sm);
+      background: var(--wb-bg-subtle);
+      overflow: hidden;
+    }
+
+    .about-pillar {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--wb-border);
+      min-width: 0;
+    }
+
+    .about-pillar:last-child { border-bottom: 0; }
+
+    .about-pillar-num {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--wb-accent);
+      background: var(--wb-accent-soft);
+      border-radius: 6px;
+      padding: 2px 7px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .about-pillar-title {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--wb-text);
+      margin-bottom: 3px;
+    }
+
+    .about-pillar-desc {
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--wb-text-2);
+    }
+
+    .about-foot-meta {
+      padding: 11px 20px;
+      border-top: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      color: var(--wb-text-3);
+      text-align: center;
+    }
+
     .cmd-dialog {
       width: 680px;
       max-width: 100%;
@@ -5777,6 +5935,13 @@
       <div class="cmd-foot" id="cmdFoot"></div>
     </div>
   </div>
+  <div class="cmd-backdrop about-backdrop" id="aboutBackdrop" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
+    <div class="about-dialog">
+      <div class="about-head" id="aboutHead"></div>
+      <div class="about-body" id="aboutBody"></div>
+      <div class="about-foot-meta" id="aboutFootMeta"></div>
+    </div>
+  </div>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="./i18n/i18n.js?v=3.5.2"></script>
@@ -5928,7 +6093,6 @@
         codeTab: 'snippet', // snippet | full | vue3
         cardInfoOpen: false,
         specExpanded: false,
-        ovInfoOpen: false,
         ovFiltersOpen: false,
         search: '',
         openGroups: new Set(),
@@ -8134,7 +8298,7 @@
               '<h1 class="view-title" title="' + escapeHtml(t('overview.title')) + '">' + t('overview.title') + '</h1>' +
               '<span class="ov-ver-badge">v3.5 · ' + ALL_ITEMS.length + '</span>' +
               '<button type="button" class="card-info-btn ov-guide-btn" data-route="quickstart" title="' + escapeHtml(t('nav.quickstart')) + '">' + RAIL_GUIDE_SVG + '<span>' + escapeHtml(t('nav.quickstartShort')) + '</span></button>' +
-              '<button type="button" class="card-info-btn' + (state.ovInfoOpen ? ' active' : '') + '" id="ovInfoBtn" aria-expanded="' + Boolean(state.ovInfoOpen) + '" title="' + escapeHtml(t('overview.infoBtn')) + '">ⓘ <span>' + escapeHtml(t('overview.infoBtn')) + '</span></button>' +
+              '<button type="button" class="card-info-btn" id="ovInfoBtn" aria-haspopup="dialog" title="' + escapeHtml(t('overview.infoBtn')) + '">ⓘ <span>' + escapeHtml(t('overview.infoBtn')) + '</span></button>' +
             '</div>' +
             '<div class="ov-bar-right">' +
               '<div class="search-wrap ov-search-wrap">' +
@@ -8148,23 +8312,6 @@
               '<button class="btn ov-llms-compact" type="button" id="ovCopyLlmsCompact" title="' + escapeHtml(t('overview.copyLlms')) + '">llms.txt ↗</button>' +
             '</div>' +
           '</header>' +
-
-          '<div class="card-info-drawer" id="ovInfoDrawer"' + (state.ovInfoOpen ? '' : ' hidden') + '>' +
-            '<div class="overview-hero-row">' +
-              '<span class="brand-mark brand-mark--hero" aria-hidden="true">' + BRAND_AUK_HERO_SVG + '</span>' +
-              '<div class="card-info-main">' +
-                '<div class="card-info-title-row">' +
-                  '<span>AUK v3.5 · ' + ALL_ITEMS.length + ' CURATED DEMOS · 5-DIM TAXONOMY · DUAL THEME</span>' +
-                '</div>' +
-                '<p class="card-info-sub">' + t('overview.subtitleHtml', { total: ALL_ITEMS.length }) + '</p>' +
-              '</div>' +
-            '</div>' +
-            '<div class="card-info-meta">' +
-              '<button class="btn btn-primary" type="button" data-route="quickstart">' + escapeHtml(t('nav.quickstart')) + '</button>' +
-              '<button class="btn" type="button" id="ovCopyLlms">' + t('overview.copyLlms') + '</button>' +
-              '<button class="btn" type="button" data-route="ai">' + t('overview.skillCliBtn') + '</button>' +
-            '</div>' +
-          '</div>' +
 
           '<section class="overview-band">' +
             '<div class="ov-cat-bar">' +
@@ -8267,14 +8414,8 @@
         renderLangMenus();
 
         const ovInfoBtn = document.getElementById('ovInfoBtn');
-        const ovInfoDrawer = document.getElementById('ovInfoDrawer');
-        if (ovInfoBtn && ovInfoDrawer) {
-          ovInfoBtn.addEventListener('click', () => {
-            state.ovInfoOpen = !state.ovInfoOpen;
-            ovInfoDrawer.hidden = !state.ovInfoOpen;
-            ovInfoBtn.classList.toggle('active', state.ovInfoOpen);
-            ovInfoBtn.setAttribute('aria-expanded', String(state.ovInfoOpen));
-          });
+        if (ovInfoBtn) {
+          ovInfoBtn.addEventListener('click', () => openAboutModal());
         }
 
         const ovFilterBtn = document.getElementById('ovFilterBtn');
@@ -8327,8 +8468,6 @@
         }
 
         const copyLlmsAction = () => copyText(RAW_BASE + 'llms.txt', t('overview.copiedLlms'));
-        const ovCopyBtn = document.getElementById('ovCopyLlms');
-        if (ovCopyBtn) ovCopyBtn.addEventListener('click', copyLlmsAction);
         const ovCopyCompact = document.getElementById('ovCopyLlmsCompact');
         if (ovCopyCompact) ovCopyCompact.addEventListener('click', copyLlmsAction);
         const ovAllBtn = document.getElementById('ovAllBtn');
@@ -10778,6 +10917,50 @@
         cmdBackdrop.classList.remove('open');
       }
 
+      const aboutBackdrop = document.getElementById('aboutBackdrop');
+      function openAboutModal() {
+        if (!aboutBackdrop) return;
+        const aboutHead = document.getElementById('aboutHead');
+        const aboutBody = document.getElementById('aboutBody');
+        const aboutFootMeta = document.getElementById('aboutFootMeta');
+        const totalCount = ALL_ITEMS.length;
+        if (aboutHead) {
+          aboutHead.innerHTML =
+            '<div class="about-head-main">' +
+              '<span class="brand-mark brand-mark--about" aria-hidden="true">' + BRAND_AUK_SM_SVG + '</span>' +
+              '<div class="about-title-wrap">' +
+                '<div class="about-title" id="aboutModalTitle">' + escapeHtml(t('overview.aboutTitle')) + '</div>' +
+                '<div class="about-kicker">AUK v3.6 · ' + totalCount + ' DEMOS · W3C DTCG 2025.10</div>' +
+              '</div>' +
+            '</div>' +
+            '<button class="about-close-btn" id="aboutCloseBtn" type="button" aria-label="Close">×</button>';
+          const closeBtn = document.getElementById('aboutCloseBtn');
+          if (closeBtn) closeBtn.addEventListener('click', closeAboutModal);
+        }
+        if (aboutBody) {
+          aboutBody.innerHTML =
+            '<p class="about-lead">' + escapeHtml(t('overview.aboutLead')) + '</p>' +
+            '<div class="about-pillars">' +
+              '<div class="about-pillar"><span class="about-pillar-num">01</span><div style="min-width:0;"><div class="about-pillar-title">' + escapeHtml(t('overview.aboutP1Title', { total: totalCount })) + '</div><div class="about-pillar-desc">' + escapeHtml(t('overview.aboutP1Body')) + '</div></div></div>' +
+              '<div class="about-pillar"><span class="about-pillar-num">02</span><div style="min-width:0;"><div class="about-pillar-title">' + escapeHtml(t('overview.aboutP2Title')) + '</div><div class="about-pillar-desc">' + escapeHtml(t('overview.aboutP2Body')) + '</div></div></div>' +
+              '<div class="about-pillar"><span class="about-pillar-num">03</span><div style="min-width:0;"><div class="about-pillar-title">' + escapeHtml(t('overview.aboutP3Title')) + '</div><div class="about-pillar-desc">' + escapeHtml(t('overview.aboutP3Body')) + '</div></div></div>' +
+            '</div>';
+        }
+        if (aboutFootMeta) {
+          aboutFootMeta.textContent = t('overview.aboutMeta');
+        }
+        aboutBackdrop.classList.add('open');
+      }
+      function closeAboutModal() {
+        if (!aboutBackdrop) return;
+        aboutBackdrop.classList.remove('open');
+      }
+      if (aboutBackdrop) {
+        aboutBackdrop.addEventListener('click', (e) => {
+          if (e.target === aboutBackdrop) closeAboutModal();
+        });
+      }
+
       const openCmdBtn = document.getElementById('openCmdBtn');
       if (openCmdBtn) openCmdBtn.addEventListener('click', () => openCmdPalette());
       const mobileCmdBtn = document.getElementById('mobileCmdBtn');
@@ -10880,6 +11063,10 @@
           }
         }
         if (e.key === 'Escape') {
+          if (aboutBackdrop && aboutBackdrop.classList.contains('open')) {
+            closeAboutModal();
+            return;
+          }
           if (cmdBackdrop && cmdBackdrop.classList.contains('open')) {
             closeCmdPalette();
             return;
