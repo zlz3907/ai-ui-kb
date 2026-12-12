@@ -473,11 +473,40 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
           }
         }
       }
-      if (hash === '#tokens' || hash === '#dtcg-wcag' || hash === '#anti-patterns' || hash === '#standards') {
+      if (['#quickstart', '#tokens', '#dtcg-wcag', '#anti-patterns', '#standards', '#brand'].includes(hash)) {
         if (w >= 1024) {
           const sn = d.querySelector('.doc-subnav');
           if (!sn || sn.getBoundingClientRect().top > 2) {
             issues.push({ type: 'doc-subnav-not-pinned-at-top', top: sn ? Math.round(sn.getBoundingClientRect().top) : -1 });
+          }
+        }
+        if (w >= 1200) {
+          const mp = d.getElementById('mainPane');
+          const snInner = d.querySelector('.doc-subnav-inner');
+          const vhInner = d.querySelector('.view-head--doc > div:first-child');
+          const docBody = d.querySelector('.doc-body');
+          if (mp && snInner && vhInner && docBody) {
+            const mpRect = mp.getBoundingClientRect();
+            const bodyRect = docBody.getBoundingClientRect();
+            const snRect = snInner.getBoundingClientRect();
+            const vhRect = vhInner.getBoundingClientRect();
+            const leftGap = bodyRect.left - mpRect.left;
+            const rightGap = mpRect.right - bodyRect.right;
+            if (Math.abs(leftGap - rightGap) > 4) {
+              issues.push({ type: 'doc-body-not-centered', leftGap: Math.round(leftGap), rightGap: Math.round(rightGap) });
+            }
+            if (Math.abs(snRect.left - bodyRect.left) > 2 || Math.abs(vhRect.left - bodyRect.left) > 2) {
+              issues.push({ type: 'doc-column-edges-misaligned', snLeft: Math.round(snRect.left), vhLeft: Math.round(vhRect.left), bodyLeft: Math.round(bodyRect.left) });
+            }
+            const segGroup = snInner.querySelector('.seg-group');
+            const segBtns = segGroup ? Array.from(segGroup.querySelectorAll('.seg-btn')) : [];
+            if (segGroup && segBtns.length && segGroup.scrollWidth <= segGroup.clientWidth + 1) {
+              const sgRect = segGroup.getBoundingClientRect();
+              const lastRect = segBtns[segBtns.length - 1].getBoundingClientRect();
+              if (sgRect.right - lastRect.right > 18) {
+                issues.push({ type: 'doc-subnav-empty-right-stretch', gap: Math.round(sgRect.right - lastRect.right) });
+              }
+            }
           }
         }
       }

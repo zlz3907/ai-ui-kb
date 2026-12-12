@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./tokens/tokens.css" />
   <style>
     :root {
+      --wb-doc-max-w: 1120px;
       --wb-sidebar-w: 300px;
       --wb-rail-w: 56px;
       --wb-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
@@ -1162,10 +1163,11 @@
       }
     }
 
-    /* Documentation view header: stack lightweight icon+text inline links under .view-sub */
+    /* Documentation view header: centered reading column matching .doc-body */
     .view-head--doc {
+      padding: 24px 0 22px;
       flex-direction: column;
-      align-items: flex-start;
+      align-items: stretch;
       justify-content: flex-start;
       gap: 0;
     }
@@ -1173,6 +1175,9 @@
     .view-head--doc > div:first-child {
       flex: none;
       width: 100%;
+      max-width: var(--wb-doc-max-w);
+      margin: 0 auto;
+      padding: 0 32px;
       min-width: 0;
     }
 
@@ -2775,22 +2780,30 @@
       top: 0;
       z-index: 25;
       min-height: 48px;
-      padding: 8px 32px;
+      padding: 0;
       border-bottom: 1px solid var(--wb-border);
       background: var(--wb-bg);
-      display: flex;
-      align-items: center;
-      gap: 8px;
       min-width: 0;
       max-width: 100%;
       overflow-x: hidden;
     }
+    .doc-subnav-inner {
+      width: 100%;
+      max-width: var(--wb-doc-max-w);
+      margin: 0 auto;
+      padding: 8px 32px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
     .doc-subnav .seg-group {
       flex-wrap: nowrap;
       overflow-x: auto;
+      width: fit-content;
       max-width: 100%;
       min-width: 0;
-      flex: 1 1 0%;
+      flex: 0 1 auto;
       scrollbar-width: none;
     }
     .doc-subnav .seg-group::-webkit-scrollbar { display: none; }
@@ -2830,8 +2843,9 @@
     }
 
     .doc-body {
-      padding: 28px 32px 48px;
-      max-width: 980px;
+      padding: 28px 32px 56px;
+      max-width: var(--wb-doc-max-w);
+      margin: 0 auto;
       width: 100%;
       min-width: 0;
       display: flex;
@@ -3997,8 +4011,9 @@
       .sidebar.is-collapsed .sb-full { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
       .sidebar.open { transform: translateX(0); }
       .drawer-backdrop.open { display: block; }
-      .view-head, .toolbar, .overview-band, .doc-subnav, .doc-body, .pager { padding-left: 16px; padding-right: 16px; }
-      .doc-subnav { position: static; }
+      .view-head, .toolbar, .overview-band, .doc-subnav-inner, .view-head--doc > div:first-child, .doc-body, .pager { padding-left: 16px; padding-right: 16px; }
+      .view-head--doc { padding-left: 0; padding-right: 0; }
+      .doc-subnav { padding: 0; position: static; }
       .brand-mark--hero { width: 46px; height: 36px; }
       .overview-hero-row { gap: 11px; }
       .cmd-backdrop { padding-top: 24px; }
@@ -8545,11 +8560,13 @@
               ['brand', 'nav.brand']
             ];
         return '<nav class="doc-subnav" aria-label="Section sub-navigation">' +
-          '<button type="button" class="doc-subnav-back" data-route="overview" title="' + escapeHtml(t('stage.backCatalog')) + '" aria-label="' + escapeHtml(t('stage.backCatalog')) + '">←</button>' +
-          '<div class="seg-group" role="tablist">' +
-            tabs.map(([rt, key]) =>
-              '<button type="button" class="seg-btn' + (state.route === rt ? ' active' : '') + '" data-route="' + rt + '">' + escapeHtml(t(key)) + '</button>'
-            ).join('') +
+          '<div class="doc-subnav-inner">' +
+            '<button type="button" class="doc-subnav-back" data-route="overview" title="' + escapeHtml(t('stage.backCatalog')) + '" aria-label="' + escapeHtml(t('stage.backCatalog')) + '">←</button>' +
+            '<div class="seg-group" role="tablist">' +
+              tabs.map(([rt, key]) =>
+                '<button type="button" class="seg-btn' + (state.route === rt ? ' active' : '') + '" data-route="' + rt + '">' + escapeHtml(t(key)) + '</button>'
+              ).join('') +
+            '</div>' +
           '</div>' +
         '</nav>';
       }
