@@ -393,11 +393,42 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
       if (hash === '#overview') {
         if (d.querySelector('.ia-strip')) issues.push({ type: 'overview-legacy-ia-strip-present' });
         if (d.querySelector('.overview-cats')) issues.push({ type: 'overview-clipped-cat-strip-present' });
-        const ovCatSel = d.getElementById('ovCatSelect');
-        if (!ovCatSel || ovCatSel.options.length < 15) {
-          issues.push({ type: 'overview-cat-select-missing' });
-        } else if (ovCatSel.getBoundingClientRect().right > w + 1) {
-          issues.push({ type: 'overview-cat-select-clipped', right: Math.round(ovCatSel.getBoundingClientRect().right), w });
+        if (d.getElementById('ovCatSelect') || d.getElementById('ovCatResetBtn')) {
+          issues.push({ type: 'overview-legacy-native-cat-select-present' });
+        }
+        const ovAllBtn = d.getElementById('ovAllBtn');
+        const ovCatBtn = d.getElementById('ovCatBtn');
+        const ovCatMenu = d.getElementById('ovCatMenu');
+        if (!ovAllBtn || !ovCatBtn || !ovCatMenu || ovCatMenu.querySelectorAll('.ov-cat-opt').length < 15) {
+          issues.push({ type: 'overview-custom-cat-dropdown-missing' });
+        } else {
+          if (ovAllBtn.textContent.includes('✕')) {
+            issues.push({ type: 'overview-all-btn-has-close-x' });
+          }
+          if (ovAllBtn.getBoundingClientRect().right > ovCatBtn.getBoundingClientRect().left + 2) {
+            issues.push({ type: 'overview-all-btn-not-before-cat-dropdown' });
+          }
+          if (ovCatBtn.getBoundingClientRect().right > w + 1) {
+            issues.push({ type: 'overview-cat-btn-clipped', right: Math.round(ovCatBtn.getBoundingClientRect().right), w });
+          }
+          ovCatBtn.click();
+          const openedMenu = d.getElementById('ovCatMenu');
+          if (!openedMenu || !openedMenu.classList.contains('open')) {
+            issues.push({ type: 'overview-cat-menu-did-not-open' });
+          } else {
+            const mr = openedMenu.getBoundingClientRect();
+            if (mr.left < -0.5 || mr.right > w + 0.5) {
+              issues.push({ type: 'overview-cat-menu-overflow', left: Math.round(mr.left), right: Math.round(mr.right), w });
+            }
+            const tplOpt = openedMenu.querySelector('[data-ocat-opt="templates"]');
+            if (tplOpt) tplOpt.click();
+            const catBtnAfter = d.getElementById('ovCatBtn');
+            if (!catBtnAfter || !catBtnAfter.classList.contains('is-active')) {
+              issues.push({ type: 'overview-cat-select-did-not-activate' });
+            }
+            const allBtnReset = d.getElementById('ovAllBtn');
+            if (allBtnReset) allBtnReset.click();
+          }
         }
         if (d.querySelector('.wall-hover-bar') || d.querySelector('.wall-open-badge')) {
           issues.push({ type: 'overview-redundant-hover-chrome-present' });
