@@ -598,6 +598,9 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         }
       }
       if (['#quickstart', '#tokens', '#dtcg-wcag', '#anti-patterns', '#standards', '#brand'].includes(hash)) {
+        if (d.querySelector('.doc-subnav-back')) {
+          issues.push({ type: 'doc-subnav-unexpected-back-button' });
+        }
         if (w >= 1024) {
           const sn = d.querySelector('.doc-subnav');
           if (!sn || sn.getBoundingClientRect().top > 2) {
