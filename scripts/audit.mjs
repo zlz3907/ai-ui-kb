@@ -481,11 +481,14 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
           const mr = d.getElementById('miniRail');
           if (mr) {
             for (const rt of ['quickstart', 'tokens', 'adapters']) {
-              if (!mr.querySelector('[data-mini-route="' + rt + '"]')) {
+              const btn = mr.querySelector('[data-mini-route="' + rt + '"]');
+              if (!btn) {
                 issues.push({ type: 'mini-rail-doc-missing', route: rt });
+              } else if (!btn.querySelector('svg')) {
+                issues.push({ type: 'mini-rail-foot-icon-missing', route: rt });
               }
             }
-            if (!mr.querySelector('#miniLangBtn') || !mr.querySelector('#miniThemeBtn')) {
+            if (!mr.querySelector('#miniLangBtn svg') || !mr.querySelector('#miniThemeBtn svg')) {
               issues.push({ type: 'mini-rail-controls-missing' });
             } else {
               const mlb = mr.querySelector('#miniLangBtn');
