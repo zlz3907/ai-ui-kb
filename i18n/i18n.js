@@ -4,7 +4,7 @@
  */
 (function (global) {
   const STORAGE_KEY = 'ai-ui-kb-lang';
-  const ASSET_VER = '3.5.2';
+  const ASSET_VER = '3.6.1';
 
   const DEFAULT_CONFIG = {
     defaultLocale: 'zh',
@@ -125,7 +125,7 @@
     if (!isSupported(code)) return Promise.resolve(null);
     if (dicts[code]) return Promise.resolve(dicts[code]);
     if (!dictPromises[code]) {
-      dictPromises[code] = fetch(baseDir + code + '.json?v=' + ASSET_VER)
+      dictPromises[code] = fetch(baseDir + code + '.json?v=' + ASSET_VER, { cache: 'no-cache' })
         .then((res) => (res.ok ? res.json() : {}))
         .then((data) => { dicts[code] = data || {}; return dicts[code]; })
         .catch(() => ({}));
@@ -138,7 +138,7 @@
     if (!meta || meta.isSource) return Promise.resolve(null);
     if (registryDicts[code]) return Promise.resolve(registryDicts[code]);
     if (!registryPromises[code]) {
-      registryPromises[code] = fetch(baseDir + 'registry.' + code + '.json?v=' + ASSET_VER)
+      registryPromises[code] = fetch(baseDir + 'registry.' + code + '.json?v=' + ASSET_VER, { cache: 'no-cache' })
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => { if (data) registryDicts[code] = data; return data; })
         .catch(() => null);
@@ -167,7 +167,7 @@
     const earlyAssets = ensureLocaleAssets(initialGuess);
 
     try {
-      const res = await fetch(baseDir + 'locales.json?v=' + ASSET_VER);
+      const res = await fetch(baseDir + 'locales.json?v=' + ASSET_VER, { cache: 'no-cache' });
       if (res.ok) {
         const loaded = await res.json();
         if (loaded && Array.isArray(loaded.locales) && loaded.locales.length) {
