@@ -335,7 +335,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
   };
 
   if (checkIndex) {
-    for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [375, '#standards'], [1280, '#brand'], [375, '#brand']]) {
+    for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#quickstart'], [375, '#quickstart'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [375, '#standards'], [1280, '#brand'], [375, '#brand']]) {
       const ifr = document.createElement('iframe');
       ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
       ifr.src = '/index.html' + hash;
@@ -345,7 +345,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
       const win = ifr.contentWindow;
       const issues = [];
       if (d.documentElement.scrollWidth > w + 1) issues.push({ type: 'index-overflow-x', sw: d.documentElement.scrollWidth, w });
-      for (const el of d.querySelectorAll('.seg-btn, .btn')) {
+      for (const el of d.querySelectorAll('.seg-btn, .btn, .qs-tone-btn, .qs-tab-btn, .qs-comp-pill')) {
         const cs = win.getComputedStyle(el);
         if (cs.display === 'none') continue;
         const r = el.getBoundingClientRect();
@@ -362,7 +362,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
           }
           const mr = d.getElementById('miniRail');
           if (mr) {
-            for (const rt of ['tokens', 'adapters']) {
+            for (const rt of ['quickstart', 'tokens', 'adapters']) {
               if (!mr.querySelector('[data-mini-route="' + rt + '"]')) {
                 issues.push({ type: 'mini-rail-doc-missing', route: rt });
               }
@@ -535,12 +535,30 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
       if (hash === '#standards') {
         checkFlagSwatches(d, issues);
       }
+      if (hash === '#quickstart' && w >= 1024) {
+        const flowCount = d.querySelectorAll('.qs-flow-card').length;
+        const toneCount = d.querySelectorAll('.qs-tone-btn').length;
+        const addBtn = d.getElementById('qsAddKitCartBtn');
+        const preEl = d.getElementById('qsKitPromptPre');
+        const biTab = d.querySelector('[data-qs-scenario="bi"]');
+        if (flowCount !== 3 || toneCount !== 4 || !addBtn || !preEl || !biTab) {
+          issues.push({ type: 'quickstart-sections-incomplete', flowCount, toneCount, hasAdd: Boolean(addBtn) });
+        } else {
+          const beforeTxt = preEl.textContent;
+          biTab.click();
+          const afterPre = d.getElementById('qsKitPromptPre');
+          const afterTxt = afterPre ? afterPre.textContent : '';
+          if (!afterTxt || afterTxt === beforeTxt) {
+            issues.push({ type: 'quickstart-scenario-did-not-update' });
+          }
+        }
+      }
       if (issues.length) report.push({ target: 'index.html' + hash + '@' + w, issues });
       ifr.remove();
     }
     // Multi-locale i18n completeness + zero-CJK-leak + layout regression check
     for (const loc of nonSourceLocales) {
-      for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#brand'], [375, '#brand'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
+      for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#quickstart'], [375, '#quickstart'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#brand'], [375, '#brand'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
         const ifr = document.createElement('iframe');
         ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
         ifr.src = '/index.html?lang=' + loc.code + hash;
