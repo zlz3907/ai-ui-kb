@@ -369,6 +369,15 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
             }
             if (!mr.querySelector('#miniLangBtn') || !mr.querySelector('#miniThemeBtn')) {
               issues.push({ type: 'mini-rail-controls-missing' });
+            } else {
+              const mlb = mr.querySelector('#miniLangBtn');
+              const mlm = d.getElementById('miniLangMenu');
+              mlb.click();
+              mr.dispatchEvent(new win.MouseEvent('mouseleave', { bubbles: false }));
+              if (!mlm || !mlm.classList.contains('open')) {
+                issues.push({ type: 'mini-lang-menu-closed-on-rail-mouseleave' });
+              }
+              d.body.click();
             }
           }
           if (d.querySelector('.view-head--overview #ovLangBtn, .view-head--overview #ovThemeBtn')) {
