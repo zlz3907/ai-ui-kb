@@ -491,6 +491,16 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
             }
           }
         }
+        if (hash.startsWith('#card:')) {
+          const vh = d.querySelector('.view-head--card');
+          const vt = vh && vh.querySelector('.view-title');
+          if (vh && vh.scrollWidth > vh.clientWidth + 1) {
+            issues.push({ type: loc.code + '-card-header-overflow', sw: vh.scrollWidth, cw: vh.clientWidth });
+          }
+          if (vt && vt.getBoundingClientRect().width < 40) {
+            issues.push({ type: loc.code + '-card-title-crushed', w: Math.round(vt.getBoundingClientRect().width) });
+          }
+        }
         if (loc.code === 'en' && hash.startsWith('#card:')) {
           const specText = d.querySelector('.spec-strip')?.innerText || '';
           if (!/Target Scenarios & Guardrails/i.test(specText) || !specText.includes('Best for:') || !specText.includes('Avoid when:')) {
