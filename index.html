@@ -2495,6 +2495,43 @@
     /* ========================================================================
        Docs / Tokens / Interactions / Adapters / Roadmap Flat Views
        ======================================================================== */
+    .doc-subnav {
+      padding: 8px 32px;
+      border-bottom: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+    .doc-subnav .seg-group {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      max-width: 100%;
+      scrollbar-width: none;
+    }
+    .doc-subnav .seg-group::-webkit-scrollbar { display: none; }
+    .doc-subnav-back {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      border: 1px solid var(--wb-border);
+      background: var(--wb-bg);
+      color: var(--wb-text-2);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      font-size: 13px;
+      line-height: 1;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .doc-subnav-back:hover {
+      background: var(--wb-bg-hover);
+      color: var(--wb-text);
+      border-color: var(--wb-border-strong);
+    }
+
     .doc-body {
       padding: 28px 32px 48px;
       max-width: 980px;
@@ -3586,7 +3623,7 @@
       .sidebar.is-collapsed .sb-full { opacity: 1; visibility: visible; transform: none; pointer-events: auto; }
       .sidebar.open { transform: translateX(0); }
       .drawer-backdrop.open { display: block; }
-      .view-head, .toolbar, .overview-band, .doc-body, .pager { padding-left: 16px; padding-right: 16px; }
+      .view-head, .toolbar, .overview-band, .doc-subnav, .doc-body, .pager { padding-left: 16px; padding-right: 16px; }
       .brand-mark--hero { width: 38px; height: 38px; border-radius: 10px; }
       .overview-hero-row { gap: 11px; }
       .cmd-backdrop { padding-top: 24px; }
@@ -6537,6 +6574,28 @@
         return typeof r === 'object' ? JSON.stringify(r) : String(r);
       }
 
+      function renderDocSubNav(group) {
+        const tabs = group === 'engineering'
+          ? [
+              ['adapters', 'nav.adapters'],
+              ['ai', 'nav.ai']
+            ]
+          : [
+              ['tokens', 'nav.tokens'],
+              ['anti-patterns', 'nav.antiPatterns'],
+              ['standards', 'nav.standards'],
+              ['interactions', 'nav.interactions']
+            ];
+        return '<nav class="doc-subnav" aria-label="Section sub-navigation">' +
+          '<button type="button" class="doc-subnav-back" data-route="overview" title="' + escapeHtml(t('stage.backCatalog')) + '" aria-label="' + escapeHtml(t('stage.backCatalog')) + '">←</button>' +
+          '<div class="seg-group" role="tablist">' +
+            tabs.map(([rt, key]) =>
+              '<button type="button" class="seg-btn' + (state.route === rt ? ' active' : '') + '" data-route="' + rt + '">' + escapeHtml(t(key)) + '</button>'
+            ).join('') +
+          '</div>' +
+        '</nav>';
+      }
+
       function renderTokens() {
         if (!TOKEN_RESOLVER) {
           ensureTokenDocs().then((ok) => {
@@ -6673,6 +6732,8 @@
               '<a class="btn" href="https://www.designtokens.org/tr/2025.10/format/" target="_blank" rel="noopener">' + t('tokens.specBtn') + '</a>' +
             '</div>' +
           '</header>' +
+
+          renderDocSubNav('foundations') +
 
           '<div class="doc-body">' +
             '<section class="dt-tier-strip" aria-label="W3C DTCG token tiers">' +
@@ -6963,6 +7024,8 @@
             '</div>' +
           '</header>' +
 
+          renderDocSubNav('foundations') +
+
           '<div class="doc-body">' +
             '<section>' +
               '<h2 class="doc-block-title">' + t('interactions.sandboxTitle') + '</h2>' +
@@ -7031,6 +7094,8 @@
             '</div>' +
           '</header>' +
 
+          renderDocSubNav('engineering') +
+
           '<div class="doc-body">' +
             '<div class="table-wrap"><table class="spec-table">' +
               '<thead><tr><th>' + t('adapters.colStack') + '</th><th>' + t('adapters.colFiles') + '</th><th>' + t('adapters.colUsage') + '</th></tr></thead>' +
@@ -7067,6 +7132,8 @@
             '</div>' +
           '</header>' +
 
+          renderDocSubNav('foundations') +
+
           '<div class="doc-body">' +
             '<div class="table-wrap"><table class="spec-table">' +
               '<thead><tr><th>' + t('antiPatterns.colPitfall') + '</th><th>' + t('antiPatterns.colDont') + '</th><th>' + t('antiPatterns.colDo') + '</th></tr></thead>' +
@@ -7100,6 +7167,8 @@
               '<a class="btn" href="./README.en.md" target="_blank" rel="noopener">README (EN) ↗</a>' +
             '</div>' +
           '</header>' +
+
+          renderDocSubNav('engineering') +
 
           '<div class="doc-body">' +
             '<section>' +
@@ -7193,6 +7262,8 @@
               '<a class="btn btn-primary" href="./guidelines/ecosystem-standards.md" target="_blank" rel="noopener">' + t('standards.readMd') + '</a>' +
             '</div>' +
           '</header>' +
+
+          renderDocSubNav('foundations') +
 
           '<div class="doc-body">' +
             '<section>' +
