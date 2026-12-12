@@ -378,7 +378,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         }
         if (w >= 1024) {
           const sbShell = d.getElementById('sidebarShell');
-          if (sbShell && win.getComputedStyle(sbShell).display !== 'none') {
+          if (sbShell && sbShell.getBoundingClientRect().width > 0) {
             issues.push({ type: 'home-desktop-sidebar-should-be-hidden' });
           }
           const hNav = d.querySelector('.home-nav');
