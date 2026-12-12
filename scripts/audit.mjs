@@ -333,9 +333,28 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
       }
     }
   };
+  const checkDocHeadLinks = (d, issues, prefix = '') => {
+    const vh = d.querySelector('.view-head--doc');
+    if (!vh) return;
+    const sub = vh.querySelector('.view-sub');
+    const links = vh.querySelector('.doc-head-links');
+    if (!sub || !links) {
+      issues.push({ type: prefix + 'doc-head-links-missing' });
+      return;
+    }
+    const vhRect = vh.getBoundingClientRect();
+    const subRect = sub.getBoundingClientRect();
+    const linksRect = links.getBoundingClientRect();
+    if (linksRect.top < subRect.bottom - 1) {
+      issues.push({ type: prefix + 'doc-head-links-not-below-sub', linksTop: Math.round(linksRect.top), subBottom: Math.round(subRect.bottom) });
+    }
+    if (linksRect.right > vhRect.right + 1) {
+      issues.push({ type: prefix + 'doc-head-links-overflow', linksRight: Math.round(linksRect.right), vhRight: Math.round(vhRect.right) });
+    }
+  };
 
   if (checkIndex) {
-    for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#quickstart'], [375, '#quickstart'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [375, '#standards'], [1280, '#brand'], [375, '#brand']]) {
+    for (const [w, hash] of [[1280, '#home'], [375, '#home'], [1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#quickstart'], [375, '#quickstart'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [375, '#standards'], [1280, '#brand'], [375, '#brand']]) {
       const ifr = document.createElement('iframe');
       ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
       ifr.src = '/index.html' + hash;
@@ -350,6 +369,23 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         if (cs.display === 'none') continue;
         const r = el.getBoundingClientRect();
         if (r.height > 44) issues.push({ type: 'index-btn-wrapped', sel: el.className, h: Math.round(r.height) });
+      }
+      if (hash === '#home') {
+        const sc = d.querySelectorAll('.home-show-card').length;
+        const pc = d.querySelectorAll('.home-pillar-card').length;
+        if (sc !== 5 || pc !== 4) {
+          issues.push({ type: 'home-sections-incomplete', showcase: sc, pillars: pc });
+        }
+        if (w >= 1024) {
+          const sbShell = d.getElementById('sidebarShell');
+          if (sbShell && win.getComputedStyle(sbShell).display !== 'none') {
+            issues.push({ type: 'home-desktop-sidebar-should-be-hidden' });
+          }
+          const hNav = d.querySelector('.home-nav');
+          if (!hNav || hNav.scrollWidth > hNav.clientWidth + 1) {
+            issues.push({ type: 'home-nav-overflow' });
+          }
+        }
       }
       if (hash === '#overview') {
         if (d.querySelector('.ia-strip')) issues.push({ type: 'overview-legacy-ia-strip-present' });
@@ -495,6 +531,9 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
           return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
         };
         const prevTheme = d.documentElement.getAttribute('data-theme') || 'light';
+        const noTrans = d.createElement('style');
+        noTrans.textContent = '*, *::before, *::after { transition: none !important; }';
+        d.head.appendChild(noTrans);
         for (const mode of ['light', 'dark']) {
           d.documentElement.setAttribute('data-theme', mode);
           void d.body.offsetHeight;
@@ -504,15 +543,17 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
           const stripBg = stripEl ? composite(parseRgba(win.getComputedStyle(stripEl).backgroundColor), bodyBg) : bodyBg;
           const descEl = d.querySelector('.dt-tier-desc');
           const descFg = descEl ? parseRgba(win.getComputedStyle(descEl).color) : null;
-          const btnEl = d.querySelector('.view-head .btn-primary');
-          const btnBg = btnEl ? composite(parseRgba(win.getComputedStyle(btnEl).backgroundColor), bodyBg) : null;
-          const btnFg = btnEl ? parseRgba(win.getComputedStyle(btnEl).color) : null;
+          const docPrimaryLink = d.querySelector('.view-head--doc .doc-head-link.is-primary');
+          const docPrimaryFg = docPrimaryLink ? parseRgba(win.getComputedStyle(docPrimaryLink).color) : null;
+          const docSecondaryLink = d.querySelector('.view-head--doc .doc-head-link:not(.is-primary)');
+          const docSecondaryFg = docSecondaryLink ? parseRgba(win.getComputedStyle(docSecondaryLink).color) : null;
 
           const checks = [];
           if (bodyFg && bodyBg) checks.push(['body-text', ratio(composite(bodyFg, bodyBg), bodyBg)]);
           if (descFg && stripBg) checks.push(['tier-desc-muted', ratio(composite(descFg, stripBg), stripBg)]);
           if (descFg && bodyBg) checks.push(['body-muted', ratio(composite(descFg, bodyBg), bodyBg)]);
-          if (btnFg && btnBg) checks.push(['btn-primary', ratio(composite(btnFg, btnBg), btnBg)]);
+          if (docPrimaryFg && bodyBg) checks.push(['doc-head-link-primary', ratio(composite(docPrimaryFg, bodyBg), bodyBg)]);
+          if (docSecondaryFg && bodyBg) checks.push(['doc-head-link-secondary', ratio(composite(docSecondaryFg, bodyBg), bodyBg)]);
           for (const cardEl of d.querySelectorAll('.dt-status-card')) {
             const cBg = composite(parseRgba(win.getComputedStyle(cardEl).backgroundColor), bodyBg);
             const badge = cardEl.querySelector('.dt-status-badge');
@@ -526,6 +567,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
             if (r < 4.5) issues.push({ type: 'wb-wcag-fail', mode, label, ratio: Math.round(r * 100) / 100 });
           }
         }
+        noTrans.remove();
         d.documentElement.setAttribute('data-theme', prevTheme);
       }
       if (hash === '#anti-patterns') {
@@ -535,6 +577,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
       if (hash === '#standards') {
         checkFlagSwatches(d, issues);
       }
+      checkDocHeadLinks(d, issues);
       if (hash === '#quickstart' && w >= 1024) {
         const flowCount = d.querySelectorAll('.qs-flow-card').length;
         const toneCount = d.querySelectorAll('.qs-tone-btn').length;
@@ -558,7 +601,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
     }
     // Multi-locale i18n completeness + zero-CJK-leak + layout regression check
     for (const loc of nonSourceLocales) {
-      for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#quickstart'], [375, '#quickstart'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#brand'], [375, '#brand'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
+      for (const [w, hash] of [[1280, '#home'], [375, '#home'], [1280, '#overview'], [375, '#overview'], [1280, '#quickstart'], [375, '#quickstart'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#brand'], [375, '#brand'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
         const ifr = document.createElement('iframe');
         ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
         ifr.src = '/index.html?lang=' + loc.code + hash;
@@ -590,6 +633,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         if (hash === '#standards') {
           checkFlagSwatches(d, issues, loc.code + '-');
         }
+        checkDocHeadLinks(d, issues, loc.code + '-');
         if (hash.startsWith('#card:')) {
           const vh = d.querySelector('.view-head--card');
           const vt = vh && vh.querySelector('.view-title');
