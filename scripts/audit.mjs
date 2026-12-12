@@ -433,6 +433,24 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         if (d.getElementById('ovInfoDrawer')) {
           issues.push({ type: 'overview-legacy-inline-info-drawer-present' });
         }
+        const sbNavEl = d.getElementById('sidebarNav');
+        if (sbNavEl) {
+          if ((sbNavEl.textContent || '').includes('✦')) {
+            issues.push({ type: 'sidebar-legacy-diamond-bullet-present' });
+          }
+          const topRoutes = Array.from(sbNavEl.querySelectorAll('#sidebarNav > div:first-child > .nav-list > .nav-item')).map(b => b.dataset.route);
+          if (topRoutes.join(',') !== 'home,quickstart,overview') {
+            issues.push({ type: 'sidebar-top-nav-order-unexpected', topRoutes });
+          }
+          for (const rt of ['home', 'quickstart', 'overview', 'tokens', 'dtcg-wcag', 'anti-patterns', 'standards', 'interactions', 'brand', 'adapters', 'ai']) {
+            if (!sbNavEl.querySelector('.nav-item[data-route="' + rt + '"] .nav-ico svg')) {
+              issues.push({ type: 'sidebar-nav-icon-missing', route: rt });
+            }
+          }
+          if (!sbNavEl.querySelector('.nav-group-num')) {
+            issues.push({ type: 'sidebar-deemphasized-group-num-missing' });
+          }
+        }
         const ovInfoBtnEl = d.getElementById('ovInfoBtn');
         const aboutBackdropEl = d.getElementById('aboutBackdrop');
         if (!ovInfoBtnEl || !aboutBackdropEl) {
