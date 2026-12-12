@@ -2496,9 +2496,13 @@
        Docs / Tokens / Interactions / Adapters / Roadmap Flat Views
        ======================================================================== */
     .doc-subnav {
-      padding: 8px 32px;
+      position: sticky;
+      top: 0;
+      z-index: 25;
+      min-height: 48px;
+      padding: 8px 24px;
       border-bottom: 1px solid var(--wb-border);
-      background: var(--wb-bg-subtle);
+      background: var(--wb-bg);
       display: flex;
       align-items: center;
       gap: 8px;
@@ -3624,6 +3628,7 @@
       .sidebar.open { transform: translateX(0); }
       .drawer-backdrop.open { display: block; }
       .view-head, .toolbar, .overview-band, .doc-subnav, .doc-body, .pager { padding-left: 16px; padding-right: 16px; }
+      .doc-subnav { position: static; }
       .brand-mark--hero { width: 38px; height: 38px; border-radius: 10px; }
       .overview-hero-row { gap: 11px; }
       .cmd-backdrop { padding-top: 24px; }
@@ -5220,10 +5225,8 @@
         const stripOrderNum = (s) => String(s || '').replace(/^\d+\s*[·.]\s*/, '').trim();
         const ovTip = (t('nav.overview') || 'Overview') + ' (' + ALL_ITEMS.length + ')';
         const tokTip = stripOrderNum(t('nav.groupFoundations')) || t('nav.tokens') || 'Tokens';
-        const h5Tip = t('nav.interactions') || 'Interactions';
         const cliTip = stripOrderNum(t('nav.groupEngineering')) || t('nav.ai') || 'Engineering & AI';
-        const tokActive = ['tokens', 'anti-patterns', 'standards'].includes(state.route);
-        const h5Active = state.route === 'interactions';
+        const tokActive = ['tokens', 'anti-patterns', 'standards', 'interactions'].includes(state.route);
         const cliActive = ['adapters', 'ai'].includes(state.route);
 
         miniRail.innerHTML =
@@ -5240,7 +5243,6 @@
           '</div>' +
           '<div class="mini-rail-foot">' +
             '<button type="button" class="mini-rail-btn' + (tokActive ? ' active' : '') + '" data-mini-route="tokens" data-tip="' + escapeHtml(tokTip) + '" aria-label="' + escapeHtml(tokTip) + '">TK</button>' +
-            '<button type="button" class="mini-rail-btn' + (h5Active ? ' active' : '') + '" data-mini-route="interactions" data-tip="' + escapeHtml(h5Tip) + '" aria-label="' + escapeHtml(h5Tip) + '">H5</button>' +
             '<button type="button" class="mini-rail-btn' + (cliActive ? ' active' : '') + '" data-mini-route="adapters" data-tip="' + escapeHtml(cliTip) + '" aria-label="' + escapeHtml(cliTip) + '">CLI</button>' +
             '<span class="mini-rail-sep" aria-hidden="true"></span>' +
             '<button type="button" class="mini-rail-btn" id="miniThemeBtn" data-tip="' + (curTheme === 'dark' ? 'Light' : 'Dark') + '" aria-label="Theme">' + themeIcon + '</button>' +
@@ -6720,6 +6722,7 @@
         const SEMANTIC_AND_CHART = Array.isArray(t('tokens.semanticChart')) ? t('tokens.semanticChart') : [];
 
         mainPane.innerHTML =
+          renderDocSubNav('foundations') +
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">01 FOUNDATIONS / W3C DTCG 2025.10 FORMAT + RESOLVER</p>' +
@@ -6732,8 +6735,6 @@
               '<a class="btn" href="https://www.designtokens.org/tr/2025.10/format/" target="_blank" rel="noopener">' + t('tokens.specBtn') + '</a>' +
             '</div>' +
           '</header>' +
-
-          renderDocSubNav('foundations') +
 
           '<div class="doc-body">' +
             '<section class="dt-tier-strip" aria-label="W3C DTCG token tiers">' +
@@ -7013,6 +7014,7 @@
       function renderInteractions() {
         const rows = Array.isArray(t('interactions.rows')) ? t('interactions.rows') : [];
         mainPane.innerHTML =
+          renderDocSubNav('foundations') +
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">02 INTERACTIONS / MOBILE H5 PATTERNS</p>' +
@@ -7023,8 +7025,6 @@
               '<a class="btn btn-primary" href="./interactions/mobile-h5-patterns.md" target="_blank" rel="noopener">' + t('interactions.readMd') + '</a>' +
             '</div>' +
           '</header>' +
-
-          renderDocSubNav('foundations') +
 
           '<div class="doc-body">' +
             '<section>' +
@@ -7083,6 +7083,7 @@
       function renderAdapters() {
         const rows = Array.isArray(t('adapters.rows')) ? t('adapters.rows') : [];
         mainPane.innerHTML =
+          renderDocSubNav('engineering') +
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">05 ENGINEERING / FRAMEWORK ADAPTERS</p>' +
@@ -7093,8 +7094,6 @@
               '<a class="btn btn-primary" href="./adapters/README.md" target="_blank" rel="noopener">' + t('adapters.viewMd') + '</a>' +
             '</div>' +
           '</header>' +
-
-          renderDocSubNav('engineering') +
 
           '<div class="doc-body">' +
             '<div class="table-wrap"><table class="spec-table">' +
@@ -7121,6 +7120,7 @@
       function renderAntiPatterns() {
         const rules = Array.isArray(t('antiPatterns.rules')) ? t('antiPatterns.rules') : [];
         mainPane.innerHTML =
+          renderDocSubNav('foundations') +
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">01 FOUNDATIONS / ANTI-PATTERNS (DO &amp; DON\'T)</p>' +
@@ -7131,8 +7131,6 @@
               '<a class="btn btn-primary" href="./guidelines/anti-patterns.md" target="_blank" rel="noopener">' + t('antiPatterns.readMd') + '</a>' +
             '</div>' +
           '</header>' +
-
-          renderDocSubNav('foundations') +
 
           '<div class="doc-body">' +
             '<div class="table-wrap"><table class="spec-table">' +
@@ -7155,6 +7153,7 @@
         const skillSnippet = t('ai.skillSnippet', { rawBase: RAW_BASE });
 
         mainPane.innerHTML =
+          renderDocSubNav('engineering') +
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">05 ENGINEERING / AGENT SKILL · CLI · LLMS.TXT</p>' +
@@ -7167,8 +7166,6 @@
               '<a class="btn" href="./README.en.md" target="_blank" rel="noopener">README (EN) ↗</a>' +
             '</div>' +
           '</header>' +
-
-          renderDocSubNav('engineering') +
 
           '<div class="doc-body">' +
             '<section>' +
@@ -7252,6 +7249,7 @@
         const ENGINES = Array.isArray(t('standards.engines')) ? t('standards.engines') : [];
 
         mainPane.innerHTML =
+          renderDocSubNav('foundations') +
           '<header class="view-head">' +
             '<div>' +
               '<p class="breadcrumb">01 FOUNDATIONS / ECOSYSTEM &amp; CRAFT STANDARDS</p>' +
@@ -7262,8 +7260,6 @@
               '<a class="btn btn-primary" href="./guidelines/ecosystem-standards.md" target="_blank" rel="noopener">' + t('standards.readMd') + '</a>' +
             '</div>' +
           '</header>' +
-
-          renderDocSubNav('foundations') +
 
           '<div class="doc-body">' +
             '<section>' +

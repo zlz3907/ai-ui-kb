@@ -337,7 +337,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
           }
           const mr = d.getElementById('miniRail');
           if (mr) {
-            for (const rt of ['tokens', 'interactions', 'adapters']) {
+            for (const rt of ['tokens', 'adapters']) {
               if (!mr.querySelector('[data-mini-route="' + rt + '"]')) {
                 issues.push({ type: 'mini-rail-doc-missing', route: rt });
               }
@@ -374,6 +374,14 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
               const combinedH = vhEl.getBoundingClientRect().height + tbEl.getBoundingClientRect().height;
               if (combinedH > 104) issues.push({ type: 'card-header-too-tall', h: Math.round(combinedH) });
             }
+          }
+        }
+      }
+      if (hash === '#tokens' || hash === '#anti-patterns' || hash === '#standards') {
+        if (w >= 1024) {
+          const sn = d.querySelector('.doc-subnav');
+          if (!sn || sn.getBoundingClientRect().top > 2) {
+            issues.push({ type: 'doc-subnav-not-pinned-at-top', top: sn ? Math.round(sn.getBoundingClientRect().top) : -1 });
           }
         }
       }
