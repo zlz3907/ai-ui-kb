@@ -1622,6 +1622,9 @@
     }
 
     .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
       font-size: 11.5px;
       padding: 3px 9px;
       border-radius: 6px;
@@ -1632,6 +1635,23 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+
+    .pill-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      border: 1px solid rgba(128, 128, 128, 0.35);
+    }
+
+    .pill-role {
+      font-family: var(--kb-font-sans);
+      font-size: 10.5px;
+      font-weight: 500;
+      color: var(--wb-text-3);
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     button.pill {
@@ -5889,6 +5909,40 @@
         const interactions = itemInteractions(card);
         const hasScenBlock = scenarios.length || bestFor || avoidWhen;
         const aesLabel = card.aesthetic ? taxLabel('aesthetics', card.aesthetic) : '';
+        const rootCssStyles = getComputedStyle(document.documentElement);
+        const tokenRoleKey = (tk) => {
+          if (tk === '--kb-bg' || tk === '--kb-surface-canvas-light' || tk === '--kb-surface-canvas-dark') return 'bg';
+          if (tk === '--kb-card' || tk === '--kb-card-bg') return 'card';
+          if (tk === '--kb-card-subtle' || tk === '--kb-table-header-bg') return 'cardSubtle';
+          if (tk === '--kb-text' || tk === '--kb-ink-primary' || tk === '--kb-ink-inverse-primary') return 'text';
+          if (tk === '--kb-text-secondary' || tk === '--kb-ink-secondary') return 'textSecondary';
+          if (tk === '--kb-text-muted' || tk === '--kb-ink-muted') return 'textMuted';
+          if (tk === '--kb-border-interactive' || tk === '--kb-input-border') return 'borderInteractive';
+          if (tk.startsWith('--kb-border') || tk === '--kb-card-border' || tk === '--kb-table-border') return 'border';
+          if (tk === '--kb-focus-ring' || tk === '--kb-input-focus-ring') return 'focusRing';
+          if (tk === '--kb-accent' || tk === '--kb-accent-solid' || tk === '--kb-accent-soft' || tk === '--kb-accent-indigo' || tk.startsWith('--kb-btn-')) return 'accent';
+          if (tk.includes('success')) return 'success';
+          if (tk.includes('warning')) return 'warning';
+          if (tk.includes('danger')) return 'danger';
+          if (tk.includes('info')) return 'info';
+          if (tk.includes('radius')) return 'radius';
+          if (tk.startsWith('--kb-shadow')) return 'shadow';
+          if (tk.startsWith('--kb-font') || tk.startsWith('--kb-text-')) return 'font';
+          if (tk.startsWith('--kb-ease') || tk.startsWith('--kb-duration') || tk.startsWith('--kb-press') || tk === '--kb-tilt-max') return 'motion';
+          if (tk.startsWith('--kb-space') || tk === '--kb-touch-min' || tk.includes('padding')) return 'spacing';
+          if (tk.startsWith('--kb-chart-')) return 'chart';
+          return 'skin';
+        };
+        const renderTokenPill = (tk) => {
+          const role = t('stage.tokenRole.' + tokenRoleKey(tk));
+          const resolved = (rootCssStyles.getPropertyValue(tk) || '').trim();
+          const isColor = /^(#|rgba?\()/i.test(resolved);
+          const dot = isColor ? '<span class="pill-dot" style="background:var(' + tk + ');"></span>' : '';
+          return '<button type="button" class="pill pill-mono" data-copy-var="' + tk + '" title="var(' + tk + ') · ' + escapeHtml(role) + (resolved ? ' (' + escapeHtml(resolved) + ')' : '') + '">' +
+            dot + '<span>' + escapeHtml(tk) + '</span>' +
+            (role ? '<span class="pill-role">· ' + escapeHtml(role) + '</span>' : '') +
+            '</button>';
+        };
 
         mainPane.innerHTML =
           '<div class="card-app-shell">' +
@@ -5967,7 +6021,8 @@
                   '</div>' +
                   '<div class="spec-col">' +
                     '<p class="spec-label">' + t('stage.tokensLabel') + '</p>' +
-                    '<div class="spec-pills">' + card.tokens.map((tk) => '<button type="button" class="pill pill-mono" data-copy-var="' + tk + '">' + tk + '</button>').join('') + '</div>' +
+                    '<div class="spec-pills">' + card.tokens.map(renderTokenPill).join('') + '</div>' +
+                    '<p style="font-size:11px;color:var(--wb-text-3);margin:6px 0 0;line-height:1.45;">' + escapeHtml(t('stage.tokensHint')) + '</p>' +
                     (reusableParts.length
                       ? '<p class="spec-label" style="margin-top:12px;">' + t('stage.reusableLabel') + '</p><div class="spec-pills">' + reusableParts.map((p) => '<span class="pill-muted" title="' + escapeHtml(p) + '">' + escapeHtml(p) + '</span>').join('') + '</div>'
                       : '') +

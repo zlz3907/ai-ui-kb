@@ -311,6 +311,77 @@ function listHtml(relDir) {
     .map((f) => `${relDir}/${f}`);
 }
 
+const tokensCssSrc = fs.readFileSync(path.join(ROOT, 'tokens/tokens.css'), 'utf8');
+const DEFINED_KB_VARS = new Set([...tokensCssSrc.matchAll(/(--kb-[a-z0-9-]+)\s*:/g)].map((m) => m[1]));
+
+const GHOST_TOKEN_MAP = {
+  '--kb-surface': '--kb-card',
+  '--kb-surface-card': '--kb-card',
+  '--kb-surface-subtle': '--kb-card-subtle',
+  '--kb-surface-elevated': '--kb-card-subtle',
+  '--kb-surface-dark': '--kb-bg',
+  '--kb-surface-glass': '--kb-glass-surface',
+  '--kb-border-hairline': '--kb-border',
+  '--kb-border-subtle': '--kb-border',
+  '--kb-success': '--kb-status-success-fg',
+  '--kb-status-ok': '--kb-status-success-fg',
+  '--kb-semantic-pos': '--kb-status-success-fg',
+  '--kb-semantic-success': '--kb-status-success-fg',
+  '--kb-accent-emerald': '--kb-status-success-fg',
+  '--kb-emerald': '--kb-status-success-fg',
+  '--kb-accent-teal': '--kb-status-success-fg',
+  '--kb-warning': '--kb-status-warning-fg',
+  '--kb-semantic-warn': '--kb-status-warning-fg',
+  '--kb-semantic-warning': '--kb-status-warning-fg',
+  '--kb-accent-amber': '--kb-status-warning-fg',
+  '--kb-amber': '--kb-status-warning-fg',
+  '--kb-accent-orange': '--kb-accent-vermilion',
+  '--kb-danger': '--kb-status-danger-fg',
+  '--kb-semantic-danger': '--kb-status-danger-fg',
+  '--kb-accent-rose': '--kb-status-danger-fg',
+  '--kb-rose': '--kb-status-danger-fg',
+  '--kb-accent-coral': '--kb-accent-hot-coral',
+  '--kb-accent-blue': '--kb-status-info-fg',
+  '--kb-semantic-info': '--kb-status-info-fg',
+  '--kb-accent-sky': '--kb-chart-2',
+  '--kb-accent-cyan': '--kb-accent-aurora-cyan',
+  '--kb-violet': '--kb-chart-5',
+  '--kb-indigo': '--kb-accent',
+  '--kb-accent-indigo': '--kb-accent',
+  '--kb-motion-spring': '--kb-ease-spring-snappy',
+  '--kb-ease-spring': '--kb-ease-spring-snappy',
+  '--kb-ease-bouncy': '--kb-ease-spring-bouncy',
+};
+
+function extractRealCssTokens(relFile) {
+  const html = fs.readFileSync(path.join(ROOT, relFile), 'utf8');
+  const styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
+  if (!styleMatch) return [];
+  const found = [];
+  for (const m of styleMatch[1].matchAll(/var\(\s*(--kb-[a-z0-9-]+)/g)) {
+    const tk = GHOST_TOKEN_MAP[m[1]] || m[1];
+    if (DEFINED_KB_VARS.has(tk) && !found.includes(tk)) found.push(tk);
+  }
+  return found;
+}
+
+function normalizeTokensList(rawList, relFile) {
+  const realCss = extractRealCssTokens(relFile);
+  if (realCss.length >= 2) return realCss;
+  const out = [];
+  for (const raw of rawList || []) {
+    const tk = GHOST_TOKEN_MAP[raw] || raw;
+    if (!DEFINED_KB_VARS.has(tk)) {
+      throw new Error(`Undefined token "${raw}" (mapped: "${tk}") in ${relFile}`);
+    }
+    if (!out.includes(tk)) out.push(tk);
+  }
+  for (const tk of realCss) {
+    if (!out.includes(tk)) out.push(tk);
+  }
+  return out.length ? out : ['--kb-accent', '--kb-border', '--kb-font-mono'];
+}
+
 function normalizeItem(meta, relFile, catId) {
   const base = existingByFile.get(relFile) || {};
   const merged = { ...base, ...meta, file: relFile };
@@ -321,7 +392,7 @@ function normalizeItem(meta, relFile, catId) {
     merged.stageBgDark = merged.stageTone === 'dark' ? (merged.stageBg || '#090b10') : '#090b10';
   }
   if (!merged.scenarios) merged.scenarios = [];
-  if (!merged.tokens) merged.tokens = ['--kb-accent-indigo', '--kb-border-subtle', '--kb-font-mono'];
+  merged.tokens = normalizeTokensList(merged.tokens, relFile);
   if (!merged.interactions) merged.interactions = [];
   const enMeta = (!merged.id.startsWith('_') && Object.prototype.hasOwnProperty.call(enRegistry, merged.id))
     ? enRegistry[merged.id]

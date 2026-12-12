@@ -250,6 +250,31 @@ for (const loc of nonSourceLocales) {
     }
   }
 }
+// Verify every demo HTML CSS var(--kb-*) and registry/AI_UI_KB_META tokens[] exist in tokens/tokens.css
+const auditCssDefinedVars = new Set(
+  [...fs.readFileSync(path.join(ROOT, 'tokens/tokens.css'), 'utf8').matchAll(/(--kb-[a-z0-9-]+)\s*:/g)].map((m) => m[1])
+);
+const ghostTokenErrors = [];
+for (const it of regItems) {
+  for (const tk of it.tokens || []) {
+    if (!auditCssDefinedVars.has(tk)) ghostTokenErrors.push(`${it.file}: undefined registry token "${tk}"`);
+  }
+  const htmlSrc = fs.readFileSync(path.join(ROOT, it.file), 'utf8');
+  const styleBlock = htmlSrc.match(/<style[^>]*>([\s\S]*?)<\/style>/i)?.[1] || '';
+  for (const m of styleBlock.matchAll(/var\(\s*(--kb-[a-z0-9-]+)/g)) {
+    if (!auditCssDefinedVars.has(m[1])) ghostTokenErrors.push(`${it.file}: undefined CSS var(${m[1]})`);
+  }
+  const metaMatch = htmlSrc.match(/<!--\s*AI_UI_KB_META\s*([\s\S]*?)-->/);
+  if (metaMatch) {
+    const metaTokens = JSON.parse(metaMatch[1].trim()).tokens || [];
+    for (const tk of metaTokens) {
+      if (!auditCssDefinedVars.has(tk)) ghostTokenErrors.push(`${it.file}: undefined AI_UI_KB_META token "${tk}"`);
+    }
+  }
+}
+if (ghostTokenErrors.length) {
+  throw new Error(`Ghost --kb-* token references detected:\n  - ${ghostTokenErrors.slice(0, 20).join('\n  - ')}`);
+}
 console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy + ${nonSourceLocales.length} locale metadata pack(s) verified`);
 
 // 5. Real Headless Chrome Multi-Viewport Visual Overflow, Wrap & Dark-Mode Audit
