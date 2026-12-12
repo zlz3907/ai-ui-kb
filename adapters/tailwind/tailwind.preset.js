@@ -33,6 +33,7 @@ export default {
             bg: 'var(--kb-bg)',
             card: 'var(--kb-card)',
             cardSubtle: 'var(--kb-card-subtle)',
+            surfaceHover: 'var(--kb-surface-hover)',
             text: 'var(--kb-text)',
             textSecondary: 'var(--kb-text-secondary)',
             textMuted: 'var(--kb-text-muted)',

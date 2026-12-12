@@ -327,13 +327,23 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         if (r.height > 44) issues.push({ type: 'index-btn-wrapped', sel: el.className, h: Math.round(r.height) });
       }
       if (hash === '#overview') {
-        const cells = Array.from(d.querySelectorAll('.ia-cell')).map(cell => ({
-          row: Math.round(cell.getBoundingClientRect().top / 10),
-          firstTop: Math.round(cell.firstElementChild.getBoundingClientRect().top)
-        }));
-        const byRow = new Map();
-        for (const c of cells) { if (!byRow.has(c.row)) byRow.set(c.row, new Set()); byRow.get(c.row).add(c.firstTop); }
-        for (const [row, set] of byRow) if (set.size > 1) issues.push({ type: 'ia-cell-top-misaligned', row });
+        if (d.querySelector('.ia-strip')) issues.push({ type: 'overview-legacy-ia-strip-present' });
+        if (w >= 1280) {
+          const ovHead = d.querySelector('.view-head--overview');
+          const ovBand = d.querySelector('.overview-band');
+          if (ovHead && ovBand) {
+            const ovH = ovHead.getBoundingClientRect().height + ovBand.getBoundingClientRect().height;
+            if (ovH > 124) issues.push({ type: 'overview-header-too-tall', h: Math.round(ovH) });
+          }
+          const mr = d.getElementById('miniRail');
+          if (mr) {
+            for (const rt of ['tokens', 'interactions', 'adapters']) {
+              if (!mr.querySelector('[data-mini-route="' + rt + '"]')) {
+                issues.push({ type: 'mini-rail-doc-missing', route: rt });
+              }
+            }
+          }
+        }
 
         if (w >= 1024) {
           const cardTrigger = d.querySelector('[data-route^="card:"]');

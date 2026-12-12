@@ -8,7 +8,7 @@ These rules apply unconditionally to every AI session, subagent, and contributor
 
 ## 2. Design Tokens Single Source of Truth (W3C DTCG 2025.10)
 - Token sources live exclusively in:
-  - `tokens/design-tokens.json` (foundation primitives, typography, mode-agnostic component contracts, isolated `skin.*`, deprecated `compat.*` aliases)
+  - `tokens/design-tokens.json` (foundation primitives, semantic typography, isolated `skin.*`, active `compat.*` aliases)
   - `tokens/themes/light.tokens.json` & `tokens/themes/dark.tokens.json`
   - `tokens/design-tokens.resolver.json` (W3C DTCG `2025.10` Resolver)
 - **Never** edit `tokens/tokens.css` directly. Edit JSON sources and run `npm run tokens`.

@@ -18,7 +18,7 @@
       --wb-ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
       --wb-bg: var(--kb-card);
       --wb-bg-subtle: var(--kb-bg);
-      --wb-bg-hover: var(--kb-card-subtle);
+      --wb-bg-hover: var(--kb-surface-hover);
       --wb-text: var(--kb-text);
       --wb-text-2: var(--kb-text-secondary);
       --wb-text-3: var(--kb-text-muted);
@@ -171,14 +171,22 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .mini-rail-sep {
+      width: 24px;
+      height: 1px;
+      background: var(--wb-border);
+      margin: 2px 0;
       flex-shrink: 0;
     }
 
     .mini-rail-btn {
       appearance: none;
       width: 38px;
-      height: 30px;
+      height: 28px;
       padding: 0;
       border-radius: 7px;
       border: 1px solid transparent;
@@ -1329,6 +1337,133 @@
       .card-info-drawer { padding: 10px 14px; }
     }
 
+    /* Compact Overview Workbench Header (2-Row App Bar + Expandable Info/Filter Drawers) */
+    .view-head--overview {
+      padding: 8px 20px;
+      align-items: center;
+      gap: 8px 12px;
+      min-height: 48px;
+    }
+
+    .view-head--overview > div:first-child {
+      flex: 1 1 220px;
+    }
+
+    .ov-bar-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .view-head--overview .view-title {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ov-ver-badge {
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--wb-text-3);
+      background: var(--wb-bg-subtle);
+      border: 1px solid var(--wb-border);
+      padding: 2px 7px;
+      border-radius: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .ov-bar-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 1 auto;
+      flex-wrap: wrap;
+      max-width: 100%;
+    }
+
+    .ov-search-wrap {
+      width: 224px;
+      max-width: 100%;
+      flex: 0 1 224px;
+      min-width: 160px;
+    }
+
+    .ov-search-wrap .search-input {
+      height: 30px;
+      border-radius: 7px;
+      font-size: 12px;
+      padding: 0 58px 0 26px;
+      background: var(--wb-bg-subtle);
+      border-color: var(--wb-border-strong);
+    }
+
+    .ov-search-wrap .search-icon {
+      left: 8px;
+      font-size: 12px;
+    }
+
+    .view-head--overview .btn {
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 7px;
+    }
+
+    .view-head--overview .lang-btn {
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 7px;
+    }
+
+    .ov-filter-drawer[hidden] { display: none; }
+
+    .ov-count-pill {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--wb-text-3);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .ov-filter-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 16px;
+      height: 16px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: var(--wb-accent);
+      color: #ffffff;
+      font-family: var(--kb-font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    @media (max-width: 1040px) {
+      .ov-search-wrap { width: 184px; flex-basis: 184px; }
+    }
+
+    @media (max-width: 860px) {
+      .view-head--overview { padding: 8px 16px; }
+      .view-head--overview .ov-bar-left { flex: 1 1 100%; }
+      .view-head--overview .ov-bar-right { flex: 1 1 100%; max-width: 100%; }
+      .view-head--overview .lang-wrap,
+      .view-head--overview .card-theme-pill,
+      .view-head--overview .ov-llms-compact { display: none; }
+      .ov-search-wrap { width: 100%; flex: 1 1 100%; }
+    }
+
     /* ========================================================================
        Single-Focus Immersive Stage (Zero Card-in-Card, Full-Height Seamless Canvas)
        ======================================================================== */
@@ -1764,17 +1899,19 @@
        Overview Mode: De-boxed Gallery Wall (Hairline Grid, Zero Nested Cards)
        ======================================================================== */
     .overview-band {
-      padding: 14px 24px;
+      padding: 8px 20px;
       border-bottom: 1px solid var(--wb-border);
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       justify-content: space-between;
-      gap: 10px 12px;
+      gap: 8px 12px;
       background: var(--wb-bg-subtle);
     }
 
     .seg-group.overview-cats {
+      flex: 1 1 auto;
+      min-width: 0;
       flex-wrap: nowrap;
       overflow-x: auto;
       max-width: 100%;
@@ -1783,7 +1920,7 @@
     .seg-group.overview-cats::-webkit-scrollbar { display: none; }
 
     .tax-filter-bar {
-      padding: 10px 24px;
+      padding: 9px 20px;
       border-bottom: 1px solid var(--wb-border);
       display: flex;
       flex-wrap: wrap;
@@ -1866,13 +2003,19 @@
 
     .overview-tools {
       display: inline-flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 1120px) {
+      .overview-band { flex-wrap: wrap; }
+      .overview-tools { flex-wrap: wrap; max-width: 100%; }
     }
 
     .quick-intent-bar {
-      padding: 10px 32px;
+      padding: 9px 20px;
       border-bottom: 1px solid var(--wb-border);
       display: flex;
       flex-wrap: wrap;
@@ -2108,54 +2251,6 @@
       font-size: 12px;
       color: var(--wb-text-2);
       word-break: break-all;
-    }
-
-    /* 5-layer IA horizontal hairline strip */
-    .ia-strip {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
-      border-bottom: 1px solid var(--wb-border);
-    }
-
-    .ia-cell {
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-start;
-      align-items: stretch;
-      padding: 12px 16px;
-      border-right: 1px solid var(--wb-border);
-      background: transparent;
-      border-top: none;
-      border-bottom: none;
-      border-left: none;
-      text-align: left;
-      cursor: pointer;
-      color: inherit;
-      min-width: 0;
-      transition: background 140ms ease;
-    }
-
-    .ia-cell:last-child { border-right: none; }
-    .ia-cell:hover { background: var(--wb-bg-subtle); }
-
-    .ia-num {
-      font-family: var(--kb-font-mono);
-      font-size: 10.5px;
-      color: var(--wb-accent);
-      font-weight: 700;
-    }
-
-    .ia-name {
-      margin-top: 4px;
-      font-size: 14px;
-      font-weight: 750;
-    }
-
-    .ia-desc {
-      margin-top: 4px;
-      font-size: 12px;
-      color: var(--wb-text-3);
-      line-height: 1.45;
     }
 
     /* Smart Component-Size-Adaptive Gallery Board (Justified Rows + Fluid Masonry) */
@@ -3015,7 +3110,7 @@
       display: inline-flex;
       align-items: center;
       padding: 3px 9px;
-      border-radius: var(--kb-badge-radius);
+      border-radius: var(--kb-radius-xs);
       font-size: 11.5px;
       font-weight: 600;
       line-height: 1.35;
@@ -3025,7 +3120,7 @@
       display: inline-flex;
       align-items: center;
       padding: 3px 9px;
-      border-radius: var(--kb-badge-radius);
+      border-radius: var(--kb-radius-xs);
       font-size: 11.5px;
       font-weight: 600;
       line-height: 1.35;
@@ -3467,10 +3562,6 @@
 
     @media (max-width: 1040px) {
       .wall-grid { grid-template-columns: minmax(0, 1fr); }
-      .ia-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .ia-cell { border-bottom: 1px solid var(--wb-border); }
-      .ia-cell:nth-child(2n) { border-right: none; }
-      .ia-cell:last-child { grid-column: 1 / -1; border-right: none; border-bottom: none; }
       .spec-strip { grid-template-columns: minmax(0, 1fr); }
       .spec-col { border-right: none; border-bottom: 1px solid var(--wb-border); }
     }
@@ -3638,17 +3729,17 @@
               {
                 id: 'h5-ai', label: 'AI 专属组件', en: 'AI-Native H5', status: 'ready',
                 items: [
-                  { id: 'ai-01-thinking-stream', num: 'AI-1', name: 'AI 流式思考与引用回复', en: 'AI Streaming & Reasoning Bubble', file: 'components/h5-ai/01-ai-thinking-stream.html', stageBg: '#f5f6f8', stageTone: 'light', scenarios: ['AI 对话助手', '深度思考链', 'RAG 引用溯源'], tokens: ['--kb-accent-indigo', '--kb-radius-lg', '--kb-font-mono'], interactions: ['可折叠思考时间轴', '逐字流式重播', '内联角标点击高亮溯源'] },
-                  { id: 'ai-02-multimodal-composer', num: 'AI-2', name: 'AI 多模态底部输入栏', en: 'AI Multimodal Prompt Bar', file: 'components/h5-ai/02-ai-multimodal-composer.html', stageBg: '#eef0f4', stageTone: 'light', scenarios: ['移动端 AI 入口', '语音提问', '图文多模态对话'], tokens: ['--kb-radius-xl', '--kb-accent-indigo', '--kb-touch-min'], interactions: ['深度思考/联网模式胶囊', '附件芯片移除', '按住说话声波录音浮层'] },
-                  { id: 'ai-03-shimmer-skeleton', num: 'AI-3', name: 'AI 流光生成骨架屏过渡', en: 'AI Shimmer Skeleton Reveal', file: 'components/h5-ai/03-ai-shimmer-skeleton.html', stageBg: '#f4f5f8', stageTone: 'light', scenarios: ['AI 摘要生成', '智能周报加载', '多阶段 Agent 等待态'], tokens: ['--kb-accent-indigo', '--kb-accent-aurora-cyan', '--kb-ease-out-expo'], interactions: ['斜向极光流光骨架', '三阶段语义进度胶囊', '平滑渐显至真实结果卡'] },
-                  { id: 'ai-04-agent-collab-board', num: 'AI-4', name: 'AI 员工协同项目管理看板', en: 'AI Agent Team Collaboration Board', file: 'components/h5-ai/04-agent-collab-board.html', layout: 'wide', stageBg: '#f3f5f9', stageTone: 'light', scenarios: ['企业微信自建应用', 'AI 员工多 Agent 调度', '人工审批放行', '研发/运维巡检'], tokens: ['--kb-accent-indigo', '--kb-semantic-warning', '--kb-semantic-success'], interactions: ['待审批/运行中状态筛选', '批准放行接续推进', '人工接管与动态派发任务'] }
+                  { id: 'ai-01-thinking-stream', num: 'AI-1', name: 'AI 流式思考与引用回复', en: 'AI Streaming & Reasoning Bubble', file: 'components/h5-ai/01-ai-thinking-stream.html', stageBg: '#f5f6f8', stageTone: 'light', scenarios: ['AI 对话助手', '深度思考链', 'RAG 引用溯源'], tokens: ['--kb-accent', '--kb-radius-lg', '--kb-font-mono'], interactions: ['可折叠思考时间轴', '逐字流式重播', '内联角标点击高亮溯源'] },
+                  { id: 'ai-02-multimodal-composer', num: 'AI-2', name: 'AI 多模态底部输入栏', en: 'AI Multimodal Prompt Bar', file: 'components/h5-ai/02-ai-multimodal-composer.html', stageBg: '#eef0f4', stageTone: 'light', scenarios: ['移动端 AI 入口', '语音提问', '图文多模态对话'], tokens: ['--kb-radius-xl', '--kb-accent', '--kb-touch-min'], interactions: ['深度思考/联网模式胶囊', '附件芯片移除', '按住说话声波录音浮层'] },
+                  { id: 'ai-03-shimmer-skeleton', num: 'AI-3', name: 'AI 流光生成骨架屏过渡', en: 'AI Shimmer Skeleton Reveal', file: 'components/h5-ai/03-ai-shimmer-skeleton.html', stageBg: '#f4f5f8', stageTone: 'light', scenarios: ['AI 摘要生成', '智能周报加载', '多阶段 Agent 等待态'], tokens: ['--kb-accent', '--kb-accent-aurora-cyan', '--kb-ease-out-expo'], interactions: ['斜向极光流光骨架', '三阶段语义进度胶囊', '平滑渐显至真实结果卡'] },
+                  { id: 'ai-04-agent-collab-board', num: 'AI-4', name: 'AI 员工协同项目管理看板', en: 'AI Agent Team Collaboration Board', file: 'components/h5-ai/04-agent-collab-board.html', layout: 'wide', stageBg: '#f3f5f9', stageTone: 'light', scenarios: ['企业微信自建应用', 'AI 员工多 Agent 调度', '人工审批放行', '研发/运维巡检'], tokens: ['--kb-accent', '--kb-status-warning-fg', '--kb-status-success-fg'], interactions: ['待审批/运行中状态筛选', '批准放行接续推进', '人工接管与动态派发任务'] }
                 ]
               },
               {
                 id: 'h5-overlays', label: 'H5 手势与弹层', en: 'H5 Overlays', status: 'ready',
                 items: [
                   { id: 'ov-01-draggable-bottom-sheet', num: 'OV-1', name: '跟手拖拽阻尼底部抽屉', en: 'Draggable Bottom Sheet', file: 'components/h5-overlays/01-draggable-bottom-sheet.html', stageBg: '#eceff4', stageTone: 'light', scenarios: ['规格选择', '筛选抽屉', '评论面板', '订阅确认'], tokens: ['--kb-radius-lg', '--kb-ease-spring-snappy', '--kb-touch-min'], interactions: ['Pointer 跟手拖拽', '上拉阻尼橡皮筋', '下拉超 90px 自动关闭'] },
-                  { id: 'ov-02-glass-action-sheet', num: 'OV-2', name: '毛玻璃动作面板', en: 'Glass ActionSheet', file: 'components/h5-overlays/02-glass-action-sheet.html', stageBg: '#0c101b', stageTone: 'dark', scenarios: ['分享操作菜单', '文件管理', '删除二次确认'], tokens: ['--kb-glass-filter', '--kb-glass-border', '--kb-semantic-danger'], interactions: ['分组磨砂面板', '危险操作警示', 'Safari @supports 兜底'] },
+                  { id: 'ov-02-glass-action-sheet', num: 'OV-2', name: '毛玻璃动作面板', en: 'Glass ActionSheet', file: 'components/h5-overlays/02-glass-action-sheet.html', stageBg: '#0c101b', stageTone: 'dark', scenarios: ['分享操作菜单', '文件管理', '删除二次确认'], tokens: ['--kb-glass-filter', '--kb-glass-border', '--kb-status-danger-fg'], interactions: ['分组磨砂面板', '危险操作警示', 'Safari @supports 兜底'] },
                   { id: 'ov-03-dynamic-island-toast', num: 'OV-3', name: '灵动岛式胶囊通知', en: 'Dynamic Island Capsule Toast', file: 'components/h5-overlays/03-dynamic-island-toast.html', stageBg: '#f3f5f9', stageTone: 'light', scenarios: ['异步保存反馈', 'AI 完成通知', '弱网降级提示'], tokens: ['--kb-radius-pill', '--kb-ease-spring-bouncy', '--kb-surface-obsidian'], interactions: ['顶部胶囊弹性形变', '加载/成功/AI/警告四态切换', '3 秒自动回缩'] }
                 ]
               },
@@ -3656,25 +3747,25 @@
                 id: 'data-viz', label: '拓扑图与数据表', en: 'Topology & Data Table', status: 'ready',
                 items: [
                   { id: 'dv-01-deployment-topology', num: 'DV-1', name: '软件部署拓扑图', en: 'Animated Deployment Topology', file: 'components/data-viz/01-deployment-topology.html', layout: 'wide', stageBg: '#080b12', stageTone: 'dark', scenarios: ['云原生架构图', '微服务监控', 'DevOps 发布拓扑', 'AI 推理集群'], tokens: ['--kb-surface-canvas-dark', '--kb-accent-aurora-cyan', '--kb-font-mono'], interactions: ['贝塞尔流光数据脉冲', '正常/高峰/容灾自动切流', '点击节点查看 P99/QPS 遥测'] },
-                  { id: 'dv-02-smart-data-table', num: 'DV-2', name: '高质感智能数据表', en: 'Smart Telemetry Data Table', file: 'components/data-viz/02-smart-data-table.html', layout: 'wide', stageBg: '#f4f6f9', stageTone: 'light', scenarios: ['服务发布列表', '接口监控台', '订单资产明细', 'AI 任务管理'], tokens: ['--kb-surface-card-light', '--kb-font-mono', '--kb-semantic-success'], interactions: ['状态呼吸胶囊筛选', '列实时排序 & 内嵌 Sparkline', '点击行展开 Commit 与重启'] },
-                  { id: 'dv-03-hardware-resource-monitor', num: 'DV-3', name: '硬件与 GPU 资源监控面板', en: 'Hardware & GPU Resource Monitor', file: 'components/data-viz/03-hardware-resource-monitor.html', layout: 'wide', stageBg: '#080c14', stageTone: 'dark', scenarios: ['企微内部资源监控', 'GPU 算力巡检', '服务器 CPU/内存/磁盘告警'], tokens: ['--kb-surface-canvas-dark', '--kb-accent-aurora-cyan', '--kb-semantic-danger'], interactions: ['多节点切换（GPU/应用/存储）', '实时采样热力分段条', '高载告警变红与企微推送'] }
+                  { id: 'dv-02-smart-data-table', num: 'DV-2', name: '高质感智能数据表', en: 'Smart Telemetry Data Table', file: 'components/data-viz/02-smart-data-table.html', layout: 'wide', stageBg: '#f4f6f9', stageTone: 'light', scenarios: ['服务发布列表', '接口监控台', '订单资产明细', 'AI 任务管理'], tokens: ['--kb-card', '--kb-font-mono', '--kb-status-success-fg'], interactions: ['状态呼吸胶囊筛选', '列实时排序 & 内嵌 Sparkline', '点击行展开 Commit 与重启'] },
+                  { id: 'dv-03-hardware-resource-monitor', num: 'DV-3', name: '硬件与 GPU 资源监控面板', en: 'Hardware & GPU Resource Monitor', file: 'components/data-viz/03-hardware-resource-monitor.html', layout: 'wide', stageBg: '#080c14', stageTone: 'dark', scenarios: ['企微内部资源监控', 'GPU 算力巡检', '服务器 CPU/内存/磁盘告警'], tokens: ['--kb-surface-canvas-dark', '--kb-accent-aurora-cyan', '--kb-status-danger-fg'], interactions: ['多节点切换（GPU/应用/存储）', '实时采样热力分段条', '高载告警变红与企微推送'] }
                 ]
               },
               {
                 id: 'h5-controls', label: '动效控件与表单', en: 'Motion Controls & Form', status: 'ready',
                 items: [
-                  { id: 'ct-01-tactile-motion-buttons', num: 'CT-1', name: '高质感动效按钮与分段器', en: 'Signature Motion Buttons & Segmented', file: 'components/h5-controls/01-tactile-motion-buttons.html', stageBg: '#f4f5f8', stageTone: 'light', scenarios: ['核心付费 CTA', 'AI 生成触发器', '异步提交', '移动端分段切换'], tokens: ['--kb-accent-indigo', '--kb-ease-spring-bouncy', '--kb-shadow-brutal-sm'], interactions: ['旋转流光描边按钮', '加载→弹性绿勾变形提交', '磁吸微光 & 弹簧分段滑块'] },
-                  { id: 'ct-02-floating-motion-form', num: 'CT-2', name: '呼吸感微交互表单', en: 'Tactile Floating-Label Form', file: 'components/h5-controls/02-floating-motion-form.html', stageBg: '#f3f5f8', stageTone: 'light', scenarios: ['发布配置表单', '登录注册', 'AI 任务创建', '移动端快速录入'], tokens: ['--kb-accent-indigo', '--kb-semantic-success', '--kb-ease-spring-snappy'], interactions: ['浮动标签聚焦光环', '错误轻抖动 / 合法弹性绿勾', '弹簧环境选择 & 物理开关'] }
+                  { id: 'ct-01-tactile-motion-buttons', num: 'CT-1', name: '高质感动效按钮与分段器', en: 'Signature Motion Buttons & Segmented', file: 'components/h5-controls/01-tactile-motion-buttons.html', stageBg: '#f4f5f8', stageTone: 'light', scenarios: ['核心付费 CTA', 'AI 生成触发器', '异步提交', '移动端分段切换'], tokens: ['--kb-accent', '--kb-ease-spring-bouncy', '--kb-shadow-brutal-sm'], interactions: ['旋转流光描边按钮', '加载→弹性绿勾变形提交', '磁吸微光 & 弹簧分段滑块'] },
+                  { id: 'ct-02-floating-motion-form', num: 'CT-2', name: '呼吸感微交互表单', en: 'Tactile Floating-Label Form', file: 'components/h5-controls/02-floating-motion-form.html', stageBg: '#f3f5f8', stageTone: 'light', scenarios: ['发布配置表单', '登录注册', 'AI 任务创建', '移动端快速录入'], tokens: ['--kb-accent', '--kb-status-success-fg', '--kb-ease-spring-snappy'], interactions: ['浮动标签聚焦光环', '错误轻抖动 / 合法弹性绿勾', '弹簧环境选择 & 物理开关'] }
                 ]
               },
               {
                 id: 'motion-fx', label: '潮流微交互与动效', en: 'Trending Motion & FX', status: 'ready',
                 items: [
                   { id: 'fx-01-spotlight-bento-cards', num: 'FX-1', name: '聚光灯近场微光 Bento', en: 'Spotlight Proximity Glow Grid', file: 'components/motion-fx/01-spotlight-bento-cards.html', layout: 'wide', stageBg: '#07090f', stageTone: 'dark', scenarios: ['SaaS 特性展区', 'AI 能力矩阵', '暗黑仪表盘'], tokens: ['--kb-surface-canvas-dark', '--kb-accent-aurora-cyan', '--kb-accent-aurora-violet'], interactions: ['跨卡片近场边框发光', '内部径向聚光灯', 'rAF 合帧节流'] },
-                  { id: 'fx-02-command-palette-k', num: 'FX-2', name: '命令面板 ⌘K 全能搜索', en: 'Command Palette & Omni-Search', file: 'components/motion-fx/02-command-palette-k.html', layout: 'wide', stageBg: '#eef1f6', stageTone: 'light', scenarios: ['ERP 快捷指令', 'SaaS 全局搜索', 'AI 意图路由'], tokens: ['--kb-accent-indigo', '--kb-font-mono', '--kb-shadow-lg'], interactions: ['实时模糊检索', '键盘 ↑/↓/Enter 导航', 'AI 自然语言意图兜底'] },
-                  { id: 'fx-03-kinetic-number-ticker', num: 'FX-3', name: '机械滚轮数字计数器', en: 'Kinetic Rolling Number Ticker', file: 'components/motion-fx/03-kinetic-number-ticker.html', stageBg: '#f3f5f8', stageTone: 'light', scenarios: ['实时 QPS/交易额', 'AI 调用量统计', '增长指标卡片'], tokens: ['--kb-font-mono', '--kb-ease-spring-snappy', '--kb-semantic-success'], interactions: ['逐位纵轴滚轮翻页', '位序错峰弹簧减速', '实时增长开关'] },
+                  { id: 'fx-02-command-palette-k', num: 'FX-2', name: '命令面板 ⌘K 全能搜索', en: 'Command Palette & Omni-Search', file: 'components/motion-fx/02-command-palette-k.html', layout: 'wide', stageBg: '#eef1f6', stageTone: 'light', scenarios: ['ERP 快捷指令', 'SaaS 全局搜索', 'AI 意图路由'], tokens: ['--kb-accent', '--kb-font-mono', '--kb-shadow-lg'], interactions: ['实时模糊检索', '键盘 ↑/↓/Enter 导航', 'AI 自然语言意图兜底'] },
+                  { id: 'fx-03-kinetic-number-ticker', num: 'FX-3', name: '机械滚轮数字计数器', en: 'Kinetic Rolling Number Ticker', file: 'components/motion-fx/03-kinetic-number-ticker.html', stageBg: '#f3f5f8', stageTone: 'light', scenarios: ['实时 QPS/交易额', 'AI 调用量统计', '增长指标卡片'], tokens: ['--kb-font-mono', '--kb-ease-spring-snappy', '--kb-status-success-fg'], interactions: ['逐位纵轴滚轮翻页', '位序错峰弹簧减速', '实时增长开关'] },,
                   { id: 'fx-04-liquid-glass-control', num: 'FX-4', name: '液态玻璃 2.0 空间控制岛', en: 'Liquid Glass 2.0 Spatial Pill', file: 'components/motion-fx/04-liquid-glass-control.html', stageBg: '#0b1224', stageTone: 'dark', scenarios: ['空间氛围控制台', '悬浮 AI 工具岛', '高定视觉展示'], tokens: ['--kb-glass-filter', '--kb-glass-border', '--kb-ease-spring-bouncy'], interactions: ['多层液态折射高光', '指针动态边缘反色', '@supports 兼容兜底'] },
-                  { id: 'fx-05-blur-text-animated-list', num: 'FX-5', name: '文字模糊渐显与弹性动态流', en: 'BlurText + Staggered Animated List', file: 'components/motion-fx/05-blur-text-animated-list.html', stageBg: '#f4f5f8', stageTone: 'light', scenarios: ['产品发布标题', 'AI 实时事件流', '告警动态通知'], tokens: ['--kb-ease-out-expo', '--kb-ease-spring-bouncy', '--kb-accent-indigo'], interactions: ['逐词去模糊上浮入场', '顶部弹性挤入消息流', '一键重播与推送'] },
+                  { id: 'fx-05-blur-text-animated-list', num: 'FX-5', name: '文字模糊渐显与弹性动态流', en: 'BlurText + Staggered Animated List', file: 'components/motion-fx/05-blur-text-animated-list.html', stageBg: '#f4f5f8', stageTone: 'light', scenarios: ['产品发布标题', 'AI 实时事件流', '告警动态通知'], tokens: ['--kb-ease-out-expo', '--kb-ease-spring-bouncy', '--kb-accent'], interactions: ['逐词去模糊上浮入场', '顶部弹性挤入消息流', '一键重播与推送'] },
                   { id: 'fx-06-swipe-card-deck', num: 'FX-6', name: '3D 堆叠手势切卡', en: 'Stacked Swipeable Card Deck', file: 'components/motion-fx/06-swipe-card-deck.html', stageBg: '#eef1f6', stageTone: 'light', scenarios: ['移动 H5 推荐流', '每日 AI 简报卡', '新手引导与卡包'], tokens: ['--kb-radius-lg', '--kb-ease-spring-snappy', '--kb-shadow-lg'], interactions: ['Pointer 左右倾角拖拽', '超 85px 飞出循环', 'pan-y 纵滚零冲突'] }
                 ]
               },
@@ -3682,8 +3773,8 @@
                 id: 'h5-navigation', label: '导航与容器', en: 'H5 Navigation', status: 'ready',
                 items: [
                   { id: 'nv-01-floating-safe-dock', num: 'NV-1', name: '安全区悬浮磨砂底栏 Dock', en: 'Floating Safe-Area Glass Dock', file: 'components/h5-navigation/01-floating-safe-dock.html', stageBg: '#edf0f5', stageTone: 'light', scenarios: ['企微自建应用 H5', '移动端工具主导航', 'AI 助手底栏'], tokens: ['--kb-radius-pill', '--kb-glass-filter', '--kb-ease-spring-bouncy'], interactions: ['弹簧滑动高亮胶囊', '红点消息角标', 'iPhone 底部安全区适配'] },
-                  { id: 'nv-02-scroll-reveal-header', num: 'NV-2', name: '滚动渐隐折叠磨砂顶栏', en: 'Scroll-Aware Frosted Header', file: 'components/h5-navigation/02-scroll-reveal-header.html', stageBg: '#eef0f5', stageTone: 'light', scenarios: ['iOS 大标题详情页', '企微项目日志', '长列表顶部吸顶'], tokens: ['--kb-glass-filter', '--kb-border-subtle', '--kb-ease-spring-snappy'], interactions: ['滚动触发大标题渐隐吸顶', '磨砂玻璃渐显', '一键平滑置顶'] },
-                  { id: 'nv-03-capsule-tabbar', num: 'NV-3', name: '弹簧胶囊滑动 TabBar', en: 'Spring Capsule Scrollable TabBar', file: 'components/h5-navigation/03-capsule-tabbar.html', stageBg: '#f3f5f8', stageTone: 'light', scenarios: ['多频道内容切换', 'ERP 单据状态页签', '企微监控分类'], tokens: ['--kb-radius-pill', '--kb-ease-spring-bouncy', '--kb-ink-primary'], interactions: ['动态测量不等宽页签', '黑色胶囊弹性形变滑移', '自动滚动居中'] }
+                  { id: 'nv-02-scroll-reveal-header', num: 'NV-2', name: '滚动渐隐折叠磨砂顶栏', en: 'Scroll-Aware Frosted Header', file: 'components/h5-navigation/02-scroll-reveal-header.html', stageBg: '#eef0f5', stageTone: 'light', scenarios: ['iOS 大标题详情页', '企微项目日志', '长列表顶部吸顶'], tokens: ['--kb-glass-filter', '--kb-border', '--kb-ease-spring-snappy'], interactions: ['滚动触发大标题渐隐吸顶', '磨砂玻璃渐显', '一键平滑置顶'] },
+                  { id: 'nv-03-capsule-tabbar', num: 'NV-3', name: '弹簧胶囊滑动 TabBar', en: 'Spring Capsule Scrollable TabBar', file: 'components/h5-navigation/03-capsule-tabbar.html', stageBg: '#f3f5f8', stageTone: 'light', scenarios: ['多频道内容切换', 'ERP 单据状态页签', '企微监控分类'], tokens: ['--kb-radius-pill', '--kb-ease-spring-bouncy', '--kb-text'], interactions: ['动态测量不等宽页签', '黑色胶囊弹性形变滑移', '自动滚动居中'] }
                 ]
               }
             ]
@@ -3692,10 +3783,10 @@
             id: 'templates', order: '04', label: '整页模板（6 套）', en: 'Templates', status: 'ready',
             summary: '6 套高辨识度真实业务整页：ERP 工作台、企微 AI 监控台，以及 4 大标志性流派 BI/驾驶舱（Fey 暗夜金融终端、德系工业精密仪器、瑞士年报 What-If 沙盘、Apple Spatial Bento）。',
             items: [
-              { id: 'tpl-01-erp-project-workspace', num: 'TPL-1', name: 'ERP 高密度项目工作台', en: 'ERP Master-Detail Workspace', file: 'templates/erp-project-workspace.html', layout: 'wide', stageBg: '#f1f3f7', stageTone: 'light', scenarios: ['ERP 项目台账', '预算执行审批', '信息密集型中后台'], tokens: ['--kb-border-subtle', '--kb-font-mono', '--kb-accent-indigo'], interactions: ['紧凑/舒适行密度切换', '多选底部悬浮批量浮条', '右侧无刷新滑出审批抽屉'] },
-              { id: 'tpl-02-wecom-ai-ops-console', num: 'TPL-2', name: '企微 AI 协同与资源监控整页', en: 'WeCom AI & Resource Ops Console', file: 'templates/wecom-ai-ops-console.html', layout: 'wide', stageBg: '#eef1f6', stageTone: 'light', scenarios: ['企微手机端 H5', '企微 PC 侧边栏', 'AI 审批与硬件巡检'], tokens: ['--kb-radius-lg', '--kb-font-mono', '--kb-semantic-success'], interactions: ['底部悬浮 Dock 三视图切换', 'Human-in-the-Loop 一键放行', '节点硬件水位实时展示'] },
-              { id: 'tpl-03-fey-financial-cockpit', num: 'TPL-3', name: 'Fey 精密暗夜金融终端驾驶舱', en: 'Fey-Inspired Executive Terminal', file: 'templates/fey-financial-cockpit.html', layout: 'wide', stageBg: '#050608', stageTone: 'dark', scenarios: ['高管现金流终端', '资金池实时盯盘', '投融资与流动性监控'], tokens: ['--kb-neutral-950', '--kb-semantic-success', '--kb-font-mono'], interactions: ['非对称主曲线叠加预算基准 Alpha', '可拖拽时间游标 + 资金池切换', '大额资金流水筛选表 + 快照锁定'] },
-              { id: 'tpl-04-industrial-telemetry-cockpit', num: 'TPL-4', name: '德系工业精密仪器驾驶舱', en: 'Dieter Rams × Teenage Engineering Cockpit', file: 'templates/industrial-telemetry-cockpit.html', layout: 'wide', stageBg: '#d8d5cc', stageTone: 'light', scenarios: ['GPU 算力集群监控', '工厂/IoT 精密中控', '研发效能硬件风大屏'], tokens: ['--kb-surface-canvas-ceramic', '--kb-font-mono', '--kb-semantic-danger'], interactions: ['OLED 示波窗 + 4 通道 16 段 VU 表头', '70 颗点阵 LED 机架降温/隔离控制', '安全橙阈值推子 + 实时 OLED 日志带'] },
+              { id: 'tpl-01-erp-project-workspace', num: 'TPL-1', name: 'ERP 高密度项目工作台', en: 'ERP Master-Detail Workspace', file: 'templates/erp-project-workspace.html', layout: 'wide', stageBg: '#f1f3f7', stageTone: 'light', scenarios: ['ERP 项目台账', '预算执行审批', '信息密集型中后台'], tokens: ['--kb-border', '--kb-font-mono', '--kb-accent'], interactions: ['紧凑/舒适行密度切换', '多选底部悬浮批量浮条', '右侧无刷新滑出审批抽屉'] },
+              { id: 'tpl-02-wecom-ai-ops-console', num: 'TPL-2', name: '企微 AI 协同与资源监控整页', en: 'WeCom AI & Resource Ops Console', file: 'templates/wecom-ai-ops-console.html', layout: 'wide', stageBg: '#eef1f6', stageTone: 'light', scenarios: ['企微手机端 H5', '企微 PC 侧边栏', 'AI 审批与硬件巡检'], tokens: ['--kb-radius-lg', '--kb-font-mono', '--kb-status-success-fg'], interactions: ['底部悬浮 Dock 三视图切换', 'Human-in-the-Loop 一键放行', '节点硬件水位实时展示'] },
+              { id: 'tpl-03-fey-financial-cockpit', num: 'TPL-3', name: 'Fey 精密暗夜金融终端驾驶舱', en: 'Fey-Inspired Executive Terminal', file: 'templates/fey-financial-cockpit.html', layout: 'wide', stageBg: '#050608', stageTone: 'dark', scenarios: ['高管现金流终端', '资金池实时盯盘', '投融资与流动性监控'], tokens: ['--kb-neutral-950', '--kb-status-success-fg', '--kb-font-mono'], interactions: ['非对称主曲线叠加预算基准 Alpha', '可拖拽时间游标 + 资金池切换', '大额资金流水筛选表 + 快照锁定'] },
+              { id: 'tpl-04-industrial-telemetry-cockpit', num: 'TPL-4', name: '德系工业精密仪器驾驶舱', en: 'Dieter Rams × Teenage Engineering Cockpit', file: 'templates/industrial-telemetry-cockpit.html', layout: 'wide', stageBg: '#d8d5cc', stageTone: 'light', scenarios: ['GPU 算力集群监控', '工厂/IoT 精密中控', '研发效能硬件风大屏'], tokens: ['--kb-surface-canvas-ceramic', '--kb-font-mono', '--kb-status-danger-fg'], interactions: ['OLED 示波窗 + 4 通道 16 段 VU 表头', '70 颗点阵 LED 机架降温/隔离控制', '安全橙阈值推子 + 实时 OLED 日志带'] },
               { id: 'tpl-05-swiss-editorial-bi-sandbox', num: 'TPL-5', name: '瑞士金融年报 · What-If 经营沙盘', en: 'Swiss Editorial BI Sandbox', file: 'templates/swiss-editorial-bi-sandbox.html', layout: 'wide', stageBg: '#e9e3d5', stageTone: 'light', scenarios: ['CEO/CFO 战略经营复盘', '年度预算沙盘推演', '高客单客户汇报 BI'], tokens: ['--kb-surface-canvas-warm', '--kb-font-serif', '--kb-accent-vermilion'], interactions: ['实时利润桥接瀑布图 + 3 维推演滑块', 'CFO 二维敏感度矩阵点击直达坐标', '各事业部实时损益 P&L 拆解表'] },
               { id: 'tpl-06-spatial-bento-cockpit', num: 'TPL-6', name: '苹果空间非对称 Bento 驾驶舱', en: 'Apple Spatial Bento Cockpit', file: 'templates/spatial-bento-cockpit.html', layout: 'wide', stageBg: '#eaedf2', stageTone: 'light', scenarios: ['综合经营总览驾驶舱', '团队 OKR 与交付节律', '桌面与手机 H5 双端看板'], tokens: ['--kb-radius-lg', '--kb-surface-obsidian', '--kb-accent-aurora-cyan'], interactions: ['深黑同心三环 + 84 日热力矩阵探针', '可勾选里程碑实时推进目标环', '核心小组贡献排行 + 三视角联动'] }
             ]
@@ -3751,6 +3842,8 @@
         codeTab: 'snippet', // snippet | full | vue3
         cardInfoOpen: false,
         specExpanded: false,
+        ovInfoOpen: false,
+        ovFiltersOpen: false,
         search: '',
         openGroups: new Set(),
         cart: new Set(),
@@ -4056,9 +4149,11 @@
         const m1 = document.getElementById('langMenu');
         const m2 = document.getElementById('mobileLangMenu');
         const m3 = document.getElementById('stageLangMenu');
+        const m4 = document.getElementById('ovLangMenu');
         if (m1) m1.innerHTML = html;
         if (m2) m2.innerHTML = html;
         if (m3) m3.innerHTML = html;
+        if (m4) m4.innerHTML = html;
       }
 
       function syncLangChrome() {
@@ -4067,7 +4162,7 @@
         const activeLabel = (meta && meta.shortLabel) || state.lang.toUpperCase();
         const switchAria = t('meta.langSwitchAria');
         const ariaTxt = switchAria && switchAria !== 'meta.langSwitchAria' ? switchAria : 'Switch language';
-        for (const id of ['langBtn', 'mobileLangBtn', 'stageLangBtn']) {
+        for (const id of ['langBtn', 'mobileLangBtn', 'stageLangBtn', 'ovLangBtn']) {
           const btn = document.getElementById(id);
           if (btn) {
             btn.textContent = activeLabel + ' ▾';
@@ -5085,8 +5180,14 @@
           : '';
         const curTheme = getTheme();
         const themeIcon = curTheme === 'dark' ? '☀️' : '🌙';
+        const stripOrderNum = (s) => String(s || '').replace(/^\d+\s*[·.]\s*/, '').trim();
         const ovTip = (t('nav.overview') || 'Overview') + ' (' + ALL_ITEMS.length + ')';
-        const tokTip = t('nav.tokens') || 'Tokens';
+        const tokTip = stripOrderNum(t('nav.groupFoundations')) || t('nav.tokens') || 'Tokens';
+        const h5Tip = t('nav.interactions') || 'Interactions';
+        const cliTip = stripOrderNum(t('nav.groupEngineering')) || t('nav.ai') || 'Engineering & AI';
+        const tokActive = ['tokens', 'anti-patterns', 'standards'].includes(state.route);
+        const h5Active = state.route === 'interactions';
+        const cliActive = ['adapters', 'ai'].includes(state.route);
 
         miniRail.innerHTML =
           '<button type="button" class="mini-rail-btn is-brand" data-mini-cat="all" data-tip="' + escapeHtml(ovTip) + '" aria-label="' + escapeHtml(ovTip) + '">' + BRAND_LOGO_SVG + '</button>' +
@@ -5101,7 +5202,10 @@
             }).join('') +
           '</div>' +
           '<div class="mini-rail-foot">' +
-            '<button type="button" class="mini-rail-btn' + (state.route === 'tokens' ? ' active' : '') + '" data-mini-route="tokens" data-tip="' + escapeHtml(tokTip) + '" aria-label="' + escapeHtml(tokTip) + '">TK</button>' +
+            '<button type="button" class="mini-rail-btn' + (tokActive ? ' active' : '') + '" data-mini-route="tokens" data-tip="' + escapeHtml(tokTip) + '" aria-label="' + escapeHtml(tokTip) + '">TK</button>' +
+            '<button type="button" class="mini-rail-btn' + (h5Active ? ' active' : '') + '" data-mini-route="interactions" data-tip="' + escapeHtml(h5Tip) + '" aria-label="' + escapeHtml(h5Tip) + '">H5</button>' +
+            '<button type="button" class="mini-rail-btn' + (cliActive ? ' active' : '') + '" data-mini-route="adapters" data-tip="' + escapeHtml(cliTip) + '" aria-label="' + escapeHtml(cliTip) + '">CLI</button>' +
+            '<span class="mini-rail-sep" aria-hidden="true"></span>' +
             '<button type="button" class="mini-rail-btn" id="miniThemeBtn" data-tip="' + (curTheme === 'dark' ? 'Light' : 'Dark') + '" aria-label="Theme">' + themeIcon + '</button>' +
           '</div>';
       }
@@ -5306,15 +5410,6 @@
       // View 1: Overview (De-boxed Gallery Wall + Scannable Directory Index)
       // ======================================================================
       function renderOverview() {
-        const layers = REGISTRY.architecture;
-        const iaRouteMap = {
-          foundations: 'tokens',
-          interactions: 'interactions',
-          components: 'card:' + ALL_ITEMS[0].id,
-          templates: 'card:tpl-01-fey-financial-cockpit',
-          engineering: 'adapters'
-        };
-
         const q = state.search.trim();
         const tax = getTaxonomy();
         const hasTaxFilter =
@@ -5358,9 +5453,6 @@
               '<option value="' + opt.id + '"' + (val === opt.id ? ' selected' : '') + '>' + label + ' · ' + escapeHtml(taxLabel(group, opt.id)) + '</option>'
             ).join('') +
           '</select>';
-
-        const tplCount = READY_CATS.find((c) => c.id === 'templates')?.items.length || 0;
-        const compCount = ALL_ITEMS.length - tplCount;
 
         const renderDirRow = (c, res) => {
           const code = displayCode(c);
@@ -5564,37 +5656,58 @@
           ? buildWallBoardInner(availW)
           : { packKey: '', telemetry: '', html: '' };
 
-        const railToggleLabel = t('nav.toggleRail');
+        const activeFilterCount =
+          (state.filterIndustry !== 'all' ? 1 : 0) +
+          (state.filterAudience !== 'all' ? 1 : 0) +
+          (state.filterPlatform !== 'all' ? 1 : 0) +
+          (state.filterDensity !== 'all' ? 1 : 0) +
+          (state.filterAesthetic !== 'all' ? 1 : 0) +
+          (state.filterTheme !== 'all' ? 1 : 0);
+        const filtersShown = state.ovFiltersOpen || hasTaxFilter;
+        const showingFullText = state.overviewView === 'index'
+          ? t('overview.showingIndex', { total: filteredItems.length })
+          : t('overview.showing', { shown: shownScored.length, total: filteredItems.length });
+        const curOvTheme = getTheme();
+        const ovLangMeta = typeof I18N.getLocaleMeta === 'function' ? I18N.getLocaleMeta() : null;
+        const ovLangShort = (ovLangMeta && ovLangMeta.shortLabel) || state.lang.toUpperCase();
 
         mainPane.innerHTML =
-          '<header class="view-head">' +
-            '<div>' +
-              '<div class="overview-hero-row">' +
-                '<span class="brand-mark brand-mark--hero" aria-hidden="true">' + BRAND_LOGO_SVG + '</span>' +
-                '<div class="overview-hero-copy">' +
-                  '<p class="breadcrumb">AUK v3.5 / ' + ALL_ITEMS.length + ' CURATED DEMOS · 5-DIM TAXONOMY · DUAL THEME · BILINGUAL</p>' +
-                  '<h1 class="view-title">' + t('overview.title') + '</h1>' +
+          '<header class="view-head view-head--overview">' +
+            '<div class="ov-bar-left">' +
+              '<h1 class="view-title" title="' + escapeHtml(t('overview.title')) + '">' + t('overview.title') + '</h1>' +
+              '<span class="ov-ver-badge">v3.5 · ' + ALL_ITEMS.length + '</span>' +
+              '<button type="button" class="card-info-btn' + (state.ovInfoOpen ? ' active' : '') + '" id="ovInfoBtn" aria-expanded="' + Boolean(state.ovInfoOpen) + '" title="' + escapeHtml(t('overview.infoBtn')) + '">ⓘ <span>' + escapeHtml(t('overview.infoBtn')) + '</span></button>' +
+            '</div>' +
+            '<div class="ov-bar-right">' +
+              '<div class="search-wrap ov-search-wrap">' +
+                '<span class="search-icon" aria-hidden="true">⌕</span>' +
+                '<input class="search-input" id="ovSearchInput" type="search" value="' + escapeHtml(state.search) + '" placeholder="' + escapeHtml(t('nav.searchPlaceholder')) + '" aria-label="' + escapeHtml(t('nav.searchAria')) + '" />' +
+                '<div class="search-tools">' +
+                  '<button class="search-clear' + (state.search ? ' visible' : '') + '" id="ovSearchClear" type="button" aria-label="' + escapeHtml(t('nav.searchClear')) + '" title="' + escapeHtml(t('nav.searchClear')) + '">×</button>' +
+                  '<button class="search-kbd" id="ovCmdBtn" type="button" title="⌘K">⌘K</button>' +
                 '</div>' +
               '</div>' +
-              '<p class="view-sub">' + t('overview.subtitleHtml', { total: ALL_ITEMS.length }) + '</p>' +
-            '</div>' +
-            '<div class="action-group">' +
-              '<button class="icon-btn ov-rail-toggle" id="ovRailToggleBtn" type="button" aria-expanded="' + (!state.railCollapsed) + '" aria-label="' + escapeHtml(railToggleLabel) + '" title="' + escapeHtml(railToggleLabel) + '"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg></button>' +
-              '<button class="btn btn-primary" type="button" id="ovCopyLlms">' + t('overview.copyLlms') + '</button>' +
-              '<button class="btn" type="button" data-route="ai">' + t('overview.skillCliBtn') + '</button>' +
+              '<button class="btn ov-llms-compact" type="button" id="ovCopyLlmsCompact" title="' + escapeHtml(t('overview.copyLlms')) + '">llms.txt ↗</button>' +
+              '<div class="lang-wrap" id="ovLangWrap">' +
+                '<button class="lang-btn" id="ovLangBtn" type="button" aria-label="' + escapeHtml(t('meta.langSwitchAria')) + '" aria-haspopup="menu" aria-expanded="false">' + escapeHtml(ovLangShort) + ' ▾</button>' +
+                '<div class="lang-menu" id="ovLangMenu" role="menu"></div>' +
+              '</div>' +
+              '<button type="button" class="card-theme-pill is-dual' + (curOvTheme === 'dark' ? ' is-dark-active' : '') + '" id="ovThemeBtn" aria-pressed="' + String(curOvTheme === 'dark') + '" title="' + escapeHtml(t('stage.dualTheme')) + '">' + (curOvTheme === 'dark' ? '☀️' : '🌓') + '</button>' +
             '</div>' +
           '</header>' +
 
-          '<section class="ia-strip" aria-label="' + t('overview.iaAria') + '">' +
-            layers.map((l) => {
-              const iaDesc = t('overview.iaSummaries.' + l.id, { compCount, tplCount });
-              return '<button type="button" class="ia-cell" data-route="' + iaRouteMap[l.id] + '">' +
-                '<div class="ia-num">' + l.order + ' · ' + l.en.toUpperCase() + (l.status === 'planned' ? ' · PLAN' : '') + '</div>' +
-                '<div class="ia-name">' + escapeHtml(layerTitle(l)) + '</div>' +
-                '<p class="ia-desc">' + (iaDesc && !iaDesc.startsWith('overview.iaSummaries.') ? iaDesc : (isSource() ? l.summary : (l.summaryEn || l.summary))) + '</p>' +
-              '</button>';
-            }).join('') +
-          '</section>' +
+          '<div class="card-info-drawer" id="ovInfoDrawer"' + (state.ovInfoOpen ? '' : ' hidden') + '>' +
+            '<div class="card-info-main">' +
+              '<div class="card-info-title-row">' +
+                '<span>AUK v3.5 · ' + ALL_ITEMS.length + ' CURATED DEMOS · 5-DIM TAXONOMY · DUAL THEME</span>' +
+              '</div>' +
+              '<p class="card-info-sub">' + t('overview.subtitleHtml', { total: ALL_ITEMS.length }) + '</p>' +
+            '</div>' +
+            '<div class="card-info-meta">' +
+              '<button class="btn btn-primary" type="button" id="ovCopyLlms">' + t('overview.copyLlms') + '</button>' +
+              '<button class="btn" type="button" data-route="ai">' + t('overview.skillCliBtn') + '</button>' +
+            '</div>' +
+          '</div>' +
 
           '<section class="overview-band">' +
             '<div class="seg-group overview-cats" role="tablist" aria-label="' + t('overview.catAria') + '">' +
@@ -5604,31 +5717,20 @@
                 return '<button type="button" class="seg-btn ' + (state.overviewCat === cat.id ? 'active' : '') + '" data-ocat="' + cat.id + '">' + (pfx ? pfx + ' · ' : '') + escapeHtml(catTitle(cat)) + ' (' + cat.items.length + ')</button>';
               }).join('') +
             '</div>' +
-            '<div class="overview-meta-row">' +
-              '<span id="ovShowingText" style="font-size:12px;color:var(--wb-text-3);">' +
-                (state.overviewView === 'index'
-                  ? t('overview.showingIndex', { total: filteredItems.length })
-                  : t('overview.showing', { shown: shownScored.length, total: filteredItems.length })) +
+            '<div class="overview-tools">' +
+              '<span class="ov-count-pill" id="ovShowingText" title="' + escapeHtml(showingFullText) + '">' +
+                (state.overviewView === 'index' ? filteredItems.length : shownScored.length + ' / ' + filteredItems.length) +
               '</span>' +
-              '<div class="overview-tools">' +
-                (initialBoard.telemetry ? '<span class="wall-telemetry" id="wallTelemetry">' + escapeHtml(initialBoard.telemetry) + '</span>' : '') +
-                '<div class="seg-group" role="tablist" aria-label="' + escapeHtml(t('overview.viewModeAria')) + '">' +
-                  '<button type="button" class="seg-btn ' + (state.overviewView === 'wall' ? 'active' : '') + '" data-ovview="wall">' + escapeHtml(t('overview.viewWall')) + '</button>' +
-                  '<button type="button" class="seg-btn ' + (state.overviewView === 'masonry' ? 'active' : '') + '" data-ovview="masonry">' + escapeHtml(t('overview.viewMasonry')) + '</button>' +
-                  '<button type="button" class="seg-btn ' + (state.overviewView === 'index' ? 'active' : '') + '" data-ovview="index">' + escapeHtml(t('overview.viewIndex')) + '</button>' +
-                '</div>' +
+              '<div class="seg-group" role="tablist" aria-label="' + escapeHtml(t('overview.viewModeAria')) + '">' +
+                '<button type="button" class="seg-btn ' + (state.overviewView === 'wall' ? 'active' : '') + '" data-ovview="wall">' + escapeHtml(t('overview.viewWall')) + '</button>' +
+                '<button type="button" class="seg-btn ' + (state.overviewView === 'masonry' ? 'active' : '') + '" data-ovview="masonry">' + escapeHtml(t('overview.viewMasonry')) + '</button>' +
+                '<button type="button" class="seg-btn ' + (state.overviewView === 'index' ? 'active' : '') + '" data-ovview="index">' + escapeHtml(t('overview.viewIndex')) + '</button>' +
               '</div>' +
+              '<button type="button" class="card-info-btn' + (filtersShown ? ' active' : '') + '" id="ovFilterBtn" aria-expanded="' + Boolean(filtersShown) + '" title="' + escapeHtml(t('overview.taxFilterLabel')) + '">' +
+                '<span>🎛 ' + escapeHtml(t('overview.filtersBtn')) + '</span>' +
+                (activeFilterCount ? '<span class="ov-filter-badge">' + activeFilterCount + '</span>' : '') +
+              '</button>' +
             '</div>' +
-          '</section>' +
-
-          '<section class="quick-intent-bar">' +
-            '<span class="tax-label">' + escapeHtml(t('overview.quickIntentsLabel')) + '</span>' +
-            QUICK_INTENTS.map((qi) => {
-              const qiQuery = isSource() ? qi.qZh : qi.qEn;
-              const qiLabel = isSource() ? qi.labelZh : qi.labelEn;
-              const isAct = q.toLowerCase() === qiQuery.toLowerCase();
-              return '<button type="button" class="qi-chip' + (isAct ? ' active' : '') + '" data-quick-q="' + escapeHtml(qiQuery) + '">' + escapeHtml(qiLabel) + '</button>';
-            }).join('') +
           '</section>' +
 
           (detectedIntents.length
@@ -5639,20 +5741,32 @@
               '</section>'
             : '') +
 
-          '<section class="tax-filter-bar" aria-label="' + t('overview.taxAria') + '">' +
-            '<span class="tax-label">' + t('overview.taxFilterLabel') + '</span>' +
-            renderTaxSelect('taxInd', 'industries', t('overview.taxIndustry'), tax.industries, state.filterIndustry) +
-            renderTaxSelect('taxAud', 'audiences', t('overview.taxAudience'), tax.audiences, state.filterAudience) +
-            renderTaxSelect('taxPlat', 'platforms', t('overview.taxPlatform'), tax.platforms, state.filterPlatform) +
-            renderTaxSelect('taxDens', 'density', t('overview.taxDensity'), tax.density, state.filterDensity) +
-            renderTaxSelect('taxAes', 'aesthetics', t('overview.taxAesthetic'), tax.aesthetics, state.filterAesthetic) +
-            '<select class="tax-select' + (state.filterTheme !== 'all' ? ' is-active' : '') + '" id="taxTheme" aria-label="' + escapeHtml(t('overview.themeAll')) + '">' +
-              '<option value="all"' + (state.filterTheme === 'all' ? ' selected' : '') + '>' + escapeHtml(t('overview.themeAll')) + '</option>' +
-              '<option value="dual"' + (state.filterTheme === 'dual' ? ' selected' : '') + '>' + escapeHtml(t('overview.themeDual')) + '</option>' +
-              '<option value="dark"' + (state.filterTheme === 'dark' ? ' selected' : '') + '>' + escapeHtml(t('overview.themeDark')) + '</option>' +
-            '</select>' +
-            (hasTaxFilter || q ? '<button type="button" class="tax-reset" id="taxResetBtn">' + t('overview.taxReset') + '</button>' : '') +
-          '</section>' +
+          '<div class="ov-filter-drawer" id="ovFilterDrawer"' + (filtersShown ? '' : ' hidden') + '>' +
+            '<section class="quick-intent-bar">' +
+              '<span class="tax-label">' + escapeHtml(t('overview.quickIntentsLabel')) + '</span>' +
+              QUICK_INTENTS.map((qi) => {
+                const qiQuery = isSource() ? qi.qZh : qi.qEn;
+                const qiLabel = isSource() ? qi.labelZh : qi.labelEn;
+                const isAct = q.toLowerCase() === qiQuery.toLowerCase();
+                return '<button type="button" class="qi-chip' + (isAct ? ' active' : '') + '" data-quick-q="' + escapeHtml(qiQuery) + '">' + escapeHtml(qiLabel) + '</button>';
+              }).join('') +
+            '</section>' +
+
+            '<section class="tax-filter-bar" aria-label="' + t('overview.taxAria') + '">' +
+              '<span class="tax-label">' + t('overview.taxFilterLabel') + '</span>' +
+              renderTaxSelect('taxInd', 'industries', t('overview.taxIndustry'), tax.industries, state.filterIndustry) +
+              renderTaxSelect('taxAud', 'audiences', t('overview.taxAudience'), tax.audiences, state.filterAudience) +
+              renderTaxSelect('taxPlat', 'platforms', t('overview.taxPlatform'), tax.platforms, state.filterPlatform) +
+              renderTaxSelect('taxDens', 'density', t('overview.taxDensity'), tax.density, state.filterDensity) +
+              renderTaxSelect('taxAes', 'aesthetics', t('overview.taxAesthetic'), tax.aesthetics, state.filterAesthetic) +
+              '<select class="tax-select' + (state.filterTheme !== 'all' ? ' is-active' : '') + '" id="taxTheme" aria-label="' + escapeHtml(t('overview.themeAll')) + '">' +
+                '<option value="all"' + (state.filterTheme === 'all' ? ' selected' : '') + '>' + escapeHtml(t('overview.themeAll')) + '</option>' +
+                '<option value="dual"' + (state.filterTheme === 'dual' ? ' selected' : '') + '>' + escapeHtml(t('overview.themeDual')) + '</option>' +
+                '<option value="dark"' + (state.filterTheme === 'dark' ? ' selected' : '') + '>' + escapeHtml(t('overview.themeDark')) + '</option>' +
+              '</select>' +
+              (hasTaxFilter || q ? '<button type="button" class="tax-reset" id="taxResetBtn">' + t('overview.taxReset') + '</button>' : '') +
+            '</section>' +
+          '</div>' +
 
           (filteredItems.length === 0
             ? renderEmptyState()
@@ -5667,12 +5781,91 @@
               '</div>'
             : '');
 
-        const ovRailToggleBtn = document.getElementById('ovRailToggleBtn');
-        if (ovRailToggleBtn) ovRailToggleBtn.addEventListener('click', toggleRail);
+        renderLangMenus();
 
-        document.getElementById('ovCopyLlms').addEventListener('click', () => {
-          copyText(RAW_BASE + 'llms.txt', t('overview.copiedLlms'));
-        });
+        const ovInfoBtn = document.getElementById('ovInfoBtn');
+        const ovInfoDrawer = document.getElementById('ovInfoDrawer');
+        if (ovInfoBtn && ovInfoDrawer) {
+          ovInfoBtn.addEventListener('click', () => {
+            state.ovInfoOpen = !state.ovInfoOpen;
+            ovInfoDrawer.hidden = !state.ovInfoOpen;
+            ovInfoBtn.classList.toggle('active', state.ovInfoOpen);
+            ovInfoBtn.setAttribute('aria-expanded', String(state.ovInfoOpen));
+          });
+        }
+
+        const ovFilterBtn = document.getElementById('ovFilterBtn');
+        const ovFilterDrawer = document.getElementById('ovFilterDrawer');
+        if (ovFilterBtn && ovFilterDrawer) {
+          ovFilterBtn.addEventListener('click', () => {
+            state.ovFiltersOpen = !ovFilterDrawer.hidden ? false : true;
+            ovFilterDrawer.hidden = !state.ovFiltersOpen;
+            ovFilterBtn.classList.toggle('active', state.ovFiltersOpen || hasTaxFilter);
+            ovFilterBtn.setAttribute('aria-expanded', String(state.ovFiltersOpen));
+          });
+        }
+
+        const ovThemeBtn = document.getElementById('ovThemeBtn');
+        if (ovThemeBtn) ovThemeBtn.addEventListener('click', toggleTheme);
+
+        const ovLangBtn = document.getElementById('ovLangBtn');
+        const ovLangMenu = document.getElementById('ovLangMenu');
+        if (ovLangBtn) {
+          ovLangBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleLangMenu('ovLangMenu', 'ovLangBtn');
+          });
+        }
+        if (ovLangMenu) {
+          ovLangMenu.addEventListener('click', (e) => {
+            const opt = e.target.closest('[data-set-lang]');
+            if (opt) selectLang(opt.dataset.setLang);
+          });
+        }
+
+        const ovSearchInput = document.getElementById('ovSearchInput');
+        const ovSearchClear = document.getElementById('ovSearchClear');
+        const ovCmdBtn = document.getElementById('ovCmdBtn');
+        if (ovCmdBtn) ovCmdBtn.addEventListener('click', openCmdPalette);
+        if (ovSearchClear) {
+          ovSearchClear.addEventListener('click', () => {
+            applySearchValue('');
+            const nextInp = document.getElementById('ovSearchInput');
+            if (nextInp) nextInp.focus();
+          });
+        }
+        if (ovSearchInput) {
+          ovSearchInput.addEventListener('input', () => {
+            applySearchValue(ovSearchInput.value, 'ovSearchInput');
+          });
+          ovSearchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+              if (ovSearchInput.value) {
+                e.preventDefault();
+                applySearchValue('', 'ovSearchInput');
+              }
+              return;
+            }
+            if (e.key !== 'Enter') return;
+            const qNorm = normCode(ovSearchInput.value);
+            if (!qNorm && !ovSearchInput.value.trim()) return;
+            const exact = ALL_ITEMS.find((c) => {
+              const code = displayCode(c);
+              return normCode(c.num) === qNorm || normCode(code) === qNorm || normCode(c.id) === qNorm;
+            });
+            const target = exact || sidebarNav._topMatch;
+            if (target) {
+              e.preventDefault();
+              navigate('card:' + target.id);
+            }
+          });
+        }
+
+        const copyLlmsAction = () => copyText(RAW_BASE + 'llms.txt', t('overview.copiedLlms'));
+        const ovCopyBtn = document.getElementById('ovCopyLlms');
+        if (ovCopyBtn) ovCopyBtn.addEventListener('click', copyLlmsAction);
+        const ovCopyCompact = document.getElementById('ovCopyLlmsCompact');
+        if (ovCopyCompact) ovCopyCompact.addEventListener('click', copyLlmsAction);
         mainPane.querySelectorAll('[data-ocat]').forEach((b) => {
           b.addEventListener('click', () => {
             state.overviewCat = b.dataset.ocat;
@@ -5787,7 +5980,10 @@
 
           bindWallThumbFallbacks(boardEl);
           const showEl = document.getElementById('ovShowingText');
-          if (showEl) showEl.textContent = t('overview.showing', { shown: renderedCount, total: filteredItems.length });
+          if (showEl) {
+            showEl.textContent = renderedCount + ' / ' + filteredItems.length;
+            showEl.title = t('overview.showing', { shown: renderedCount, total: filteredItems.length });
+          }
 
           const rem = scoredItems.length - renderedCount;
           const sentinel = document.getElementById('wallScrollSentinel');
@@ -5913,15 +6109,15 @@
         const rootCssStyles = getComputedStyle(document.documentElement);
         const tokenRoleKey = (tk) => {
           if (tk === '--kb-bg' || tk === '--kb-surface-canvas-light' || tk === '--kb-surface-canvas-dark') return 'bg';
-          if (tk === '--kb-card' || tk === '--kb-card-bg') return 'card';
-          if (tk === '--kb-card-subtle' || tk === '--kb-table-header-bg') return 'cardSubtle';
+          if (tk === '--kb-card') return 'card';
+          if (tk === '--kb-card-subtle' || tk === '--kb-surface-hover') return 'cardSubtle';
           if (tk === '--kb-text' || tk === '--kb-ink-primary' || tk === '--kb-ink-inverse-primary') return 'text';
           if (tk === '--kb-text-secondary' || tk === '--kb-ink-secondary') return 'textSecondary';
           if (tk === '--kb-text-muted' || tk === '--kb-ink-muted') return 'textMuted';
-          if (tk === '--kb-border-interactive' || tk === '--kb-input-border') return 'borderInteractive';
-          if (tk.startsWith('--kb-border') || tk === '--kb-card-border' || tk === '--kb-table-border') return 'border';
-          if (tk === '--kb-focus-ring' || tk === '--kb-input-focus-ring') return 'focusRing';
-          if (tk === '--kb-accent' || tk === '--kb-accent-solid' || tk === '--kb-accent-soft' || tk === '--kb-accent-indigo' || tk.startsWith('--kb-btn-')) return 'accent';
+          if (tk === '--kb-border-interactive') return 'borderInteractive';
+          if (tk.startsWith('--kb-border')) return 'border';
+          if (tk === '--kb-focus-ring') return 'focusRing';
+          if (tk === '--kb-accent' || tk === '--kb-accent-solid' || tk === '--kb-accent-soft' || tk === '--kb-accent-indigo') return 'accent';
           if (tk.includes('success')) return 'success';
           if (tk.includes('warning')) return 'warning';
           if (tk.includes('danger')) return 'danger';
@@ -6302,7 +6498,7 @@
           const rgb = (p, backdrop) => dtcgColorToRgb(doc, at(p).$value, backdrop);
           const surf = { bg: rgb('bg'), card: rgb('card'), cardSubtle: rgb('cardSubtle') };
           const check = (fg, bg, min) => { total++; if (contrastRatio(fg, bg) >= min) passed++; };
-          for (const k of ['text', 'textSecondary', 'textMuted']) for (const s of ['bg', 'card', 'cardSubtle']) check(rgb(k, surf[s]), surf[s], 4.5);
+          for (const k of ['text', 'textSecondary', 'textMuted']) for (const s of ['bg', 'card', 'cardSubtle', 'surfaceHover']) { const bgS = dtcgColorToRgb(doc, at(s).$value); check(rgb(k, bgS), bgS, 4.5); }
           for (const s of ['card', 'cardSubtle']) check(rgb('accent', surf[s]), surf[s], 4.5);
           const soft = rgb('accentSoft', surf.card);
           check(rgb('accent', soft), soft, 4.5);
@@ -6365,7 +6561,7 @@
 
         const themeRoles = t('tokens.themeRoles') || {};
         const THEME_SPECS = [
-          ['bg', 'bg', 'surface'], ['card', 'card', 'surface'], ['cardSubtle', 'cardSubtle', 'surface'],
+          ['bg', 'bg', 'surface'], ['card', 'card', 'surface'], ['cardSubtle', 'cardSubtle', 'surface'], ['surfaceHover', 'surfaceHover', 'surface'],
           ['text', 'text', 'fg'], ['textSecondary', 'textSecondary', 'fg'], ['textMuted', 'textMuted', 'fg'],
           ['border', 'border', 'deco'], ['borderStrong', 'borderStrong', 'deco'], ['borderInteractive', 'borderInteractive', 'nontext'],
           ['accent', 'accent', 'fg'], ['focusRing', 'focusRing', 'ring'],
@@ -6404,7 +6600,7 @@
         const statusNames = t('tokens.statusNames') || {};
         const STATUS_QUARTET = ['success', 'warning', 'danger', 'info'].map((k) => ({ key: k, label: statusNames[k] || k }));
 
-        const COMP_ROWS = hasDoc
+        const COMP_ROWS = hasDoc && L.component
           ? walkDtcgTokens(L.component, [], [], null).map((tk) => ({
               cssVar: componentCssVar(tk.segs),
               path: 'component.' + tk.segs.join('.'),
@@ -6449,7 +6645,7 @@
         const darkSet = TOKEN_FILES['themes/dark.tokens.json'];
         const chainJson = hasDoc && lightSet && darkSet
           ? JSON.stringify({
-              'design-tokens.json': { component: { button: { bgPrimary: L.component.button.bgPrimary } } },
+              'design-tokens.json': { primitive: { color: { indigo: { 600: L.primitive.color.indigo['600'] } } }, skin: { glass: { surface: L.skin.glass.surface } } },
               'themes/light.tokens.json': { theme: { accentSolid: lightSet.theme.accentSolid } },
               'themes/dark.tokens.json': { theme: { accentSolid: darkSet.theme.accentSolid } }
             }, null, 2)
@@ -6491,7 +6687,7 @@
                 '<p class="dt-tier-desc"><code>--kb-bg</code> · <code>--kb-text</code> · <code>--kb-border-interactive</code>' + t('tokens.tier2Desc') + '</p>' +
               '</div>' +
               '<div class="dt-tier-cell">' +
-                '<div class="dt-tier-kicker">TIER 3 · COMPONENT · SKIN · COMPAT</div>' +
+                '<div class="dt-tier-kicker">TIER 3 · SKIN & COMPAT</div>' +
                 '<div class="dt-tier-name">' + t('tokens.tier3Name') + '</div>' +
                 '<p class="dt-tier-desc">' + t('tokens.tier3Desc') + '</p>' +
               '</div>' +
@@ -7092,12 +7288,28 @@
 
       // Search filtering (syncs both sidebar & overview live; Enter opens top match!)
       const searchClearBtn = document.getElementById('searchClearBtn');
-      const applySearchValue = (val) => {
+      const applySearchValue = (val, sourceId) => {
+        const curOvInp = document.getElementById('ovSearchInput');
+        const keepOvFocus = sourceId === 'ovSearchInput' || (curOvInp && document.activeElement === curOvInp);
+        const selStart = keepOvFocus && curOvInp ? curOvInp.selectionStart : null;
+        const selEnd = keepOvFocus && curOvInp ? curOvInp.selectionEnd : null;
         state.search = val;
         if (searchInput && searchInput.value !== val) searchInput.value = val;
+        if (curOvInp && curOvInp.value !== val) curOvInp.value = val;
         state.overviewLimit = 12;
         renderSidebar();
-        if (state.route === 'overview') renderOverview();
+        if (state.route === 'overview') {
+          renderOverview();
+          if (keepOvFocus) {
+            const nextOvInp = document.getElementById('ovSearchInput');
+            if (nextOvInp) {
+              nextOvInp.focus();
+              if (selStart !== null && selEnd !== null) {
+                try { nextOvInp.setSelectionRange(selStart, selEnd); } catch {}
+              }
+            }
+          }
+        }
       };
       if (searchClearBtn) {
         searchClearBtn.addEventListener('click', () => {
@@ -7431,10 +7643,12 @@
         document.getElementById('mobileThemeBtn').textContent = icon;
         const miniBtn = document.getElementById('miniThemeBtn');
         if (miniBtn) miniBtn.textContent = icon;
-        const stageBtn = document.getElementById('stageThemeBtn');
-        if (stageBtn) {
-          stageBtn.classList.toggle('is-dark-active', theme === 'dark');
-          stageBtn.setAttribute('aria-pressed', String(theme === 'dark'));
+        for (const id of ['stageThemeBtn', 'ovThemeBtn']) {
+          const btn = document.getElementById(id);
+          if (!btn) continue;
+          btn.classList.toggle('is-dark-active', theme === 'dark');
+          btn.setAttribute('aria-pressed', String(theme === 'dark'));
+          if (id === 'ovThemeBtn') btn.textContent = theme === 'dark' ? '☀️' : '🌓';
         }
       };
       const applyTheme = (theme) => {
@@ -7452,7 +7666,7 @@
 
       // Language switching via i18n module (popover menu + persisted + URL ?lang= sync + live iframe sync)
       const closeLangMenus = () => {
-        for (const [menuId, btnId] of [['langMenu', 'langBtn'], ['mobileLangMenu', 'mobileLangBtn'], ['stageLangMenu', 'stageLangBtn']]) {
+        for (const [menuId, btnId] of [['langMenu', 'langBtn'], ['mobileLangMenu', 'mobileLangBtn'], ['stageLangMenu', 'stageLangBtn'], ['ovLangMenu', 'ovLangBtn']]) {
           const m = document.getElementById(menuId);
           const b = document.getElementById(btnId);
           if (m) m.classList.remove('open');

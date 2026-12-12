@@ -716,7 +716,10 @@ export function auditWcagContrast(docs) {
 
     // 1.4.3 Text contrast
     for (const fgKey of ['text', 'textSecondary', 'textMuted']) {
-      for (const s of SURFACES) add('1.4.3', `${fgKey} on ${s}`, rgbOf(tv(fgKey), fgKey, surfaceRgb[s]), surfaceRgb[s], 4.5);
+      for (const s of [...SURFACES, 'surfaceHover']) {
+        const bgRgb = rgbOf(tv(s), `theme.${s}`);
+        add('1.4.3', `${fgKey} on ${s}`, rgbOf(tv(fgKey), fgKey, bgRgb), bgRgb, 4.5);
+      }
     }
     for (const s of ['card', 'cardSubtle']) add('1.4.3', `accent on ${s}`, rgbOf(tv('accent'), 'accent', surfaceRgb[s]), surfaceRgb[s], 4.5);
     const accentSoftRgb = rgbOf(tv('accentSoft'), 'accentSoft', surfaceRgb.card);
@@ -1012,14 +1015,9 @@ ${typoRoleLines('micro', 'micro')}
 ${themeBlockCss(docs.light)}
 
   /* ==========================================================================
-     6. Tier 3 · Component Contract Tokens (mode-agnostic, follow theme)
+     6. Compat · Skin Aliases & Legacy Variables (from compat.*)
      ========================================================================== */
-${componentBlockCss(doc)}
-
-  /* ==========================================================================
-     7. Compat · Skin Aliases & Deprecated Legacy Variables (from compat.*)
-     ========================================================================== */
-${compatBlockCss(doc)}
+${isPlainObject(doc.component) ? componentBlockCss(doc) + '\n\n' : ''}${compatBlockCss(doc)}
 }
 
 /* Resolver modifier "theme" = dark */
