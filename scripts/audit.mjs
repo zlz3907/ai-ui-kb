@@ -579,18 +579,26 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
       }
       checkDocHeadLinks(d, issues);
       if (hash === '#quickstart' && w >= 1024) {
-        const flowCount = d.querySelectorAll('.qs-flow-card').length;
+        const momentCount = d.querySelectorAll('.qs-moment-card').length;
+        const previewEl = d.querySelector('.qs-skin-preview');
         const toneCount = d.querySelectorAll('.qs-tone-btn').length;
+        const moodImgCount = d.querySelectorAll('.qs-mood-card img').length;
         const addBtn = d.getElementById('qsAddKitCartBtn');
         const preEl = d.getElementById('qsKitPromptPre');
         const biTab = d.querySelector('[data-qs-scenario="bi"]');
-        if (flowCount !== 3 || toneCount !== 4 || !addBtn || !preEl || !biTab) {
-          issues.push({ type: 'quickstart-sections-incomplete', flowCount, toneCount, hasAdd: Boolean(addBtn) });
+        const emBtn = d.querySelector('[data-qs-tone="emerald"]');
+        if (momentCount !== 4 || !previewEl || toneCount !== 4 || moodImgCount < 4 || !addBtn || !preEl || !biTab || !emBtn) {
+          issues.push({ type: 'quickstart-sections-incomplete', momentCount, hasPreview: Boolean(previewEl), toneCount, moodImgCount, hasAdd: Boolean(addBtn) });
         } else {
-          const beforeTxt = preEl.textContent;
-          biTab.click();
-          const afterPre = d.getElementById('qsKitPromptPre');
-          const afterTxt = afterPre ? afterPre.textContent : '';
+          emBtn.click();
+          const updatedPreview = d.querySelector('.qs-skin-preview[data-skin-tone="emerald"]');
+          if (!updatedPreview) {
+            issues.push({ type: 'quickstart-skin-tone-did-not-update' });
+          }
+          const biTabAfter = d.querySelector('[data-qs-scenario="bi"]');
+          const beforeTxt = d.getElementById('qsKitPromptPre')?.textContent || '';
+          if (biTabAfter) biTabAfter.click();
+          const afterTxt = d.getElementById('qsKitPromptPre')?.textContent || '';
           if (!afterTxt || afterTxt === beforeTxt) {
             issues.push({ type: 'quickstart-scenario-did-not-update' });
           }

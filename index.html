@@ -4333,37 +4333,46 @@
       background: color-mix(in srgb, var(--wb-accent) 16%, transparent);
     }
 
-    .qs-flow-grid {
+    .qs-moment-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
     }
 
-    .qs-flow-card,
-    .qs-pipe-card,
-    .qs-way-card {
+    .qs-moment-card {
+      appearance: none;
       border: 1px solid var(--wb-border);
       border-radius: 12px;
       background: var(--wb-bg);
-      padding: 15px;
+      padding: 14px;
+      text-align: left;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 7px;
+      cursor: pointer;
       min-width: 0;
+      transition: border-color 140ms ease, transform 140ms ease, background 140ms ease;
     }
 
-    .qs-svg-box {
-      border: 1px solid var(--wb-border);
-      border-radius: 9px;
+    .qs-moment-card:hover {
+      border-color: var(--wb-accent);
       background: var(--wb-bg-subtle);
-      padding: 8px 10px;
-      overflow: hidden;
+      transform: translateY(-1px);
+    }
+
+    .qs-moment-jump {
+      margin-top: auto;
+      padding-top: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--wb-accent);
     }
 
     .qs-step-badge {
       display: inline-flex;
       align-items: center;
       width: fit-content;
+      max-width: 100%;
       font-family: var(--kb-font-mono);
       font-size: 10.5px;
       font-weight: 700;
@@ -4373,6 +4382,8 @@
       padding: 2px 7px;
       border-radius: 6px;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .qs-card-title {
@@ -4385,28 +4396,8 @@
 
     .qs-card-desc {
       font-size: 12.5px;
-      line-height: 1.6;
+      line-height: 1.55;
       color: var(--wb-text-2);
-      overflow-wrap: anywhere;
-    }
-
-    .qs-pipe-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin-bottom: 14px;
-    }
-
-    .qs-pipe-file {
-      display: inline-block;
-      max-width: 100%;
-      font-family: var(--kb-font-mono);
-      font-size: 11px;
-      color: var(--wb-text-2);
-      background: var(--wb-bg-subtle);
-      border: 1px solid var(--wb-border);
-      border-radius: 6px;
-      padding: 3px 7px;
       overflow-wrap: anywhere;
     }
 
@@ -4417,7 +4408,28 @@
       padding: 16px;
       display: flex;
       flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .qs-live-split {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    .qs-controls-col {
+      display: flex;
+      flex-direction: column;
       gap: 12px;
+      min-width: 0;
+    }
+
+    .qs-control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
       min-width: 0;
     }
 
@@ -4441,7 +4453,6 @@
       flex-wrap: wrap;
       gap: 6px;
       min-width: 0;
-      flex: 1 1 220px;
     }
 
     .qs-tone-btn,
@@ -4492,20 +4503,305 @@
     .qs-tone-dot[data-tone="amber"] { background: var(--kb-status-warning-fg); }
     .qs-tone-dot[data-tone="mono"] { background: var(--wb-text); }
 
-    .qs-sim-grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* Live Re-skinning Mini Preview Box */
+    .qs-skin-preview {
+      --qs-bg: var(--kb-neutral-50);
+      --qs-card: var(--kb-neutral-0);
+      --qs-border: var(--kb-neutral-200);
+      --qs-fg: var(--kb-neutral-900);
+      --qs-muted: var(--kb-neutral-600);
+      --qs-brand: var(--kb-accent-solid);
+      --qs-on-brand: var(--kb-neutral-0);
+      border: 1px solid var(--qs-border);
+      border-radius: 11px;
+      background: var(--qs-bg);
+      color: var(--qs-fg);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
       gap: 12px;
+      min-width: 0;
+      transition: background 180ms ease, color 180ms ease, border-color 180ms ease;
     }
 
-    .qs-sim-panel {
+    .qs-skin-preview[data-skin-mode="dark"] {
+      --qs-bg: var(--kb-neutral-950);
+      --qs-card: var(--kb-neutral-900);
+      --qs-border: var(--kb-neutral-800);
+      --qs-fg: var(--kb-neutral-50);
+      --qs-muted: var(--kb-neutral-400);
+    }
+
+    .qs-skin-preview[data-skin-tone="indigo"] { --qs-brand: var(--kb-accent-solid); }
+    .qs-skin-preview[data-skin-tone="emerald"] { --qs-brand: var(--kb-status-success-solid); }
+    .qs-skin-preview[data-skin-tone="amber"] { --qs-brand: var(--kb-status-warning-solid); }
+    .qs-skin-preview[data-skin-tone="mono"] { --qs-brand: var(--kb-neutral-900); --qs-on-brand: var(--kb-neutral-0); }
+    .qs-skin-preview[data-skin-mode="dark"][data-skin-tone="mono"] {
+      --qs-brand: var(--kb-neutral-100);
+      --qs-on-brand: var(--kb-neutral-950);
+    }
+
+    .qs-pv-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--qs-border);
+      min-width: 0;
+    }
+
+    .qs-pv-title {
+      font-size: 13px;
+      font-weight: 750;
+      color: var(--qs-fg);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .qs-pv-aa {
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--qs-card);
+      border: 1px solid var(--qs-border);
+      color: var(--qs-fg);
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .qs-pv-body {
+      background: var(--qs-card);
+      border: 1px solid var(--qs-border);
+      border-radius: 9px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .qs-pv-chart-row {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .qs-pv-bars {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      height: 36px;
+      flex-shrink: 0;
+    }
+
+    .qs-pv-bar {
+      width: 14px;
+      border-radius: 4px 4px 2px 2px;
+      background: var(--qs-brand);
+    }
+
+    .qs-pv-status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .qs-pv-pill {
+      font-size: 11px;
+      font-weight: 650;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .qs-pv-pill.is-ok {
+      background: var(--kb-status-success-soft);
+      color: var(--kb-status-success-fg);
+      border: 1px solid var(--kb-status-success-border);
+    }
+    .qs-pv-pill.is-warn {
+      background: var(--kb-status-warning-soft);
+      color: var(--kb-status-warning-fg);
+      border: 1px solid var(--kb-status-warning-border);
+    }
+    .qs-pv-pill.is-err {
+      background: var(--kb-status-danger-soft);
+      color: var(--kb-status-danger-fg);
+      border: 1px solid var(--kb-status-danger-border);
+    }
+
+    .qs-pv-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .qs-pv-input {
+      flex: 1 1 120px;
+      min-width: 0;
+      font-size: 11.5px;
+      padding: 6px 9px;
+      border-radius: 7px;
+      border: 1px solid var(--qs-border);
+      background: var(--qs-bg);
+      color: var(--qs-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .qs-pv-btn-pri {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 7px;
+      background: var(--qs-brand);
+      color: var(--qs-on-brand);
+      white-space: nowrap;
+    }
+
+    .qs-pv-btn-sec {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--qs-border);
+      background: var(--qs-bg);
+      color: var(--qs-fg);
+      white-space: nowrap;
+    }
+
+    .qs-prompt-fold {
+      border: 1px solid var(--wb-border);
+      border-radius: 9px;
+      background: var(--wb-bg);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .qs-prompt-fold > summary {
+      padding: 9px 12px;
+      font-size: 12px;
+      font-weight: 650;
+      color: var(--wb-text-2);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .qs-prompt-fold > summary::-webkit-details-marker { display: none; }
+    .qs-prompt-fold > summary::after {
+      content: '▾';
+      font-size: 11px;
+      color: var(--wb-text-3);
+      transition: transform 160ms ease;
+    }
+    .qs-prompt-fold[open] > summary::after { transform: rotate(180deg); }
+
+    /* Visual Kit Moodboard (Real WebP Thumbnails) */
+    .qs-moodboard {
+      display: grid;
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .qs-mood-subgrid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .qs-mood-card {
+      appearance: none;
       border: 1px solid var(--wb-border);
       border-radius: 10px;
       background: var(--wb-bg);
-      padding: 13px;
+      padding: 0;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      gap: 8px;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+      transition: border-color 150ms ease, transform 150ms ease;
+    }
+
+    .qs-mood-card:hover {
+      border-color: var(--wb-accent);
+      transform: translateY(-1px);
+    }
+
+    .qs-mood-vp {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      position: relative;
+      background: var(--wb-bg-subtle);
+      border-bottom: 1px solid var(--wb-border);
+    }
+
+    .qs-mood-card.is-hero .qs-mood-vp {
+      flex: 1 1 auto;
+      min-height: 220px;
+      aspect-ratio: 16 / 10;
+    }
+
+    .qs-mood-thumb {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: top center;
+      display: block;
+    }
+
+    .qs-mood-cap {
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      background: var(--wb-bg);
+    }
+
+    .qs-mood-code {
+      font-family: var(--kb-font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--wb-accent);
+      flex-shrink: 0;
+    }
+
+    .qs-mood-name {
+      font-size: 11.5px;
+      font-weight: 650;
+      color: var(--wb-text);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .qs-meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
       min-width: 0;
     }
 
@@ -4531,7 +4827,7 @@
       padding: 4px 9px;
       border-radius: 7px;
       border: 1px solid var(--wb-border-strong);
-      background: var(--wb-bg-subtle);
+      background: var(--wb-bg);
       color: var(--wb-text);
       cursor: pointer;
       transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
@@ -4564,15 +4860,26 @@
       text-overflow: ellipsis;
     }
 
-    .qs-ways-grid {
+    .qs-ship-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 14px;
+    }
+
+    .qs-way-card {
+      border: 1px solid var(--wb-border);
+      border-radius: 12px;
+      background: var(--wb-bg);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
     }
 
     .qs-way-cmd {
       margin: 0;
-      padding: 9px 11px;
+      padding: 10px 12px;
       border-radius: 8px;
       border: 1px solid var(--wb-border);
       background: var(--wb-code-bg);
@@ -4592,17 +4899,24 @@
       gap: 8px;
     }
 
+    @media (max-width: 1040px) {
+      .qs-moment-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
     @media (max-width: 860px) {
       .view-head--overview .ov-bar-left { flex-wrap: wrap; }
       .ov-ver-badge { display: none; }
-      .qs-flow-grid,
-      .qs-pipe-grid,
-      .qs-ways-grid { grid-template-columns: minmax(0, 1fr); }
+      .qs-live-split,
+      .qs-moodboard { grid-template-columns: minmax(0, 1fr); }
       .qs-studio-box { padding: 12px; }
     }
 
     @media (max-width: 780px) {
-      .qs-sim-grid { grid-template-columns: minmax(0, 1fr); }
+      .qs-ship-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (max-width: 640px) {
+      .qs-moment-grid { grid-template-columns: minmax(0, 1fr); }
     }
 
     /* ========================================================================
@@ -5320,7 +5634,8 @@
         targetStack: 'vue3-tw4', // vue3-tw4 | react-tw | vanilla
         qsTone: 'indigo',
         qsStack: 'vue3-tw4',
-        qsScenario: 'erp'
+        qsScenario: 'erp',
+        qsPreviewTheme: ''
       };
 
       const isSource = () => (typeof I18N.isSourceLocale === 'function' ? I18N.isSourceLocale() : (typeof I18N.isEn === 'function' ? !I18N.isEn() : true));
@@ -5808,13 +6123,13 @@
       }
 
       function syncIframeThemes(theme) {
-        document.querySelectorAll('img.wall-thumb, img.home-show-thumb').forEach((img) => {
+        document.querySelectorAll('img.wall-thumb, img.home-show-thumb, img.qs-mood-thumb').forEach((img) => {
           const nextSrc = theme === 'dark' ? img.dataset.thumbDark : img.dataset.thumbLight;
           if (nextSrc && img.getAttribute('src') !== nextSrc) {
             img.src = nextSrc;
           }
         });
-        document.querySelectorAll('.home-show-vp[data-bg-light]').forEach((vp) => {
+        document.querySelectorAll('.home-show-vp[data-bg-light], .qs-mood-vp[data-bg-light]').forEach((vp) => {
           const bg = theme === 'dark' ? vp.dataset.bgDark : vp.dataset.bgLight;
           if (bg) vp.style.background = bg;
         });
@@ -9419,12 +9734,13 @@
       ];
 
       function renderQuickstartView() {
-        const flowSteps = t('quickstart.flowSteps');
-        const tokenPipe = t('quickstart.tokenPipe');
+        const moments = t('quickstart.moments');
         const tokenTones = t('quickstart.tokenTones');
         const kitScenarios = t('quickstart.kitScenarios');
-        const ways = t('quickstart.ways');
+        const shipCards = t('quickstart.shipCards');
 
+        const curTheme = getTheme();
+        const pvMode = state.qsPreviewTheme || curTheme;
         const activeTone = (Array.isArray(tokenTones) && tokenTones.find((x) => x.id === state.qsTone)) || (Array.isArray(tokenTones) ? tokenTones[0] : { id: 'indigo', label: 'Indigo', desc: '' });
         const stackChoices = [
           ['vue3-tw4', 'Vue 3 + Tailwind v4'],
@@ -9441,6 +9757,27 @@
         const resolvedAll = [...resolvedTpls, ...resolvedComps];
         const codesListStr = resolvedAll.map((it) => displayCode(it)).join(', ');
 
+        const heroItem = resolvedTpls[0] || resolvedAll[0];
+        const thumbItems = resolvedComps.slice(0, 4);
+
+        const renderMoodCard = (it, isHero) => {
+          const tLight = getThumbUrl(it, 'light');
+          const tDark = getThumbUrl(it, 'dark');
+          const tNow = getThumbUrl(it, curTheme);
+          const bgLight = it.stageBg || '#f8fafc';
+          const bgDark = getStageBg(it, 'dark');
+          const bgNow = getStageBg(it, curTheme);
+          return '<button type="button" class="kb-card-btn qs-mood-card' + (isHero ? ' is-hero' : '') + '" data-route="card:' + it.id + '" title="' + escapeHtml(t('quickstart.kitOpenCardHint')) + '">' +
+            '<div class="qs-mood-vp" data-bg-light="' + escapeHtml(bgLight) + '" data-bg-dark="' + escapeHtml(bgDark) + '" style="background:' + escapeHtml(bgNow) + ';">' +
+              '<img class="qs-mood-thumb" src="' + escapeHtml(tNow) + '" data-thumb-light="' + escapeHtml(tLight) + '" data-thumb-dark="' + escapeHtml(tDark) + '" alt="' + escapeHtml(itemTitle(it)) + '" loading="lazy" />' +
+            '</div>' +
+            '<div class="qs-mood-cap">' +
+              '<span class="qs-mood-code">' + escapeHtml(displayCode(it)) + '</span>' +
+              '<span class="qs-mood-name">' + escapeHtml(itemTitle(it)) + '</span>' +
+            '</div>' +
+          '</button>';
+        };
+
         const tokenPrompt = t('quickstart.tokenPromptTpl', {
           tone: activeTone.label || '',
           toneDesc: activeTone.desc || '',
@@ -9452,43 +9789,6 @@
           .replace(/\{rawBase\}/g, RAW_BASE)
           .replace(/\{codes\}/g, codesListStr);
 
-        const flowSvgs = [
-          '<svg viewBox="0 0 220 68" class="w-full" style="width:100%;height:58px;display:block;" aria-hidden="true">' +
-            '<rect x="6" y="10" width="96" height="48" rx="7" fill="var(--wb-bg)" stroke="var(--wb-accent)" stroke-width="1.5"/>' +
-            '<text x="16" y="31" font-family="var(--kb-font-mono)" font-size="12" font-weight="700" fill="var(--wb-accent)">SKILL.md</text>' +
-            '<text x="16" y="48" font-family="var(--kb-font-mono)" font-size="11" fill="var(--wb-text-3)">213 DEMOS</text>' +
-            '<path d="M110 34 L126 34 M121 29 L126 34 L121 39" fill="none" stroke="var(--wb-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
-            '<rect x="134" y="10" width="80" height="48" rx="7" fill="var(--wb-bg)" stroke="var(--wb-border-strong)"/>' +
-            '<text x="144" y="31" font-family="var(--kb-font-mono)" font-size="12" font-weight="700" fill="var(--wb-text)">GUARD</text>' +
-            '<text x="144" y="48" font-family="var(--kb-font-mono)" font-size="11" fill="var(--wb-success)">11 RULES</text>' +
-          '</svg>',
-          '<svg viewBox="0 0 220 68" class="w-full" style="width:100%;height:58px;display:block;" aria-hidden="true">' +
-            '<rect x="6" y="10" width="58" height="48" rx="6" fill="var(--wb-bg)" stroke="var(--wb-border-strong)"/>' +
-            '<text x="16" y="31" font-family="var(--kb-font-mono)" font-size="12" font-weight="700" fill="var(--wb-text)">DTCG</text>' +
-            '<text x="16" y="48" font-family="var(--kb-font-mono)" font-size="11" fill="var(--wb-text-3)">L1/L2</text>' +
-            '<path d="M68 34 L78 34" stroke="var(--wb-accent)" stroke-width="2" stroke-linecap="round"/>' +
-            '<rect x="82" y="10" width="60" height="48" rx="6" fill="var(--wb-bg)" stroke="var(--wb-accent)" stroke-width="1.5"/>' +
-            '<text x="90" y="31" font-family="var(--kb-font-mono)" font-size="12" font-weight="700" fill="var(--wb-accent)">WCAG</text>' +
-            '<text x="90" y="48" font-family="var(--kb-font-mono)" font-size="11" fill="var(--wb-success)">4.5:1 AA</text>' +
-            '<path d="M146 34 L156 34" stroke="var(--wb-accent)" stroke-width="2" stroke-linecap="round"/>' +
-            '<rect x="160" y="10" width="54" height="48" rx="6" fill="var(--wb-bg)" stroke="var(--wb-border-strong)"/>' +
-            '<text x="168" y="31" font-family="var(--kb-font-mono)" font-size="12" font-weight="700" fill="var(--wb-text)">--kb</text>' +
-            '<text x="168" y="48" font-family="var(--kb-font-mono)" font-size="11" fill="var(--wb-text-3)">CSS</text>' +
-          '</svg>',
-          '<svg viewBox="0 0 220 68" class="w-full" style="width:100%;height:58px;display:block;" aria-hidden="true">' +
-            '<rect x="6" y="10" width="64" height="48" rx="6" fill="var(--wb-bg)" stroke="var(--wb-accent)" stroke-width="1.5"/>' +
-            '<text x="16" y="31" font-family="var(--kb-font-mono)" font-size="12" font-weight="700" fill="var(--wb-accent)">5-DIM</text>' +
-            '<text x="16" y="48" font-family="var(--kb-font-mono)" font-size="11" fill="var(--wb-text-3)">LOCK</text>' +
-            '<path d="M76 34 L90 34 M85 29 L90 34 L85 39" fill="none" stroke="var(--wb-accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
-            '<rect x="96" y="10" width="56" height="48" rx="6" fill="var(--wb-bg)" stroke="var(--wb-border-strong)"/>' +
-            '<text x="103" y="31" font-family="var(--kb-font-mono)" font-size="12" font-weight="700" fill="var(--wb-text)">TPL</text>' +
-            '<text x="103" y="48" font-family="var(--kb-font-mono)" font-size="11" fill="var(--wb-text-3)">1-2x</text>' +
-            '<rect x="158" y="10" width="56" height="48" rx="6" fill="var(--wb-bg)" stroke="var(--wb-success)" stroke-width="1.5"/>' +
-            '<text x="165" y="31" font-family="var(--kb-font-mono)" font-size="12" font-weight="700" fill="var(--wb-success)">KIT</text>' +
-            '<text x="165" y="48" font-family="var(--kb-font-mono)" font-size="11" fill="var(--wb-text-3)">6-10x</text>' +
-          '</svg>'
-        ];
-
         mainPane.innerHTML =
           renderDocSubNav('engineering') +
           '<header class="view-head view-head--doc">' +
@@ -9498,7 +9798,6 @@
               '<p class="view-sub">' + t('quickstart.subHtml') + '</p>' +
               '<div class="doc-head-links">' +
                 renderDocHeadLink('button', 'copy', escapeHtml(t('quickstart.btnInstallSkill')), { primary: true, attrs: ' id="qsCopySkillTop"' }) +
-                renderDocHeadLink('button', 'tokens', escapeHtml(t('quickstart.btnViewTokens')), { attrs: ' data-route="tokens"' }) +
                 renderDocHeadLink('button', 'grid', escapeHtml(t('quickstart.btnOpenWall')), { attrs: ' data-route="overview"' }) +
               '</div>' +
             '</div>' +
@@ -9506,134 +9805,149 @@
 
           '<div class="doc-body">' +
             '<section>' +
-              '<div class="doc-block-title"><span>' + escapeHtml(t('quickstart.flowTitle')) + '</span><span class="dt-section-meta">' + escapeHtml(t('quickstart.flowMeta')) + '</span></div>' +
-              '<div class="qs-flow-grid">' +
-                (Array.isArray(flowSteps) ? flowSteps : []).map((st, idx) =>
-                  '<article class="qs-flow-card">' +
-                    '<div class="qs-svg-box">' + (flowSvgs[idx] || '') + '</div>' +
-                    '<span class="qs-step-badge">' + escapeHtml(st.step) + '</span>' +
-                    '<h3 class="qs-card-title">' + escapeHtml(st.title) + '</h3>' +
-                    '<p class="qs-card-desc">' + escapeHtml(st.desc) + '</p>' +
-                  '</article>'
+              '<div class="qs-moment-grid">' +
+                (Array.isArray(moments) ? moments : []).map((m) =>
+                  '<button type="button" class="kb-card-btn qs-moment-card" data-qs-jump="' + escapeHtml(m.target || 'qs-tokens') + '">' +
+                    '<span class="qs-step-badge">' + escapeHtml(m.num) + '</span>' +
+                    '<div class="qs-card-title">' + escapeHtml(m.title) + '</div>' +
+                    '<div class="qs-card-desc">' + escapeHtml(m.desc) + '</div>' +
+                    '<span class="qs-moment-jump">' + escapeHtml(m.jump) + '</span>' +
+                  '</button>'
                 ).join('') +
               '</div>' +
             '</section>' +
 
-            '<section>' +
-              '<div class="doc-block-title"><span>' + escapeHtml(t('quickstart.tokenTitle')) + '</span><span class="dt-section-meta">' + escapeHtml(t('quickstart.tokenMeta')) + '</span></div>' +
+            '<section id="qs-tokens">' +
+              '<div class="doc-block-title"><span>' + escapeHtml(t('quickstart.tokenSectionTitle')) + '</span><span class="dt-section-meta">' + escapeHtml(t('quickstart.tokenSectionMeta')) + '</span></div>' +
               '<p class="qs-card-desc" style="margin-bottom:12px;">' + escapeHtml(t('quickstart.tokenIntro')) + '</p>' +
-              '<div class="qs-pipe-grid">' +
-                (Array.isArray(tokenPipe) ? tokenPipe : []).map((p) =>
-                  '<article class="qs-pipe-card">' +
-                    '<span class="qs-step-badge">' + escapeHtml(p.tier) + '</span>' +
-                    '<h3 class="qs-card-title">' + escapeHtml(p.title) + '</h3>' +
-                    '<code class="qs-pipe-file">' + escapeHtml(p.file) + '</code>' +
-                    '<p class="qs-card-desc">' + escapeHtml(p.desc) + '</p>' +
-                  '</article>'
-                ).join('') +
-              '</div>' +
-
               '<div class="qs-studio-box">' +
-                '<div class="qs-control-row">' +
-                  '<span class="qs-control-label">' + escapeHtml(t('quickstart.tokenToneLabel')) + '</span>' +
-                  '<div class="qs-pill-row" role="tablist">' +
-                    (Array.isArray(tokenTones) ? tokenTones : []).map((tn) =>
-                      '<button type="button" class="qs-tone-btn' + (tn.id === activeTone.id ? ' active' : '') + '" data-qs-tone="' + escapeHtml(tn.id) + '">' +
-                        '<span class="qs-tone-dot" data-tone="' + escapeHtml(tn.id) + '" aria-hidden="true"></span>' +
-                        '<span>' + escapeHtml(tn.label) + '</span>' +
-                      '</button>'
-                    ).join('') +
+                '<div class="qs-live-split">' +
+                  '<div class="qs-controls-col">' +
+                    '<div class="qs-control-group">' +
+                      '<span class="qs-control-label">' + escapeHtml(t('quickstart.tokenToneLabel')) + '</span>' +
+                      '<div class="qs-pill-row" role="tablist">' +
+                        (Array.isArray(tokenTones) ? tokenTones : []).map((tn) =>
+                          '<button type="button" class="qs-tone-btn' + (tn.id === activeTone.id ? ' active' : '') + '" data-qs-tone="' + escapeHtml(tn.id) + '">' +
+                            '<span class="qs-tone-dot" data-tone="' + escapeHtml(tn.id) + '" aria-hidden="true"></span>' +
+                            '<span>' + escapeHtml(tn.label) + '</span>' +
+                          '</button>'
+                        ).join('') +
+                      '</div>' +
+                    '</div>' +
+
+                    '<div class="qs-control-group">' +
+                      '<span class="qs-control-label">' + escapeHtml(t('quickstart.tokenModeLabel')) + '</span>' +
+                      '<div class="seg-group" role="tablist">' +
+                        '<button type="button" class="seg-btn' + (pvMode === 'light' ? ' active' : '') + '" data-qs-mode="light">' + escapeHtml(t('quickstart.tokenModeLight')) + '</button>' +
+                        '<button type="button" class="seg-btn' + (pvMode === 'dark' ? ' active' : '') + '" data-qs-mode="dark">' + escapeHtml(t('quickstart.tokenModeDark')) + '</button>' +
+                      '</div>' +
+                    '</div>' +
+
+                    '<div class="qs-control-group">' +
+                      '<span class="qs-control-label">' + escapeHtml(t('quickstart.tokenStackLabel')) + '</span>' +
+                      '<div class="seg-group" role="tablist">' +
+                        stackChoices.map(([k, lb]) =>
+                          '<button type="button" class="seg-btn' + (k === state.qsStack ? ' active' : '') + '" data-qs-stack="' + k + '">' + escapeHtml(lb) + '</button>'
+                        ).join('') +
+                      '</div>' +
+                    '</div>' +
+
+                    '<div class="qs-sim-actions">' +
+                      '<button type="button" class="btn btn-primary" id="qsCopyTokenPrompt">' + escapeHtml(t('quickstart.tokenCopyBtn')) + '</button>' +
+                      '<button type="button" class="btn" data-route="tokens">' + escapeHtml(t('quickstart.tokenOpenTokensBtn')) + '</button>' +
+                    '</div>' +
+                  '</div>' +
+
+                  '<div class="qs-skin-preview" data-skin-tone="' + escapeHtml(activeTone.id) + '" data-skin-mode="' + escapeHtml(pvMode) + '">' +
+                    '<div class="qs-pv-head">' +
+                      '<span class="qs-pv-title">' + escapeHtml(t('quickstart.tokenPreviewTitle')) + '</span>' +
+                      '<span class="qs-pv-aa">' + escapeHtml(t('quickstart.tokenPreviewBadge')) + '</span>' +
+                    '</div>' +
+                    '<div class="qs-pv-body">' +
+                      '<div class="qs-pv-chart-row">' +
+                        '<div class="qs-pv-status-row">' +
+                          '<span class="qs-pv-pill is-ok">' + escapeHtml(t('quickstart.tokenPreviewOk')) + '</span>' +
+                          '<span class="qs-pv-pill is-warn">' + escapeHtml(t('quickstart.tokenPreviewWarn')) + '</span>' +
+                          '<span class="qs-pv-pill is-err">' + escapeHtml(t('quickstart.tokenPreviewErr')) + '</span>' +
+                        '</div>' +
+                        '<div class="qs-pv-bars" aria-hidden="true">' +
+                          '<span class="qs-pv-bar" style="height:38%;opacity:0.42;"></span>' +
+                          '<span class="qs-pv-bar" style="height:68%;opacity:0.72;"></span>' +
+                          '<span class="qs-pv-bar" style="height:100%;"></span>' +
+                        '</div>' +
+                      '</div>' +
+                      '<div class="qs-pv-actions">' +
+                        '<span class="qs-pv-input">' + escapeHtml(t('quickstart.tokenPreviewInput')) + '</span>' +
+                        '<span class="qs-pv-btn-pri">' + escapeHtml(t('quickstart.tokenPreviewBtn')) + '</span>' +
+                        '<span class="qs-pv-btn-sec">' + escapeHtml(t('quickstart.tokenPreviewBtn2')) + '</span>' +
+                      '</div>' +
+                    '</div>' +
                   '</div>' +
                 '</div>' +
 
-                '<div class="qs-control-row">' +
-                  '<span class="qs-control-label">' + escapeHtml(t('quickstart.tokenStackLabel')) + '</span>' +
-                  '<div class="seg-group" role="tablist">' +
-                    stackChoices.map(([k, lb]) =>
-                      '<button type="button" class="seg-btn' + (k === state.qsStack ? ' active' : '') + '" data-qs-stack="' + k + '">' + escapeHtml(lb) + '</button>'
-                    ).join('') +
-                  '</div>' +
-                '</div>' +
-
-                '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
-                  '<div class="code-bar">' +
-                    '<span style="font-family:var(--kb-font-mono);font-size:11px;color:#94a3b8;">AI Token Prompt · W3C DTCG 2025.10</span>' +
-                    '<button type="button" class="btn" id="qsCopyTokenPrompt" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.22);">' + escapeHtml(t('quickstart.tokenCopyBtn')) + '</button>' +
-                  '</div>' +
+                '<details class="qs-prompt-fold">' +
+                  '<summary>' + escapeHtml(t('quickstart.tokenPromptSummary')) + '</summary>' +
                   '<pre class="code-pre" id="qsTokenPromptPre" style="max-height:none;white-space:pre-wrap;overflow-wrap:anywhere;">' + escapeHtml(tokenPrompt) + '</pre>' +
-                '</div>' +
-
-                '<div class="qs-sim-actions">' +
-                  '<button type="button" class="btn" data-route="tokens">' + escapeHtml(t('quickstart.tokenOpenTokensBtn')) + '</button>' +
-                  '<button type="button" class="btn" data-route="dtcg-wcag">' + escapeHtml(t('quickstart.tokenOpenStdBtn')) + '</button>' +
-                '</div>' +
+                '</details>' +
               '</div>' +
             '</section>' +
 
-            '<section>' +
-              '<div class="doc-block-title"><span>' + escapeHtml(t('quickstart.kitTitle')) + '</span><span class="dt-section-meta">' + escapeHtml(t('quickstart.kitMeta')) + '</span></div>' +
+            '<section id="qs-kit">' +
+              '<div class="doc-block-title"><span>' + escapeHtml(t('quickstart.kitSectionTitle')) + '</span><span class="dt-section-meta">' + escapeHtml(t('quickstart.kitSectionMeta')) + '</span></div>' +
               '<p class="qs-card-desc" style="margin-bottom:12px;">' + escapeHtml(t('quickstart.kitIntro')) + '</p>' +
               '<div class="qs-studio-box">' +
-                '<div class="qs-control-row">' +
-                  '<span class="qs-control-label">' + escapeHtml(t('quickstart.kitDimsLabel')) + '</span>' +
-                  '<div class="qs-pill-row" role="tablist">' +
-                    (Array.isArray(kitScenarios) ? kitScenarios : []).map((sc) =>
-                      '<button type="button" class="qs-tab-btn' + (sc.id === activeScenarioMeta.id ? ' active' : '') + '" data-qs-scenario="' + escapeHtml(sc.id) + '">' + escapeHtml(sc.tab) + '</button>'
-                    ).join('') +
-                  '</div>' +
+                '<div class="qs-pill-row" role="tablist">' +
+                  (Array.isArray(kitScenarios) ? kitScenarios : []).map((sc) =>
+                    '<button type="button" class="qs-tab-btn' + (sc.id === activeScenarioMeta.id ? ' active' : '') + '" data-qs-scenario="' + escapeHtml(sc.id) + '">' + escapeHtml(sc.tab) + '</button>'
+                  ).join('') +
                 '</div>' +
 
                 '<p class="qs-sim-need">' + escapeHtml(activeScenarioLoc.need || '') + '</p>' +
 
-                '<div class="qs-sim-grid">' +
-                  '<div class="qs-sim-panel">' +
-                    '<p class="spec-label">' + escapeHtml(t('quickstart.kitProfileLabel')) + '</p>' +
-                    '<div class="spec-pills">' +
-                      '<span class="pill">' + escapeHtml(t('overview.taxIndustry') + ' · ' + taxLabel('industries', activeScenarioMeta.dims.industry)) + '</span>' +
-                      '<span class="pill">' + escapeHtml(t('overview.taxAudience') + ' · ' + taxLabel('audiences', activeScenarioMeta.dims.audience)) + '</span>' +
-                      '<span class="pill">' + escapeHtml(t('overview.taxPlatform') + ' · ' + taxLabel('platforms', activeScenarioMeta.dims.platform)) + '</span>' +
-                      '<span class="pill">' + escapeHtml(t('overview.taxDensity') + ' · ' + taxLabel('density', activeScenarioMeta.dims.density)) + '</span>' +
-                      '<span class="pill pill-mono">' + escapeHtml(t('overview.taxAesthetic') + ' · ' + taxLabel('aesthetics', activeScenarioMeta.dims.aesthetic)) + '</span>' +
-                    '</div>' +
-                    '<p class="spec-label" style="margin-top:6px;">' + escapeHtml(t('quickstart.kitEcoLabel')) + '</p>' +
-                    '<p class="qs-card-desc">' + escapeHtml(activeScenarioLoc.eco || '') + '</p>' +
-                  '</div>' +
-
-                  '<div class="qs-sim-panel">' +
-                    '<p class="spec-label">' + escapeHtml(t('quickstart.kitTplLabel')) + '</p>' +
-                    '<div class="spec-pills">' +
-                      resolvedTpls.map((it) =>
-                        '<button type="button" class="qs-comp-pill is-tpl" data-route="card:' + it.id + '" title="' + escapeHtml(itemTitle(it)) + '">' + escapeHtml(displayCode(it) + ' · ' + itemTitle(it)) + '</button>'
-                      ).join('') +
-                    '</div>' +
-                    '<p class="spec-label" style="margin-top:6px;">' + escapeHtml(t('quickstart.kitCompLabel')) + '</p>' +
-                    '<div class="spec-pills">' +
-                      resolvedComps.map((it) =>
-                        '<button type="button" class="qs-comp-pill" data-route="card:' + it.id + '" title="' + escapeHtml(itemTitle(it)) + '">' + escapeHtml(displayCode(it) + ' · ' + itemTitle(it)) + '</button>'
-                      ).join('') +
-                    '</div>' +
+                '<div class="qs-moodboard">' +
+                  (heroItem ? renderMoodCard(heroItem, true) : '') +
+                  '<div class="qs-mood-subgrid">' +
+                    thumbItems.map((it) => renderMoodCard(it, false)).join('') +
                   '</div>' +
                 '</div>' +
 
-                '<div class="code-pane" style="border-radius:10px;overflow:hidden;">' +
-                  '<div class="code-bar">' +
-                    '<span style="font-family:var(--kb-font-mono);font-size:11px;color:#94a3b8;">SKILL PROMPT · ' + escapeHtml(codesListStr) + '</span>' +
-                    '<button type="button" class="btn" id="qsCopyKitPrompt" style="background:rgba(255,255,255,0.12);color:#fff;border-color:rgba(255,255,255,0.22);">' + escapeHtml(t('quickstart.kitCopyPromptBtn')) + '</button>' +
+                '<div class="qs-meta-strip">' +
+                  '<div class="spec-pills">' +
+                    '<span class="qs-step-badge">' + escapeHtml(t('quickstart.kitLockedLabel')) + '</span>' +
+                    '<span class="pill">' + escapeHtml(taxLabel('industries', activeScenarioMeta.dims.industry)) + '</span>' +
+                    '<span class="pill">' + escapeHtml(taxLabel('audiences', activeScenarioMeta.dims.audience)) + '</span>' +
+                    '<span class="pill">' + escapeHtml(taxLabel('platforms', activeScenarioMeta.dims.platform)) + '</span>' +
+                    '<span class="pill">' + escapeHtml(taxLabel('density', activeScenarioMeta.dims.density)) + '</span>' +
+                    '<span class="pill pill-mono">' + escapeHtml(taxLabel('aesthetics', activeScenarioMeta.dims.aesthetic)) + '</span>' +
                   '</div>' +
-                  '<pre class="code-pre" id="qsKitPromptPre" style="max-height:none;white-space:pre-wrap;overflow-wrap:anywhere;">' + escapeHtml(kitPrompt) + '</pre>' +
+                  '<span class="qs-card-desc" style="font-size:11.5px;">' + escapeHtml(t('quickstart.kitEcoLabel') + ': ' + (activeScenarioLoc.eco || '')) + '</span>' +
+                '</div>' +
+
+                '<div class="spec-pills">' +
+                  resolvedTpls.map((it) =>
+                    '<button type="button" class="qs-comp-pill is-tpl" data-route="card:' + it.id + '" title="' + escapeHtml(itemTitle(it)) + '">' + escapeHtml(displayCode(it) + ' · ' + itemTitle(it)) + '</button>'
+                  ).join('') +
+                  resolvedComps.map((it) =>
+                    '<button type="button" class="qs-comp-pill" data-route="card:' + it.id + '" title="' + escapeHtml(itemTitle(it)) + '">' + escapeHtml(displayCode(it) + ' · ' + itemTitle(it)) + '</button>'
+                  ).join('') +
                 '</div>' +
 
                 '<div class="qs-sim-actions">' +
                   '<button type="button" class="btn btn-primary" id="qsAddKitCartBtn">' + escapeHtml(t('quickstart.kitAddCartBtn', { count: resolvedAll.length })) + '</button>' +
                   '<button type="button" class="btn" id="qsCopyKitPromptBtn2">' + escapeHtml(t('quickstart.kitCopyPromptBtn')) + '</button>' +
                 '</div>' +
+
+                '<details class="qs-prompt-fold">' +
+                  '<summary>' + escapeHtml(t('quickstart.kitPromptSummary')) + ' (' + escapeHtml(codesListStr) + ')</summary>' +
+                  '<pre class="code-pre" id="qsKitPromptPre" style="max-height:none;white-space:pre-wrap;overflow-wrap:anywhere;">' + escapeHtml(kitPrompt) + '</pre>' +
+                '</details>' +
               '</div>' +
             '</section>' +
 
-            '<section>' +
-              '<div class="doc-block-title"><span>' + escapeHtml(t('quickstart.waysTitle')) + '</span><span class="dt-section-meta">' + escapeHtml(t('quickstart.waysMeta')) + '</span></div>' +
-              '<div class="qs-ways-grid">' +
-                (Array.isArray(ways) ? ways : []).map((w, idx) =>
+            '<section id="qs-ship">' +
+              '<div class="doc-block-title"><span>' + escapeHtml(t('quickstart.shipTitle')) + '</span><span class="dt-section-meta">' + escapeHtml(t('quickstart.shipMeta')) + '</span></div>' +
+              '<div class="qs-ship-grid">' +
+                (Array.isArray(shipCards) ? shipCards : []).map((w, idx) =>
                   '<article class="qs-way-card">' +
                     '<span class="qs-step-badge">' + escapeHtml(w.badge) + '</span>' +
                     '<h3 class="qs-card-title">' + escapeHtml(w.title) + '</h3>' +
@@ -9657,11 +9971,10 @@
         if (copyTokenBtn) {
           copyTokenBtn.onclick = () => copyText(tokenPrompt, t('quickstart.tokenCopied'));
         }
-        const copyKitFn = () => copyText(kitPrompt, t('quickstart.kitCopiedPrompt'));
-        const copyKitBtn1 = document.getElementById('qsCopyKitPrompt');
         const copyKitBtn2 = document.getElementById('qsCopyKitPromptBtn2');
-        if (copyKitBtn1) copyKitBtn1.onclick = copyKitFn;
-        if (copyKitBtn2) copyKitBtn2.onclick = copyKitFn;
+        if (copyKitBtn2) {
+          copyKitBtn2.onclick = () => copyText(kitPrompt, t('quickstart.kitCopiedPrompt'));
+        }
 
         const addCartBtn = document.getElementById('qsAddKitCartBtn');
         if (addCartBtn) {
@@ -9673,8 +9986,17 @@
           };
         }
 
+        mainPane.querySelectorAll('[data-qs-jump]').forEach((btn) => {
+          btn.onclick = () => {
+            const targetEl = document.getElementById(btn.dataset.qsJump);
+            if (targetEl) targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          };
+        });
         mainPane.querySelectorAll('[data-qs-tone]').forEach((btn) => {
           btn.onclick = () => { state.qsTone = btn.dataset.qsTone; renderQuickstartView(); };
+        });
+        mainPane.querySelectorAll('[data-qs-mode]').forEach((btn) => {
+          btn.onclick = () => { state.qsPreviewTheme = btn.dataset.qsMode; renderQuickstartView(); };
         });
         mainPane.querySelectorAll('[data-qs-stack]').forEach((btn) => {
           btn.onclick = () => { state.qsStack = btn.dataset.qsStack; renderQuickstartView(); };
@@ -9684,7 +10006,7 @@
         });
         mainPane.querySelectorAll('.qs-way-copy').forEach((btn) => {
           btn.onclick = () => {
-            const wObj = Array.isArray(ways) ? ways[Number(btn.dataset.wayIdx)] : null;
+            const wObj = Array.isArray(shipCards) ? shipCards[Number(btn.dataset.wayIdx)] : null;
             if (wObj) copyText(wObj.cmd, t('quickstart.copiedCmd'));
           };
         });
