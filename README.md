@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./assets/logo-wordmark-zh-dark.svg" />
-    <img src="./assets/logo-wordmark-zh-light.svg" alt="AUK 傲刻" width="248" height="48" />
+    <img src="./assets/logo-wordmark-zh-light.svg" alt="AUK 傲刻" width="272" height="60" />
   </picture>
 </p>
 
@@ -18,7 +18,8 @@
   <a href="https://zlz3907.github.io/ai-ui-kb/?lang=en">🌐 English Workbench</a> ·
   <a href="./llms.txt">🤖 llms.txt</a> ·
   <a href="./skills/ai-ui-kb/SKILL.md">⚡ Agent Skill</a> ·
-  <a href="./guidelines/anti-patterns.md">🚫 反面教材</a>
+  <a href="./guidelines/anti-patterns.md">🚫 反面教材</a> ·
+  <a href="./assets/brand/auk-process.html">🪶 品牌制图演示</a>
 </p>
 
 ---
