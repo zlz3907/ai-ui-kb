@@ -378,12 +378,15 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         }
         if (w >= 1024) {
           const sbShell = d.getElementById('sidebarShell');
-          if (sbShell && sbShell.getBoundingClientRect().width > 0) {
-            issues.push({ type: 'home-desktop-sidebar-should-be-hidden' });
+          if (!sbShell || sbShell.getBoundingClientRect().width < 48) {
+            issues.push({ type: 'home-desktop-sidebar-missing' });
           }
-          const hNav = d.querySelector('.home-nav');
-          if (!hNav || hNav.scrollWidth > hNav.clientWidth + 1) {
-            issues.push({ type: 'home-nav-overflow' });
+          if (d.querySelector('.home-nav')) {
+            issues.push({ type: 'home-legacy-top-nav-present' });
+          }
+          const mrHome = d.querySelector('#miniRail [data-mini-route="home"]');
+          if (!mrHome || !mrHome.classList.contains('active')) {
+            issues.push({ type: 'home-mini-rail-not-active' });
           }
         }
       }
@@ -612,17 +615,12 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
           if (!mb || Math.abs(mb.getBoundingClientRect().top) > 1) {
             issues.push({ type: 'mobile-bar-detached-on-scroll', top: mb ? Math.round(mb.getBoundingClientRect().top) : -1, scrollY: Math.round(win.scrollY) });
           }
-        } else if (w >= 1024 && hash === '#home') {
-          const hn = d.querySelector('.home-nav');
-          if (!hn || Math.abs(hn.getBoundingClientRect().top) > 1) {
-            issues.push({ type: 'home-nav-detached-on-scroll', top: hn ? Math.round(hn.getBoundingClientRect().top) : -1, scrollY: Math.round(win.scrollY) });
-          }
         } else if (w >= 1024 && ['#quickstart', '#tokens', '#dtcg-wcag', '#anti-patterns', '#standards', '#brand'].includes(hash)) {
           const sn = d.querySelector('.doc-subnav');
           if (!sn || Math.abs(sn.getBoundingClientRect().top) > 1) {
             issues.push({ type: 'doc-subnav-detached-on-scroll', top: sn ? Math.round(sn.getBoundingClientRect().top) : -1, scrollY: Math.round(win.scrollY) });
           }
-        } else if (w >= 1024 && hash === '#overview') {
+        } else if (w >= 1024 && (hash === '#home' || hash === '#overview')) {
           const sb = d.getElementById('sidebarShell');
           if (!sb || Math.abs(sb.getBoundingClientRect().top) > 1) {
             issues.push({ type: 'sidebar-detached-on-scroll', top: sb ? Math.round(sb.getBoundingClientRect().top) : -1, scrollY: Math.round(win.scrollY) });
