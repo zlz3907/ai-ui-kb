@@ -2570,12 +2570,11 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      transition: transform 200ms var(--wb-ease-spring), border-color 150ms ease, box-shadow 200ms ease;
+      transition: border-color 150ms ease, box-shadow 180ms ease;
     }
     .wall-cell:hover {
-      transform: translateY(-2px);
       border-color: var(--wb-accent);
-      box-shadow: var(--kb-shadow-md);
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
     }
 
     .wall-viewport {
@@ -2608,7 +2607,7 @@
     }
 
     .wall-cell:hover .wall-thumb {
-      transform: scale(1.022);
+      transform: scale(1.015);
     }
 
     .wall-sentinel {
@@ -2621,36 +2620,11 @@
       border-bottom: 1px solid var(--wb-border);
     }
 
-    .wall-open-badge {
-      position: absolute;
-      top: 10px;
-      right: 10px;
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
-      background: rgba(15, 23, 42, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 700;
-      display: grid;
-      place-items: center;
-      opacity: 0;
-      transform: translateY(-2px);
-      pointer-events: none;
-      transition: opacity 150ms ease, transform 180ms var(--wb-ease-spring);
-      z-index: 4;
-    }
-    .wall-cell:hover .wall-open-badge {
-      opacity: 1;
-      transform: translateY(0);
-    }
-
     .wall-caption {
       padding: 10px 12px 11px;
       display: flex;
       flex-direction: column;
-      gap: 6px;
+      gap: 7px;
       background: var(--wb-bg);
       min-width: 0;
       flex-shrink: 0;
@@ -2687,52 +2661,53 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .wall-tags {
+    .wall-theme-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      color: var(--wb-text-3);
+      flex-shrink: 0;
+    }
+    .wall-theme-icon.is-dark-only {
+      color: var(--wb-text-2);
+    }
+    .wall-cap-foot {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 4px;
+      justify-content: space-between;
+      gap: 6px 8px;
       min-width: 0;
     }
-    .wall-tag {
-      appearance: none;
-      font: inherit;
-      font-size: 10.5px;
-      font-weight: 550;
-      line-height: 1.3;
-      padding: 2px 7px;
-      border-radius: 5px;
-      border: 1px solid var(--wb-border);
-      background: var(--wb-bg-subtle);
-      color: var(--wb-text-2);
-      cursor: pointer;
-      white-space: nowrap;
+    .wall-tags {
+      display: flex;
+      flex-wrap: nowrap;
+      align-items: center;
+      gap: 4px;
+      flex: 1 1 115px;
+      min-width: 0;
       max-width: 100%;
       overflow: hidden;
-      text-overflow: ellipsis;
-      transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
     }
-    .wall-tag:hover,
-    .wall-tag.is-active {
-      border-color: var(--wb-accent);
-      background: var(--wb-accent-soft);
-      color: var(--wb-accent);
-    }
-    .wall-ratio-pill {
-      font-family: var(--kb-font-mono);
-      font-size: 10px;
-      font-weight: 650;
-      color: var(--wb-text-3);
+    .wall-tag {
+      font-size: 10.5px;
+      font-weight: 500;
+      line-height: 1.3;
+      padding: 2px 6px;
+      border-radius: 5px;
       background: var(--wb-bg-subtle);
-      border: 1px solid var(--wb-border);
-      padding: 1px 5px;
-      border-radius: 4px;
-      flex-shrink: 0;
+      color: var(--wb-text-3);
       white-space: nowrap;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      user-select: none;
     }
-
     .wall-sub {
-      font-size: 11.5px;
+      font-size: 11px;
       color: var(--wb-text-3);
       white-space: nowrap;
       overflow: hidden;
@@ -2745,12 +2720,21 @@
       align-items: center;
       gap: 5px;
       flex: 0 0 auto;
+      margin-left: auto;
       max-width: 100%;
     }
     .wall-actions .btn {
-      padding: 3px 8px;
+      padding: 0 9px;
+      height: 26px;
       font-size: 11px;
       border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wall-actions .wall-add-btn {
+      width: 26px;
+      padding: 0;
     }
 
     .wall-telemetry {
@@ -7767,39 +7751,42 @@
           const platId = (c.platforms || [])[0] || '';
           const aesId = c.aesthetic || '';
           const isDarkOnly = c.themeSupport === 'dark-only' || c.stageTone === 'dark';
-          const themeVal = isDarkOnly ? 'dark' : 'dual';
-          const themeLbl = t(isDarkOnly ? 'overview.themeDark' : 'overview.themeDual');
-          const catObj = READY_CATS.find((x) => x.id === c.categoryId);
-          const cCatLabel = catObj ? catTitle(catObj) : c.categoryLabel;
-          const scenariosTxt = itemScenarios(c).slice(0, 2).join(' · ');
+          const themeLbl = t(isDarkOnly ? 'overview.themeDark' : 'overview.themeDual').replace(/^[^\p{L}\p{N}]+/u, '').trim();
+          const themeSvg = isDarkOnly
+            ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
+            : '<svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="5.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>';
           const reasonTag = q && res.reasonKey && res.reasonKey !== 'cmd.matchedInTitle' && res.reasonKey !== 'cmd.matchedInCode'
-            ? ' · ' + t('overview.matchReasonPrefix') + t(res.reasonKey)
+            ? t('overview.matchReasonPrefix') + t(res.reasonKey)
             : '';
           const picked = state.cart.has(c.id);
-          const tagChip = (key, val, label) => val && label
-            ? '<button type="button" class="wall-tag' + (state[key] === val ? ' is-active' : '') + '" data-wall-tax="' + key + ':' + escapeHtml(val) + '">' + escapeHtml(label) + '</button>'
-            : '';
+          const pickLabel = (picked ? t('overview.picked') : t('overview.pick')).replace(/^[+✓\s]+/, '').trim();
+          const addSvg = picked
+            ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>'
+            : '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+          const tagPrimary = aesId ? taxLabel('aesthetics', aesId) : '';
+          const tagSecondary = platId ? taxLabel('platforms', platId) : (indId ? taxLabel('industries', indId) : '');
+          const staticTag = (label) => label ? '<span class="wall-tag">' + escapeHtml(label) + '</span>' : '';
           return (
             '<article class="wall-cell"' + (flexStyle ? ' style="' + flexStyle + '"' : '') + '>' +
               '<div class="wall-viewport" data-route="card:' + c.id + '" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';aspect-ratio:' + asp.vw + ' / ' + asp.vh + ';">' +
                 '<img class="wall-thumb" src="' + thumbNow + '" data-thumb-light="' + thumbLight + '" data-thumb-dark="' + thumbDark + '" data-fallback-src="./' + c.file + '?embed=1&theme=' + curTheme + '&lang=' + state.lang + '" data-vw="' + asp.vw + '" data-vh="' + asp.vh + '" alt="' + escapeHtml(itemTitle(c)) + '" loading="' + (idx < 6 ? 'eager' : 'lazy') + '" decoding="async"' + (idx < 4 ? ' fetchpriority="high"' : '') + ' />' +
-                '<span class="wall-open-badge" aria-hidden="true">↗</span>' +
               '</div>' +
               '<div class="wall-caption">' +
                 '<div class="wall-cap-head">' +
                   '<div class="wall-title" data-route="card:' + c.id + '"><span class="nav-num">' + escapeHtml(code) + '</span><span class="wall-title-text">' + highlightMatch(itemTitle(c), q) + '</span></div>' +
+                  '<span class="wall-theme-icon' + (isDarkOnly ? ' is-dark-only' : '') + '" title="' + escapeHtml(themeLbl) + '" aria-label="' + escapeHtml(themeLbl) + '">' + themeSvg + '</span>' +
+                '</div>' +
+                (reasonTag ? '<div class="wall-sub">' + escapeHtml(reasonTag) + '</div>' : '') +
+                '<div class="wall-cap-foot">' +
+                  '<div class="wall-tags">' +
+                    staticTag(tagPrimary) +
+                    staticTag(tagSecondary) +
+                  '</div>' +
                   '<div class="wall-actions">' +
-                    '<button class="btn ' + (picked ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (picked ? t('overview.picked') : t('overview.pick')) + '</button>' +
+                    '<button class="btn wall-add-btn ' + (picked ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '" title="' + escapeHtml(pickLabel) + '" aria-label="' + escapeHtml(pickLabel) + '">' + addSvg + '</button>' +
+                    '<button class="btn wall-preview-btn" type="button" data-route="card:' + c.id + '">' + escapeHtml(t('overview.preview')) + '</button>' +
                   '</div>' +
                 '</div>' +
-                '<div class="wall-tags">' +
-                  tagChip('filterAesthetic', aesId, taxLabel('aesthetics', aesId)) +
-                  tagChip('filterPlatform', platId, taxLabel('platforms', platId)) +
-                  tagChip('filterIndustry', indId, taxLabel('industries', indId)) +
-                  tagChip('filterTheme', themeVal, themeLbl) +
-                  '<span class="wall-ratio-pill">' + asp.ratioLabel + '</span>' +
-                '</div>' +
-                '<div class="wall-sub">' + escapeHtml(cCatLabel + (scenariosTxt ? ' · ' + scenariosTxt : '') + reasonTag) + '</div>' +
               '</div>' +
             '</article>'
           );
@@ -10211,17 +10198,6 @@
           if (state.openGroups.has(id)) state.openGroups.delete(id);
           else state.openGroups.add(id);
           renderSidebar();
-          return;
-        }
-        const wallTaxBtn = e.target.closest('[data-wall-tax]');
-        if (wallTaxBtn) {
-          e.stopPropagation();
-          const [key, val] = wallTaxBtn.dataset.wallTax.split(':');
-          if (key && val) {
-            state[key] = state[key] === val ? 'all' : val;
-            state.overviewLimit = 16;
-            renderOverview();
-          }
           return;
         }
         const jumpTax = e.target.closest('[data-jump-tax]');

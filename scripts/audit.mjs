@@ -392,9 +392,28 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
       }
       if (hash === '#overview') {
         if (d.querySelector('.ia-strip')) issues.push({ type: 'overview-legacy-ia-strip-present' });
-        if (d.querySelector('.wall-hover-bar')) issues.push({ type: 'overview-redundant-hover-bar-present' });
-        if (d.querySelectorAll('.wall-cell').length && !d.querySelector('.wall-cell .wall-tags .wall-tag')) {
-          issues.push({ type: 'overview-wall-tags-missing' });
+        if (d.querySelector('.wall-hover-bar') || d.querySelector('.wall-open-badge')) {
+          issues.push({ type: 'overview-redundant-hover-chrome-present' });
+        }
+        if (d.querySelector('button.wall-tag, [data-wall-tax]')) {
+          issues.push({ type: 'overview-clickable-wall-tag-present' });
+        }
+        const wallCells = d.querySelectorAll('.wall-cell');
+        if (wallCells.length) {
+          for (const cell of wallCells) {
+            if (cell.querySelectorAll('.wall-tags .wall-tag').length > 2) {
+              issues.push({ type: 'overview-too-many-wall-tags' });
+              break;
+            }
+            if (!cell.querySelector('.wall-theme-icon svg')) {
+              issues.push({ type: 'overview-theme-icon-missing' });
+              break;
+            }
+            if (!cell.querySelector('.wall-actions .wall-add-btn') || !cell.querySelector('.wall-actions .wall-preview-btn')) {
+              issues.push({ type: 'overview-card-actions-incomplete' });
+              break;
+            }
+          }
         }
         if (w >= 1280) {
           const ovHead = d.querySelector('.view-head--overview');
