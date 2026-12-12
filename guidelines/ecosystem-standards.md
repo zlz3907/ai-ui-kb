@@ -15,11 +15,13 @@
 | **极简克制** | **Lucide** (`lucide-vue-next` / `lucide-react`) | Linear / Vercel / shadcn 御用，几何感克制、圆润端点、树摇极小 | **Fey 金融终端 (`TPL-3`)、⌘K 命令面板 (`FX-2`)、瑞士编辑 (`TPL-5`)** | `pnpm add lucide-vue-next` |
 | **空间层次** | **Phosphor Icons** (`@phosphor-icons/vue`) | 独家 **6 种字重（含 `duotone` 双色半透明）**，空间层次与质感拉满 | **Apple Spatial Bento (`TPL-6`)、AI 协同 (`AI-1~4`)、毛玻璃卡片** | `pnpm add @phosphor-icons/vue` |
 | **统一按需** | **Iconify** (`unplugin-icons`) | 编译期按需打包任意图标集为内联 SVG，零运行时负担 | 多项目统一图标底座 | `pnpm add -D unplugin-icons` |
+| **国旗地区** | **flag-icons / circle-flags** (`flag-icons` / `@iconify-json/circle-flags`) | ISO 3166 标准 4:3 矩形 / 极简圆形 SVG 国旗，规避 Windows 系统国旗 Emoji 退化为 `CN`/`US` 字母的兼容缺陷 | **语言切换器 · 国际区号 (`FM-8`) · 多币种财资 (`CM-5`)** | `pnpm add flag-icons` 或 `@iconify-json/circle-flags` |
 
 **图标视觉铁律**：
 - 全局锁定统一线宽：**B 端高密度用 `stroke-width: 1.5`**，移动端 H5 用 `1.75`；
 - 按钮内图标与文字间距固定 `--kb-space-1`（`4px`）或 `--kb-space-2`（`8px`），图标加 `flex-shrink: 0`；
 - 状态小圆点（6–8px）优先于花哨的彩色实心图标，保持画面高信噪比。
+- **严禁用系统国旗 Emoji 替代国旗图标**：Windows Chrome/Edge 不渲染国旗 Emoji（会退化为 `CN`/`US` 字母）。语种 ≤ 10 个时可直接零依赖内联极简 SVG 国旗；全球多国场景走 `flag-icons` / `circle-flags` + `Iconify` 按需打包，并统一加 `1px solid var(--kb-border)` 细边框保护日本/俄国/印尼等白底国旗边界。
 
 ---
 
