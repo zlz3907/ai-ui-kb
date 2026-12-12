@@ -5,7 +5,7 @@
   </picture>
 </p>
 
-# AUK · Runnable UI examples for coding agents
+# AUK — Agent UI/UX Knowledge Base (Runnable UI/UX for Coding Agents)
 
 [中文文档](./README.md) · [Browse demos](https://zlz3907.github.io/ai-ui-kb/?lang=en#overview) · [Agent Skill](./skills/ai-ui-kb/SKILL.md) · [llms.txt](./llms.txt) · [Brand guidelines](./TRADEMARKS.md)
 

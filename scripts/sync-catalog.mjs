@@ -476,10 +476,10 @@ fs.writeFileSync(regPath, JSON.stringify(existing, null, 2) + '\n', 'utf8');
 
 // Regenerate llms.txt cleanly (8-locale / EN + ZH header for international & domestic agents)
 const llmsLines = [
-  '# ai-ui-kb — AI Visual & UI Knowledge Base (8 Locales · EN / 中文)',
+  '# ai-ui-kb — AUK (Agent UI/UX Knowledge Base · EN / 中文 · 8 Locales)',
   '',
-  `> Open-source AI-Native Visual & UI Knowledge Base and Project UI-Kit Selector (v${MINOR_VER} · ${totalAll} curated zero-dependency dual-theme demos · 8-locale workbench: ${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship business blueprints + 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy + DevExpress-grade ERP Power Grid suite + W3C DTCG 2025.10 Design Tokens + Automated Headless Chrome Light/Dark CI Audit).`,
-  `> 开源 AI 视觉与 UI 知识库（v${MINOR_VER} · ${totalAll} 套零依赖精选范本 · 8 语言工作台：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰整页模板 + 5 维行业/受众/终端/密度/流派标签体系 + DevExpress 级 ERP 套件 + 全量明暗双态 + W3C DTCG 2025.10 Tokens + 无头 Chrome 全量质检）。`,
+  `> Open-source UI & UX Knowledge Base for AI Agents and Project UI-Kit Selector (v${MINOR_VER} · ${totalAll} curated zero-dependency dual-theme demos · 8-locale workbench: ${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship business blueprints + 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy + DevExpress-grade ERP Power Grid suite + W3C DTCG 2025.10 Design Tokens + Automated Headless Chrome Light/Dark CI Audit).`,
+  `> 开源面向 AI 的 UI/UX 知识库（v${MINOR_VER} · ${totalAll} 套零依赖精选范本 · 8 语言工作台：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰整页模板 + 5 维行业/受众/终端/密度/流派标签体系 + DevExpress 级 ERP 套件 + 全量明暗双态 + W3C DTCG 2025.10 Tokens + 无头 Chrome 全量质检）。`,
   '',
   'Repository: https://github.com/zlz3907/ai-ui-kb',
   'Live Workbench (English): https://zlz3907.github.io/ai-ui-kb/?lang=en',
