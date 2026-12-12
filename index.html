@@ -2621,81 +2621,47 @@
       border-bottom: 1px solid var(--wb-border);
     }
 
-    .wall-hover-bar {
+    .wall-open-badge {
       position: absolute;
-      left: 10px;
+      top: 10px;
       right: 10px;
-      bottom: 10px;
-      padding: 5px 6px;
-      border-radius: 9px;
-      background: rgba(15, 23, 42, 0.84);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
+      width: 26px;
+      height: 26px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
       opacity: 0;
-      transform: translateY(5px);
+      transform: translateY(-2px);
+      pointer-events: none;
       transition: opacity 150ms ease, transform 180ms var(--wb-ease-spring);
       z-index: 4;
     }
-    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-      .wall-hover-bar {
-        background: rgba(15, 23, 42, 0.72);
-        -webkit-backdrop-filter: blur(10px) saturate(160%);
-        backdrop-filter: blur(10px) saturate(160%);
-        isolation: isolate;
-      }
-    }
-    .wall-cell:hover .wall-hover-bar {
+    .wall-cell:hover .wall-open-badge {
       opacity: 1;
       transform: translateY(0);
     }
 
-    .wall-hover-btn {
-      appearance: none;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.10);
-      color: #ffffff;
-      font: inherit;
-      font-size: 11px;
-      font-weight: 650;
-      height: 26px;
-      padding: 0 9px;
-      border-radius: 7px;
-      cursor: pointer;
-      white-space: nowrap;
-      flex-shrink: 0;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-    }
-    .wall-hover-btn.primary {
-      background: #ffffff;
-      color: #0f172a;
-      border-color: transparent;
-    }
-    .wall-hover-btn.is-picked {
-      background: var(--kb-status-success-fg);
-      color: #ffffff;
-      border-color: transparent;
-    }
-
     .wall-caption {
-      padding: 10px 12px;
+      padding: 10px 12px 11px;
       display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 8px;
+      flex-direction: column;
+      gap: 6px;
       background: var(--wb-bg);
       min-width: 0;
       flex-shrink: 0;
     }
 
-    .wall-caption > div:first-child {
+    .wall-cap-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
       min-width: 0;
-      flex: 1 1 110px;
     }
 
     .wall-title {
@@ -2705,6 +2671,11 @@
       align-items: center;
       gap: 6px;
       min-width: 0;
+      flex: 1 1 0%;
+      cursor: pointer;
+    }
+    .wall-title:hover .wall-title-text {
+      color: var(--wb-accent);
     }
     .wall-title .nav-num {
       min-width: auto;
@@ -2716,6 +2687,37 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
+    .wall-tags {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      min-width: 0;
+    }
+    .wall-tag {
+      appearance: none;
+      font: inherit;
+      font-size: 10.5px;
+      font-weight: 550;
+      line-height: 1.3;
+      padding: 2px 7px;
+      border-radius: 5px;
+      border: 1px solid var(--wb-border);
+      background: var(--wb-bg-subtle);
+      color: var(--wb-text-2);
+      cursor: pointer;
+      white-space: nowrap;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+    }
+    .wall-tag:hover,
+    .wall-tag.is-active {
+      border-color: var(--wb-accent);
+      background: var(--wb-accent-soft);
+      color: var(--wb-accent);
+    }
     .wall-ratio-pill {
       font-family: var(--kb-font-mono);
       font-size: 10px;
@@ -2723,15 +2725,13 @@
       color: var(--wb-text-3);
       background: var(--wb-bg-subtle);
       border: 1px solid var(--wb-border);
-      padding: 0 5px;
+      padding: 1px 5px;
       border-radius: 4px;
       flex-shrink: 0;
       white-space: nowrap;
-      margin-left: auto;
     }
 
     .wall-sub {
-      margin-top: 2px;
       font-size: 11.5px;
       color: var(--wb-text-3);
       white-space: nowrap;
@@ -2741,16 +2741,16 @@
 
     .wall-actions {
       display: inline-flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       align-items: center;
       gap: 5px;
       flex: 0 0 auto;
       max-width: 100%;
     }
     .wall-actions .btn {
-      padding: 4px 8px;
-      font-size: 11.5px;
-      border-radius: 7px;
+      padding: 3px 8px;
+      font-size: 11px;
+      border-radius: 6px;
     }
 
     .wall-telemetry {
@@ -2768,8 +2768,7 @@
 
     @media (max-width: 640px) {
       .wall-board { padding: 12px; }
-      .wall-caption { padding: 10px 12px; align-items: flex-start; }
-      .wall-caption > div:first-child { flex: 1 1 100%; }
+      .wall-caption { padding: 10px 12px; }
     }
 
     /* ========================================================================
@@ -3692,15 +3691,6 @@
       background: var(--wb-accent-soft);
       border-color: var(--wb-accent);
       color: var(--wb-accent);
-    }
-
-    .wall-actions {
-      display: inline-flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 6px;
-      flex: 0 0 auto;
-      max-width: 100%;
     }
 
     .cart-dock {
@@ -5294,6 +5284,154 @@
       .home-stat-cell { border-right: none; border-bottom: 1px solid var(--wb-border); padding: 12px 14px; }
       .home-stat-cell:last-child { border-bottom: none; }
       .home-search-form { max-width: 100%; flex: 1 1 100%; }
+    }
+
+    /* ========================================================================
+       Shimmer Skeleton Loading System (Genuine Async Wait Boundaries Only)
+       ======================================================================== */
+    @keyframes kbShimmerSweep {
+      100% { transform: translateX(100%); }
+    }
+
+    @keyframes kbSkelPulse {
+      0%, 100% { opacity: 0.52; }
+      50% { opacity: 0.86; }
+    }
+
+    .wall-viewport.is-loading::after,
+    .home-show-vp.is-loading::after,
+    .qs-mood-vp.is-loading::after,
+    .kb-skel-stage-overlay::after,
+    .kb-skel-bar::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transform: translateX(-100%);
+      background: linear-gradient(
+        105deg,
+        transparent 16%,
+        rgba(255, 255, 255, 0.14) 38%,
+        rgba(255, 255, 255, 0.28) 50%,
+        rgba(255, 255, 255, 0.14) 62%,
+        transparent 84%
+      );
+      animation: kbShimmerSweep 1.35s linear infinite;
+    }
+
+    .wall-viewport.is-loading::after,
+    .home-show-vp.is-loading::after,
+    .qs-mood-vp.is-loading::after {
+      z-index: 2;
+    }
+
+    .wall-thumb,
+    .home-show-thumb,
+    .qs-mood-thumb {
+      transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1), transform 280ms var(--wb-ease-spring);
+    }
+
+    .wall-viewport.is-loading .wall-thumb,
+    .home-show-vp.is-loading .home-show-thumb,
+    .qs-mood-vp.is-loading .qs-mood-thumb {
+      opacity: 0;
+    }
+
+    .kb-skel-stage-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      overflow: hidden;
+      display: grid;
+      place-items: center;
+      padding: 28px;
+    }
+
+    .phone-screen > .kb-skel-stage-overlay {
+      top: 36px;
+      bottom: 22px;
+      padding: 18px;
+    }
+
+    .kb-skel-stage-frame {
+      width: min(640px, 92%);
+      display: grid;
+      gap: 14px;
+      opacity: 0.9;
+    }
+
+    .kb-skel-bar {
+      position: relative;
+      overflow: hidden;
+      border-radius: 8px;
+      background: rgba(148, 163, 184, 0.18);
+      height: 14px;
+    }
+
+    .kb-skel-stage-overlay[data-tone="dark"] .kb-skel-bar {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .kb-skel-bar--title { height: 22px; width: 46%; border-radius: 7px; }
+    .kb-skel-bar--hero { height: 150px; border-radius: 12px; }
+    .kb-skel-bar-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    .kb-skel-bar--card { height: 64px; border-radius: 10px; }
+
+    .kb-skel-code {
+      display: grid;
+      gap: 10px;
+      padding: 4px 0;
+    }
+
+    .kb-skel-code-line {
+      position: relative;
+      overflow: hidden;
+      height: 12px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.1);
+      max-width: 100%;
+    }
+
+    .kb-skel-code-line::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      transform: translateX(-100%);
+      background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.18) 50%, transparent 80%);
+      animation: kbShimmerSweep 1.35s linear infinite;
+    }
+
+    .kb-skel-table-card {
+      border: 1px solid var(--wb-border);
+      border-radius: var(--kb-radius-lg);
+      padding: 14px 16px;
+      background: var(--wb-bg);
+      display: grid;
+      gap: 10px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wall-viewport.is-loading::after,
+      .home-show-vp.is-loading::after,
+      .qs-mood-vp.is-loading::after,
+      .kb-skel-stage-overlay::after,
+      .kb-skel-bar::after,
+      .kb-skel-code-line::after {
+        animation: none;
+        transform: none;
+        background: transparent;
+      }
+      .kb-skel-bar,
+      .kb-skel-code-line {
+        animation: kbSkelPulse 2.4s ease-in-out infinite;
+      }
+      .wall-thumb,
+      .home-show-thumb,
+      .qs-mood-thumb {
+        transition: none;
+      }
     }
   </style>
 </head>
@@ -7129,6 +7267,43 @@
         if (wallViewportRO) wallViewportRO.observe(vp);
       }
 
+      function bindSkeletonImages(rootEl) {
+        if (!rootEl) return;
+        rootEl.querySelectorAll('img.wall-thumb, img.home-show-thumb, img.qs-mood-thumb').forEach((img) => {
+          const vp = img.closest('.wall-viewport, .home-show-vp, .qs-mood-vp');
+          if (!vp) return;
+          const finish = () => vp.classList.remove('is-loading');
+          if (img.complete) {
+            finish();
+          } else {
+            vp.classList.add('is-loading');
+          }
+          if (img.dataset.boundSkel !== '1') {
+            img.dataset.boundSkel = '1';
+            img.addEventListener('load', finish);
+            img.addEventListener('error', finish);
+          }
+        });
+      }
+
+      function renderSkelCodeLines(lineCount) {
+        const widths = [38, 74, 62, 86, 52, 78, 44, 68, 56, 30];
+        let html = '<div class="kb-skel-code" aria-hidden="true">';
+        for (let i = 0; i < (lineCount || 8); i++) {
+          html += '<span class="kb-skel-code-line" style="width:' + widths[i % widths.length] + '%;"></span>';
+        }
+        return html + '</div>';
+      }
+
+      function renderSkelTableBlock(rowCount) {
+        const widths = ['62%', '78%', '54%', '70%', '66%'];
+        let html = '<div class="kb-skel-table-card" aria-busy="true" aria-hidden="true">';
+        for (let i = 0; i < (rowCount || 4); i++) {
+          html += '<div class="kb-skel-bar" style="width:' + widths[i % widths.length] + ';height:16px;"></div>';
+        }
+        return html + '</div>';
+      }
+
       function bindWallThumbFallbacks(rootEl) {
         if (!rootEl) return;
         rootEl.querySelectorAll('img.wall-thumb').forEach((img) => {
@@ -7222,6 +7397,7 @@
         cleanupWallObservers();
         if (!boardEl) return;
         bindWallThumbFallbacks(boardEl);
+        bindSkeletonImages(boardEl);
         const vps = Array.from(boardEl.querySelectorAll('.wall-viewport'));
         vps.forEach(scaleWallViewport);
 
@@ -7432,6 +7608,7 @@
         }
         const homeCliCopy = document.getElementById('homeCliCopy');
         if (homeCliCopy) homeCliCopy.addEventListener('click', () => copyText(cliExample, t('home.cliCopied')));
+        bindSkeletonImages(mainPane);
       }
 
       // ======================================================================
@@ -7586,33 +7763,43 @@
           const thumbDark = getThumbUrl(c, 'dark');
           const thumbNow = getThumbUrl(c, curTheme);
           const code = displayCode(c);
-          const indTag = (c.industries || []).slice(0, 1).map((id) => taxLabel('industries', id)).join('');
-          const audTag = (c.audiences || []).slice(0, 1).map((id) => taxLabel('audiences', id)).join('');
+          const indId = (c.industries || [])[0] || '';
+          const platId = (c.platforms || [])[0] || '';
+          const aesId = c.aesthetic || '';
+          const isDarkOnly = c.themeSupport === 'dark-only' || c.stageTone === 'dark';
+          const themeVal = isDarkOnly ? 'dark' : 'dual';
+          const themeLbl = t(isDarkOnly ? 'overview.themeDark' : 'overview.themeDual');
           const catObj = READY_CATS.find((x) => x.id === c.categoryId);
           const cCatLabel = catObj ? catTitle(catObj) : c.categoryLabel;
-          const firstScenario = itemScenarios(c).slice(0, 1).join('');
+          const scenariosTxt = itemScenarios(c).slice(0, 2).join(' · ');
           const reasonTag = q && res.reasonKey && res.reasonKey !== 'cmd.matchedInTitle' && res.reasonKey !== 'cmd.matchedInCode'
             ? ' · ' + t('overview.matchReasonPrefix') + t(res.reasonKey)
             : '';
           const picked = state.cart.has(c.id);
+          const tagChip = (key, val, label) => val && label
+            ? '<button type="button" class="wall-tag' + (state[key] === val ? ' is-active' : '') + '" data-wall-tax="' + key + ':' + escapeHtml(val) + '">' + escapeHtml(label) + '</button>'
+            : '';
           return (
             '<article class="wall-cell"' + (flexStyle ? ' style="' + flexStyle + '"' : '') + '>' +
               '<div class="wall-viewport" data-route="card:' + c.id + '" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';aspect-ratio:' + asp.vw + ' / ' + asp.vh + ';">' +
                 '<img class="wall-thumb" src="' + thumbNow + '" data-thumb-light="' + thumbLight + '" data-thumb-dark="' + thumbDark + '" data-fallback-src="./' + c.file + '?embed=1&theme=' + curTheme + '&lang=' + state.lang + '" data-vw="' + asp.vw + '" data-vh="' + asp.vh + '" alt="' + escapeHtml(itemTitle(c)) + '" loading="' + (idx < 6 ? 'eager' : 'lazy') + '" decoding="async"' + (idx < 4 ? ' fetchpriority="high"' : '') + ' />' +
-                '<div class="wall-hover-bar">' +
-                  '<button type="button" class="wall-hover-btn primary" data-route="card:' + c.id + '">' + escapeHtml(t('overview.openPreview')) + '</button>' +
-                  '<button type="button" class="wall-hover-btn' + (picked ? ' is-picked' : '') + '" data-cart-toggle="' + c.id + '">' + escapeHtml(picked ? t('overview.picked') : t('overview.pick')) + '</button>' +
-                '</div>' +
+                '<span class="wall-open-badge" aria-hidden="true">↗</span>' +
               '</div>' +
               '<div class="wall-caption">' +
-                '<div>' +
-                  '<div class="wall-title"><span class="nav-num">' + escapeHtml(code) + '</span><span class="wall-title-text">' + highlightMatch(itemTitle(c), q) + '</span><span class="wall-ratio-pill">' + asp.ratioLabel + '</span></div>' +
-                  '<div class="wall-sub">' + escapeHtml(cCatLabel + (indTag ? ' · ' + indTag : '') + (audTag ? ' · ' + audTag : '') + (firstScenario ? ' · ' + firstScenario : '') + reasonTag) + '</div>' +
+                '<div class="wall-cap-head">' +
+                  '<div class="wall-title" data-route="card:' + c.id + '"><span class="nav-num">' + escapeHtml(code) + '</span><span class="wall-title-text">' + highlightMatch(itemTitle(c), q) + '</span></div>' +
+                  '<div class="wall-actions">' +
+                    '<button class="btn ' + (picked ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (picked ? t('overview.picked') : t('overview.pick')) + '</button>' +
+                  '</div>' +
                 '</div>' +
-                '<div class="wall-actions">' +
-                  '<button class="btn ' + (picked ? 'btn-picked' : '') + '" type="button" data-cart-toggle="' + c.id + '">' + (picked ? t('overview.picked') : t('overview.pick')) + '</button>' +
-                  '<button class="btn" type="button" data-route="card:' + c.id + '">' + t('overview.stage') + '</button>' +
+                '<div class="wall-tags">' +
+                  tagChip('filterAesthetic', aesId, taxLabel('aesthetics', aesId)) +
+                  tagChip('filterPlatform', platId, taxLabel('platforms', platId)) +
+                  tagChip('filterIndustry', indId, taxLabel('industries', indId)) +
+                  tagChip('filterTheme', themeVal, themeLbl) +
+                  '<span class="wall-ratio-pill">' + asp.ratioLabel + '</span>' +
                 '</div>' +
+                '<div class="wall-sub">' + escapeHtml(cCatLabel + (scenariosTxt ? ' · ' + scenariosTxt : '') + reasonTag) + '</div>' +
               '</div>' +
             '</article>'
           );
@@ -7660,7 +7847,7 @@
               }
               const asp = getItemAspect(entry.item);
               cols[minIdx].push({ entry, idx });
-              colHeights[minIdx] += (colW / (asp.vw / asp.vh)) + 54 + 14;
+              colHeights[minIdx] += (colW / (asp.vw / asp.vh)) + 84 + 14;
             });
             return {
               packKey: 'm|' + colsCount + '|' + list.length,
@@ -8078,10 +8265,29 @@
         const codeStr = displayCode(card);
         const npxCmd = 'npx github:zlz3907/ai-ui-kb add ' + card.num + ' --snippet --with-tokens';
 
+        const codeTargetPath = (state.codeTab === 'vue3' && hasVue) ? card.adapters.vue3 : card.file;
+        const cachedRawCode = sourceCache.has(codeTargetPath) ? sourceCache.get(codeTargetPath) : null;
+        const cachedCode = cachedRawCode !== null
+          ? ((state.codeTab === 'snippet' && !(state.codeTab === 'vue3' && hasVue)) ? extractCardSnippet(cachedRawCode) : cachedRawCode)
+          : null;
+        const stageSkel =
+          '<div class="kb-skel-stage-overlay" data-tone="' + (isDark ? 'dark' : 'light') + '" aria-hidden="true">' +
+            '<div class="kb-skel-stage-frame">' +
+              '<div class="kb-skel-bar kb-skel-bar--title"></div>' +
+              '<div class="kb-skel-bar kb-skel-bar--hero"></div>' +
+              '<div class="kb-skel-bar-row">' +
+                '<div class="kb-skel-bar kb-skel-bar--card"></div>' +
+                '<div class="kb-skel-bar kb-skel-bar--card"></div>' +
+                '<div class="kb-skel-bar kb-skel-bar--card"></div>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+
         const stageContent = state.viewTab === 'preview'
           ? (state.stageMode === 'canvas'
               ? '<div class="stage-canvas mode-canvas" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
                   '<iframe src="./' + card.file + '?theme=' + curTheme + '&lang=' + state.lang + '" data-autofit="1" scrolling="no" title="' + escapeHtml(itemTitle(card)) + '"></iframe>' +
+                  stageSkel +
                 '</div>'
               : '<div class="stage-canvas mode-phone">' +
                   '<div class="phone-bezel">' +
@@ -8090,6 +8296,7 @@
                         '<span>09:41</span><div class="phone-island"></div><span>5G · 100%</span>' +
                       '</div>' +
                       '<iframe src="./' + card.file + '?embed=1&phone=1&theme=' + curTheme + '&lang=' + state.lang + '" title="' + escapeHtml(itemTitle(card)) + ' Mobile Preview"></iframe>' +
+                      stageSkel +
                       '<div class="phone-home" data-phone-home="1" data-fixed-dark="' + fixedDark + '" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';"><span style="background:' + homeBarColor + ';"></span></div>' +
                     '</div>' +
                   '</div>' +
@@ -8103,7 +8310,9 @@
                 '</div>' +
                 '<button type="button" class="btn" id="copyCodeBoxBtn" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);">' + t('stage.copyCode') + '</button>' +
               '</div>' +
-              '<pre class="code-pre" id="codeOutput">' + t('stage.loadingCode') + '</pre>' +
+              (cachedCode !== null
+                ? '<pre class="code-pre" id="codeOutput">' + escapeHtml(cachedCode) + '</pre>'
+                : '<pre class="code-pre" id="codeOutput" aria-busy="true">' + renderSkelCodeLines(9) + '</pre>') +
             '</div>';
 
         const scenarios = itemScenarios(card);
@@ -8371,25 +8580,54 @@
 
         if (state.viewTab === 'code') {
           const out = document.getElementById('codeOutput');
-          const loadCode = async () => {
-            try {
-              if (state.codeTab === 'vue3' && hasVue) {
-                return await fetchFile(card.adapters.vue3);
-              }
-              const full = await fetchFile(card.file);
-              return state.codeTab === 'snippet' ? extractCardSnippet(full) : full;
-            } catch {
-              return t('stage.corsFallback') + '\n// ' + RAW_BASE + card.file;
-            }
-          };
-
-          loadCode().then((code) => {
-            out.innerHTML = escapeHtml(code);
+          const bindCopyCode = (txt) => {
             const copyBtn = document.getElementById('copyCodeBoxBtn');
-            if (copyBtn) {
-              copyBtn.onclick = () => copyText(code, t('stage.copiedCode'));
+            if (copyBtn) copyBtn.onclick = () => copyText(txt, t('stage.copiedCode'));
+          };
+          if (cachedCode !== null) {
+            bindCopyCode(cachedCode);
+          } else {
+            const loadCode = async () => {
+              try {
+                if (state.codeTab === 'vue3' && hasVue) {
+                  return await fetchFile(card.adapters.vue3);
+                }
+                const full = await fetchFile(card.file);
+                return state.codeTab === 'snippet' ? extractCardSnippet(full) : full;
+              } catch {
+                return t('stage.corsFallback') + '\n// ' + RAW_BASE + card.file;
+              }
+            };
+
+            loadCode().then((code) => {
+              out.removeAttribute('aria-busy');
+              out.innerHTML = escapeHtml(code);
+              bindCopyCode(code);
+            });
+          }
+        } else {
+          const ifr = mainPane.querySelector('.stage-canvas iframe');
+          const overlay = mainPane.querySelector('.kb-skel-stage-overlay');
+          if (ifr && overlay) {
+            const clearStageSkel = () => {
+              if (overlay.parentNode) overlay.remove();
+            };
+            let done = false;
+            try {
+              const doc = ifr.contentDocument;
+              done = Boolean(doc && doc.readyState === 'complete' && doc.body && doc.body.childElementCount > 0 && ifr.contentWindow && ifr.contentWindow.location && ifr.contentWindow.location.href !== 'about:blank');
+            } catch {
+              done = false;
             }
-          });
+            if (done) {
+              clearStageSkel();
+            } else {
+              const failSafe = setTimeout(clearStageSkel, 3200);
+              const finish = () => { clearTimeout(failSafe); clearStageSkel(); };
+              ifr.addEventListener('load', finish, { once: true });
+              ifr.addEventListener('error', finish, { once: true });
+            }
+          }
         }
       }
 
@@ -8803,7 +9041,7 @@
                       ).join('') +
                     '</tbody>' +
                   '</table></div>'
-                : '') +
+                : (!hasDoc ? renderSkelTableBlock(6) : '')) +
               '<div class="bp-pills">' + ['--kb-accent-solid', '--kb-accent-on-solid', '--kb-accent-soft'].map((v) => pill(v)).join('') + '</div>' +
               '<p class="dt-subhead">' + t('tokens.statusLiveLabel') + '</p>' +
               '<div class="dt-status-grid">' +
@@ -8831,7 +9069,7 @@
                       ).join('') +
                     '</tbody>' +
                   '</table></div>'
-                : '') +
+                : (!hasDoc ? '<p class="dt-subhead">' + t('tokens.compTitle') + '</p>' + renderSkelTableBlock(4) : '')) +
             '</section>' +
 
             '<section>' +
@@ -8883,7 +9121,7 @@
                       ).join('') +
                     '</tbody>' +
                   '</table></div>'
-                : '') +
+                : (!hasDoc ? '<p class="dt-subhead">' + t('tokens.compatTitle') + '</p>' + renderSkelTableBlock(3) : '')) +
             '</section>' +
 
             '<section>' +
@@ -8995,7 +9233,7 @@
                       '</div>' +
                       '<pre class="code-pre dt-code-pre"><code class="language-json">' + formatJsonCodeHtml(resolverJson) + '</code></pre>' +
                     '</div>'
-                  : '') +
+                  : (!TOKEN_RESOLVER ? '<div class="code-pane dt-code-pane"><pre class="code-pre dt-code-pre">' + renderSkelCodeLines(7) + '</pre></div>' : '')) +
                 (chainJson
                   ? '<div class="code-pane dt-code-pane">' +
                       '<div class="code-bar dt-code-bar">' +
@@ -9925,6 +10163,7 @@
             if (wObj) copyText(wObj.cmd, t('quickstart.copiedCmd'));
           };
         });
+        bindSkeletonImages(mainPane);
       }
 
       function renderMain() {
@@ -9972,6 +10211,17 @@
           if (state.openGroups.has(id)) state.openGroups.delete(id);
           else state.openGroups.add(id);
           renderSidebar();
+          return;
+        }
+        const wallTaxBtn = e.target.closest('[data-wall-tax]');
+        if (wallTaxBtn) {
+          e.stopPropagation();
+          const [key, val] = wallTaxBtn.dataset.wallTax.split(':');
+          if (key && val) {
+            state[key] = state[key] === val ? 'all' : val;
+            state.overviewLimit = 16;
+            renderOverview();
+          }
           return;
         }
         const jumpTax = e.target.closest('[data-jump-tax]');
