@@ -452,6 +452,24 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
               break;
             }
           }
+          const loadMoreBtn = d.getElementById('loadMoreBtn');
+          if (loadMoreBtn && w >= 1280) {
+            const beforeCount = d.querySelectorAll('.wall-cell').length;
+            loadMoreBtn.click();
+            await new Promise(res => setTimeout(res, 180));
+            const afterCount = d.querySelectorAll('.wall-cell').length;
+            if (afterCount <= beforeCount) {
+              issues.push({ type: 'overview-load-more-failed', beforeCount, afterCount });
+            } else {
+              for (const img of d.querySelectorAll('img.wall-thumb')) {
+                const vp = img.closest('.wall-viewport');
+                if (img.complete && img.naturalWidth > 0 && vp && vp.classList.contains('is-loading')) {
+                  issues.push({ type: 'overview-appended-stuck-skeleton', src: img.getAttribute('src') || '' });
+                  break;
+                }
+              }
+            }
+          }
         }
         if (w >= 1280) {
           const ovHead = d.querySelector('.view-head--overview');

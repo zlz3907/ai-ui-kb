@@ -2745,6 +2745,7 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
+      contain: layout style paint;
       transition: border-color 150ms ease, box-shadow 180ms ease;
     }
     .wall-cell:hover {
@@ -5457,6 +5458,31 @@
       50% { opacity: 0.86; }
     }
 
+    .wall-viewport.is-loading::before,
+    .home-show-vp.is-loading::before,
+    .qs-mood-vp.is-loading::before {
+      content: "";
+      position: absolute;
+      inset: 12%;
+      pointer-events: none;
+      z-index: 1;
+      border-radius: 8px;
+      background-repeat: no-repeat;
+      background-image:
+        linear-gradient(90deg, rgba(148, 163, 184, 0.19), rgba(148, 163, 184, 0.19)),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.12), rgba(148, 163, 184, 0.12)),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.16), rgba(148, 163, 184, 0.16));
+      background-size: 46% 12%, 100% 58%, 68% 10%;
+      background-position: 0 0, 0 28%, 0 100%;
+    }
+
+    [data-skel-tone="dark"].is-loading::before {
+      background-image:
+        linear-gradient(90deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.12)),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08)),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.10), rgba(255, 255, 255, 0.10));
+    }
+
     .wall-viewport.is-loading::after,
     .home-show-vp.is-loading::after,
     .qs-mood-vp.is-loading::after,
@@ -5467,15 +5493,28 @@
       inset: 0;
       pointer-events: none;
       transform: translateX(-100%);
+      will-change: transform;
       background: linear-gradient(
         105deg,
-        transparent 16%,
-        rgba(255, 255, 255, 0.14) 38%,
-        rgba(255, 255, 255, 0.28) 50%,
-        rgba(255, 255, 255, 0.14) 62%,
-        transparent 84%
+        transparent 14%,
+        rgba(148, 163, 184, 0.12) 36%,
+        rgba(148, 163, 184, 0.26) 50%,
+        rgba(148, 163, 184, 0.12) 64%,
+        transparent 86%
       );
       animation: kbShimmerSweep 1.35s linear infinite;
+    }
+
+    [data-skel-tone="dark"].is-loading::after,
+    .kb-skel-stage-overlay[data-tone="dark"]::after {
+      background: linear-gradient(
+        105deg,
+        transparent 14%,
+        rgba(255, 255, 255, 0.10) 36%,
+        rgba(255, 255, 255, 0.22) 50%,
+        rgba(255, 255, 255, 0.10) 64%,
+        transparent 86%
+      );
     }
 
     .wall-viewport.is-loading::after,
@@ -5572,6 +5611,11 @@
     }
 
     @media (prefers-reduced-motion: reduce) {
+      .wall-viewport.is-loading::before,
+      .home-show-vp.is-loading::before,
+      .qs-mood-vp.is-loading::before {
+        animation: kbSkelPulse 2.4s ease-in-out infinite;
+      }
       .wall-viewport.is-loading::after,
       .home-show-vp.is-loading::after,
       .qs-mood-vp.is-loading::after,
@@ -6407,6 +6451,9 @@
         });
         document.querySelectorAll('[data-bg-light]').forEach((el) => {
           el.style.background = theme === 'dark' ? el.dataset.bgDark : el.dataset.bgLight;
+          if (el.dataset.skelTone !== undefined) {
+            el.dataset.skelTone = (el.dataset.fixedDark === '1' || theme === 'dark') ? 'dark' : 'light';
+          }
         });
         document.querySelectorAll('[data-phone-status]').forEach((el) => {
           const dark = el.dataset.fixedDark === '1' || theme === 'dark';
@@ -7564,7 +7611,9 @@
           wallViewportRO = new ResizeObserver((list) => {
             for (const ent of list) scaleWallViewport(ent.target);
           });
-          vps.forEach((vp) => wallViewportRO.observe(vp));
+          vps.forEach((vp) => {
+            if (vp.querySelector('iframe.wall-iframe')) wallViewportRO.observe(vp);
+          });
 
           let mountedAvailW = getBoardInnerWidth(boardEl);
           wallBoardRO = new ResizeObserver(() => {
@@ -7655,10 +7704,12 @@
                     const thumbLight = getThumbUrl(c, 'light');
                     const thumbDark = getThumbUrl(c, 'dark');
                     const thumbNow = getThumbUrl(c, curTheme);
+                    const isDarkNow = isCardDarkInTheme(c, curTheme);
+                    const isFixedDark = (c.themeSupport === 'dark-only' || c.stageTone === 'dark') ? '1' : '0';
                     const catObj = READY_CATS.find((x) => x.id === c.categoryId);
                     const subTxt = (catObj ? catTitle(catObj) : c.categoryLabel) + (itemScenarios(c).length ? ' · ' + itemScenarios(c).slice(0, 2).join(' · ') : '');
                     return '<article class="home-show-card' + (idx === 0 ? ' is-lead' : '') + '" data-route="card:' + c.id + '">' +
-                      '<div class="home-show-vp" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';">' +
+                      '<div class="home-show-vp" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" data-fixed-dark="' + isFixedDark + '" data-skel-tone="' + (isDarkNow ? 'dark' : 'light') + '" style="background:' + bgNow + ';">' +
                         '<img class="home-show-thumb" src="' + thumbNow + '" data-thumb-light="' + thumbLight + '" data-thumb-dark="' + thumbDark + '" alt="' + escapeHtml(itemTitle(c)) + '" loading="eager" decoding="async" />' +
                       '</div>' +
                       '<div class="home-show-foot">' +
@@ -7926,6 +7977,7 @@
           const platId = (c.platforms || [])[0] || '';
           const aesId = c.aesthetic || '';
           const isDarkOnly = c.themeSupport === 'dark-only' || c.stageTone === 'dark';
+          const isDarkNow = isCardDarkInTheme(c, curTheme);
           const themeLbl = t(isDarkOnly ? 'overview.themeDark' : 'overview.themeDual').replace(/^[^\p{L}\p{N}]+/u, '').trim();
           const themeSvg = isDarkOnly
             ? '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>'
@@ -7943,8 +7995,8 @@
           const staticTag = (label) => label ? '<span class="wall-tag">' + escapeHtml(label) + '</span>' : '';
           return (
             '<article class="wall-cell"' + (flexStyle ? ' style="' + flexStyle + '"' : '') + '>' +
-              '<div class="wall-viewport" data-route="card:' + c.id + '" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" style="background:' + bgNow + ';aspect-ratio:' + asp.vw + ' / ' + asp.vh + ';">' +
-                '<img class="wall-thumb" src="' + thumbNow + '" data-thumb-light="' + thumbLight + '" data-thumb-dark="' + thumbDark + '" data-fallback-src="./' + c.file + '?embed=1&theme=' + curTheme + '&lang=' + state.lang + '" data-vw="' + asp.vw + '" data-vh="' + asp.vh + '" alt="' + escapeHtml(itemTitle(c)) + '" loading="' + (idx < 6 ? 'eager' : 'lazy') + '" decoding="async"' + (idx < 4 ? ' fetchpriority="high"' : '') + ' />' +
+              '<div class="wall-viewport" data-route="card:' + c.id + '" data-bg-light="' + bgLight + '" data-bg-dark="' + bgDark + '" data-fixed-dark="' + (isDarkOnly ? '1' : '0') + '" data-skel-tone="' + (isDarkNow ? 'dark' : 'light') + '" style="background:' + bgNow + ';aspect-ratio:' + asp.vw + ' / ' + asp.vh + ';">' +
+                '<img class="wall-thumb" src="' + thumbNow + '" data-thumb-light="' + thumbLight + '" data-thumb-dark="' + thumbDark + '" data-fallback-src="./' + c.file + '?embed=1&theme=' + curTheme + '&lang=' + state.lang + '" data-vw="' + asp.vw + '" data-vh="' + asp.vh + '" alt="' + escapeHtml(itemTitle(c)) + '" loading="' + (idx < 36 ? 'eager' : 'lazy') + '" decoding="async"' + (idx < 4 ? ' fetchpriority="high"' : '') + ' />' +
               '</div>' +
               '<div class="wall-caption">' +
                 '<div class="wall-cap-head">' +
@@ -8344,7 +8396,9 @@
         const appendMoreWallItems = (step = 16) => {
           if (isAppending || renderedCount >= scoredItems.length || !boardEl) return;
           isAppending = true;
-          const nextCount = Math.min(scoredItems.length, renderedCount + step);
+          const chunkSize = step > 24 ? 24 : step;
+          const nextCount = Math.min(scoredItems.length, renderedCount + chunkSize);
+          const remainingAfterThis = Math.max(0, step - chunkSize);
           const nextSlice = scoredItems.slice(renderedCount, nextCount);
           const curShown = scoredItems.slice(0, nextCount);
           const prevCount = renderedCount;
@@ -8354,16 +8408,19 @@
           if (state.overviewView === 'masonry') {
             const cols = Array.from(boardEl.querySelectorAll('.wall-masonry-col'));
             if (cols.length) {
+              const colHeights = cols.map((col) => col.offsetHeight);
+              const colHtml = cols.map(() => '');
               nextSlice.forEach((entry, offset) => {
-                let minCol = cols[0];
-                let minH = minCol.offsetHeight;
-                for (let i = 1; i < cols.length; i++) {
-                  if (cols[i].offsetHeight < minH) {
-                    minH = cols[i].offsetHeight;
-                    minCol = cols[i];
-                  }
+                let minIdx = 0;
+                for (let i = 1; i < colHeights.length; i++) {
+                  if (colHeights[i] < colHeights[minIdx]) minIdx = i;
                 }
-                minCol.insertAdjacentHTML('beforeend', renderWallCellMarkup(entry.item, entry.res, '', prevCount + offset));
+                const asp = getItemAspect(entry.item);
+                colHtml[minIdx] += renderWallCellMarkup(entry.item, entry.res, '', prevCount + offset);
+                colHeights[minIdx] += Math.round(280 * (asp.vh / asp.vw)) + 76;
+              });
+              cols.forEach((col, i) => {
+                if (colHtml[i]) col.insertAdjacentHTML('beforeend', colHtml[i]);
               });
               activePackKey = 'm|' + cols.length + '|' + renderedCount;
             }
@@ -8379,14 +8436,15 @@
             }).join('');
             boardEl.insertAdjacentHTML('beforeend', newHtml);
             const cells = boardEl.children;
-            for (let i = 0; i < cells.length && i < plan.flexes.length; i++) {
-              cells[i].style.flex = plan.flexes[i];
+            for (let i = 0; i < prevCount && i < cells.length && i < plan.flexes.length; i++) {
+              if (cells[i].style.flex !== plan.flexes[i]) cells[i].style.flex = plan.flexes[i];
             }
             const telEl = document.getElementById('wallTelemetry');
             if (telEl && plan.telemetry) telEl.textContent = plan.telemetry;
           }
 
           bindWallThumbFallbacks(boardEl);
+          bindSkeletonImages(boardEl);
           const showEl = document.getElementById('ovShowingText');
           if (showEl) {
             showEl.textContent = renderedCount + ' / ' + filteredItems.length;
@@ -8403,6 +8461,9 @@
             if (mBtn) mBtn.textContent = t('overview.loadMore', { step: Math.min(16, rem), remaining: rem });
           }
           isAppending = false;
+          if (remainingAfterThis > 0 && renderedCount < scoredItems.length) {
+            requestAnimationFrame(() => appendMoreWallItems(remainingAfterThis));
+          }
         };
 
         const moreBtn = document.getElementById('loadMoreBtn');
@@ -8442,9 +8503,9 @@
           if (sentinelEl && typeof IntersectionObserver !== 'undefined') {
             wallScrollIO = new IntersectionObserver((ents) => {
               if (ents.some((ent) => ent.isIntersecting) && renderedCount < scoredItems.length) {
-                appendMoreWallItems(16);
+                requestAnimationFrame(() => appendMoreWallItems(16));
               }
-            }, { rootMargin: '220px 0px' });
+            }, { rootMargin: '750px 0px' });
             wallScrollIO.observe(sentinelEl);
           }
         }
@@ -10134,8 +10195,10 @@
           const bgLight = it.stageBg || '#f8fafc';
           const bgDark = getStageBg(it, 'dark');
           const bgNow = getStageBg(it, curTheme);
+          const isDarkNow = isCardDarkInTheme(it, curTheme);
+          const isFixedDark = (it.themeSupport === 'dark-only' || it.stageTone === 'dark') ? '1' : '0';
           return '<button type="button" class="kb-card-btn qs-mood-card' + (isHero ? ' is-hero' : '') + '" data-route="card:' + it.id + '" title="' + escapeHtml(t('quickstart.kitOpenCardHint')) + '">' +
-            '<div class="qs-mood-vp" data-bg-light="' + escapeHtml(bgLight) + '" data-bg-dark="' + escapeHtml(bgDark) + '" style="background:' + escapeHtml(bgNow) + ';">' +
+            '<div class="qs-mood-vp" data-bg-light="' + escapeHtml(bgLight) + '" data-bg-dark="' + escapeHtml(bgDark) + '" data-fixed-dark="' + isFixedDark + '" data-skel-tone="' + (isDarkNow ? 'dark' : 'light') + '" style="background:' + escapeHtml(bgNow) + ';">' +
               '<img class="qs-mood-thumb" src="' + escapeHtml(tNow) + '" data-thumb-light="' + escapeHtml(tLight) + '" data-thumb-dark="' + escapeHtml(tDark) + '" alt="' + escapeHtml(itemTitle(it)) + '" loading="lazy" />' +
             '</div>' +
             '<div class="qs-mood-cap">' +
