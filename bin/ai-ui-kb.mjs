@@ -197,9 +197,17 @@ function buildStackLabel(stack, lang = 'zh') {
   return lang === 'en' ? 'Zero-Dependency Vanilla HTML / CSS3 / JS' : '零依赖原生 HTML / CSS3 / JS';
 }
 
+function getCliVersion() {
+  try {
+    const raw = readLocalOrNull('package.json');
+    if (raw) return JSON.parse(raw).version || '3.6.0';
+  } catch { /* fallback */ }
+  return '3.6.0';
+}
+
 function printHelp() {
   console.log(`
-ai-ui-kb CLI v3.4 (Zero-Dependency · Bilingual ZH/EN)
+ai-ui-kb CLI v${getCliVersion()} (Zero-Dependency · Bilingual ZH/EN CLI · 8-Locale Workbench)
 
 Usage:
   npx github:zlz3907/ai-ui-kb taxonomy [--lang zh|en]

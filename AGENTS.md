@@ -23,11 +23,11 @@ These rules apply unconditionally to every AI session, subagent, and contributor
 2. **Narrow Direct-Child Selectors**: Never use broad rules like `.row > div { flex: 1 }` if `.row` also contains an action button group (`.wall-actions`). Target `.row > div:first-child` so button groups stay intrinsic-sized (`flex: 0 0 auto`) and can `flex-wrap: wrap` cleanly on narrow (`375px`) viewports.
 3. **Name + Count Card Headers**: Left label uses `min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;`; right counter/badge uses `flex-shrink: 0; white-space: nowrap;`.
 4. **Dynamic-Count Horizontal Strips**: Parameterize equal-width columns via CSS variables (e.g., `grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr))`) instead of fixed column counts so adding/removing token steps never wraps or misaligns.
-5. **Long Strings & Cross-OS i18n Margin**: Add `overflow-wrap: anywhere` to prose containing paths/URLs and `overflow-x: auto` to `<pre>`. Design `375px` mobile layouts with >= 20% headroom for `pt-BR` / `es` / `id` text expansion and Linux headless font metrics (`scrollWidth <= 375`).
+5. **Long Strings & Cross-OS i18n Margin**: Add `overflow-wrap: anywhere` to prose containing paths/URLs and `overflow-x: auto` to `<pre>`. Design `375px` mobile layouts with >= 20% headroom for `pt-BR` / `es` / `id` / `ru` text expansion and Linux headless font metrics (`scrollWidth <= 375`).
 6. **Buttons & Selects**: Keep single-line buttons/pills `white-space: nowrap; flex-shrink: 0;` and height `<= 44px`; use `.kb-card-btn` for multi-line `<button>` cards and `.kb-select` (never unstyled native `<select>`).
 
 ## 4. Multi-Locale Parity (`i18n/`)
-- Every edit to `i18n/zh.json` or `i18n/en.json` must stay synchronized in key structure and array shapes across **all** locales declared in `i18n/locales.json` (`zh`, `en`, `pt-BR`, `id`, `es`).
+- Every edit to `i18n/zh.json` or `i18n/en.json` must stay synchronized in key structure and array shapes across **all** locales declared in `i18n/locales.json` (`zh`, `en`, `pt-BR`, `id`, `es`, `ru`, `th`, `ja`).
 - Non-CJK locale files (`usesCjk: false`, except intentional `langSwitchLabel`) and rendered UI must contain zero CJK characters.
 
 ## 5. Mandatory Verification & Regression Discipline

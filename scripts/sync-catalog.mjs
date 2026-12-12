@@ -12,6 +12,8 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT = path.resolve(__dirname, '..');
 const RAW_BASE = 'https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/';
+const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
+const MINOR_VER = PKG_VERSION.split('.').slice(0, 2).join('.');
 
 const CATEGORY_DEFS = [
   { id: 'h5-cards',      prefix: 'CD', dir: 'components/h5-cards',      label: '流行风格卡片',     en: 'H5 Cards',                guidePath: 'components/h5-cards/README.md' },
@@ -472,12 +474,12 @@ tplLayer.items = tplItems;
 
 fs.writeFileSync(regPath, JSON.stringify(existing, null, 2) + '\n', 'utf8');
 
-// Regenerate llms.txt cleanly (bilingual EN + ZH header for international & domestic agents)
+// Regenerate llms.txt cleanly (8-locale / EN + ZH header for international & domestic agents)
 const llmsLines = [
-  '# ai-ui-kb — AI Visual & UI Knowledge Base (Bilingual EN / 中文)',
+  '# ai-ui-kb — AI Visual & UI Knowledge Base (8 Locales · EN / 中文)',
   '',
-  `> Open-source AI-Native Visual & UI Knowledge Base and Project UI-Kit Selector (v3.4 · ${totalAll} curated zero-dependency dual-theme demos: ${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship business blueprints + 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy + DevExpress-grade ERP Power Grid suite + W3C DTCG 2025.10 Design Tokens + Automated Headless Chrome Light/Dark CI Audit).`,
-  `> 开源 AI 视觉与 UI 知识库（v3.4 · ${totalAll} 套零依赖精选范本：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰整页模板 + 5 维行业/受众/终端/密度/流派标签体系 + DevExpress 级 ERP 套件 + 全量明暗双态 + W3C DTCG 2025.10 Tokens + 无头 Chrome 全量质检）。`,
+  `> Open-source AI-Native Visual & UI Knowledge Base and Project UI-Kit Selector (v${MINOR_VER} · ${totalAll} curated zero-dependency dual-theme demos · 8-locale workbench: ${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship business blueprints + 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy + DevExpress-grade ERP Power Grid suite + W3C DTCG 2025.10 Design Tokens + Automated Headless Chrome Light/Dark CI Audit).`,
+  `> 开源 AI 视觉与 UI 知识库（v${MINOR_VER} · ${totalAll} 套零依赖精选范本 · 8 语言工作台：${totalComps} 套深度分类组件 + ${tplItems.length} 套旗舰整页模板 + 5 维行业/受众/终端/密度/流派标签体系 + DevExpress 级 ERP 套件 + 全量明暗双态 + W3C DTCG 2025.10 Tokens + 无头 Chrome 全量质检）。`,
   '',
   'Repository: https://github.com/zlz3907/ai-ui-kb',
   'Live Workbench (English): https://zlz3907.github.io/ai-ui-kb/?lang=en',
@@ -494,13 +496,14 @@ const llmsLines = [
   '',
   '## Core Principles for AI Agents',
   '- Treat `tokens/tokens.css`, `registry.json`, and `components/**/*.html` as the canonical visual & interaction source of truth.',
-  '- Always check `guidelines/anti-patterns.md` (10 Do / Don\'t rules) and `guidelines/ecosystem-standards.md` before outputting UI code.',
+  '- Always check `guidelines/anti-patterns.md` (11 Do / Don\'t rules) and `guidelines/ecosystem-standards.md` before outputting UI code.',
   '- Always enforce mobile ergonomics (`44px` hit target, `tabular-nums`, `minmax(0,1fr)`, `min-width:0`, `white-space:nowrap` on buttons/badges, `.kb-card-btn` on multi-line buttons, Safari `@supports` glass fallback, `prefers-reduced-motion`) and dual Light/Dark theme tokens.',
   '',
   '## Foundations, Anti-Patterns & Ecosystem Standards',
   `- [Design Tokens JSON](${RAW_BASE}tokens/design-tokens.json): W3C DTCG 2025.10 compliant single source of truth (structured sRGB color, dimension, duration, typography, shadow, and Light/Dark theme aliases).`,
   `- [Design Tokens CSS](${RAW_BASE}tokens/tokens.css): Drop-in \`--kb-*\` CSS custom properties, dark mode overrides, glassmorphism/tactile/card-btn utilities, and reduced-motion rules.`,
-  `- [AI UI Anti-Patterns (Do / Don't)](${RAW_BASE}guidelines/anti-patterns.md): 10 concrete Do / Don't guardrails preventing AI slop, overflow wraps, and native button alignment traps.`,
+  `- [W3C DTCG 2025.10 & WCAG 2.1 AA Standards](${RAW_BASE}guidelines/dtcg-wcag-standards.md): Normative learning manual and automated CI guardrails for W3C DTCG 2025.10 (Format / Color / Resolver), WCAG 2.1 AA (1.4.3 / 1.4.11 / 2.4.7), and official authoritative URLs.`,
+  `- [AI UI Anti-Patterns (Do / Don't)](${RAW_BASE}guidelines/anti-patterns.md): 11 concrete Do / Don't guardrails preventing AI slop, overflow wraps, and native button alignment traps.`,
   `- [Ecosystem & Craft Standards](${RAW_BASE}guidelines/ecosystem-standards.md): Curated external standards for Icons (Tabler / Lucide / Phosphor / Iconify), Headless Tables (TanStack Table), Forms & Primitives (Reka UI / Radix / Zod), Charts, and Motion.`,
   `- [Mobile H5 Interaction Patterns](${RAW_BASE}interactions/mobile-h5-patterns.md): Touch press scroll-cancel (>8px), rAF 3D tilt, Safari glass fallback, 60fps mobile baselines.`,
   '',
@@ -545,7 +548,7 @@ llmsLines.push(
 
 fs.writeFileSync(path.join(ROOT, 'llms.txt'), llmsLines.join('\n'), 'utf8');
 
-console.log(`✓ Synced registry.json (v3.4.0) & llms.txt: ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates) with 5-dim taxonomy`);
+console.log(`✓ Synced registry.json & llms.txt (v${PKG_VERSION}): ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates) with 5-dim taxonomy`);
 for (const c of newCategories) {
   console.log(`  - ${c.label.padEnd(10)} (${c.id.padEnd(13)}): ${c.items.length}`);
 }
