@@ -5,46 +5,40 @@
   </picture>
 </p>
 
-# AUK · AI Visual & UI Knowledge Base
+# AUK · Runnable UI examples for coding agents
 
-<p align="center">
-  <strong>中文 | <a href="./README.md">切换至中文文档</a></strong><br/><br/>
-  <strong>Anti-AI-Slop Visual Consensus &amp; Project UI-Kit Architect for AI Coding Agents (v3.4 · 212 Curated Zero-Dependency Dual-Theme Demos · Repo/CLI: <code>ai-ui-kb</code>)</strong><br/>
-  <em>W3C DTCG 2025.10 Design Tokens · 5-Dimension Selection Taxonomy · DevExpress-Grade ERP Power Grid Suite · Automated Headless Chrome Light/Dark CI Audit</em>
-</p>
+[中文文档](./README.md) · [Browse demos](https://zlz3907.github.io/ai-ui-kb/?lang=en#overview) · [Agent Skill](./skills/ai-ui-kb/SKILL.md) · [llms.txt](./llms.txt) · [Brand guidelines](./TRADEMARKS.md)
 
-<p align="center">
-  <a href="https://zlz3907.github.io/ai-ui-kb/?lang=en">🌐 Live Workbench (EN)</a> ·
-  <a href="https://zlz3907.github.io/ai-ui-kb/?lang=zh">🌐 中文工作台</a> ·
-  <a href="./skills/ai-ui-kb/SKILL.md">⚡ Agent Skill (SKILL.md)</a> ·
-  <a href="./llms.txt">🤖 llms.txt</a> ·
-  <a href="./guidelines/anti-patterns.md">🚫 10 Anti-Patterns</a> ·
-  <a href="https://zlz3907.github.io/ai-ui-kb/?lang=en#brand">🪶 Brand &amp; Logo Spec</a> ·
-  <a href="./TRADEMARKS.md">⚖️ Trademark Policy</a>
-</p>
+**Give your coding agent a working example and a test it can run.** Pick from 198 component demos and 15 full-page templates. Inspect the HTML or adapt the logic to your existing app.
+
+### Try it in your browser — find four out-of-stock items
+
+[Open the ERP grid](https://zlz3907.github.io/ai-ui-kb/templates/erp-power-grid-workbench.html?lang=en), switch to **Inventory Query**, enable **Filter Row**, then type `=0` under **Available Qty**. You should see **4 of 36** records. Blank values, 10 and 20 should all be excluded.
+
+[![ERP grid with sales and inventory views, shown in Chinese](./thumbs/light/tpl-15-erp-power-grid-workbench.webp)](https://zlz3907.github.io/ai-ui-kb/templates/erp-power-grid-workbench.html?lang=en)
+
+Copy this prompt into a coding agent with GitHub access
+
+> Read https://github.com/zlz3907/ai-ui-kb/blob/main/adapters/headless/erp-grid-engine.js and use its numeric filtering behavior in our existing inventory table. Add a test with 0, 10, 20 and null. Filtering by =0 should return only the first row. Clearing the filter should restore all four. Run the test and report the result.
+
+[Vue 3 example](./adapters/vue3/erp-grid/ErpDataGridExample.vue) · [Regression tests](./scripts/test-erp-grid.mjs) · [AI diff review](https://zlz3907.github.io/ai-ui-kb/components/h5-ai/05-ai-diff-hunk-reviewer.html?lang=en) · [Mobile filter drawer](https://zlz3907.github.io/ai-ui-kb/components/h5-mobile/08-mobile-filter-drawer.html?lang=en) · [Share feedback](https://github.com/zlz3907/ai-ui-kb/issues/new)
 
 ---
 
-## Why `ai-ui-kb`?
-
-AI coding assistants routinely default to generic purple-blue gradients, card-in-card shadow fatigue, broken mobile touch targets, and inconsistent layouts.
-
-**`ai-ui-kb`** gives **Cursor, Claude Code, Codex, Antigravity**, and frontend engineers a canonical, zero-dependency visual & interaction benchmark library — plus a **5-dimension taxonomy** and **Agent Skill** that automatically recommends and scaffolds a tailored UI kit for any project from a single sentence.
-
-### Key Highlights
-- **212 Zero-Dependency Interactive Demos (Zero Filler)**: Every single file is a distinct, stateful Vanilla HTML/CSS3/JS/SVG prototype across **13 component categories (197 demos)** and **15 flagship full-page business blueprints**, featuring full **Light + Dark dual-theme** support and zero external CDNs.
-- **5-Dimension Controlled Taxonomy**: Every demo in [`registry.json`](./registry.json) is tagged by **`industries` (8)** × **`audiences` (5)** × **`platforms` (4)** × **`density` (3)** × **`aesthetics` (8)**, plus `bestFor`, `avoidWhen`, `pairsWith`, and `reusableParts` — preventing cross-industry visual mismatch.
+## Key Highlights
+- **213 running examples** across 13 component categories and 15 full-page templates. Most support light and dark themes. Some dashboards use a fixed dark theme.
+- **5-Dimension Controlled Taxonomy**: Every demo in [`registry.json`](./registry.json) is tagged by **`industries` (8)** × **`audiences` (5)** × **`platforms` (4)** × **`density` (3)** × **`aesthetics` (8)**, plus `bestFor`, `avoidWhen`, `pairsWith`, and `reusableParts`.
 - **DevExpress-Grade Modern ERP Suite**: High-density enterprise benchmarks including **`TPL-15`** (ERP Power Grid Workbench), **`DV-25`** (N-level drag-to-group, cell merge, inline edit & dynamic `SUM/AVG/COUNT/MAX/MIN` summary grid), **`DV-26`** (compact accounting/category tree), and **`FM-23`** (16-operator recursive tree Filter Editor).
 - **W3C DTCG 2025.10 Tokens + Headless Ecosystem Standards**: Strict [W3C DTCG 2025.10](https://www.designtokens.org/tr/2025.10/format/) 3-tier `--kb-*` tokens ([`tokens/design-tokens.json`](./tokens/design-tokens.json) compiled via `npm run tokens` into [`tokens/tokens.css`](./tokens/tokens.css)) paired with curated headless engine standards (`TanStack Table v8`, `vxe-table v4`, `AG Grid Enterprise`, `Reka UI / Radix`, `Zod`, `Tabler / Lucide / Phosphor Icons`).
 - **CI-Verified Quality (`0 defects`)**: Automated Headless Chrome multi-viewport Light (`320px`) & Dark (`373px` luminance check) + 5-dimension taxonomy validation via `npm run audit`.
 
 ---
 
-## Catalog Overview (212 Demos)
+## Catalog Overview (213 Demos)
 
 | Prefix | Category | Count | Signature Benchmarks |
 | :---: | --- | ---: | --- |
-| **`DV`** | **Tables & Data-Viz** (`components/data-viz/`) | **26** | N-Level Drag-Grouping Power Grid (`DV-25`), Compact Account/Category Tree (`DV-26`), Inline Pivot Table (`DV-4`), Sticky Financial Ledger (`DV-7`), Funnel, Cohort Heatmap, Sankey, Gantt, OHLC Candlestick, Box-Plot, SLA Histogram |
+| **`DV`** | **Tables & Data-Viz** (`components/data-viz/`) | **27** | N-Level Drag-Grouping Power Grid (`DV-25`), Compact Account/Category Tree (`DV-26`), Inline Pivot Table (`DV-4`), Sticky Financial Ledger (`DV-7`), Funnel, Cohort Heatmap, Sankey, Gantt, OHLC Candlestick, Box-Plot, SLA Histogram |
 | **`FM`** | **Forms & Date Pickers** (`components/h5-forms/`) | **23** | Cross-Year/Month Date Range Picker (`FM-5`), 16-Operator Tree Filter Editor (`FM-23`), Masked Card/Luhn (`FM-7`), Color Token Picker (`FM-9`), Cron Builder (`FM-10`), Signature & Seal Pad (`FM-13`), Transfer Picker (`FM-17`), Image Crop (`FM-20`), KYC Stepper (`FM-22`) |
 | **`FX`** | **Trending Motion & FX** (`components/motion-fx/`) | **20** | Spotlight Bento, ⌘K Command Palette, Odometer, Liquid Glass, BlurText Stream, 3D Swipe Deck, Infinite Marquee, macOS Dock, Before/After Curtain, Multiplayer Cursors, Split-Flap Display, Pull-to-Refresh |
 | **`AI`** | **AI-Native UI** (`components/h5-ai/`) | **18** | Thinking Stream, Multimodal Composer, Diff Hunk Reviewer, Tool-Call Trace, Multi-Model Arena, Artifact Split Preview, Token Budget Bar, Multi-Agent Swarm Graph, RAG Citation Drawer, Voice Orb, Hybrid BM25+Vector Search, Eval Scorecard |
@@ -84,12 +78,12 @@ npx github:zlz3907/ai-ui-kb recommend "Enterprise ERP power grid + financial led
 # Initialize W3C DTCG tokens, framework adapters & .cursor/rules in your project
 npx github:zlz3907/ai-ui-kb init --stack vue3-tw4   # or react-tw | vanilla
 
-# Pull clean shell-stripped snippets + tokens by short code (pin tag #v3.4.0 for stability)
+# Pull clean shell-stripped snippets + tokens by short code
 npx github:zlz3907/ai-ui-kb add TPL-15 DV-25 DV-26 FM-23 FM-5 --snippet --with-tokens
 ```
 
-### 3. Interactive Bilingual Workbench
-Explore all 212 live demos with 5-dimension filtering, instant Light/Dark toggle, 375px phone frame preview, and 1-click AI Blueprint Cart:
+### 3. Interactive Workbench
+Explore all 213 live demos with 5-dimension filtering, instant Light/Dark toggle, 375px phone frame preview, and 1-click AI Blueprint Cart:
 - **English Workbench**: https://zlz3907.github.io/ai-ui-kb/?lang=en
 - **中文工作台**: https://zlz3907.github.io/ai-ui-kb/?lang=zh
 

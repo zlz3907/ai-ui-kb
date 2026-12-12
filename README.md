@@ -5,33 +5,35 @@
   </picture>
 </p>
 
-# AUK 傲刻 · AI 视觉与 UI 知识库
+# AUK 傲刻 · 给 AI 编程助手的可运行 UI 范例
 
-<p align="center">
-  <strong>中文 | <a href="./README.en.md">🇺🇸 English README</a></strong><br/><br/>
-  <strong>专治「AI 写界面塑料感 &amp; 触控粗糙」的开源视觉与动效知识库（v3.4 · 212 套零凑数精选 · 中英双语工作台 &amp; Skill · 5 维行业标签 · DevExpress 级 ERP 套件 · Repo: <code>ai-ui-kb</code>）</strong><br/>
-  <em>AUK (ai-ui-kb) — AI-Native Visual &amp; UI Knowledge Base &amp; Project UI-Kit Selector · Bilingual EN / 中文 Workbench, Agent Skill &amp; CLI · 212 Dual-Theme Zero-Dependency Demos</em>
-</p>
+[English guide](./README.en.md) · [Live demos in English](https://zlz3907.github.io/ai-ui-kb/?lang=en#overview) · [中文展墙](https://zlz3907.github.io/ai-ui-kb/?lang=zh#overview) · [Agent Skill](./skills/ai-ui-kb/SKILL.md) · [llms.txt](./llms.txt)
 
-<p align="center">
-  <a href="https://zlz3907.github.io/ai-ui-kb/?lang=zh">🌐 中文工作台</a> ·
-  <a href="https://zlz3907.github.io/ai-ui-kb/?lang=en">🌐 English Workbench</a> ·
-  <a href="./llms.txt">🤖 llms.txt</a> ·
-  <a href="./skills/ai-ui-kb/SKILL.md">⚡ Agent Skill</a> ·
-  <a href="./guidelines/anti-patterns.md">🚫 反面教材</a> ·
-  <a href="https://zlz3907.github.io/ai-ui-kb/#brand">🪶 品牌与标志规范</a> ·
-  <a href="./TRADEMARKS.md">⚖️ 品牌版权政策</a>
-</p>
+**Give your coding agent a working example and a test it can run.** Explore 213 demos, inspect the HTML, and adapt the interactions to your project.
+
+选一个可以直接操作的界面，把源码和验收条件一起交给 AI。这里有 198 个组件范例和 15 套整页模板，覆盖企业后台、AI 应用和移动端。
+
+### 试一试，找出库存为零的 4 条记录
+
+[打开 ERP 工作台](https://zlz3907.github.io/ai-ui-kb/templates/erp-power-grid-workbench.html?lang=zh) → 切到「库存查询」→ 打开「行内过滤」→ 在「可用库存」列输入 `=0`。36 条样例中应命中 **4 条**，空值、10 和 20 都要排除。
+
+[![ERP 工作台，支持销售台账与库存查询](./thumbs/light/tpl-15-erp-power-grid-workbench.webp)](https://zlz3907.github.io/ai-ui-kb/templates/erp-power-grid-workbench.html?lang=zh)
+
+把这段话交给能访问 GitHub 的编程助手
+
+> 阅读 https://github.com/zlz3907/ai-ui-kb/blob/main/adapters/headless/erp-grid-engine.js ，参考数值筛选逻辑，用当前项目已有的表格做库存查询。用 0、10、20、空值各一条做测试。输入 =0 时只返回第一条，清空筛选后恢复四条。运行测试并告诉我结果。
+
+[查看 Vue 3 接入示例](./adapters/vue3/erp-grid/ErpDataGridExample.vue) · [查看回归测试](./scripts/test-erp-grid.mjs) · [试用 AI 代码差异审阅](https://zlz3907.github.io/ai-ui-kb/components/h5-ai/05-ai-diff-hunk-reviewer.html?lang=zh) · [体验移动筛选抽屉](https://zlz3907.github.io/ai-ui-kb/components/h5-mobile/08-mobile-filter-drawer.html?lang=zh) · [反馈接入体验](https://github.com/zlz3907/ai-ui-kb/issues/new)
 
 ---
 
 ## 核心亮点
 
-- **212 套零依赖单文件精选范本（全量明暗双态 + 无头 Chrome 多断点质检）**：拒绝廉价换色凑数，每一套均为独立高频 UI/交互原型——覆盖 **W3C DTCG 2025.10 Design Tokens** + **生态标准推荐** + **表格与数据可视化 26（DV-1~26，含 DevExpress 级拖拽分组/汇总/合并表与紧凑科目树）** + **表单与日期输入 23（FM-1~23，含 16 运算符树状 Filter Editor）** + **潮流微交互与动效 20（FX-1~20）** + **AI 专属组件 18（AI-1~18）** + **流行风格卡片 14（01~14）** + **动效按钮与微控件 14（CT-1~14）** + **手势弹层与反馈 12（OV-1~12）** + **导航与布局容器 12（NV-1~12）** + **系统态与管理原语 12（ST-1~12）** + **编辑器与代码画布 12（ED-1~12）** + **计费交易与财资 12（CM-1~12）** + **协同办公与看板 12（CL-1~12）** + **移动 H5 原生手势 10（MB-1~10）** + **15 套旗舰整页模板（含 `TPL-15` 现代高密度 ERP 单据与多维分组工作台）**。
+- **213 个可运行范例**覆盖 13 类组件和 15 套整页模板。大部分支持明暗切换，部分驾驶舱采用固定暗色主题。可在[快速上手](https://zlz3907.github.io/ai-ui-kb/?lang=zh#quickstart)中按场景试用。
 - **5 维行业/受众受控标签体系 & 一句话项目选型**：`registry.json` 内置 **行业领域（8 类）× 受众角色（5 类）× 终端形态（4 类）× 信息密度（3 类）× 视觉流派（8 类）** 标准标签字典及每套组件的 `bestFor / avoidWhen / pairsWith / reusableParts`，支持展墙多维秒筛、CLI `--industry / --audience / --platform` 精准过滤与全局 Agent Skill 一句话选型。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
-- **开箱即用的 AI 集成**：内置 [`llms.txt`](./llms.txt)、[`guidelines/anti-patterns.md`](./guidelines/anti-patterns.md)（8 大反面教材红线）、可安装 [`skills/ai-ui-kb/SKILL.md`](./skills/ai-ui-kb/SKILL.md) 与零依赖 CLI [`bin/ai-ui-kb.mjs`](./bin/ai-ui-kb.mjs)。
+- **开箱即用的 AI 集成**：内置 [`llms.txt`](./llms.txt)、[`guidelines/anti-patterns.md`](./guidelines/anti-patterns.md)（反面教材红线）、可安装 [`skills/ai-ui-kb/SKILL.md`](./skills/ai-ui-kb/SKILL.md) 与零依赖 CLI [`bin/ai-ui-kb.mjs`](./bin/ai-ui-kb.mjs)。
 
 ---
 
@@ -46,14 +48,14 @@ ai-ui-kb/
 │   ├── design-tokens.json               # 严格遵循 W3C DTCG 2025.10 正式规范的唯一真理源
 │   └── tokens.css                       # 由 `npm run tokens` 自动生成的 --kb-* CSS 变量与工具原语
 ├── guidelines/                          # 01 Foundations：AI 写 H5 视觉红线
-│   └── anti-patterns.md                 # 8 大 Do / Don't 正反对照规范
+│   └── anti-patterns.md                 # Do / Don't 正反对照规范
 ├── interactions/                        # 02 Interactions：移动端 H5 工程规范
 │   └── mobile-h5-patterns.md            # 防滚动误触按压、rAF 3D 扫光、Safari 毛玻璃兜底
-├── components/                          # 03 Components：194 套零依赖精选基准件（13 大深度类目）
+├── components/                          # 03 Components：198 套零依赖精选基准件（13 大深度类目）
 │   ├── h5-cards/                        # 14 套流行风格与商业卡片
 │   ├── motion-fx/                       # 20 套潮流微交互与空间动效
 │   ├── h5-forms/                        # 23 套全谱系表单与日期输入（含 FM-23 16 运算符树状 Filter Editor）
-│   ├── data-viz/                        # 26 套多维表格与可视化（含 DV-25 DevExpress 级拖拽分组汇总合并表、DV-26 紧凑会计科目树）
+│   ├── data-viz/                        # 27 套多维表格与可视化（含 DV-25 DevExpress 级拖拽分组汇总合并表、DV-26 紧凑会计科目树）
 │   ├── h5-controls/                     # 14 套高质感按钮与精密物理控件（长按确认/双滑块直方图/旋转旋钮/SpeedDial/键帽/NPS/异步中止/磁吸 CTA）
 │   ├── h5-ai/                           # 18 套 AI-Native 组件（思考流/Diff审阅/工具追踪/盲测/Artifact/Token预算/多Agent拓扑/RAG溯源/语音球/评测卡）
 │   ├── h5-overlays/                     # 12 套手势弹层与反馈（阻尼抽屉/玻璃菜单/灵动岛/Sonner 栈/聚光灯指引/抽屉/快捷键/通知中心/批量浮条）
@@ -131,16 +133,6 @@ node bin/ai-ui-kb.mjs add 06-obsidian-gold-vip --with-tokens --vue --dir ./src/c
 ## English Overview
 
 Full English documentation is available in **[README.en.md](./README.en.md)** and the live English workbench at **https://zlz3907.github.io/ai-ui-kb/?lang=en**.
-
-**`ai-ui-kb` (v3.4)** is an open-source, bilingual (**English / 中文**) **AI-Native Visual & UI Knowledge Base and Project UI-Kit Architect** built for **Cursor, Claude Code, Codex, Antigravity**, and frontend teams.
-
-### What's Inside
-- **212 Zero-Dependency Single-File Curated Demos**: 197 interactive dual-theme components across **13 deep categories** (Data-Viz 26 incl. DevExpress-grade Power Grid & Subject Tree, Forms 23 incl. 16-op Filter Editor & Cross-Year Date Range, Motion-FX 20, AI-Native 18, Cards 14, Controls 14, Overlays 12, Navigation 12, System States 12, Editors 12, Commerce 12, Collab 12, Mobile H5 10) + **15 flagship full-page business blueprints**.
-- **5-Dimension Selection Taxonomy**: Controlled `industries × audiences × platforms × density × aesthetics` metadata across `registry.json`, bilingual workbench UI, CLI (`--lang en|zh`), and Agent Skill.
-- **Automated Headless Chrome Multi-Viewport Light/Dark CI Audit**: Every single demo is verified at `320px` Light and `373px` Dark (`0 defects`).
-- **Mobile H5 Engineering Spec**: Scroll-safe tactile touch feedback, `rAF` 3D shimmer tilt, and Safari `-webkit-backdrop-filter` fallback standards (`interactions/mobile-h5-patterns.md`).
-- **Core-First + Thin Framework Adapters**: Ready for **Vanilla H5**, **Tailwind CSS (v3 & v4)**, **Headless ESM/TS**, and **Vue 3 Composables + SFC** (`adapters/`).
-- **Agent-Ready Distribution**: `llms.txt`, structured `registry.json`, installable Agent Skill (`skills/ai-ui-kb/SKILL.md`), zero-dependency Node CLI (`bin/ai-ui-kb.mjs`), and a live de-boxed GitHub Pages workbench (`index.html`).
 
 - **代码与组件开源协议**：[MIT License](./LICENSE) © 2026 [zlz3907](https://github.com/zlz3907)。
 - **品牌与商标保留权利**：**AUK / 傲刻** 名称、海雀图形标志与 `assets/` 视觉资产版权归原作者所有，不适用 MIT 开源授权，详见 [TRADEMARKS.md](./TRADEMARKS.md) 与 [品牌规范页](https://zlz3907.github.io/ai-ui-kb/#brand)。
