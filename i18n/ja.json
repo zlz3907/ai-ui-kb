@@ -15,9 +15,11 @@
     "groupRoadmap": "ロードマップ枠",
     "groupEngineering": "04 · 開発＆AI連携",
     "tokens": "Design Tokens (W3C DTCG)",
+    "dtcgWcag": "DTCG & WCAG 基準",
     "antiPatterns": "アンチパターン · Do / Don't (11)",
     "standards": "標準エコシステム＆品質基準",
     "interactions": "モバイルH5 操作＆互換仕様",
+    "brand": "ブランド＆ロゴ規範 (AUK)",
     "adapters": "アダプター層 (TW / Vue 3)",
     "ai": "Agent Skill / CLI & llms.txt",
     "searchPlaceholder": "ID・名称・キーワードで検索...",
@@ -80,7 +82,7 @@
     "wallJustified": "自動整列",
     "openPreview": "▶ ライブ表示",
     "iaSummaries": {
-      "foundations": "W3C DTCGトークン、11の Do / Don't アンチパターン指針、厳選エコシステム標準を収録。",
+      "foundations": "Design Tokens 体系、W3C DTCG 2025.10 & WCAG 2.1 AA 参照基準、11 大アンチパターンおよび標準エコシステム推奨。",
       "interactions": "誤操作防止タッチ（>8pxキャンセル）、rAF 3Dチルト、Safari向けブラーフォールバック等のモバイル60fps基準。",
       "components": "13の主要カテゴリとライト/ダーク両対応を網羅する、依存関係ゼロの厳選インタラクティブUI {compCount} 種。",
       "templates": "BIコックピット、DevExpress級ERP、Linear、Stripe、Vercel、Grafanaなど実践的な業務テンプレート {tplCount} 種。",
@@ -787,6 +789,193 @@
       ]
     ]
   },
+  "dtcgWcag": {
+    "title": "W3C DTCG 2025.10 & WCAG 2.1 AA 参照基準",
+    "subHtml": "本プロジェクトの基盤仕様・学習リファレンス：<strong>DTCG 2025.10</strong> はトークンの構造化と明暗テーマ解決を担い、<strong>WCAG 2.1 / 2.2 AA</strong> はコントラストとキーボードフォーカスの最低基準を担保します。",
+    "readMd": "仕様書 MD を読む ↗",
+    "viewTokensBtn": "ライブ Tokens を見る →",
+    "sec1Title": "1. W3C DTCG 2025.10：デザイントークン国際標準",
+    "sec1Intro": "W3C DTCG 2025.10 は、散在しがちな手書きカラーコードを Schema 検証可能な JSON（Single Source of Truth）へ統一する初の正式安定版仕様です。",
+    "modules": [
+      [
+        "MODULE 1 · FORMAT",
+        "Format 仕様",
+        "$type / $value / $description と {alias} 参照構文を定義し、プラットフォーム非依存の単一ソースを実現します。"
+      ],
+      [
+        "MODULE 2 · COLOR",
+        "Color 仕様",
+        "CSS Color 4 に準拠した colorSpace (\"srgb\")・components 配列・hex フォールバックの構造化オブジェクトで色を表現します。"
+      ],
+      [
+        "MODULE 3 · RESOLVER",
+        "Resolver 仕様",
+        "sets・modifiers（light / dark）・resolutionOrder を用いてテーマコンテキストを決定論的に解決します。"
+      ]
+    ],
+    "colTier": "アーキテクチャ階層",
+    "colScope": "責務と境界",
+    "colFiles": "リポジトリ内のソースファイル",
+    "tiers": [
+      [
+        "Tier 1 · プリミティブ階層",
+        "Slate 0–950 グレースケール、ブランド・状態色階調、4px 間隔、100 刻みウェイト、角丸・モーション曲線を定義。",
+        "tokens/design-tokens.json (primitive.*)"
+      ],
+      [
+        "Tier 2 · テーマセマンティック階層",
+        "light / dark 修飾子で背景・テキスト階層・操作枠線・状態バッジ・フォーカスリング・汎用チャート色（--kb-chart-1..6）を解決。",
+        "tokens/themes/*.tokens.json · design-tokens.resolver.json"
+      ],
+      [
+        "Tier 3 · 分離スキン＆互換エイリアス",
+        "コンポーネントは var(--kb-*, fallback) で Tier 2 を直接参照。本層には独立した表現スキンと互換エイリアスのみを保持。",
+        "tokens/design-tokens.json (skin.* / compat.*) → tokens/tokens.css"
+      ]
+    ],
+    "sec2Title": "2. W3C WCAG 2.1 / 2.2 AA：アクセシビリティ最低基準",
+    "sec2Intro": "WCAG Level AA は Web アプリの実用合格ラインです。本プロジェクトでは次の 3 つの中核基準をビルドゲートで自動検査します：",
+    "colCriterion": "WCAG 達成基準",
+    "colThreshold": "Level AA 必須条件",
+    "colTargets": "対象UIと典型的な防止対象",
+    "colGate": "自動チェック機構",
+    "wcagRows": [
+      [
+        "1.4.3 Contrast (Minimum)",
+        "通常文字 >= 4.5:1（大文字 >= 3:1）",
+        "本文・補助注記・ボタン文字・状態バッジを対象とし、背景に溶ける薄い文字を排除します。",
+        "npm run tokens:check（64項目の文字コントラスト検査）+ Chrome検証"
+      ],
+      [
+        "1.4.11 Non-text Contrast",
+        "UI境界・図形 >= 3:1",
+        "入力枠（--kb-border-interactive）、フォーカスリング（--kb-focus-ring）、チャート系列色（--kb-chart-1..6）。",
+        "npm run tokens:check（明暗両モード計48項目の非テキスト検査）"
+      ],
+      [
+        "2.4.7 Focus Visible",
+        ":focus-visible の可視インジケーター",
+        "キーボード操作可能な全要素で明確なフォーカス表示を維持し、outline: none / 0 を禁止します。",
+        "npm run audit の静的検査 + ヘッドレス Chrome 検証"
+      ]
+    ],
+    "sec3Title": "3. DTCG + WCAG 協調クローズドループ",
+    "loopItems": [
+      [
+        "STEP 1 · JSON を編集",
+        "tokens.css を直接編集しない",
+        "変更は必ず tokens/*.json に対して行い、tokens/tokens.css は単一ソースからのビルド成果物として生成します。"
+      ],
+      [
+        "STEP 2 · ビルドゲート",
+        "Schema + 112項目の WCAG 検証",
+        "npm run tokens が DTCG 2025.10 Schema と 112 件のコントラスト基準を検証し、違反時は即座にビルドを停止します。"
+      ],
+      [
+        "STEP 3 · 全量ビジュアル監査",
+        "8言語 × 明暗 × マルチビューポート",
+        "npm run audit が index.html と全 213 デモをヘッドレス Chrome で検査し、はみ出し・文字化け・フォーカス欠落を防ぎます。"
+      ]
+    ],
+    "sec4Title": "4. 公式権威リファレンス URL（W3C DTCG & WCAG）",
+    "sec4Intro": "W3C および Design Tokens Community Group による一次仕様書・理解ガイドの公式リンク集：",
+    "colRefName": "公式ドキュメント名",
+    "colRefGroup": "準拠規格",
+    "colRefDesc": "概要と参照用途",
+    "colRefUrl": "公式 URL",
+    "refUrls": [
+      [
+        "DTCG 2025.10 仕様ポータル",
+        "DTCG",
+        "安定版 Design Tokens 2025.10 仕様群の公式エントリー",
+        "https://www.designtokens.org/tr/2025.10/"
+      ],
+      [
+        "DTCG Format Module 2025.10",
+        "DTCG",
+        "$type・$value・{alias}・グループ継承の標準仕様",
+        "https://www.designtokens.org/tr/2025.10/format/"
+      ],
+      [
+        "DTCG Color Module 2025.10",
+        "DTCG",
+        "構造化カラー（colorSpace・components・hex）仕様",
+        "https://www.designtokens.org/tr/2025.10/color/"
+      ],
+      [
+        "DTCG Resolver Module 2025.10",
+        "DTCG",
+        "sets / modifiers によるマルチテーマ解決仕様",
+        "https://www.designtokens.org/tr/2025.10/resolver/"
+      ],
+      [
+        "DTCG Format JSON Schema",
+        "Schema",
+        "tokens/design-tokens.json を検証する公式 JSON Schema",
+        "https://www.designtokens.org/schemas/2025.10/format.json"
+      ],
+      [
+        "DTCG Resolver JSON Schema",
+        "Schema",
+        "design-tokens.resolver.json を検証する公式 JSON Schema",
+        "https://www.designtokens.org/schemas/2025.10/resolver.json"
+      ],
+      [
+        "W3C Design Tokens Community Group",
+        "W3C CG",
+        "W3C Design Tokens コミュニティグループ公式ページ",
+        "https://www.w3.org/community/design-tokens/"
+      ],
+      [
+        "DTCG 公式 GitHub リポジトリ",
+        "GitHub",
+        "仕様ソースコード・Issue 議論・参照実装リポジトリ",
+        "https://github.com/design-tokens/community-group"
+      ],
+      [
+        "WCAG Standards Overview",
+        "WCAG",
+        "W3C WAI による WCAG 2.0 / 2.1 / 2.2 全体概要",
+        "https://www.w3.org/WAI/standards-guidelines/wcag/"
+      ],
+      [
+        "WCAG 2.1 W3C 勧告",
+        "WCAG 2.1",
+        "1.4.11 非テキストコントラストを初導入した WCAG 2.1 本仕様",
+        "https://www.w3.org/TR/WCAG21/"
+      ],
+      [
+        "WCAG 2.2 W3C 勧告",
+        "WCAG 2.2",
+        "最新の W3C WCAG 2.2 正式勧告本文",
+        "https://www.w3.org/TR/WCAG22/"
+      ],
+      [
+        "How to Meet WCAG (Quick Reference)",
+        "Quickref",
+        "バージョンと適合レベル（A/AA/AAA）で絞り込める公式早見表",
+        "https://www.w3.org/WAI/WCAG22/quickref/"
+      ],
+      [
+        "Understanding 1.4.3 Contrast (Minimum)",
+        "AA · 4.5:1",
+        "最小テキストコントラストの意図・輝度計算・失敗例の解説",
+        "https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html"
+      ],
+      [
+        "Understanding 1.4.11 Non-text Contrast",
+        "AA · 3:1",
+        "UI 境界線・状態表示・アイコン・チャートのコントラスト解説",
+        "https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html"
+      ],
+      [
+        "Understanding 2.4.7 Focus Visible",
+        "AA · Focus",
+        "キーボードフォーカスの可視性原則と実装上の注意点解説",
+        "https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html"
+      ]
+    ]
+  },
   "ai": {
     "title": "AI エージェント Skill・CLI・llms.txt 連携",
     "subHtml": "手間なく導入できる3つの連携方法を提供：インストール可能な <code>SKILL.md</code>、依存ゼロの Node 18+ CLI、および <code>llms.txt</code> 生インデックス。",
@@ -832,5 +1021,66 @@
     "matchedInScenario": "シーン一致",
     "matchedInTag": "タグ一致",
     "matchedInFuzzy": "あいまい一致"
+  },
+  "brand": {
+    "title": "AUK · ブランド＆ロゴガイドライン",
+    "subHtml": "<strong>黄金比 φ = 1.618034</strong> に基づいて設計されたブランドアイデンティティ：ベクター作図幾何学、小サイズ向け光学補正、SVG ソースダウンロードをすべて公開。<strong>コードは MIT、ブランド名とロゴの著作権は留保されます。</strong>",
+    "openProcessBtn": "作図デモを全画面で開く ↗",
+    "trademarkBtn": "TRADEMARKS.md ↗",
+    "downloadPngBtn": "PNG ロックアップを保存",
+    "secLockupsTitle": "1. ロゴファミリー＆ベクター SVG ダウンロード",
+    "secLockupsMeta": "PURE VECTOR SVG · NO FONT DEPENDENCY",
+    "cardZhLight": "横組みロックアップ · ライト背景",
+    "cardZhDark": "横組みロックアップ · ダーク背景",
+    "cardMarkSplit": "AUK シンボルマーク · ライト＆ダーク",
+    "cardOpticalTitle": "2段階光学サイズ補正 (16–32px vs 44px+)",
+    "cardOpticalNote": "16–32px は Ø=130 の大きな目孔と広いクチバシ隙間；44px+ は Ø=90.17 標準輪郭",
+    "downloadSvg": "SVG を保存",
+    "copySvg": "SVG をコピー",
+    "copiedSvg": "SVG コードをコピーしました：",
+    "lightSvg": "ライト SVG",
+    "darkSvg": "ダーク SVG",
+    "secProcessTitle": "2. インタラクティブ黄金比作図デモ（6ステップ）",
+    "secProcessMeta": "PROPORTION · TANGENCY · CURVATURE · OPTICAL DETAIL",
+    "processFormula": "φ = (1 + √5) / 2 ≈ 1.618 034 · H=1000 / B=1100",
+    "openFullscreen": "全画面で開く ↗",
+    "secSpecTitle": "3. 幾何学比率＆ブランドカラーパレット",
+    "secSpecMeta": "カラーをクリックしてトークンまたは HEX をコピー",
+    "metrics": [
+      ["φ = 1.618 034", "黄金比ベースライン", "高さ H=1000、脚の開口頂点 y=H/φ (618.03)、頭部円弧 R=H/φ² (381.97)"],
+      ["1000 : 618 : 382", "3段階スケール比", "シンボル 1000 · AUK ロゴタイプ 618.03 · 補助文字 381.97（φ で順次除算）"],
+      ["Ø 90.17 / 130", "2段階光学アイホール", "44px+ 標準は H/φ⁵ (90.17)；16–32px は 130 へ拡大し隙間を確保"],
+      ["16.33°", "クチバシと A カットの呼応", "クチバシ下縁の 16.33° の傾斜が文字 A の斜めカットと呼応"]
+    ],
+    "palette": [
+      ["--kb-neutral-900", "#0F172A", "シンボル輪郭＆ AUK 文字（ライト背景）"],
+      ["--kb-accent-solid", "#4F46E5", "インディゴのクチバシ（ライト背景）"],
+      ["--kb-neutral-600", "#475569", "ブランド補助ウェイト（ライト背景）"],
+      ["--kb-accent", "#999BFF", "高コントラストのクチバシ（ダーク背景）"]
+    ],
+    "secLicenseTitle": "4. オープンソースとブランド著作権の境界",
+    "secLicenseMeta": "DUAL-BOUNDARY OPEN SOURCE GOVERNANCE",
+    "dualCodeBadge": "CODE & DEMOS · MIT LICENSE",
+    "dualCodeTitle": "コード・デモ・トークン：MIT で完全オープン",
+    "dualCodeDesc": "213点のデモ、W3C DTCG トークン、Headless プリミティブ、Vue 3 / Tailwind アダプター、CLI はすべて MIT ライセンスです。",
+    "dualBrandBadge": "BRAND & LOGOS · ALL RIGHTS RESERVED",
+    "dualBrandTitle": "AUK ブランド名＆シンボル：著作権留保",
+    "dualBrandDesc": "AUK の名称、海雀シンボル、assets/ 内のブランド資産は MIT の対象外です。無改変での出典明記は歓迎、リブランディングは禁止です。",
+    "doTitle": "✓ 許可される利用 (DO)",
+    "dontTitle": "✕ 禁止される利用 (DON'T)",
+    "doList": [
+      "記事・チュートリアル・登壇資料で未改変の AUK ロゴを掲載し、本リポジトリへリンクすること",
+      "ドキュメントやフッターに未改変の \"Built with AUK / ai-ui-kb\" クレジットを記載すること",
+      "背景の明暗に合わせてライト版またはダーク版 SVG を選び、十分な余白を保つこと",
+      "16–32px の極小サイズでは光学補正版 SVG を使い、目孔とクチバシの視認性を保つこと"
+    ],
+    "dontList": [
+      "海雀シンボルや AUK の名称を他製品・フォークのメインロゴやブランド名に流用すること",
+      "ロゴの伸縮、色変更、切り抜き、目孔の塗りつぶし、クチバシの分離改変を行うこと",
+      "書面による許可なく AUK / ai-ui-kb の公式承認や提携を示唆すること",
+      "SVG ファイル内の著作権コメントを削除したり、MIT ライセンスとして再配布すること"
+    ],
+    "readTrademark": "ブランド＆商標ポリシー全文を読む (TRADEMARKS.md) ↗",
+    "readMit": "コードライセンスを見る (MIT LICENSE) ↗"
   }
 }

@@ -15,9 +15,11 @@
     "groupRoadmap": "SLOT ROADMAP",
     "groupEngineering": "04 · REKAYASA & AI",
     "tokens": "Design Tokens (W3C DTCG)",
+    "dtcgWcag": "Standar DTCG & WCAG",
     "antiPatterns": "Anti-Pola · Do / Don't (11)",
     "standards": "Standar Ekosistem & Kualitas",
     "interactions": "Spesifikasi Interaksi H5 Mobile",
+    "brand": "Merek & Logo (AUK)",
     "adapters": "Adapter Framework (TW / Vue 3)",
     "ai": "Agent Skill / CLI & llms.txt",
     "searchPlaceholder": "Kode, nama, kata kunci...",
@@ -80,7 +82,7 @@
     "wallJustified": "Adaptif",
     "openPreview": "▶ Panggung",
     "iaSummaries": {
-      "foundations": "Token W3C DTCG, 11 batasan Do/Don't anti-slop, dan standar ekosistem pilihan.",
+      "foundations": "Design Tokens W3C DTCG, standar referensi DTCG 2025.10 & WCAG 2.1 AA, 11 antipola Do/Don't, dan rekomendasi ekosistem.",
       "interactions": "Sentuhan aman-gulir (>8px), miring 3D rAF, fallback kaca Safari, dan standar mobile 60fps.",
       "components": "{compCount} tolok ukur interaktif tanpa dependensi dalam 13 kategori mendalam.",
       "templates": "{tplCount} cetak biru bisnis unggulan: kokpit BI, ERP setara DevExpress, Linear, Stripe, Vercel & Grafana.",
@@ -787,6 +789,193 @@
       ]
     ]
   },
+  "dtcgWcag": {
+    "title": "Standar Referensi W3C DTCG 2025.10 & WCAG 2.1 AA",
+    "subHtml": "Panduan referensi &amp; pembelajaran proyek: <strong>DTCG 2025.10</strong> menstandarkan sumber token terstruktur serta resolusi Terang/Gelap, sedangkan <strong>WCAG 2.1 / 2.2 AA</strong> menjaga kontras dan fokus keyboard.",
+    "readMd": "Baca Spesifikasi MD ↗",
+    "viewTokensBtn": "Lihat Token Langsung →",
+    "sec1Title": "1. W3C DTCG 2025.10: Format & Resolver Design Tokens",
+    "sec1Intro": "Spesifikasi W3C DTCG 2025.10 adalah standar internasional stabil pertama yang menggantikan nilai hex tersebar dengan JSON terstruktur yang tervalidasi Schema.",
+    "modules": [
+      [
+        "MODUL 1 · FORMAT",
+        "Format Module",
+        "Mendefinisikan sintaks JSON $type, $value, $description, dan referensi {alias} sebagai sumber kebenaran tunggal."
+      ],
+      [
+        "MODUL 2 · COLOR",
+        "Color Module",
+        "Merepresentasikan warna melalui objek terstruktur (colorSpace: \"srgb\", array components, fallback hex) berbasis CSS Color 4."
+      ],
+      [
+        "MODUL 3 · RESOLVER",
+        "Resolver Module",
+        "Menyelesaikan konteks tema (light / dark) secara deterministik menggunakan sets, modifiers, dan resolutionOrder."
+      ]
+    ],
+    "colTier": "Lapisan Arsitektur",
+    "colScope": "Tanggung Jawab & Batasan",
+    "colFiles": "Berkas Sumber di Repo",
+    "tiers": [
+      [
+        "Tier 1 · Skala Primitif",
+        "Skala abu-abu Slate 0–950, tangga warna merek/status, spasi 4px, ketebalan font 100-step, radius & kurva animasi.",
+        "tokens/design-tokens.json (primitive.*)"
+      ],
+      [
+        "Tier 2 · Tema Semantik (Resolver)",
+        "Diresolusi per modifier light/dark untuk latar, hierarki teks, batas interaktif, status, cincin fokus, dan warna grafik (--kb-chart-1..6).",
+        "tokens/themes/*.tokens.json · design-tokens.resolver.json"
+      ],
+      [
+        "Tier 3 · Skin Terisolasi & Kompat",
+        "Komponen mengonsumsi Tier 2 via var(--kb-*, fallback); lapisan ini menyimpan skin estetika terisolasi & alias kompatibilitas.",
+        "tokens/design-tokens.json (skin.* / compat.*) → tokens/tokens.css"
+      ]
+    ],
+    "sec2Title": "2. W3C WCAG 2.1 / 2.2 AA: Standar Aksesibilitas & Kontras",
+    "sec2Intro": "WCAG Level AA merupakan standar industri untuk aplikasi web yang aksesibel. Tiga kriteria inti ditegakkan otomatis saat build:",
+    "colCriterion": "Kriteria WCAG",
+    "colThreshold": "Syarat Level AA",
+    "colTargets": "Elemen Terkait & Risiko Umum",
+    "colGate": "Gerbang Otomatis",
+    "wcagRows": [
+      [
+        "1.4.3 Contrast (Minimum)",
+        "Teks >= 4.5:1 (Besar >= 3:1)",
+        "Teks isi, keterangan redup, label tombol, dan lencana status; mencegah teks abu-abu pudar sulit dibaca.",
+        "npm run tokens:check (64 cek teks) + audit Chrome"
+      ],
+      [
+        "1.4.11 Non-text Contrast",
+        "Batas UI & grafik >= 3:1",
+        "Batas input/select (--kb-border-interactive), cincin fokus (--kb-focus-ring), dan seri grafik (--kb-chart-1..6).",
+        "npm run tokens:check (48 cek non-teks Light/Dark)"
+      ],
+      [
+        "2.4.7 Focus Visible",
+        "Indikator :focus-visible jelas",
+        "Semua kontrol keyboard mempertahankan cincin fokus terlihat; dilarang menulis outline: none atau outline: 0.",
+        "Pemindaian statis npm run audit + browser headless"
+      ]
+    ],
+    "sec3Title": "3. Alur Tertutup: Sinergi DTCG + WCAG",
+    "loopItems": [
+      [
+        "LANGKAH 1 · EDIT JSON",
+        "Jangan Edit tokens.css",
+        "Ubah hanya tokens/*.json sebagai sumber tunggal; tokens/tokens.css selalu dihasilkan otomatis oleh skrip."
+      ],
+      [
+        "LANGKAH 2 · GERBANG BUILD",
+        "Schema + 112 Cek WCAG",
+        "npm run tokens memvalidasi Schema DTCG 2025.10 dan menggagalkan build jika ada rasio kontras AA yang tidak lolos."
+      ],
+      [
+        "LANGKAH 3 · AUDIT VISUAL",
+        "8 Bahasa × Light/Dark × Viewport",
+        "npm run audit memeriksa index.html dan 213 demo di Chrome headless untuk nol overflow dan visibilitas fokus."
+      ]
+    ],
+    "sec4Title": "4. URL Resmi Otoritatif (W3C DTCG & WCAG)",
+    "sec4Intro": "Tautan resmi W3C dan Design Tokens Community Group sebagai referensi belajar dan acuan teknis proyek:",
+    "colRefName": "Sumber Resmi",
+    "colRefGroup": "Standar",
+    "colRefDesc": "Cakupan & Kegunaan",
+    "colRefUrl": "URL Resmi",
+    "refUrls": [
+      [
+        "DTCG 2025.10 Specification Landing",
+        "DTCG",
+        "Beranda utama spesifikasi stabil Design Tokens 2025.10",
+        "https://www.designtokens.org/tr/2025.10/"
+      ],
+      [
+        "DTCG Format Module 2025.10",
+        "DTCG",
+        "Aturan format $type, $value, alias, grup, dan ekstensi berkas",
+        "https://www.designtokens.org/tr/2025.10/format/"
+      ],
+      [
+        "DTCG Color Module 2025.10",
+        "DTCG",
+        "Representasi warna terstruktur (colorSpace, components, hex)",
+        "https://www.designtokens.org/tr/2025.10/color/"
+      ],
+      [
+        "DTCG Resolver Module 2025.10",
+        "DTCG",
+        "Resolusi tema kontekstual melalui sets dan modifiers",
+        "https://www.designtokens.org/tr/2025.10/resolver/"
+      ],
+      [
+        "DTCG Format JSON Schema",
+        "Schema",
+        "Schema JSON resmi untuk memvalidasi tokens/design-tokens.json",
+        "https://www.designtokens.org/schemas/2025.10/format.json"
+      ],
+      [
+        "DTCG Resolver JSON Schema",
+        "Schema",
+        "Schema JSON resmi untuk memvalidasi design-tokens.resolver.json",
+        "https://www.designtokens.org/schemas/2025.10/resolver.json"
+      ],
+      [
+        "W3C Design Tokens Community Group",
+        "W3C CG",
+        "Situs resmi W3C Design Tokens Community Group",
+        "https://www.w3.org/community/design-tokens/"
+      ],
+      [
+        "DTCG Official GitHub Repository",
+        "GitHub",
+        "Repositori resmi spesifikasi dan diskusi komunitas DTCG",
+        "https://github.com/design-tokens/community-group"
+      ],
+      [
+        "WCAG Standards Overview",
+        "WCAG",
+        "Ringkasan resmi pedoman aksesibilitas WCAG 2.0, 2.1, dan 2.2",
+        "https://www.w3.org/WAI/standards-guidelines/wcag/"
+      ],
+      [
+        "WCAG 2.1 W3C Recommendation",
+        "WCAG 2.1",
+        "Rekomendasi resmi W3C WCAG 2.1 (memperkenalkan 1.4.11)",
+        "https://www.w3.org/TR/WCAG21/"
+      ],
+      [
+        "WCAG 2.2 W3C Recommendation",
+        "WCAG 2.2",
+        "Teks rekomendasi resmi terbaru W3C WCAG 2.2",
+        "https://www.w3.org/TR/WCAG22/"
+      ],
+      [
+        "How to Meet WCAG (Quick Reference)",
+        "Quickref",
+        "Panduan cepat interaktif dengan filter versi & level A/AA/AAA",
+        "https://www.w3.org/WAI/WCAG22/quickref/"
+      ],
+      [
+        "Understanding 1.4.3 Contrast (Minimum)",
+        "AA · 4.5:1",
+        "Penjelasan maksud, rumus luminansi, dan contoh kegagalan teks",
+        "https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html"
+      ],
+      [
+        "Understanding 1.4.11 Non-text Contrast",
+        "AA · 3:1",
+        "Panduan kontras batas kontrol UI, status, ikon, dan grafik",
+        "https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html"
+      ],
+      [
+        "Understanding 2.4.7 Focus Visible",
+        "AA · Focus",
+        "Prinsip visibilitas fokus keyboard dan teknik implementasi aman",
+        "https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html"
+      ]
+    ]
+  },
   "ai": {
     "title": "Agent Skill, CLI Tanpa Dependensi & Integrasi llms.txt",
     "subHtml": "3 jalur integrasi instan untuk Antigravity, Claude Code, Cursor, dan Codex: <code>SKILL.md</code> siap pasang, CLI Node 18+ tanpa dependensi, dan <code>llms.txt</code> mentah.",
@@ -832,5 +1021,66 @@
     "matchedInScenario": "Skenario",
     "matchedInTag": "Tag",
     "matchedInFuzzy": "Mirip"
+  },
+  "brand": {
+    "title": "AUK · Spesifikasi Merek & Logo",
+    "subHtml": "Identitas visual yang dibangun dengan <strong>rasio emas φ = 1.618034</strong>: geometri vektor terbuka, kompensasi optik ukuran kecil, dan SVG siap unduh. <strong>Kode berlisensi MIT; hak cipta nama merek dan logo dilindungi penuh.</strong>",
+    "openProcessBtn": "Buka Demo Konstruksi ↗",
+    "trademarkBtn": "TRADEMARKS.md ↗",
+    "downloadPngBtn": "Unduh PNG",
+    "secLockupsTitle": "1. Keluarga Logo & Unduhan SVG Vektor",
+    "secLockupsMeta": "PURE VECTOR SVG · NO FONT DEPENDENCY",
+    "cardZhLight": "Lockup Horizontal · Latar Terang",
+    "cardZhDark": "Lockup Horizontal · Latar Gelap",
+    "cardMarkSplit": "Emblem AUK · Terang & Gelap",
+    "cardOpticalTitle": "Skala Optik Dua Tingkat (16–32px vs 44px+)",
+    "cardOpticalNote": "16–32px memperlebar celah paruh & mata ke Ø=130; 44px+ kembali ke Ø=90.17",
+    "downloadSvg": "Unduh SVG",
+    "copySvg": "Salin SVG",
+    "copiedSvg": "Kode SVG disalin: ",
+    "lightSvg": "SVG Terang",
+    "darkSvg": "SVG Gelap",
+    "secProcessTitle": "2. Demo Konstruksi Rasio Emas Interaktif (6 Langkah)",
+    "secProcessMeta": "PROPORTION · TANGENCY · CURVATURE · OPTICAL DETAIL",
+    "processFormula": "φ = (1 + √5) / 2 ≈ 1.618 034 · H=1000 / B=1100",
+    "openFullscreen": "Buka Layar Penuh ↗",
+    "secSpecTitle": "3. Proporsi Geometris & Palet Merek",
+    "secSpecMeta": "KLIK WARNA UNTUK MENYALIN TOKEN ATAU HEX",
+    "metrics": [
+      ["φ = 1.618 034", "Basis Rasio Emas", "Tinggi H=1000, puncak dalam y=H/φ (618.03), busur kepala R=H/φ² (381.97)"],
+      ["1000 : 618 : 382", "Skala 3 Tingkat", "Emblem 1000 · wordmark AUK 618.03 · pendukung 381.97 (dibagi φ)"],
+      ["Ø 90.17 / 130", "Mata Optik Ganda", "Kontur standar memakai H/φ⁵ (90.17); 16–32px diperbesar ke 130"],
+      ["16.33°", "Harmoni Paruh & Huruf A", "Tepi bawah paruh naik 16.33°, selaras dengan potongan diagonal huruf A"]
+    ],
+    "palette": [
+      ["--kb-neutral-900", "#0F172A", "Siluet & Wordmark AUK (Terang)"],
+      ["--kb-accent-solid", "#4F46E5", "Aksen Paruh Indigo (Latar Terang)"],
+      ["--kb-neutral-600", "#475569", "Bobot Sekunder Merek (Terang)"],
+      ["--kb-accent", "#999BFF", "Aksen Paruh Bercahaya (Latar Gelap)"]
+    ],
+    "secLicenseTitle": "4. Batas Lisensi Kode Terbuka & Hak Cipta Merek",
+    "secLicenseMeta": "DUAL-BOUNDARY OPEN SOURCE GOVERNANCE",
+    "dualCodeBadge": "KODE & DEMO · LISENSI MIT",
+    "dualCodeTitle": "Kode, Demo & Token: Bebas di Bawah MIT",
+    "dualCodeDesc": "Seluruh 213 demo, Design Token W3C DTCG, primitif Headless, adaptor Vue 3 / Tailwind, dan CLI berlisensi MIT.",
+    "dualBrandBadge": "MEREK & LOGO · HAK CIPTA DILINDUNGI",
+    "dualBrandTitle": "Nama AUK & Emblem: Hak Cipta Dilindungi",
+    "dualBrandDesc": "Nama merek AUK, emblem, wordmark, dan berkas di assets/ tidak termasuk dalam lisensi MIT. Atribusi utuh diperbolehkan; rebranding dilarang.",
+    "doTitle": "✓ Penggunaan yang Diizinkan (DO)",
+    "dontTitle": "✕ Penggunaan yang Dilarang (DON'T)",
+    "doList": [
+      "Menampilkan logo AUK secara utuh dalam artikel, tutorial, atau presentasi dengan tautan balik",
+      "Memasang lencana atribusi \"Built with AUK / ai-ui-kb\" tanpa modifikasi pada dokumentasi",
+      "Memilih varian SVG Terang atau Gelap sesuai kontras latar belakang",
+      "Memakai varian optik kecil pada ukuran 16–32px agar lubang mata tetap tajam"
+    ],
+    "dontList": [
+      "Menggunakan emblem atau nama AUK sebagai ikon atau merek utama produk lain atau fork",
+      "Meregangkan, mengganti warna, memotong, mengisi mata berongga, atau memisahkan paruh",
+      "Menyiratkan dukungan resmi atau kemitraan tanpa izin tertulis",
+      "Menghapus catatan hak cipta di dalam berkas SVG atau mendistribusikannya sebagai MIT"
+    ],
+    "readTrademark": "Baca Kebijakan Merek Lengkap (TRADEMARKS.md) ↗",
+    "readMit": "Lihat Lisensi Kode (MIT LICENSE) ↗"
   }
 }

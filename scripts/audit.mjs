@@ -310,7 +310,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
   const report = [];
 
   if (checkIndex) {
-    for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#anti-patterns'], [1280, '#standards']]) {
+    for (const [w, hash] of [[1280, '#overview'], [1024, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards']]) {
       const ifr = document.createElement('iframe');
       ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
       ifr.src = '/index.html' + hash;
@@ -377,7 +377,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
           }
         }
       }
-      if (hash === '#tokens' || hash === '#anti-patterns' || hash === '#standards') {
+      if (hash === '#tokens' || hash === '#dtcg-wcag' || hash === '#anti-patterns' || hash === '#standards') {
         if (w >= 1024) {
           const sn = d.querySelector('.doc-subnav');
           if (!sn || sn.getBoundingClientRect().top > 2) {
@@ -480,7 +480,7 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
     }
     // Multi-locale i18n completeness + zero-CJK-leak + layout regression check
     for (const loc of nonSourceLocales) {
-      for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
+      for (const [w, hash] of [[1280, '#overview'], [375, '#overview'], [1280, '#tokens'], [375, '#tokens'], [1280, '#dtcg-wcag'], [375, '#dtcg-wcag'], [1280, '#anti-patterns'], [1280, '#standards'], [1280, '#interactions'], [1280, '#adapters'], [1280, '#ai'], [1280, '#card:tpl-15-erp-power-grid-workbench'], [375, '#card:tpl-15-erp-power-grid-workbench']]) {
         const ifr = document.createElement('iframe');
         ifr.style.cssText = 'width:' + w + 'px;height:900px;border:0;display:block;';
         ifr.src = '/index.html?lang=' + loc.code + hash;

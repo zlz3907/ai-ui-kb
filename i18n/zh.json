@@ -15,9 +15,11 @@
     "groupRoadmap": "扩展规划位",
     "groupEngineering": "04 · 工程与 AI 接入",
     "tokens": "Design Tokens 变量",
+    "dtcgWcag": "DTCG & WCAG 标准",
     "antiPatterns": "Do / Don't 反面教材 (11)",
     "standards": "生态标准推荐 (图标/表格/表单)",
     "interactions": "H5 交互与兼容规范",
+    "brand": "品牌与标志规范 (AUK)",
     "adapters": "框架适配层 (Tailwind/Vue 3)",
     "ai": "Agent Skill / CLI & llms.txt",
     "searchPlaceholder": "搜编号/名称/拼音/场景...",
@@ -80,7 +82,7 @@
     "wallJustified": "齐边自适应",
     "openPreview": "▶ 实时展台",
     "iaSummaries": {
-      "foundations": "Design Tokens 变量体系、11 大 Do / Don't 反面教材与精选生态标准推荐。",
+      "foundations": "Design Tokens 变量、DTCG 2025.10 & WCAG 2.1 AA 国际标准、11 大反面教材与生态选型推荐。",
       "interactions": "移动端 H5 防误触按压（>8px 取消）、rAF 3D 微光倾斜与 Safari/微信毛玻璃降级规范。",
       "components": "{compCount} 套零依赖精选交互基准件，覆盖 13 大高频品类与明暗双态。",
       "templates": "{tplCount} 套高辨识度真实业务整页：BI 驾驶舱、DevExpress 级 ERP、Linear、Stripe、Vercel 与 Grafana。",
@@ -787,6 +789,193 @@
       ]
     ]
   },
+  "dtcgWcag": {
+    "title": "W3C DTCG 2025.10 & WCAG 2.1 AA 参考标准",
+    "subHtml": "本项目底层视觉规范与工程学习手册：<strong>DTCG 2025.10</strong> 负责“设计变量的结构化源头与明暗解析”，<strong>WCAG 2.1 / 2.2 AA</strong> 负责“文本、交互边界与键盘焦点的可用性底线”。所有规范均已接入自动校验门禁。",
+    "readMd": "阅读完整规范 MD ↗",
+    "viewTokensBtn": "查看实时 Tokens →",
+    "sec1Title": "1. W3C DTCG 2025.10：设计令牌（Design Tokens）国际标准",
+    "sec1Intro": "DTCG（Design Tokens Community Group）是 W3C 旗下的设计令牌标准工作组。2025.10 是其首个稳定正式版，用统一 JSON 取代散落的手写色值，让设计规范与前端代码共享唯一真理源（Single Source of Truth）。",
+    "modules": [
+      [
+        "MODULE 1 · FORMAT",
+        "Format 格式规范",
+        "规定标准 JSON 语法：$type（类型）、$value（值）、$description（说明）及 {alias} 引用语法，确保设计资产可跨平台校验。"
+      ],
+      [
+        "MODULE 2 · COLOR",
+        "Color 色彩规范",
+        "基于 CSS Color 4 的平台无关结构化色彩对象（colorSpace: \"srgb\" + components 数组 + hex 回退），避免裸字符串失真。"
+      ],
+      [
+        "MODULE 3 · RESOLVER",
+        "Resolver 解析器规范",
+        "通过 sets（基础集合）、modifiers（如 theme: light / dark）与 resolutionOrder 自动解析不同主题上下文。"
+      ]
+    ],
+    "colTier": "分层定位",
+    "colScope": "包含内容与职责边界",
+    "colFiles": "本项目对应源文件",
+    "tiers": [
+      [
+        "Tier 1 · 原子标尺层（Primitive）",
+        "纯 Slate 灰阶 0–950、品牌与状态色阶、4px 间距、100 步进字重、圆角与缓动曲线，无任何业务耦合。",
+        "tokens/design-tokens.json (primitive.*)"
+      ],
+      [
+        "Tier 2 · 主题语义层（Theme + Resolver）",
+        "由 light / dark 两个修饰器解析画布、墨色、交互边框、状态四件套、焦点环与通用图表色（--kb-chart-1..6）。",
+        "tokens/themes/*.tokens.json · design-tokens.resolver.json"
+      ],
+      [
+        "Tier 3 · 流派皮肤与兼容（Skin & Compat）",
+        "各组件直接消费 Tier 2 语义变量；本层仅保留与底座解耦的特征流派材质（毛玻璃/陶瓷/曜石金等）与兼容别名。",
+        "tokens/design-tokens.json (skin.* / compat.*) → tokens/tokens.css"
+      ]
+    ],
+    "sec2Title": "2. W3C WCAG 2.1 / 2.2 AA：视觉无障碍硬性底线",
+    "sec2Intro": "WCAG（Web Content Accessibility Guidelines）是 W3C 制定的网页内容无障碍国际标准。主流企业级应用以 Level AA 作为合格线，本项目将其中 3 条最核心的视觉与交互准则写入自动门禁：",
+    "colCriterion": "WCAG 成功准则",
+    "colThreshold": "AA 级硬性标准",
+    "colTargets": "覆盖对象与典型防错点",
+    "colGate": "本项目自动门禁",
+    "wcagRows": [
+      [
+        "1.4.3 Contrast (Minimum) · 文本最小对比度",
+        "普通文本 ≥ 4.5:1（大号粗体 ≥ 3:1）",
+        "正文、弱辅助文字、按钮文字、状态胶囊徽章（fg / solid / soft / border），杜绝浅底浅灰字看不清。",
+        "npm run tokens:check（64 项文本对比度计算）+ audit 实测"
+      ],
+      [
+        "1.4.11 Non-text Contrast · 非文本对比度（2.1 新增）",
+        "交互组件边界与关键图形 ≥ 3:1",
+        "输入框/选择器描边（--kb-border-interactive）、键盘焦点环（--kb-focus-ring）与图表序列色（--kb-chart-1..6）。",
+        "npm run tokens:check（48 项非文本门禁，明暗双态全覆盖）"
+      ],
+      [
+        "2.4.7 Focus Visible · 键盘焦点可见性",
+        "清晰可见的 :focus-visible 指示器",
+        "所有可交互元素必须保留高亮双环，严禁写 outline: none; 或 outline: 0; 抹除键盘操作位置反馈。",
+        "npm run audit 静态正则扫描 + 无头 Chrome 验证"
+      ]
+    ],
+    "sec3Title": "3. DTCG + WCAG 工程协同闭环（Why & How）",
+    "loopItems": [
+      [
+        "STEP 1 · 单源声明",
+        "修改 JSON 而非 CSS",
+        "所有颜色与主题映射只在 tokens/*.json 中编辑，严禁手改 tokens/tokens.css，确保全站与跨端同源。"
+      ],
+      [
+        "STEP 2 · 编译即门禁",
+        "Schema + 112 项 WCAG 拦截",
+        "执行 npm run tokens 时自动校验 DTCG 2025.10 Schema 与 112 项对比度门禁，任何一项不达标直接报错阻断。"
+      ],
+      [
+        "STEP 3 · 全量视觉巡检",
+        "8 语言 × 明暗 × 多视口",
+        "发布前运行 npm run audit，用无头 Chrome 检查全部 214 个 HTML 页面，确保零溢出、零乱码、零焦点缺失。"
+      ]
+    ],
+    "sec4Title": "4. 官方权威参考资料 URL（W3C DTCG & WCAG）",
+    "sec4Intro": "以下所有链接均为 W3C 与 Design Tokens Community Group 官方一手规范与理解文档，适合日常查阅与团队培训学习：",
+    "colRefName": "官方文档名称",
+    "colRefGroup": "所属标准",
+    "colRefDesc": "内容摘要与查阅用途",
+    "colRefUrl": "官方权威 URL",
+    "refUrls": [
+      [
+        "DTCG 2025.10 规范总览",
+        "DTCG",
+        "Design Tokens 首个正式稳定版标准总入口",
+        "https://www.designtokens.org/tr/2025.10/"
+      ],
+      [
+        "DTCG Format Module 2025.10",
+        "DTCG",
+        "Token 文件结构、$type / $value、{alias} 引用与分组继承规则",
+        "https://www.designtokens.org/tr/2025.10/format/"
+      ],
+      [
+        "DTCG Color Module 2025.10",
+        "DTCG",
+        "结构化色彩对象（sRGB / Display-P3 / components）官方定义",
+        "https://www.designtokens.org/tr/2025.10/color/"
+      ],
+      [
+        "DTCG Resolver Module 2025.10",
+        "DTCG",
+        "多主题与上下文解析器（sets / modifiers / resolutionOrder）规范",
+        "https://www.designtokens.org/tr/2025.10/resolver/"
+      ],
+      [
+        "DTCG Format JSON Schema",
+        "Schema",
+        "本项目校验 design-tokens.json 格式合法性的官方 Schema",
+        "https://www.designtokens.org/schemas/2025.10/format.json"
+      ],
+      [
+        "DTCG Resolver JSON Schema",
+        "Schema",
+        "本项目校验 design-tokens.resolver.json 结构的官方 Schema",
+        "https://www.designtokens.org/schemas/2025.10/resolver.json"
+      ],
+      [
+        "W3C Design Tokens 社区工作组",
+        "W3C CG",
+        "W3C Design Tokens Community Group 官方主页与规范发布动态",
+        "https://www.w3.org/community/design-tokens/"
+      ],
+      [
+        "DTCG 官方 GitHub 仓库",
+        "GitHub",
+        "DTCG 规范源码、Issue 讨论与生态工具链参考",
+        "https://github.com/design-tokens/community-group"
+      ],
+      [
+        "WCAG Standards Overview",
+        "WCAG",
+        "W3C WAI 官方 WCAG 标准体系总览与 2.0 / 2.1 / 2.2 差异说明",
+        "https://www.w3.org/WAI/standards-guidelines/wcag/"
+      ],
+      [
+        "WCAG 2.1 正式推荐标准",
+        "WCAG 2.1",
+        "Web 内容无障碍指南 2.1 完整规范（首次引入 1.4.11 非文本对比度）",
+        "https://www.w3.org/TR/WCAG21/"
+      ],
+      [
+        "WCAG 2.2 正式推荐标准",
+        "WCAG 2.2",
+        "W3C 现行最新 WCAG 2.2 官方推荐规范正文",
+        "https://www.w3.org/TR/WCAG22/"
+      ],
+      [
+        "How to Meet WCAG (Quick Reference)",
+        "Quickref",
+        "可按 2.1 / 2.2 与 A / AA / AAA 等级筛选的官方速查手册",
+        "https://www.w3.org/WAI/WCAG22/quickref/"
+      ],
+      [
+        "Understanding 1.4.3 Contrast (Minimum)",
+        "AA · 4.5:1",
+        "最小文本对比度准则意图、算法与常见失效反例详解",
+        "https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html"
+      ],
+      [
+        "Understanding 1.4.11 Non-text Contrast",
+        "AA · 3:1",
+        "UI 控件边框、状态图形与图表对比度（3:1）官方详解",
+        "https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html"
+      ],
+      [
+        "Understanding 2.4.7 Focus Visible",
+        "AA · Focus",
+        "键盘焦点可见性原则与安全实现技巧官方详解",
+        "https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html"
+      ]
+    ]
+  },
   "ai": {
     "title": "AI Agent Skill、CLI 与 llms.txt 接入",
     "subHtml": "提供 3 种零门槛接入形态：标准可安装 <code>SKILL.md</code>、零依赖 Node 18+ CLI、以及 <code>llms.txt</code> 原始索引。",
@@ -832,5 +1021,66 @@
     "matchedInScenario": "场景命中",
     "matchedInTag": "标签命中",
     "matchedInFuzzy": "模糊联想"
+  },
+  "brand": {
+    "title": "AUK 傲刻 · 品牌与标志规范",
+    "subHtml": "遵循 <strong>黄金比例 φ = 1.618034</strong> 构造的开源品牌视觉系统：公开全部矢量构造几何、小尺寸光学补偿方案与 SVG 源码下载；<strong>代码遵循 MIT 开源，品牌名称与标志版权保留</strong>。",
+    "openProcessBtn": "全屏打开制图演示 ↗",
+    "trademarkBtn": "TRADEMARKS.md ↗",
+    "downloadPngBtn": "下载 PNG 组合标",
+    "secLockupsTitle": "1. 标志家族与矢量资产下载",
+    "secLockupsMeta": "PURE VECTOR SVG · NO FONT DEPENDENCY",
+    "cardZhLight": "中英组合标 · 浅色画布",
+    "cardZhDark": "中英组合标 · 深色画布",
+    "cardMarkSplit": "海雀主图形 · 明暗双态",
+    "cardOpticalTitle": "两级光学尺寸补偿 (16–32px vs 44px+)",
+    "cardOpticalNote": "16–32px 启用 Ø=130 大眼孔与加宽喙缝；44px+ 恢复 Ø=90.17 标准轮廓",
+    "downloadSvg": "下载 SVG",
+    "copySvg": "复制 SVG",
+    "copiedSvg": "已复制 SVG 代码：",
+    "lightSvg": "浅色 SVG",
+    "darkSvg": "深色 SVG",
+    "secProcessTitle": "2. 黄金比例构造交互演示 (6 步推演)",
+    "secProcessMeta": "PROPORTION · TANGENCY · CURVATURE · OPTICAL DETAIL",
+    "processFormula": "φ = (1 + √5) / 2 ≈ 1.618 034 · H=1000 / B=1100",
+    "openFullscreen": "新窗口全屏打开 ↗",
+    "secSpecTitle": "3. 几何参数与品牌色板",
+    "secSpecMeta": "CLICK ANY COLOR TO COPY TOKEN OR HEX",
+    "metrics": [
+      ["φ = 1.618 034", "黄金比例基准", "H=1000，开口顶点 y=H/φ (618.03)，头顶圆弧 R=H/φ² (381.97)"],
+      ["1000 : 618 : 382", "三级视觉字高", "海雀图形 1000 · 英文 AUK 618.03 · 中文傲刻 381.97，逐级除以 φ"],
+      ["Ø 90.17 / 130", "两级光学眼孔", "44px+ 标准轮廓用 H/φ⁵ (90.17)；16–32px 放大至 130 并加宽喙缝"],
+      ["16.33°", "喙缝与 A 切口呼应", "鸟喙下缘上扬 16.33°，与字母 A 左斜切口保持统一几何张力"]
+    ],
+    "palette": [
+      ["--kb-neutral-900", "#0F172A", "海雀主轮廓 & 英文 AUK（浅色底）"],
+      ["--kb-accent-solid", "#4F46E5", "海雀靛紫鸟喙（浅色底品牌点睛）"],
+      ["--kb-neutral-600", "#475569", "中文辅助字「傲刻」（降重灰度）"],
+      ["--kb-accent", "#999BFF", "暗色画布鸟喙点亮色（高对比柔紫）"]
+    ],
+    "secLicenseTitle": "4. 开源与品牌版权边界 (Code MIT · Brand All Rights Reserved)",
+    "secLicenseMeta": "DUAL-BOUNDARY OPEN SOURCE GOVERNANCE",
+    "dualCodeBadge": "CODE & DEMOS · MIT LICENSE",
+    "dualCodeTitle": "代码、组件与 Tokens：完全开源免费商用",
+    "dualCodeDesc": "213 套组件/模板代码、W3C DTCG Design Tokens、Headless 原语、Vue 3 / Tailwind 适配层与 CLI 工具均遵循 MIT 协议，可自由复用与修改。",
+    "dualBrandBadge": "BRAND & LOGOS · ALL RIGHTS RESERVED",
+    "dualBrandTitle": "AUK / 傲刻品牌与海雀标志：保留完整版权",
+    "dualBrandDesc": "名称 AUK / 傲刻、海雀图形、切割字标及 assets/ 品牌资产排除在 MIT 协议外；允许原样署名引用，禁止用于第三方产品主标识或二次篡改。",
+    "doTitle": "✓ 欢迎这样使用 (DO)",
+    "dontTitle": "✕ 禁止这样使用 (DON'T)",
+    "doList": [
+      "在文章、教程、演讲或评测中展示未修改的 AUK / 傲刻 Logo，并链接回本项目",
+      "在产品文档或致谢区以 \"Built with AUK / ai-ui-kb\" 原样挂出标志表明出处",
+      "根据底色明暗分别选用对应的浅色版或深色版 SVG，保证周围留白清晰",
+      "16–32px 极小尺寸场景优先使用小尺寸光学版 SVG，确保眼孔与喙缝不糊成一团"
+    ],
+    "dontList": [
+      "将海雀图形、AUK 或傲刻用作你自己软件、商业项目或衍生站的主图标与品牌名",
+      "拉伸变形、重新填色、填实镂空眼孔，或把鸟喙拆离海雀单独拼接",
+      "暗示你的第三方项目、课程或付费服务获得 AUK 傲刻官方背书或联合出品",
+      "删除 SVG 源码中的版权注释或声称 Logo 同样适用 MIT 协议"
+    ],
+    "readTrademark": "阅读完整商标与品牌政策 (TRADEMARKS.md) ↗",
+    "readMit": "查看代码开源协议 (MIT LICENSE) ↗"
   }
 }

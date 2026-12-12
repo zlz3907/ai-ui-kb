@@ -15,9 +15,11 @@
     "groupRoadmap": "SLOTS DO ROADMAP",
     "groupEngineering": "04 · ENGENHARIA E IA",
     "tokens": "Design Tokens (W3C DTCG)",
+    "dtcgWcag": "Padrões DTCG & WCAG",
     "antiPatterns": "Antipadrões · Do / Don't (11)",
     "standards": "Padrões e Ecossistema",
     "interactions": "Spec de Interação Mobile H5",
+    "brand": "Marca e Logo (AUK)",
     "adapters": "Adaptadores (TW / Vue 3)",
     "ai": "Agent Skill / CLI e llms.txt",
     "searchPlaceholder": "Código, nome, termo...",
@@ -80,7 +82,7 @@
     "wallJustified": "Adaptável",
     "openPreview": "▶ Palco",
     "iaSummaries": {
-      "foundations": "Tokens W3C DTCG, 11 antipadrões Do/Don't contra UI genérica e padrões curados do ecossistema.",
+      "foundations": "Design Tokens W3C DTCG, padrões DTCG 2025.10 e WCAG 2.1 AA, 11 antipadrões Do/Don't e recomendações de ecossistema.",
       "interactions": "Toque seguro contra rolagem (>8px), inclinação 3D com rAF, fallback de vidro no Safari e base mobile 60fps.",
       "components": "{compCount} benchmarks interativos sem dependências em 13 grandes categorias.",
       "templates": "{tplCount} blueprints completos de negócios reais: cockpits de BI, ERP nível DevExpress, Linear, Stripe, Vercel e Grafana.",
@@ -787,6 +789,193 @@
       ]
     ]
   },
+  "dtcgWcag": {
+    "title": "Padrões de Referência W3C DTCG 2025.10 & WCAG 2.1 AA",
+    "subHtml": "Manual normativo e guia de estudo do projeto: o <strong>DTCG 2025.10</strong> padroniza os tokens estruturados e a resolução Claro/Escuro, enquanto o <strong>WCAG 2.1 / 2.2 AA</strong> garante contraste e foco de teclado.",
+    "readMd": "Ler Especificação MD ↗",
+    "viewTokensBtn": "Ver Tokens ao Vivo →",
+    "sec1Title": "1. W3C DTCG 2025.10: Formato e Resolver de Design Tokens",
+    "sec1Intro": "A especificação DTCG 2025.10 do W3C é o primeiro padrão internacional estável que substitui valores hexadecimais soltos por JSON estruturado e validado por Schema.",
+    "modules": [
+      [
+        "MÓDULO 1 · FORMAT",
+        "Format Module",
+        "Define a sintaxe JSON com $type, $value, $description e referências {alias} como fonte única de verdade."
+      ],
+      [
+        "MÓDULO 2 · COLOR",
+        "Color Module",
+        "Representa cores via objetos estruturados (colorSpace: \"srgb\", array components e fallback hex) baseados no CSS Color 4."
+      ],
+      [
+        "MÓDULO 3 · RESOLVER",
+        "Resolver Module",
+        "Resolve contextos de tema (light / dark) de forma determinística via sets, modifiers e resolutionOrder."
+      ]
+    ],
+    "colTier": "Camada de Arquitetura",
+    "colScope": "Responsabilidade e Limites",
+    "colFiles": "Arquivos no Repositório",
+    "tiers": [
+      [
+        "Tier 1 · Escalas Primitivas",
+        "Escala Slate 0–950, rampas de marca/status, grade de 4px, pesos tipográficos, raios e curvas de animação.",
+        "tokens/design-tokens.json (primitive.*)"
+      ],
+      [
+        "Tier 2 · Tema Semântico (Resolver)",
+        "Resolvido por light/dark para fundo, hierarquia de texto, bordas interativas, status, anel de foco e séries de gráficos (--kb-chart-1..6).",
+        "tokens/themes/*.tokens.json · design-tokens.resolver.json"
+      ],
+      [
+        "Tier 3 · Skins Isoladas e Compat",
+        "Componentes consomem Tier 2 diretamente via var(--kb-*, fallback); mantém skins estéticas isoladas e aliases legados.",
+        "tokens/design-tokens.json (skin.* / compat.*) → tokens/tokens.css"
+      ]
+    ],
+    "sec2Title": "2. W3C WCAG 2.1 / 2.2 AA: Acessibilidade e Contraste",
+    "sec2Intro": "O nível WCAG AA é a referência para produtos web acessíveis. Três critérios principais são verificados automaticamente no build:",
+    "colCriterion": "Critério WCAG",
+    "colThreshold": "Requisito Nível AA",
+    "colTargets": "Superfícies Cobertas e Riscos",
+    "colGate": "Barreira Automática",
+    "wcagRows": [
+      [
+        "1.4.3 Contrast (Minimum)",
+        "Texto >= 4.5:1 (Grande >= 3:1)",
+        "Texto principal, legendas, botões e badges de status; evita texto cinza ilegível sobre fundos claros/escuros.",
+        "npm run tokens:check (64 checagens de texto) + Chrome audit"
+      ],
+      [
+        "1.4.11 Non-text Contrast",
+        "Bordas UI e gráficos >= 3:1",
+        "Bordas interativas (--kb-border-interactive), foco (--kb-focus-ring) e séries de gráficos (--kb-chart-1..6).",
+        "npm run tokens:check (48 checagens não textuais Light/Dark)"
+      ],
+      [
+        "2.4.7 Focus Visible",
+        "Anel :focus-visible visível",
+        "Todos os controles via teclado mantêm indicador claro de foco; proibido usar outline: none ou outline: 0.",
+        "Scan estático em npm run audit + navegador headless"
+      ]
+    ],
+    "sec3Title": "3. Fluxo em Ciclo Fechado: DTCG + WCAG",
+    "loopItems": [
+      [
+        "PASSO 1 · EDITAR JSON",
+        "Nunca edite tokens.css",
+        "Altere apenas tokens/*.json; o arquivo tokens/tokens.css é gerado exclusivamente por build."
+      ],
+      [
+        "PASSO 2 · BARREIRA DE BUILD",
+        "Schema + 112 Checagens WCAG",
+        "npm run tokens valida os Schemas DTCG 2025.10 e bloqueia o build se qualquer contraste AA falhar."
+      ],
+      [
+        "PASSO 3 · AUDITORIA VISUAL",
+        "8 Idiomas × Light/Dark × Viewports",
+        "npm run audit testa index.html e 213 demos no Chrome headless para garantir zero overflow e foco visível."
+      ]
+    ],
+    "sec4Title": "4. URLs Oficiais de Referência (W3C DTCG & WCAG)",
+    "sec4Intro": "Documentação oficial do W3C e do Design Tokens Community Group para consulta contínua e validação técnica:",
+    "colRefName": "Recurso Oficial",
+    "colRefGroup": "Padrão",
+    "colRefDesc": "Escopo e Finalidade",
+    "colRefUrl": "URL Oficial",
+    "refUrls": [
+      [
+        "DTCG 2025.10 Specification Landing",
+        "DTCG",
+        "Portal central da versão estável 2025.10 do padrão Design Tokens",
+        "https://www.designtokens.org/tr/2025.10/"
+      ],
+      [
+        "DTCG Format Module 2025.10",
+        "DTCG",
+        "Regras normativas para $type, $value, aliases, grupos e arquivos",
+        "https://www.designtokens.org/tr/2025.10/format/"
+      ],
+      [
+        "DTCG Color Module 2025.10",
+        "DTCG",
+        "Modelo estruturado de cores (colorSpace, components, hex)",
+        "https://www.designtokens.org/tr/2025.10/color/"
+      ],
+      [
+        "DTCG Resolver Module 2025.10",
+        "DTCG",
+        "Resolução contextual com sets, modifiers e resolutionOrder",
+        "https://www.designtokens.org/tr/2025.10/resolver/"
+      ],
+      [
+        "DTCG Format JSON Schema",
+        "Schema",
+        "Schema JSON oficial que valida tokens/design-tokens.json",
+        "https://www.designtokens.org/schemas/2025.10/format.json"
+      ],
+      [
+        "DTCG Resolver JSON Schema",
+        "Schema",
+        "Schema JSON oficial que valida tokens/design-tokens.resolver.json",
+        "https://www.designtokens.org/schemas/2025.10/resolver.json"
+      ],
+      [
+        "W3C Design Tokens Community Group",
+        "W3C CG",
+        "Página oficial do grupo comunitário W3C Design Tokens",
+        "https://www.w3.org/community/design-tokens/"
+      ],
+      [
+        "DTCG Official GitHub Repository",
+        "GitHub",
+        "Repositório oficial de especificações e discussões do DTCG",
+        "https://github.com/design-tokens/community-group"
+      ],
+      [
+        "WCAG Standards Overview",
+        "WCAG",
+        "Visão geral oficial das diretrizes WCAG 2.0, 2.1 e 2.2",
+        "https://www.w3.org/WAI/standards-guidelines/wcag/"
+      ],
+      [
+        "WCAG 2.1 W3C Recommendation",
+        "WCAG 2.1",
+        "Especificação oficial WCAG 2.1 (introduziu 1.4.11)",
+        "https://www.w3.org/TR/WCAG21/"
+      ],
+      [
+        "WCAG 2.2 W3C Recommendation",
+        "WCAG 2.2",
+        "Texto oficial vigente da recomendação W3C WCAG 2.2",
+        "https://www.w3.org/TR/WCAG22/"
+      ],
+      [
+        "How to Meet WCAG (Quick Reference)",
+        "Quickref",
+        "Referência interativa filtrável por versão e nível A/AA/AAA",
+        "https://www.w3.org/WAI/WCAG22/quickref/"
+      ],
+      [
+        "Understanding 1.4.3 Contrast (Minimum)",
+        "AA · 4.5:1",
+        "Guia detalhado sobre contraste mínimo de texto e proporções",
+        "https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html"
+      ],
+      [
+        "Understanding 1.4.11 Non-text Contrast",
+        "AA · 3:1",
+        "Guia sobre contraste de bordas interativas, ícones e gráficos",
+        "https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html"
+      ],
+      [
+        "Understanding 2.4.7 Focus Visible",
+        "AA · Focus",
+        "Princípios de visibilidade de foco por teclado e falhas comuns",
+        "https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html"
+      ]
+    ]
+  },
   "ai": {
     "title": "Agent Skill, CLI sem Dependências e Integração llms.txt",
     "subHtml": "3 caminhos de integração sem atrito para Antigravity, Claude Code, Cursor e Codex: <code>SKILL.md</code> instalável, CLI Node 18+ sem dependências e <code>llms.txt</code> bruto.",
@@ -832,5 +1021,66 @@
     "matchedInScenario": "Cenário",
     "matchedInTag": "Tag",
     "matchedInFuzzy": "Aproximado"
+  },
+  "brand": {
+    "title": "AUK · Especificação de Marca e Logo",
+    "subHtml": "Identidade visual construída na <strong>proporção áurea φ = 1.618034</strong>: geometria vetorial aberta, compensação óptica para tamanhos pequenos e download em SVG. <strong>Código sob licença MIT; marca e logotipos com todos os direitos reservados.</strong>",
+    "openProcessBtn": "Abrir Demo Interativa ↗",
+    "trademarkBtn": "TRADEMARKS.md ↗",
+    "downloadPngBtn": "Baixar PNG",
+    "secLockupsTitle": "1. Família de Logotipos e SVGs Vetoriais",
+    "secLockupsMeta": "PURE VECTOR SVG · NO FONT DEPENDENCY",
+    "cardZhLight": "Composição Horizontal · Fundo Claro",
+    "cardZhDark": "Composição Horizontal · Fundo Escuro",
+    "cardMarkSplit": "Emblema AUK · Claro e Escuro",
+    "cardOpticalTitle": "Escala Óptica em Dois Níveis (16–32px vs 44px+)",
+    "cardOpticalNote": "16–32px amplia o vão do bico e o olho para Ø=130; 44px+ restaura Ø=90.17",
+    "downloadSvg": "Baixar SVG",
+    "copySvg": "Copiar SVG",
+    "copiedSvg": "SVG copiado: ",
+    "lightSvg": "SVG Claro",
+    "darkSvg": "SVG Escuro",
+    "secProcessTitle": "2. Construção Interativa em Proporção Áurea (6 Etapas)",
+    "secProcessMeta": "PROPORTION · TANGENCY · CURVATURE · OPTICAL DETAIL",
+    "processFormula": "φ = (1 + √5) / 2 ≈ 1.618 034 · H=1000 / B=1100",
+    "openFullscreen": "Abrir em Tela Cheia ↗",
+    "secSpecTitle": "3. Parâmetros Geométricos e Paleta da Marca",
+    "secSpecMeta": "CLIQUE NA COR PARA COPIAR TOKEN OU HEX",
+    "metrics": [
+      ["φ = 1.618 034", "Base Áurea", "Altura H=1000, ápice interno y=H/φ (618.03), arco superior R=H/φ² (381.97)"],
+      ["1000 : 618 : 382", "Escala em 3 Níveis", "Emblema 1000 · tipografia AUK 618.03 · apoio 381.97 (divisão por φ)"],
+      ["Ø 90.17 / 130", "Olho Óptico Dual", "Contorno padrão usa H/φ⁵ (90.17); 16–32px amplia para 130 com vão maior"],
+      ["16.33°", "Eco do Bico e Corte A", "Borda inferior do bico sobe a 16.33°, ecoando o corte diagonal no A"]
+    ],
+    "palette": [
+      ["--kb-neutral-900", "#0F172A", "Silhueta e Tipografia AUK (Claro)"],
+      ["--kb-accent-solid", "#4F46E5", "Bico Índigo (Fundo Claro)"],
+      ["--kb-neutral-600", "#475569", "Peso Secundário da Marca (Claro)"],
+      ["--kb-accent", "#999BFF", "Bico Luminoso (Fundo Escuro)"]
+    ],
+    "secLicenseTitle": "4. Fronteira entre Código Aberto e Direitos da Marca",
+    "secLicenseMeta": "DUAL-BOUNDARY OPEN SOURCE GOVERNANCE",
+    "dualCodeBadge": "CÓDIGO E DEMOS · LICENÇA MIT",
+    "dualCodeTitle": "Código, Demos e Tokens: Livres sob MIT",
+    "dualCodeDesc": "Todas as 213 demos, Design Tokens W3C DTCG, primitivos Headless, adaptadores Vue 3 / Tailwind e CLI seguem a licença MIT.",
+    "dualBrandBadge": "MARCA E LOGOS · TODOS OS DIREITOS RESERVADOS",
+    "dualBrandTitle": "Nome AUK e Emblema: Direitos Reservados",
+    "dualBrandDesc": "O nome AUK, o emblema e os arquivos em assets/ ficam fora da licença MIT. Atribuição sem alterações é bem-vinda; rebranding é proibido.",
+    "doTitle": "✓ Usos Permitidos (DO)",
+    "dontTitle": "✕ Usos Proibidos (DON'T)",
+    "doList": [
+      "Exibir o logo AUK sem alterações em artigos, tutoriais ou palestras com link para o projeto",
+      "Usar o selo \"Built with AUK / ai-ui-kb\" sem modificações em documentações",
+      "Escolher a variante SVG clara ou escura adequada ao contraste do fundo",
+      "Preferir a versão óptica de 16–32px em favicons e barras compactas"
+    ],
+    "dontList": [
+      "Usar o emblema ou o nome AUK como marca principal de outro produto ou fork",
+      "Esticar, recolorir, recortar, preencher o olho vazado ou separar o bico",
+      "Sugerir endosso oficial ou parceria comercial sem autorização por escrito",
+      "Remover os avisos de copyright dos SVGs ou redistribuí-los sob MIT"
+    ],
+    "readTrademark": "Ler Política de Marca Completa (TRADEMARKS.md) ↗",
+    "readMit": "Ver Licença do Código (MIT LICENSE) ↗"
   }
 }

@@ -15,9 +15,11 @@
     "groupRoadmap": "ROADMAP SLOTS",
     "groupEngineering": "04 · ENGINEERING & AI",
     "tokens": "Design Tokens (W3C DTCG)",
+    "dtcgWcag": "DTCG & WCAG Spec",
     "antiPatterns": "Anti-Patterns · Do / Don't (11)",
     "standards": "Ecosystem & Craft Standards",
     "interactions": "Mobile H5 Interaction Spec",
+    "brand": "Brand & Logo Spec (AUK)",
     "adapters": "Framework Adapters (TW / Vue 3)",
     "ai": "Agent Skill / CLI & llms.txt",
     "searchPlaceholder": "Code, name, keyword...",
@@ -80,7 +82,7 @@
     "wallJustified": "Adaptive",
     "openPreview": "▶ Live Stage",
     "iaSummaries": {
-      "foundations": "W3C DTCG tokens, 11 Do/Don't anti-slop guardrails, and curated ecosystem standards.",
+      "foundations": "W3C DTCG Design Tokens, DTCG 2025.10 & WCAG 2.1 AA reference standards, 11 Do/Don't anti-patterns, and ecosystem choices.",
       "interactions": "Scroll-safe touch press (>8px), rAF 3D tilt, Safari glass fallback, and 60fps mobile baselines.",
       "components": "{compCount} zero-dependency interactive benchmarks across 13 deep categories.",
       "templates": "{tplCount} flagship real-world business blueprints: BI cockpits, DevExpress-grade ERP, Linear, Stripe, Vercel & Grafana.",
@@ -787,6 +789,193 @@
       ]
     ]
   },
+  "dtcgWcag": {
+    "title": "W3C DTCG 2025.10 & WCAG 2.1 AA Reference Standards",
+    "subHtml": "Normative engineering reference &amp; study guide for this repository: <strong>DTCG 2025.10</strong> standardizes structured token authoring and Light/Dark resolution, while <strong>WCAG 2.1 / 2.2 AA</strong> enforces contrast and keyboard focus baselines.",
+    "readMd": "Read Full Spec MD ↗",
+    "viewTokensBtn": "Inspect Live Tokens →",
+    "sec1Title": "1. W3C DTCG 2025.10: Design Tokens Format & Resolver",
+    "sec1Intro": "The W3C Design Tokens Community Group (DTCG) 2025.10 specification is the first stable international standard replacing ad-hoc hex values with structured, schema-validated JSON.",
+    "modules": [
+      [
+        "MODULE 1 · FORMAT",
+        "Format Module",
+        "Defines JSON token syntax with $type, $value, $description, and {alias} references as a platform-agnostic single source of truth."
+      ],
+      [
+        "MODULE 2 · COLOR",
+        "Color Module",
+        "Represents colors via CSS Color 4 structured objects (colorSpace: \"srgb\", components array, optional hex fallback) rather than brittle raw strings."
+      ],
+      [
+        "MODULE 3 · RESOLVER",
+        "Resolver Module",
+        "Resolves multi-theme contexts (light / dark) deterministically using sets, modifiers, and resolutionOrder."
+      ]
+    ],
+    "colTier": "Architecture Tier",
+    "colScope": "Responsibility & Boundaries",
+    "colFiles": "Source Files in This Repo",
+    "tiers": [
+      [
+        "Tier 1 · Primitive Scales",
+        "Pure Slate gray ramp 0–950, brand/status color steps, 4px spacing scale, 100-step weights, radius & easing curves with zero business coupling.",
+        "tokens/design-tokens.json (primitive.*)"
+      ],
+      [
+        "Tier 2 · Semantic Theme (Resolver)",
+        "Resolved per light/dark modifier for canvas, ink hierarchy, interactive borders, 4 status kits, focus ring, and generic chart series (--kb-chart-1..6).",
+        "tokens/themes/*.tokens.json · design-tokens.resolver.json"
+      ],
+      [
+        "Tier 3 · Isolated Skins & Compat",
+        "Components consume Tier 2 variables directly via var(--kb-*, fallback); this tier keeps isolated aesthetic skins and legacy compat aliases.",
+        "tokens/design-tokens.json (skin.* / compat.*) → tokens/tokens.css"
+      ]
+    ],
+    "sec2Title": "2. W3C WCAG 2.1 / 2.2 AA: Accessibility & Contrast Baselines",
+    "sec2Intro": "WCAG Level AA is the industry baseline for accessible web applications. Three core visual and keyboard criteria are automatically enforced as build gates:",
+    "colCriterion": "WCAG Success Criterion",
+    "colThreshold": "Level AA Requirement",
+    "colTargets": "Covered UI Surfaces & Pitfalls",
+    "colGate": "Automated Gate in ai-ui-kb",
+    "wcagRows": [
+      [
+        "1.4.3 Contrast (Minimum)",
+        "Text >= 4.5:1 (Large >= 3:1)",
+        "Body copy, muted hints, button labels, and status badges (fg / solid / soft / border); prevents faint gray text on light/dark cards.",
+        "npm run tokens:check (64 text contrast checks) + Chrome audit"
+      ],
+      [
+        "1.4.11 Non-text Contrast",
+        "UI borders & graphics >= 3:1",
+        "Input/select interactive borders (--kb-border-interactive), focus rings (--kb-focus-ring), and categorical chart series (--kb-chart-1..6).",
+        "npm run tokens:check (48 non-text checks across Light & Dark)"
+      ],
+      [
+        "2.4.7 Focus Visible",
+        "Visible :focus-visible ring",
+        "All keyboard-focusable controls must retain a clear focus indicator; never write outline: none or outline: 0.",
+        "npm run audit static scan + headless browser check"
+      ]
+    ],
+    "sec3Title": "3. Closed-Loop Workflow: DTCG + WCAG Together",
+    "loopItems": [
+      [
+        "STEP 1 · AUTHOR JSON",
+        "Edit JSON, Never tokens.css",
+        "Update tokens/*.json as the single source of truth; tokens/tokens.css is strictly a generated build artifact."
+      ],
+      [
+        "STEP 2 · BUILD GATE",
+        "Schema + 112 WCAG Checks",
+        "npm run tokens validates DTCG 2025.10 schemas and blocks compilation if any of the 112 Light/Dark contrast checks fail."
+      ],
+      [
+        "STEP 3 · VISUAL CI",
+        "8 Locales × Light/Dark × Viewports",
+        "npm run audit inspects index.html and all 213 demos in headless Chrome for overflow, contrast, CJK leaks, and focus visibility."
+      ]
+    ],
+    "sec4Title": "4. Authoritative Official URLs (W3C DTCG & WCAG)",
+    "sec4Intro": "Canonical W3C specifications, JSON schemas, and Understanding guides for deeper study and engineering sign-off:",
+    "colRefName": "Official Resource",
+    "colRefGroup": "Standard",
+    "colRefDesc": "Scope & Study Purpose",
+    "colRefUrl": "Authoritative URL",
+    "refUrls": [
+      [
+        "DTCG 2025.10 Specification Landing",
+        "DTCG",
+        "Entry hub for the stable 2025.10 Design Tokens specification suite",
+        "https://www.designtokens.org/tr/2025.10/"
+      ],
+      [
+        "DTCG Format Module 2025.10",
+        "DTCG",
+        "Normative rules for $type, $value, aliasing, groups, and file extensions",
+        "https://www.designtokens.org/tr/2025.10/format/"
+      ],
+      [
+        "DTCG Color Module 2025.10",
+        "DTCG",
+        "Structured color values (colorSpace, components, alpha, hex fallback)",
+        "https://www.designtokens.org/tr/2025.10/color/"
+      ],
+      [
+        "DTCG Resolver Module 2025.10",
+        "DTCG",
+        "Context resolution across sets, modifiers, and resolutionOrder",
+        "https://www.designtokens.org/tr/2025.10/resolver/"
+      ],
+      [
+        "DTCG Format JSON Schema",
+        "Schema",
+        "Official JSON Schema validating tokens/design-tokens.json",
+        "https://www.designtokens.org/schemas/2025.10/format.json"
+      ],
+      [
+        "DTCG Resolver JSON Schema",
+        "Schema",
+        "Official JSON Schema validating tokens/design-tokens.resolver.json",
+        "https://www.designtokens.org/schemas/2025.10/resolver.json"
+      ],
+      [
+        "W3C Design Tokens Community Group",
+        "W3C CG",
+        "Official W3C Community Group charter, news, and working drafts",
+        "https://www.w3.org/community/design-tokens/"
+      ],
+      [
+        "DTCG Official GitHub Repository",
+        "GitHub",
+        "Specification source repository, issues, and reference materials",
+        "https://github.com/design-tokens/community-group"
+      ],
+      [
+        "WCAG Standards Overview",
+        "WCAG",
+        "W3C WAI overview of WCAG 2.0, 2.1, and 2.2 accessibility guidelines",
+        "https://www.w3.org/WAI/standards-guidelines/wcag/"
+      ],
+      [
+        "WCAG 2.1 W3C Recommendation",
+        "WCAG 2.1",
+        "Full WCAG 2.1 spec introducing 1.4.11 Non-text Contrast",
+        "https://www.w3.org/TR/WCAG21/"
+      ],
+      [
+        "WCAG 2.2 W3C Recommendation",
+        "WCAG 2.2",
+        "Latest W3C WCAG 2.2 Recommendation specification text",
+        "https://www.w3.org/TR/WCAG22/"
+      ],
+      [
+        "How to Meet WCAG (Quick Reference)",
+        "Quickref",
+        "Interactive W3C reference filterable by version and Level A/AA/AAA",
+        "https://www.w3.org/WAI/WCAG22/quickref/"
+      ],
+      [
+        "Understanding 1.4.3 Contrast (Minimum)",
+        "AA · 4.5:1",
+        "Intent, luminance ratio math, and common contrast failure examples",
+        "https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html"
+      ],
+      [
+        "Understanding 1.4.11 Non-text Contrast",
+        "AA · 3:1",
+        "Guidance for UI boundaries, interactive states, icons, and charts",
+        "https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html"
+      ],
+      [
+        "Understanding 2.4.7 Focus Visible",
+        "AA · Focus",
+        "Keyboard focus visibility principles, techniques, and failure modes",
+        "https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html"
+      ]
+    ]
+  },
   "ai": {
     "title": "Agent Skill, Zero-Dep CLI & llms.txt Integration",
     "subHtml": "3 zero-friction integration paths for Antigravity, Claude Code, Cursor, and Codex: installable <code>SKILL.md</code>, zero-dep Node 18+ CLI, and raw <code>llms.txt</code>.",
@@ -832,5 +1021,66 @@
     "matchedInScenario": "Scenario",
     "matchedInTag": "Tag",
     "matchedInFuzzy": "Fuzzy"
+  },
+  "brand": {
+    "title": "AUK · Brand & Logo Specification",
+    "subHtml": "Open-crafted visual identity built on the <strong>golden ratio φ = 1.618034</strong>: full vector geometry, small-size optical compensation, and downloadable SVGs. <strong>Code is MIT open source; brand names and logos are All Rights Reserved.</strong>",
+    "openProcessBtn": "Open Spec Demo ↗",
+    "trademarkBtn": "TRADEMARKS.md ↗",
+    "downloadPngBtn": "Download PNG Lockup",
+    "secLockupsTitle": "1. Logo Family & Vector Downloads",
+    "secLockupsMeta": "PURE VECTOR SVG · NO FONT DEPENDENCY",
+    "cardZhLight": "Horizontal Lockup · Light Surface",
+    "cardZhDark": "Horizontal Lockup · Dark Surface",
+    "cardMarkSplit": "Auk Emblem · Light & Dark Split",
+    "cardOpticalTitle": "Two-Tier Optical Sizing (16–32px vs 44px+)",
+    "cardOpticalNote": "16–32px widens the beak gap & enlarges eye to Ø=130; 44px+ restores Ø=90.17",
+    "downloadSvg": "Download SVG",
+    "copySvg": "Copy SVG",
+    "copiedSvg": "Copied SVG source: ",
+    "lightSvg": "Light SVG",
+    "darkSvg": "Dark SVG",
+    "secProcessTitle": "2. Interactive Golden-Ratio Construction (6 Steps)",
+    "secProcessMeta": "PROPORTION · TANGENCY · CURVATURE · OPTICAL DETAIL",
+    "processFormula": "φ = (1 + √5) / 2 ≈ 1.618 034 · H=1000 / B=1100",
+    "openFullscreen": "Open Fullscreen ↗",
+    "secSpecTitle": "3. Geometric Proportions & Brand Palette",
+    "secSpecMeta": "CLICK ANY COLOR TO COPY TOKEN OR HEX",
+    "metrics": [
+      ["φ = 1.618 034", "Golden Ratio Base", "Height H=1000, leg apex y=H/φ (618.03), head arc R=H/φ² (381.97)"],
+      ["1000 : 618 : 382", "3-Tier Scale", "Auk mark 1000 · AUK wordmark 618.03 · secondary glyph 381.97 (÷ φ)"],
+      ["Ø 90.17 / 130", "Dual Optical Eye", "Standard contour uses H/φ⁵ (90.17); 16–32px enlarges eye to 130 + wider gap"],
+      ["16.33°", "Beak & A-Cut Echo", "Lower beak edge rises at 16.33°, echoing the diagonal slash inside A"]
+    ],
+    "palette": [
+      ["--kb-neutral-900", "#0F172A", "Auk Silhouette & AUK Wordmark (Light)"],
+      ["--kb-accent-solid", "#4F46E5", "Indigo Beak Accent (Light Canvas)"],
+      ["--kb-neutral-600", "#475569", "Secondary Lockup Weight (Light)"],
+      ["--kb-accent", "#999BFF", "Luminous Beak Accent (Dark Canvas)"]
+    ],
+    "secLicenseTitle": "4. Open Source & Brand Copyright Boundary (Code MIT · Brand All Rights Reserved)",
+    "secLicenseMeta": "DUAL-BOUNDARY OPEN SOURCE GOVERNANCE",
+    "dualCodeBadge": "CODE & DEMOS · MIT LICENSE",
+    "dualCodeTitle": "Code, Demos & Tokens: Free under MIT",
+    "dualCodeDesc": "All 213 demos, W3C DTCG Design Tokens, Headless primitives, Vue 3 / Tailwind adapters, and CLI tools are open source under the MIT License.",
+    "dualBrandBadge": "BRAND & LOGOS · ALL RIGHTS RESERVED",
+    "dualBrandTitle": "AUK Name & Auk Emblem: Copyright Reserved",
+    "dualBrandDesc": "The AUK brand identity, Auk mark, sliced wordmark, and assets/ files are excluded from MIT. Unmodified attribution is welcome; rebranding or alteration is prohibited.",
+    "doTitle": "✓ Permitted Uses (DO)",
+    "dontTitle": "✕ Prohibited Uses (DON'T)",
+    "doList": [
+      "Display unmodified AUK logos in articles, tutorials, talks, or benchmarks linking back here",
+      "Use an unmodified \"Built with AUK / ai-ui-kb\" credit badge in docs or project footers",
+      "Select the matching Light or Dark SVG asset for your surface contrast with clear breathing room",
+      "Use the optical small-size SVG at 16–32px so the hollow eye and beak gap remain crisp"
+    ],
+    "dontList": [
+      "Adopt the Auk emblem or AUK name as the primary icon or brand of another product or fork",
+      "Stretch, recolor, crop, fill the hollow eye, or detach the beak from the Auk silhouette",
+      "Imply official endorsement, sponsorship, or partnership with AUK / ai-ui-kb",
+      "Strip copyright headers from SVG assets or redistribute them under the MIT License"
+    ],
+    "readTrademark": "Read Full Trademark Policy (TRADEMARKS.md) ↗",
+    "readMit": "View Code License (MIT LICENSE) ↗"
   }
 }

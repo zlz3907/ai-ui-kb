@@ -15,9 +15,11 @@
     "groupRoadmap": "ДОРОЖНАЯ КАРТА",
     "groupEngineering": "04 · ИНЖЕНЕРИЯ И AI",
     "tokens": "Design Tokens (W3C DTCG)",
+    "dtcgWcag": "Стандарты DTCG и WCAG",
     "antiPatterns": "Антипаттерны · Do / Don't (11)",
     "standards": "Стандарты экосистемы",
     "interactions": "Спецификация Mobile H5",
+    "brand": "Бренд и логотип (AUK)",
     "adapters": "Адаптеры (TW / Vue 3)",
     "ai": "Agent Skill / CLI & llms.txt",
     "searchPlaceholder": "Код, имя, тег...",
@@ -80,7 +82,7 @@
     "wallJustified": "Адаптив",
     "openPreview": "▶ Просмотр",
     "iaSummaries": {
-      "foundations": "Токены W3C DTCG, 11 правил Do/Don't против визуального мусора и стандарты экосистемы.",
+      "foundations": "Design Tokens W3C DTCG, эталонные стандарты DTCG 2025.10 и WCAG 2.1 AA, 11 антипаттернов Do/Don't и выбор библиотек.",
       "interactions": "Безопасный скролл-тач (>8px), rAF 3D-наклон, фолбэк стекла для Safari и база 60fps для мобайла.",
       "components": "{compCount} интерактивных эталонов без зависимостей в 13 глубоких категориях.",
       "templates": "{tplCount} флагманских бизнес-шаблонов: BI-дашборды, ERP уровня DevExpress, Linear, Stripe, Vercel и Grafana.",
@@ -787,6 +789,193 @@
       ]
     ]
   },
+  "dtcgWcag": {
+    "title": "Стандарты W3C DTCG 2025.10 и WCAG 2.1 AA",
+    "subHtml": "Справочный и учебный стандарт проекта: <strong>DTCG 2025.10</strong> задаёт структурированный формат токенов и тем, а <strong>WCAG 2.1 / 2.2 AA</strong> — пороги контраста и видимости фокуса.",
+    "readMd": "Открыть спеку MD ↗",
+    "viewTokensBtn": "Смотреть токены →",
+    "sec1Title": "1. W3C DTCG 2025.10: формат и резолвер дизайн-токенов",
+    "sec1Intro": "Спецификация W3C DTCG 2025.10 — первый стабильный стандарт, заменяющий разрозненные hex-коды на структурированный JSON с проверкой по Schema.",
+    "modules": [
+      [
+        "МОДУЛЬ 1 · FORMAT",
+        "Format Module",
+        "Описывает JSON-синтаксис $type, $value, $description и ссылки {alias} как единый источник правды."
+      ],
+      [
+        "МОДУЛЬ 2 · COLOR",
+        "Color Module",
+        "Представляет цвет как структурированный объект (colorSpace: \"srgb\", components, hex) на базе CSS Color 4."
+      ],
+      [
+        "МОДУЛЬ 3 · RESOLVER",
+        "Resolver Module",
+        "Вычисляет контексты тем (light / dark) через sets, modifiers и resolutionOrder."
+      ]
+    ],
+    "colTier": "Уровень архитектуры",
+    "colScope": "Назначение и границы",
+    "colFiles": "Файлы в репозитории",
+    "tiers": [
+      [
+        "Tier 1 · Примитивы (Primitive)",
+        "Шкала Slate 0–950, палитры бренда/статусов, шаг 4px, насыщенность шрифтов, скругления и кривые движения.",
+        "tokens/design-tokens.json (primitive.*)"
+      ],
+      [
+        "Tier 2 · Семантика темы (Resolver)",
+        "Разрешается для light/dark: фоны, иерархия текста, интерактивные рамки, статусы, кольцо фокуса и графики (--kb-chart-1..6).",
+        "tokens/themes/*.tokens.json · design-tokens.resolver.json"
+      ],
+      [
+        "Tier 3 · Скины и совместимость",
+        "Компоненты используют Tier 2 через var(--kb-*, fallback); здесь хранятся только изолированные скины и алиасы.",
+        "tokens/design-tokens.json (skin.* / compat.*) → tokens/tokens.css"
+      ]
+    ],
+    "sec2Title": "2. W3C WCAG 2.1 / 2.2 AA: доступность и контраст",
+    "sec2Intro": "Уровень WCAG AA — базовый стандарт доступности веб-интерфейсов. Три ключевых критерия автоматически проверяются при сборке:",
+    "colCriterion": "Критерий WCAG",
+    "colThreshold": "Требование AA",
+    "colTargets": "Объекты и частые ошибки",
+    "colGate": "Автоматическая проверка",
+    "wcagRows": [
+      [
+        "1.4.3 Contrast (Minimum)",
+        "Текст >= 4.5:1 (крупный >= 3:1)",
+        "Основной текст, подписи, кнопки и статус-бейджи; исключает нечитаемый бледный текст.",
+        "npm run tokens:check (64 проверки текста) + Chrome audit"
+      ],
+      [
+        "1.4.11 Non-text Contrast",
+        "Границы UI и графики >= 3:1",
+        "Рамки полей (--kb-border-interactive), фокус (--kb-focus-ring) и серии графиков (--kb-chart-1..6).",
+        "npm run tokens:check (48 нетекстовых проверок Light/Dark)"
+      ],
+      [
+        "2.4.7 Focus Visible",
+        "Видимый индикатор :focus-visible",
+        "Все элементы управления сохраняют чёткое кольцо фокуса; запрещено писать outline: none или outline: 0.",
+        "Статический скан npm run audit + headless Chrome"
+      ]
+    ],
+    "sec3Title": "3. Замкнутый цикл: DTCG + WCAG вместе",
+    "loopItems": [
+      [
+        "ШАГ 1 · ПРАВКА JSON",
+        "Не правьте tokens.css",
+        "Редактируйте только tokens/*.json; файл tokens/tokens.css всегда генерируется автоматически."
+      ],
+      [
+        "ШАГ 2 · КОНТРОЛЬ СБОРКИ",
+        "Schema + 112 проверок WCAG",
+        "npm run tokens валидирует схемы DTCG 2025.10 и блокирует сборку при нарушении контраста AA."
+      ],
+      [
+        "ШАГ 3 · ВИЗУАЛЬНЫЙ АУДИТ",
+        "8 языков × Light/Dark × экраны",
+        "npm run audit проверяет index.html и все 213 демо в headless Chrome на переполнение и фокус."
+      ]
+    ],
+    "sec4Title": "4. Официальные авторитетные URL (W3C DTCG и WCAG)",
+    "sec4Intro": "Первоисточники спецификаций W3C и Design Tokens Community Group для обучения и проектной стандартизации:",
+    "colRefName": "Официальный документ",
+    "colRefGroup": "Стандарт",
+    "colRefDesc": "Описание и область применения",
+    "colRefUrl": "Официальный URL",
+    "refUrls": [
+      [
+        "DTCG 2025.10 Specification Landing",
+        "DTCG",
+        "Главный портал стабильной спецификации Design Tokens 2025.10",
+        "https://www.designtokens.org/tr/2025.10/"
+      ],
+      [
+        "DTCG Format Module 2025.10",
+        "DTCG",
+        "Спецификация формата: $type, $value, алиасы, группы и файлы",
+        "https://www.designtokens.org/tr/2025.10/format/"
+      ],
+      [
+        "DTCG Color Module 2025.10",
+        "DTCG",
+        "Структурированное описание цвета (colorSpace, components, hex)",
+        "https://www.designtokens.org/tr/2025.10/color/"
+      ],
+      [
+        "DTCG Resolver Module 2025.10",
+        "DTCG",
+        "Механизм разрешения тем и контекстов (sets, modifiers)",
+        "https://www.designtokens.org/tr/2025.10/resolver/"
+      ],
+      [
+        "DTCG Format JSON Schema",
+        "Schema",
+        "Официальная JSON-схема для проверки tokens/design-tokens.json",
+        "https://www.designtokens.org/schemas/2025.10/format.json"
+      ],
+      [
+        "DTCG Resolver JSON Schema",
+        "Schema",
+        "Официальная JSON-схема для проверки design-tokens.resolver.json",
+        "https://www.designtokens.org/schemas/2025.10/resolver.json"
+      ],
+      [
+        "W3C Design Tokens Community Group",
+        "W3C CG",
+        "Официальная страница рабочей группы W3C Design Tokens",
+        "https://www.w3.org/community/design-tokens/"
+      ],
+      [
+        "DTCG Official GitHub Repository",
+        "GitHub",
+        "Официальный репозиторий спецификаций и обсуждений DTCG",
+        "https://github.com/design-tokens/community-group"
+      ],
+      [
+        "WCAG Standards Overview",
+        "WCAG",
+        "Обзор стандартов доступности W3C WAI (WCAG 2.0, 2.1, 2.2)",
+        "https://www.w3.org/WAI/standards-guidelines/wcag/"
+      ],
+      [
+        "WCAG 2.1 W3C Recommendation",
+        "WCAG 2.1",
+        "Рекомендация W3C WCAG 2.1 (ввела критерий 1.4.11)",
+        "https://www.w3.org/TR/WCAG21/"
+      ],
+      [
+        "WCAG 2.2 W3C Recommendation",
+        "WCAG 2.2",
+        "Актуальный текст рекомендации W3C WCAG 2.2",
+        "https://www.w3.org/TR/WCAG22/"
+      ],
+      [
+        "How to Meet WCAG (Quick Reference)",
+        "Quickref",
+        "Интерактивный справочник W3C с фильтрами по версиям и уровням",
+        "https://www.w3.org/WAI/WCAG22/quickref/"
+      ],
+      [
+        "Understanding 1.4.3 Contrast (Minimum)",
+        "AA · 4.5:1",
+        "Разбор минимального контраста текста и формулы яркости",
+        "https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum.html"
+      ],
+      [
+        "Understanding 1.4.11 Non-text Contrast",
+        "AA · 3:1",
+        "Руководство по контрасту границ UI, состояний и графиков",
+        "https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast.html"
+      ],
+      [
+        "Understanding 2.4.7 Focus Visible",
+        "AA · Focus",
+        "Принципы видимости клавиатурного фокуса и типовые ошибки",
+        "https://www.w3.org/WAI/WCAG21/Understanding/focus-visible.html"
+      ]
+    ]
+  },
   "ai": {
     "title": "Agent Skill, Zero-Dep CLI и интеграция llms.txt",
     "subHtml": "3 простых способа подключения для Antigravity, Claude Code, Cursor и Codex: устанавливаемый <code>SKILL.md</code>, Node 18+ CLI без зависимостей и индекс <code>llms.txt</code>.",
@@ -832,5 +1021,66 @@
     "matchedInScenario": "Сценарий",
     "matchedInTag": "Тег",
     "matchedInFuzzy": "Нечёткий"
+  },
+  "brand": {
+    "title": "AUK · Брендбук и спецификация логотипа",
+    "subHtml": "Визуальная айдентика, построенная по <strong>золотому сечению φ = 1.618034</strong>: открытая векторная геометрия, оптическая компенсация для малых размеров и SVG-исходники. <strong>Код открыт под MIT; права на бренд и логотипы защищены.</strong>",
+    "openProcessBtn": "Открыть демо построения ↗",
+    "trademarkBtn": "TRADEMARKS.md ↗",
+    "downloadPngBtn": "Скачать PNG",
+    "secLockupsTitle": "1. Семейство логотипов и векторные SVG",
+    "secLockupsMeta": "PURE VECTOR SVG · NO FONT DEPENDENCY",
+    "cardZhLight": "Горизонтальный логотип · Светлый фон",
+    "cardZhDark": "Горизонтальный логотип · Тёмный фон",
+    "cardMarkSplit": "Знак AUK · Светлая и тёмная темы",
+    "cardOpticalTitle": "Двухуровневая оптическая шкала (16–32px vs 44px+)",
+    "cardOpticalNote": "Для 16–32px зазор клюва шире и глаз увеличен до Ø=130; от 44px — Ø=90.17",
+    "downloadSvg": "Скачать SVG",
+    "copySvg": "Копировать SVG",
+    "copiedSvg": "SVG скопирован: ",
+    "lightSvg": "Светлый SVG",
+    "darkSvg": "Тёмный SVG",
+    "secProcessTitle": "2. Интерактивное построение по золотому сечению (6 шагов)",
+    "secProcessMeta": "PROPORTION · TANGENCY · CURVATURE · OPTICAL DETAIL",
+    "processFormula": "φ = (1 + √5) / 2 ≈ 1.618 034 · H=1000 / B=1100",
+    "openFullscreen": "На весь экран ↗",
+    "secSpecTitle": "3. Геометрические пропорции и палитра бренда",
+    "secSpecMeta": "НАЖМИТЕ НА ЦВЕТ ДЛЯ КОПИРОВАНИЯ ТОКЕНА ИЛИ HEX",
+    "metrics": [
+      ["φ = 1.618 034", "Золотое сечение", "Высота H=1000, вершина выреза y=H/φ (618.03), дуга R=H/φ² (381.97)"],
+      ["1000 : 618 : 382", "3 уровня масштаба", "Знак 1000 · надпись AUK 618.03 · вторичный блок 381.97 (деление на φ)"],
+      ["Ø 90.17 / 130", "Двойной оптический глаз", "Стандартный контур H/φ⁵ (90.17); при 16–32px увеличен до 130"],
+      ["16.33°", "Рифма клюва и буквы A", "Нижний край клюва поднят на 16.33°, повторяя срез в букве A"]
+    ],
+    "palette": [
+      ["--kb-neutral-900", "#0F172A", "Силуэт и надпись AUK (светлый фон)"],
+      ["--kb-accent-solid", "#4F46E5", "Индиго-акцент клюва (светлый фон)"],
+      ["--kb-neutral-600", "#475569", "Вторичный тон бренда (светлый фон)"],
+      ["--kb-accent", "#999BFF", "Светящийся акцент клюва (тёмный фон)"]
+    ],
+    "secLicenseTitle": "4. Граница между Open Source и правами на бренд",
+    "secLicenseMeta": "DUAL-BOUNDARY OPEN SOURCE GOVERNANCE",
+    "dualCodeBadge": "КОД И ДЕМО · ЛИЦЕНЗИЯ MIT",
+    "dualCodeTitle": "Код, демо и токены: свободны под MIT",
+    "dualCodeDesc": "Все 213 демо, токены W3C DTCG, Headless-примитивы, адаптеры Vue 3 / Tailwind и CLI открыты под лицензией MIT.",
+    "dualBrandBadge": "БРЕНД И ЛОГОТИПЫ · ВСЕ ПРАВА ЗАЩИЩЕНЫ",
+    "dualBrandTitle": "Имя AUK и знак: права защищены",
+    "dualBrandDesc": "Бренд AUK, знак гагарки, логотип и файлы в assets/ исключены из MIT. Упоминание без искажений приветствуется; ребрендинг запрещён.",
+    "doTitle": "✓ Разрешено (DO)",
+    "dontTitle": "✕ Запрещено (DON'T)",
+    "doList": [
+      "Размещать неизменённый логотип AUK в статьях, обзорах и докладах со ссылкой на проект",
+      "Использовать значок «Built with AUK / ai-ui-kb» без правок в документации",
+      "Выбирать светлую или тёмную SVG-версию в соответствии с контрастом фона",
+      "Применять малую оптическую версию на 16–32px для чёткости глаза и клюва"
+    ],
+    "dontList": [
+      "Использовать знак или имя AUK как основной бренд стороннего продукта или форка",
+      "Растягивать, перекрашивать, обрезать, закрашивать глаз или отделять клюв",
+      "Заявлять об официальном одобрении или партнёрстве без письменного согласия",
+      "Удалять уведомления об авторских правах из SVG или распространять их под MIT"
+    ],
+    "readTrademark": "Политика товарных знаков (TRADEMARKS.md) ↗",
+    "readMit": "Лицензия кода (MIT LICENSE) ↗"
   }
 }
