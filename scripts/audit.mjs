@@ -374,8 +374,9 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
       if (hash === '#home') {
         const sc = d.querySelectorAll('.home-show-card').length;
         const pc = d.querySelectorAll('.home-pillar-card').length;
-        if (sc !== 5 || pc !== 4) {
-          issues.push({ type: 'home-sections-incomplete', showcase: sc, pillars: pc });
+        const aiBtns = d.querySelectorAll('.home-show-card .home-show-ai-btn').length;
+        if (sc !== 5 || pc !== 4 || !d.getElementById('homeHeroCliCopy') || aiBtns !== 5) {
+          issues.push({ type: 'home-sections-incomplete', showcase: sc, pillars: pc, aiBtns, hasCli: Boolean(d.getElementById('homeHeroCliCopy')) });
         }
         if (w >= 1024) {
           const sbShell = d.getElementById('sidebarShell');
@@ -481,8 +482,12 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         }
         const wallCells = d.querySelectorAll('.wall-cell');
         if (wallCells.length) {
+          const firstVp = wallCells[0].querySelector('.wall-viewport');
+          if (!firstVp || firstVp.dataset.route !== 'card:tpl-15-erp-power-grid-workbench') {
+            issues.push({ type: 'overview-featured-default-missing', firstRoute: firstVp ? firstVp.dataset.route : '' });
+          }
           for (const cell of wallCells) {
-            if (cell.querySelectorAll('.wall-tags .wall-tag').length > 2) {
+            if (cell.querySelectorAll('.wall-tags .wall-tag').length > 1) {
               issues.push({ type: 'overview-too-many-wall-tags' });
               break;
             }
@@ -490,9 +495,38 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
               issues.push({ type: 'overview-theme-icon-missing' });
               break;
             }
-            if (!cell.querySelector('.wall-actions .wall-add-btn') || !cell.querySelector('.wall-actions .wall-preview-btn')) {
+            if (cell.querySelector('.wall-actions .wall-preview-btn')) {
+              issues.push({ type: 'overview-redundant-preview-btn-present' });
+              break;
+            }
+            if (!cell.querySelector('.wall-actions .wall-add-btn') || !cell.querySelector('.wall-actions .wall-ai-btn')) {
               issues.push({ type: 'overview-card-actions-incomplete' });
               break;
+            }
+          }
+          if (w >= 1280) {
+            const introStrip = d.getElementById('ovIntroStrip');
+            const introDismiss = d.getElementById('ovIntroDismiss');
+            const sortBtn = d.getElementById('ovSortBtn');
+            if (!introStrip || !introDismiss) {
+              issues.push({ type: 'overview-intro-strip-missing' });
+            } else {
+              introDismiss.click();
+              if (d.getElementById('ovIntroStrip')) {
+                issues.push({ type: 'overview-intro-dismiss-failed' });
+              }
+              try { win.localStorage.removeItem('ai-ui-kb-ov-intro-dismissed'); } catch {}
+            }
+            if (!sortBtn) {
+              issues.push({ type: 'overview-sort-btn-missing' });
+            } else {
+              sortBtn.click();
+              const sortedFirst = d.querySelector('.wall-cell .wall-viewport');
+              const switchedSort = d.getElementById('ovSortBtn');
+              if (!sortedFirst || sortedFirst.dataset.route !== 'card:01-glassmorphism-immersive') {
+                issues.push({ type: 'overview-code-sort-failed', firstRoute: sortedFirst ? sortedFirst.dataset.route : '' });
+              }
+              if (switchedSort) switchedSort.click();
             }
           }
           const loadMoreBtn = d.getElementById('loadMoreBtn');
