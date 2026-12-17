@@ -66,7 +66,21 @@ curl -fsSL https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/skills/ai-ui-
 Then simply tell your AI agent inside any project:
 > *"Use `ai-ui-kb` to analyze this codebase, lock the 5-dimension taxonomy profile, and propose a tailored UI kit with `npx` commands."*
 
-### 2. Zero-Dependency Node 18+ CLI (`npx`)
+### 2. Run the inventory example locally (Node.js 18+)
+
+From the [repository](https://github.com/zlz3907/ai-ui-kb) root, export the full grid and run its regression tests. The browser tests require Chrome or Chromium.
+
+```bash
+node bin/ai-ui-kb.mjs add TPL-15 --dir ./auk-demo
+npm run test:erp-grid
+```
+
+Open `auk-demo/erp-power-grid-workbench.html` in your browser. The exported file uses Chinese labels. Select **库存查询** → **行内过滤** and enter `=0` under **可用库存**. Expect 4 of 36 rows, then 36 after clearing the filter. The [English demo](https://zlz3907.github.io/ai-ui-kb/templates/erp-power-grid-workbench.html?lang=en) loads translations from the site.
+
+Keep the full HTML for this workflow. The `--snippet` export omits controls the grid needs. To reuse just the filtering logic, see [matchColumnNumericFilter](./adapters/headless/erp-grid-engine.js).
+
+To explore the catalog from another project, use `npx`
+
 ```bash
 # Inspect the 5-dimension taxonomy dictionary
 npx github:zlz3907/ai-ui-kb taxonomy --lang en
@@ -75,11 +89,8 @@ npx github:zlz3907/ai-ui-kb taxonomy --lang en
 npx github:zlz3907/ai-ui-kb recommend "Enterprise ERP power grid + financial ledger" \
   --industry enterprise-erp --density high --lang en
 
-# Initialize W3C DTCG tokens, framework adapters & .cursor/rules in your project
-npx github:zlz3907/ai-ui-kb init --stack vue3-tw4   # or react-tw | vanilla
-
-# Pull clean shell-stripped snippets + tokens by short code
-npx github:zlz3907/ai-ui-kb add TPL-15 DV-25 DV-26 FM-23 FM-5 --snippet --with-tokens
+# Initialize design tokens and editor rules in your project
+npx github:zlz3907/ai-ui-kb init --stack vanilla
 ```
 
 ### 3. Interactive Workbench

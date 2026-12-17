@@ -108,6 +108,20 @@ ai-ui-kb/
 将 [`skills/ai-ui-kb/SKILL.md`](./skills/ai-ui-kb/SKILL.md) 放入你的全局或项目 skills 目录（适配 Antigravity / Claude Code / Cursor），AI 写前端时会自动检索 `registry.json` 并执行防同质化与触控规范。
 
 ### 3. 使用零依赖 CLI 拉取组件（Node 18+）
+
+在仓库根目录执行以下命令，导出完整的库存查询工作台并运行回归测试。浏览器测试需要 Chrome 或 Chromium。
+
+```bash
+node bin/ai-ui-kb.mjs add TPL-15 --dir ./auk-demo
+npm run test:erp-grid
+```
+
+用浏览器打开 `auk-demo/erp-power-grid-workbench.html`，切到「库存查询」，打开「行内过滤」，在「可用库存」列输入 `=0`。应命中 4 条，清空后恢复 36 条。
+
+这个工作台需要完整 HTML，`--snippet` 会漏掉筛选所需的控件。只需复用数值筛选逻辑时，可直接参考 [matchColumnNumericFilter](./adapters/headless/erp-grid-engine.js)。
+
+其他选型与导出命令
+
 ```bash
 # 查看 5 维行业/受众/终端/密度/流派标签字典
 node bin/ai-ui-kb.mjs taxonomy
@@ -121,8 +135,8 @@ node bin/ai-ui-kb.mjs recommend "高管资金 BI 看板 + 审批工作流" --ind
 # 复制纯卡片片段（自动剥离 html/body 壳）+ Design Tokens
 node bin/ai-ui-kb.mjs add ai-01-thinking-stream --snippet --with-tokens --dir ./src/widgets
 
-# 拉取曜石黑金卡 + Vue 3 Composables / SFC
-node bin/ai-ui-kb.mjs add 06-obsidian-gold-vip --with-tokens --vue --dir ./src/components/vip
+# 拉取曜石黑金卡和 Design Tokens
+node bin/ai-ui-kb.mjs add 06-obsidian-gold-vip --with-tokens --dir ./src/components/vip
 ```
 
 ### 4. 在线体验工作台
