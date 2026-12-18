@@ -7,7 +7,7 @@
 | **NV-01** | `01-floating-safe-dock.html` | **安全区悬浮磨砂底栏 Dock** | 企微 H5、AI 助手主导航 | 暗色磨砂胶囊 + 弹簧高亮滑块 + 红点提醒 + `env(safe-area-inset-bottom)` |
 | **NV-02** | `02-scroll-reveal-header.html` | **滚动渐隐折叠磨砂顶栏** | 大标题详情页、长列表吸顶 | 滚动触发大标题渐隐为紧凑吸顶磨砂栏 + 一键平滑置顶 |
 | **NV-03** | `03-capsule-tabbar.html` | **弹簧胶囊滑动 TabBar** | 多频道切换、监控/审批状态栏 | 动态测量不等宽页签，黑色胶囊弹性形变追踪滑动 |
-| **NV-4** | `04-collapsible-rail-sidebar.html` | **Linear 风可折叠极简图标侧边栏** | SaaS 控制台、AI 研发工作台 | 220px ↔ 60px 平滑折叠、快捷键 `[` 触发、折叠态悬浮提示 |
+| **NV-4** | `04-collapsible-rail-sidebar.html` | **工作台双态可折叠侧边栏布局** | SaaS 控制台、AI 研发工作台 | 256px ↔ 56px 零重排双层折叠、边界悬浮手柄、实时搜索与嵌套目录树、移动端抽屉降级 |
 | **NV-5** | `05-overflow-breadcrumb-bar.html` | **带折叠省略下拉的面包屑路径栏** | 深层目录、知识库与代码资产 | 中间路径自动折叠入 `…` 浮层菜单 + 逐层钻取 + 路径复制 |
 | **NV-6** | `06-approval-timeline-stepper.html` | **纵向/横向审批流步骤时间轴（Stepper）** | ERP 审批单、多级发布签核 | 四态流转节点 + 模拟推进/退回 + 纵横双布局切换 |
 | **NV-7** | `07-resizable-split-pane.html` | **拖拽分栏尺寸调节器（Split Pane）** | 主从工单视图、日志检视器 | Pointer Capture 25%–75% 丝滑拖拽 + 双击复位 50/50 |

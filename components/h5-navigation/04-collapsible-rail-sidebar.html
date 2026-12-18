@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>NV-4 · Linear 风可折叠极简图标侧边栏 — Collapsible Icon Rail Sidebar | ai-ui-kb</title>
+  <title>NV-4 · 工作台双态可折叠侧边栏布局 — Collapsible Dual-State Sidebar Shell | ai-ui-kb</title>
   <!-- AI_UI_KB_META
   {
     "id": "nv-04-collapsible-rail-sidebar",
     "num": "NV-4",
     "category": "h5-navigation",
-    "name": "Linear 风可折叠极简图标侧边栏",
-    "en": "Collapsible Icon Rail Sidebar",
+    "name": "工作台双态可折叠侧边栏布局",
+    "en": "Collapsible Dual-State Sidebar Shell",
     "layout": "wide",
     "stageBg": "#f3f5f8",
     "stageBgDark": "#090b10",
@@ -18,12 +18,12 @@
     "themeSupport": "dual",
     "aesthetic": "clean-linear",
     "scenarios": ["SaaS 控制台主导航", "AI 研发工作台侧栏", "高信息密度 B 端管理后台"],
-    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-surface-hover","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
-    "interactions": ["220px 与 60px 侧栏平滑折叠切换", "键盘 [ 快捷键与按钮双触发", "折叠态悬浮气泡提示", "分组导航项点击即时切换右侧画布视图"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-info-fg","--kb-surface-hover","--kb-shadow-sm","--kb-shadow-lg","--kb-font-sans","--kb-font-mono","--kb-ease-spring-snappy"],
+    "interactions": ["256px ↔ 56px 零重排双层淡切折叠（独立全宽层 + 迷你图标轨）", "边界悬浮圆形折叠手柄与键盘 [ 快捷键双触发", "侧栏实时检索过滤与嵌套分类目录折叠/全展", "折叠态悬浮气泡提示与移动端（<=560px）抽屉自动降级"],
     "bestFor": "桌面及平板端需要最大化主画布面积的效率型工作台与中后台应用",
     "avoidWhen": "仅含 2-3 个顶层页面的简单营销站或纯竖屏 H5 小程序",
     "pairsWith": ["NV-5", "NV-9", "OV-3"],
-    "reusableParts": ["可折叠 220px/60px Rail 壳层", "分组图标导航项与计数徽标", "快捷键折叠触发器"]
+    "reusableParts": ["零重排双层可折叠 App Shell（.sidebar-shell + .sb-full + .sb-mini-rail）", "侧栏边界悬浮手柄（.rail-edge-btn）与浮动 Tooltip", "实时过滤搜索框 + 可折叠嵌套目录树", "移动端 Off-Canvas 左侧抽屉降级模式"]
   }
   -->
   <style>
@@ -43,11 +43,17 @@
       --emerald-soft: var(--kb-status-success-soft, rgba(5, 150, 105, 0.10));
       --amber: var(--kb-status-warning-fg, #d97706);
       --amber-soft: var(--kb-status-warning-soft, rgba(217, 119, 6, 0.11));
+      --info: var(--kb-status-info-fg, #1d4ed8);
       --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
-      --active-bg: #ffffff;
-      --shadow: var(--kb-shadow-lg, 0 20px 48px -24px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --tooltip-bg: #0f172a;
+      --tooltip-fg: #f8fafc;
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.04));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04));
       --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
       --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+      --ease-spring: var(--kb-ease-spring-snappy, cubic-bezier(0.22, 1, 0.36, 1));
+      --sidebar-w: 256px;
+      --rail-w: 56px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -72,61 +78,240 @@
     html.is-phone body { padding: 10px 8px; place-items: start center; }
     html.is-embed .hint { display: none; }
 
+    :focus-visible {
+      outline: 2px solid var(--indigo);
+      outline-offset: 2px;
+    }
+
     .stage {
       width: 100%;
       min-width: 0;
-      max-width: 920px;
+      max-width: 960px;
     }
 
+    /* ========================================================================
+       Dual-Layer Zero-Reflow App Shell (256px <-> 56px + Fluid Right Stage)
+       ======================================================================== */
     .app-shell {
       position: relative;
-      display: grid;
-      grid-template-columns: 220px minmax(0, 1fr);
-      min-height: 456px;
+      display: flex;
+      min-height: 500px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 18px;
+      border-radius: 16px;
       box-shadow: var(--shadow);
       overflow: hidden;
-      transition: grid-template-columns 240ms cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .app-shell.is-collapsed {
-      grid-template-columns: 60px minmax(0, 1fr);
+    .sidebar-shell {
+      position: relative;
+      flex-shrink: 0;
+      display: flex;
+      z-index: 20;
     }
 
-    /* Sidebar Rail */
-    .rail {
+    .sidebar {
+      position: relative;
+      width: var(--sidebar-w);
+      border-right: 1px solid var(--border);
+      background: var(--rail-bg);
       display: flex;
       flex-direction: column;
-      min-width: 0;
-      background: var(--rail-bg);
-      border-right: 1px solid var(--border);
-      padding: 12px 10px;
+      overflow: hidden;
+      overflow: clip;
+      transition: width 280ms var(--ease-spring);
+      will-change: width;
       user-select: none;
     }
 
-    .rail-head {
+    .sidebar.is-collapsed {
+      width: var(--rail-w);
+    }
+
+    /* Layer 1: Full-width sidebar (fixed width prevents internal reflow during collapse) */
+    .sb-full {
+      width: var(--sidebar-w);
+      min-width: var(--sidebar-w);
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(0);
+      transition: opacity 180ms ease, transform 220ms var(--ease-spring), visibility 0s linear 0s;
+    }
+
+    .sidebar.is-collapsed .sb-full {
+      opacity: 0;
+      visibility: hidden;
+      transform: translateX(-8px);
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 220ms var(--ease-spring), visibility 0s linear 180ms;
+    }
+
+    /* Layer 2: Mini icon rail (overlay crossfade when collapsed) */
+    .sb-mini-rail {
+      position: absolute;
+      inset: 0;
+      width: var(--rail-w);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 6px;
+      gap: 5px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 160ms ease;
+      background: var(--rail-bg);
+    }
+
+    .sidebar.is-collapsed .sb-mini-rail {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .mini-rail-scroll {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      scrollbar-width: none;
+    }
+    .mini-rail-scroll::-webkit-scrollbar { display: none; }
+
+    .mini-rail-foot {
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-rail-sep {
+      width: 24px;
+      height: 1px;
+      background: var(--border);
+      margin: 3px 0;
+      flex-shrink: 0;
+    }
+
+    .mini-rail-btn {
+      appearance: none;
+      width: 38px;
+      height: 30px;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 800;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .mini-rail-btn:hover {
+      background: var(--hover);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .mini-rail-btn.active {
+      background: var(--indigo);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .mini-rail-btn.is-brand {
+      width: 34px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--surface);
+      font-size: 11px;
+      letter-spacing: -0.02em;
+    }
+
+    .mini-rail-btn.is-brand:hover {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: transparent;
+      opacity: 0.9;
+    }
+
+    /* Floating seam chevron button */
+    .rail-edge-btn {
+      position: absolute;
+      top: 52px;
+      right: -11px;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      z-index: 25;
+      padding: 0;
+      white-space: nowrap;
+      flex-shrink: 0;
+      box-shadow: var(--shadow-sm);
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: color 140ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    .rail-edge-btn:hover {
+      color: var(--indigo);
+      border-color: var(--indigo);
+    }
+
+    .rail-edge-btn svg {
+      width: 12px;
+      height: 12px;
+      transform: rotate(180deg);
+      transition: transform 260ms var(--ease-spring);
+    }
+
+    .sidebar.is-collapsed + .rail-edge-btn svg {
+      transform: rotate(0deg);
+    }
+
+    /* Expanded Sidebar Head, Search, Nav & Foot */
+    .sb-head {
+      padding: 12px 12px 10px;
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      min-height: 36px;
-      padding: 0 2px 10px;
-      border-bottom: 1px solid var(--border);
-      margin-bottom: 10px;
-    }
-
-    .app-shell.is-collapsed .rail-head {
-      justify-content: center;
-      padding: 0 0 10px;
+      flex-shrink: 0;
     }
 
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       min-width: 0;
+      flex: 1;
       overflow: hidden;
     }
 
@@ -150,7 +335,6 @@
       display: flex;
       flex-direction: column;
       gap: 1px;
-      transition: opacity 160ms ease;
     }
 
     .brand-name {
@@ -169,91 +353,321 @@
       white-space: nowrap;
     }
 
-    .app-shell.is-collapsed .brand-meta,
-    .app-shell.is-collapsed .nav-section-label,
-    .app-shell.is-collapsed .nav-label,
-    .app-shell.is-collapsed .nav-badge,
-    .app-shell.is-collapsed .rail-foot-meta,
-    .app-shell.is-collapsed .kbd-hint {
-      display: none;
+    .ver-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      padding: 1px 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      white-space: nowrap;
     }
 
-    .collapse-btn {
+    .mobile-close-btn {
+      display: none;
       width: 28px;
       height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      place-items: center;
+      cursor: pointer;
       flex-shrink: 0;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .sb-search {
+      padding: 9px 11px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .search-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .search-icon {
+      position: absolute;
+      left: 9px;
+      width: 13px;
+      height: 13px;
+      color: var(--muted);
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-input {
+      width: 100%;
+      height: 32px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--surface);
-      color: var(--muted);
-      display: grid;
-      place-items: center;
-      cursor: pointer;
-      white-space: nowrap;
-      -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-      transition: color 150ms ease, border-color 150ms ease, background 150ms ease;
-    }
-
-    .collapse-btn:hover {
       color: var(--ink);
-      border-color: var(--border-strong);
-      background: var(--hover);
+      padding: 0 50px 0 27px;
+      font-size: 12px;
+      font-family: inherit;
+      transition: border-color 140ms ease;
     }
 
-    .collapse-btn svg {
-      width: 14px;
-      height: 14px;
-      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    .search-input::-webkit-search-cancel-button { display: none; }
+    .search-input:focus { border-color: var(--indigo); }
+
+    .search-tools {
+      position: absolute;
+      right: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
 
-    .app-shell.is-collapsed .brand { display: none; }
-    .app-shell.is-collapsed .collapse-btn svg { transform: rotate(180deg); }
+    .search-clear {
+      display: none;
+      width: 18px;
+      height: 18px;
+      border: none;
+      border-radius: 999px;
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
 
-    .nav-scroll {
+    .search-clear.visible { display: inline-flex; }
+    .search-clear:hover { background: var(--border-strong); color: var(--ink); }
+
+    .kbd-mini {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: var(--rail-bg);
+      padding: 1px 5px;
+      border-radius: 4px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+
+    .sb-nav {
       flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 9px 10px 14px;
       display: flex;
       flex-direction: column;
-      gap: 14px;
-      overflow-y: auto;
-      overflow-x: hidden;
+      gap: 8px;
     }
 
-    .nav-section {
+    .nav-list {
       display: flex;
       flex-direction: column;
       gap: 2px;
     }
 
-    .nav-section-label {
-      padding: 4px 8px 6px;
+    .nav-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 4px;
+      flex-shrink: 0;
+    }
+
+    .nav-group-section {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-group-label {
+      padding: 2px 6px 4px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .nav-group-title {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      opacity: 0.88;
+    }
+
+    .nav-group-right {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .nav-group-meta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 500;
+      opacity: 0.72;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sb-group-action {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
       font-size: 10.5px;
       font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
+      padding: 2px 7px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+
+    .sb-group-action:hover {
+      border-color: var(--indigo);
+      color: var(--indigo);
+    }
+
+    /* Collapsible Nested Category Folders */
+    .cat-folder {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .cat-folder.is-hidden { display: none; }
+
+    .cat-toggle {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      padding: 6px 8px;
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 140ms ease;
+    }
+
+    .cat-toggle:hover { background: var(--hover); }
+
+    .cat-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .cat-chev {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 12px;
+      height: 12px;
       color: var(--muted);
+      transition: transform 180ms ease, color 180ms ease;
+      flex-shrink: 0;
+    }
+
+    .cat-folder.open .cat-chev {
+      transform: rotate(90deg);
+      color: var(--indigo);
+    }
+
+    .cat-code {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      letter-spacing: 0.02em;
+      flex-shrink: 0;
       white-space: nowrap;
     }
 
-    .app-shell.is-collapsed .nav-section + .nav-section {
-      padding-top: 8px;
-      border-top: 1px solid var(--border);
+    .cat-code[data-tone="ops"] {
+      background: var(--emerald-soft);
+      color: var(--emerald);
     }
+
+    .cat-label-txt {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .cat-count {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0 6px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
+    .cat-children {
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      padding-left: 11px;
+      margin-left: 12px;
+      border-left: 1px solid var(--border);
+      margin-bottom: 4px;
+    }
+
+    .cat-folder.open .cat-children { display: flex; }
 
     .nav-item {
       position: relative;
       display: flex;
       align-items: center;
-      gap: 9px;
+      gap: 8px;
       width: 100%;
-      height: 34px;
-      padding: 0 9px;
+      height: 32px;
+      padding: 0 8px;
       border: 1px solid transparent;
-      border-radius: 9px;
+      border-radius: 8px;
       background: transparent;
       color: var(--ink-2);
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
@@ -261,13 +675,10 @@
       text-align: left;
       -webkit-tap-highlight-color: transparent;
       touch-action: manipulation;
-      transition: background 150ms ease, color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
+      transition: background 140ms ease, color 140ms ease;
     }
 
-    .app-shell.is-collapsed .nav-item {
-      justify-content: center;
-      padding: 0;
-    }
+    .nav-item.is-hidden { display: none; }
 
     .nav-item:hover {
       background: var(--hover);
@@ -275,35 +686,22 @@
     }
 
     .nav-item.active {
-      background: var(--active-bg);
-      color: var(--ink);
-      font-weight: 600;
-      border-color: var(--border);
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
-    }
-
-    .nav-item.active::before {
-      content: "";
-      position: absolute;
-      left: -1px;
-      top: 7px;
-      bottom: 7px;
-      width: 2.5px;
-      border-radius: 99px;
-      background: var(--indigo);
+      background: var(--indigo-soft);
+      color: var(--indigo);
+      font-weight: 650;
     }
 
     .nav-icon {
-      width: 16px;
-      height: 16px;
+      width: 15px;
+      height: 15px;
       flex-shrink: 0;
-      color: var(--muted);
-      transition: color 150ms ease;
+      opacity: 0.72;
+      transition: opacity 140ms ease;
     }
 
     .nav-item:hover .nav-icon,
     .nav-item.active .nav-icon {
-      color: var(--indigo);
+      opacity: 1;
     }
 
     .nav-label {
@@ -311,37 +709,47 @@
       min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     .nav-badge {
       font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 600;
       padding: 1px 6px;
       border-radius: 999px;
-      background: var(--subtle);
+      background: var(--surface);
+      border: 1px solid var(--border);
       color: var(--muted);
       flex-shrink: 0;
+      white-space: nowrap;
     }
 
     .nav-item.active .nav-badge {
-      background: var(--indigo-soft);
+      background: var(--surface);
+      border-color: rgba(79, 70, 229, 0.28);
       color: var(--indigo);
     }
 
-    .rail-foot {
-      margin-top: 12px;
-      padding-top: 10px;
+    .sb-empty {
+      display: none;
+      padding: 18px 8px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .sb-empty.show { display: block; }
+
+    .sb-foot {
+      padding: 10px 12px;
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-    }
-
-    .app-shell.is-collapsed .rail-foot {
-      justify-content: center;
+      flex-shrink: 0;
     }
 
     .user-chip {
@@ -362,7 +770,7 @@
       display: grid;
       place-items: center;
       flex-shrink: 0;
-      border: 1px solid rgba(79, 70, 229, 0.18);
+      border: 1px solid rgba(79, 70, 229, 0.20);
     }
 
     .rail-foot-meta {
@@ -386,45 +794,36 @@
       white-space: nowrap;
     }
 
-    .kbd-hint {
-      font-family: var(--font-mono);
-      font-size: 10.5px;
-      color: var(--muted);
-      padding: 2px 6px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      flex-shrink: 0;
-    }
-
-    /* Floating tooltip for collapsed mode */
+    /* Floating tooltip for collapsed mini rail */
     .rail-tooltip {
       position: fixed;
-      z-index: 50;
+      z-index: 60;
       pointer-events: none;
-      padding: 5px 9px;
+      padding: 5px 10px;
       border-radius: 7px;
-      background: #0f172a;
-      color: #f8fafc;
+      background: var(--tooltip-bg);
+      color: var(--tooltip-fg);
+      border: 1px solid var(--border-strong);
       font-size: 11.5px;
       font-weight: 600;
       white-space: nowrap;
-      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
       opacity: 0;
-      transform: translateX(-4px);
-      transition: opacity 120ms ease, transform 120ms ease;
+      transform: translateY(-50%) translateX(-4px);
+      transition: opacity 120ms ease, transform 140ms var(--ease-spring);
     }
 
     .rail-tooltip.show {
       opacity: 1;
-      transform: translateX(0);
+      transform: translateY(-50%) translateX(0);
     }
 
     /* Main Workspace Canvas */
     .workspace {
+      flex: 1 1 0%;
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      min-width: 0;
       background: var(--surface);
     }
 
@@ -432,17 +831,41 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      flex-wrap: wrap;
       gap: 10px;
       padding: 13px 18px;
       border-bottom: 1px solid var(--border);
     }
 
-    .ws-crumb {
+    .ws-left {
       display: flex;
       align-items: center;
       gap: 8px;
       min-width: 0;
+      flex: 1;
+    }
+
+    .mobile-menu-btn {
+      display: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      white-space: nowrap;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    .ws-crumb {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+      overflow: hidden;
     }
 
     .ws-section-tag {
@@ -450,6 +873,7 @@
       font-size: 11px;
       color: var(--muted);
       white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .ws-title {
@@ -457,13 +881,16 @@
       font-weight: 700;
       color: var(--ink);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
     }
 
     .ws-actions {
       display: flex;
       align-items: center;
-      flex-wrap: wrap;
       gap: 6px;
+      flex-shrink: 0;
     }
 
     .pill-btn {
@@ -520,7 +947,7 @@
 
     .metric-box {
       padding: 12px;
-      border-radius: 12px;
+      border-radius: 11px;
       border: 1px solid var(--border);
       background: var(--rail-bg);
       min-width: 0;
@@ -550,6 +977,9 @@
       font-size: 10.5px;
       font-variant-numeric: tabular-nums;
       color: var(--emerald);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .list-card {
@@ -613,6 +1043,17 @@
     .row-tag.warn { background: var(--amber-soft); color: var(--amber); }
     .row-tag.info { background: var(--indigo-soft); color: var(--indigo); }
 
+    .drawer-backdrop {
+      display: none;
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      z-index: 25;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 200ms ease;
+    }
+
     .hint {
       margin-top: 12px;
       text-align: center;
@@ -620,22 +1061,61 @@
       color: var(--muted);
     }
 
+    /* Mobile Off-Canvas Drawer Fallback (<= 560px) */
     @media (max-width: 560px) {
       .app-shell {
-        grid-template-columns: 54px minmax(0, 1fr);
+        min-height: 448px;
       }
-      .app-shell:not(.is-collapsed) {
-        grid-template-columns: 164px minmax(0, 1fr);
+      .sidebar-shell {
+        position: static;
+        width: 0;
       }
-      .app-shell.is-collapsed {
-        grid-template-columns: 54px minmax(0, 1fr);
+      .rail-edge-btn,
+      .sb-mini-rail,
+      .rail-tooltip,
+      #railToggleBtn,
+      .ws-section-tag,
+      .row-id {
+        display: none;
       }
-      .metric-strip {
-        grid-template-columns: minmax(0, 1fr);
+      .mobile-menu-btn,
+      .mobile-close-btn {
+        display: grid;
+      }
+      .sidebar {
+        position: absolute;
+        inset: 0 auto 0 0;
+        width: 248px;
+        max-width: 84%;
+        z-index: 30;
+        transform: translateX(-100%);
+        transition: transform 240ms var(--ease-spring);
+        box-shadow: var(--shadow);
+      }
+      .sidebar.is-collapsed {
+        width: 248px;
+      }
+      .sidebar.is-collapsed .sb-full {
+        opacity: 1;
+        visibility: visible;
+        transform: none;
+        pointer-events: auto;
+      }
+      .sidebar.is-drawer-open {
+        transform: translateX(0);
+      }
+      .drawer-backdrop {
+        display: block;
+      }
+      .drawer-backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
       }
       .ws-topbar { padding: 11px 12px; }
       .ws-body { padding: 12px; }
-      .row-id { display: none; }
+      .metric-strip {
+        grid-template-columns: minmax(0, 1fr);
+      }
     }
 
     /* Native Dark Theme Support */
@@ -655,14 +1135,28 @@
       --emerald-soft: var(--kb-status-success-soft, rgba(52, 211, 153, 0.14));
       --amber: var(--kb-status-warning-fg, #fbbf24);
       --amber-soft: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.14));
+      --info: var(--kb-status-info-fg, #60a5fa);
       --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.05));
-      --active-bg: #191f2d;
+      --tooltip-bg: #1e293b;
+      --tooltip-fg: #f8fafc;
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.45));
       --shadow: var(--kb-shadow-lg, 0 24px 56px -24px rgba(0, 0, 0, 0.72));
     }
 
-    html[data-theme="dark"] .rail-tooltip {
-      background: #f3f4f6;
-      color: #090b10;
+    html[data-theme="dark"] .mini-rail-btn.active {
+      color: #ffffff;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sidebar,
+      .sb-full,
+      .sb-mini-rail,
+      .rail-edge-btn svg,
+      .cat-chev,
+      .rail-tooltip,
+      .drawer-backdrop {
+        transition: none !important;
+      }
     }
   </style>
   <script>
@@ -683,93 +1177,217 @@
 <body>
   <main class="stage">
     <div class="app-shell" id="appShell">
-      <aside class="rail" aria-label="主工作台侧边栏">
-        <div class="rail-head">
-          <div class="brand">
-            <span class="brand-mark">LN</span>
-            <div class="brand-meta">
-              <span class="brand-name">Lumina Core</span>
-              <span class="brand-plan">PRO · 12 SEATS</span>
+      <div class="drawer-backdrop" id="drawerBackdrop"></div>
+
+      <!-- Dual-Layer Collapsible Left Sidebar + Floating Edge Handle -->
+      <div class="sidebar-shell" id="sidebarShell">
+        <aside class="sidebar" id="sidebar" aria-label="主工作台侧边栏">
+          <!-- Layer 2: Mini Icon Rail (visible when collapsed) -->
+          <div class="sb-mini-rail" id="miniRail" aria-label="极简图标导航轨">
+            <button type="button" class="mini-rail-btn is-brand" data-mini-view="inbox" data-tip="Lumina Core" aria-label="Lumina Core">LN</button>
+            <button type="button" class="mini-rail-btn" id="miniSearchBtn" data-tip="快速搜索" aria-label="快速搜索">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+              </svg>
+            </button>
+            <div class="mini-rail-scroll">
+              <button type="button" class="mini-rail-btn active" data-mini-view="inbox" data-tip="收件箱 · 6" aria-label="收件箱 · 6">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M2.5 9.5h3.2l1.1 1.8h2.4l1.1-1.8h3.2"/>
+                  <rect x="2.5" y="3" width="11" height="10" rx="2"/>
+                </svg>
+              </button>
+              <button type="button" class="mini-rail-btn" data-mini-view="issues" data-tip="迭代需求 · 24" aria-label="迭代需求 · 24">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="8" cy="8" r="5.5"/>
+                  <path d="M8 5.2v3l2 1.2"/>
+                </svg>
+              </button>
+              <button type="button" class="mini-rail-btn" data-mini-view="roadmap" data-tip="季度路线图" aria-label="季度路线图">
+                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 4.5h6M3 8h10M3 11.5h7.5"/>
+                </svg>
+              </button>
+              <span class="mini-rail-sep" aria-hidden="true"></span>
+              <button type="button" class="mini-rail-btn" data-mini-view="deploy" data-tip="发布流水线 · 2" aria-label="发布流水线 · 2">CI</button>
+              <button type="button" class="mini-rail-btn" data-mini-view="agents" data-tip="AI 算力节点" aria-label="AI 算力节点">GPU</button>
+              <button type="button" class="mini-rail-btn" data-mini-view="settings" data-tip="工作区设置" aria-label="工作区设置">CFG</button>
+              <button type="button" class="mini-rail-btn" data-mini-view="audit" data-tip="审计日志" aria-label="审计日志">LOG</button>
+              <button type="button" class="mini-rail-btn" data-mini-view="roles" data-tip="团队权限" aria-label="团队权限">IAM</button>
+            </div>
+            <div class="mini-rail-foot">
+              <span class="mini-rail-sep" aria-hidden="true"></span>
+              <button type="button" class="mini-rail-btn" id="miniExpandBtn" data-tip="展开侧边栏" aria-label="展开侧边栏">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <polyline points="9 18 15 12 9 6"></polyline>
+                </svg>
+              </button>
             </div>
           </div>
-          <button class="collapse-btn" id="collapseBtn" type="button" aria-label="折叠或展开侧边栏" title="折叠侧边栏 ([)">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M10 3.5L5.5 8l4.5 4.5"/>
-            </svg>
-          </button>
-        </div>
 
-        <nav class="nav-scroll" id="navList">
-          <div class="nav-section">
-            <div class="nav-section-label">核心视图</div>
-            <button class="nav-item active" type="button" data-view="inbox" data-tip="收件箱 · 6">
-              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M2.5 9.5h3.2l1.1 1.8h2.4l1.1-1.8h3.2"/>
-                <rect x="2.5" y="3" width="11" height="10" rx="2"/>
-              </svg>
-              <span class="nav-label">收件箱</span>
-              <span class="nav-badge">6</span>
-            </button>
-            <button class="nav-item" type="button" data-view="issues" data-tip="迭代需求 · 24">
-              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="8" cy="8" r="5.5"/>
-                <path d="M8 5.2v3l2 1.2"/>
-              </svg>
-              <span class="nav-label">迭代需求</span>
-              <span class="nav-badge">24</span>
-            </button>
-            <button class="nav-item" type="button" data-view="roadmap" data-tip="季度路线图">
-              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M3 4.5h6M3 8h10M3 11.5h7.5"/>
-              </svg>
-              <span class="nav-label">路线图</span>
-            </button>
-          </div>
+          <!-- Layer 1: Full Sidebar Panel -->
+          <div class="sb-full">
+            <div class="sb-head">
+              <div class="brand">
+                <span class="brand-mark">LN</span>
+                <div class="brand-meta">
+                  <span class="brand-name">Lumina Core</span>
+                  <span class="brand-plan">PRO · 12 SEATS</span>
+                </div>
+              </div>
+              <span class="ver-pill">v3.6</span>
+              <button type="button" class="mobile-close-btn" id="mobileCloseBtn" aria-label="关闭导航菜单" title="关闭导航菜单">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
 
-          <div class="nav-section">
-            <div class="nav-section-label">工程与运维</div>
-            <button class="nav-item" type="button" data-view="deploy" data-tip="发布流水线 · 2">
-              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M8 2.5v11M4.5 6L8 2.5 11.5 6"/>
-                <path d="M3 13.5h10"/>
-              </svg>
-              <span class="nav-label">发布流水线</span>
-              <span class="nav-badge">2</span>
-            </button>
-            <button class="nav-item" type="button" data-view="agents" data-tip="AI 算力节点">
-              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="4" y="4" width="8" height="8" rx="1.8"/>
-                <path d="M6.5 2v2M9.5 2v2M6.5 12v2M9.5 12v2M2 6.5h2M2 9.5h2M12 6.5h2M12 9.5h2"/>
-              </svg>
-              <span class="nav-label">算力节点</span>
-            </button>
-            <button class="nav-item" type="button" data-view="settings" data-tip="团队与密钥">
-              <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="8" cy="8" r="2.2"/>
-                <path d="M8 2.3v1.5M8 12.2v1.5M2.3 8h1.5M12.2 8h1.5M4 4l1.1 1.1M10.9 10.9L12 12M12 4l-1.1 1.1M5.1 10.9L4 12"/>
-              </svg>
-              <span class="nav-label">工作区设置</span>
-            </button>
-          </div>
-        </nav>
+            <div class="sb-search">
+              <div class="search-wrap">
+                <span class="search-icon" aria-hidden="true">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
+                  </svg>
+                </span>
+                <input class="search-input" id="sbSearchInput" type="search" placeholder="筛选导航..." aria-label="筛选导航..." autocomplete="off" />
+                <div class="search-tools">
+                  <button type="button" class="search-clear" id="sbSearchClear" aria-label="清空筛选" title="清空筛选">×</button>
+                  <span class="kbd-mini" title="按 [ 键快速折叠">[</span>
+                </div>
+              </div>
+            </div>
 
-        <div class="rail-foot">
-          <div class="user-chip">
-            <span class="avatar">ZL</span>
-            <div class="rail-foot-meta">
-              <span class="user-name">钟理智</span>
-              <span class="user-role">Owner</span>
+            <nav class="sb-nav" id="sbNav">
+              <div class="nav-list" data-top-nav>
+                <button class="nav-item active" type="button" data-view="inbox" data-search="收件箱 inbox 通知">
+                  <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.5 9.5h3.2l1.1 1.8h2.4l1.1-1.8h3.2"/>
+                    <rect x="2.5" y="3" width="11" height="10" rx="2"/>
+                  </svg>
+                  <span class="nav-label">收件箱</span>
+                  <span class="nav-badge">6</span>
+                </button>
+                <button class="nav-item" type="button" data-view="issues" data-search="迭代需求 issues sprint">
+                  <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="8" cy="8" r="5.5"/>
+                    <path d="M8 5.2v3l2 1.2"/>
+                  </svg>
+                  <span class="nav-label">迭代需求</span>
+                  <span class="nav-badge">24</span>
+                </button>
+                <button class="nav-item" type="button" data-view="roadmap" data-search="路线图 roadmap 季度">
+                  <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 4.5h6M3 8h10M3 11.5h7.5"/>
+                  </svg>
+                  <span class="nav-label">路线图</span>
+                </button>
+              </div>
+
+              <div class="nav-sep" role="separator"></div>
+
+              <div class="nav-group-section" id="navGroupSection">
+                <div class="nav-group-label">
+                  <span class="nav-group-title">工作区模块</span>
+                  <span class="nav-group-right">
+                    <span class="nav-group-meta">5</span>
+                    <button type="button" class="sb-group-action" id="toggleAllFoldersBtn">全部收起</button>
+                  </span>
+                </div>
+
+                <div class="cat-folder open" data-folder="eng">
+                  <button type="button" class="cat-toggle" aria-expanded="true">
+                    <span class="cat-left">
+                      <span class="cat-chev" aria-hidden="true">
+                        <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M6 3.5L10.5 8 6 12.5"/>
+                        </svg>
+                      </span>
+                      <span class="cat-code">ENG</span>
+                      <span class="cat-label-txt">工程与运维</span>
+                    </span>
+                    <span class="cat-count">3</span>
+                  </button>
+                  <div class="cat-children">
+                    <button class="nav-item" type="button" data-view="deploy" data-search="发布流水线 deploy ci 构建">
+                      <span class="nav-label">发布流水线</span>
+                      <span class="nav-badge">2</span>
+                    </button>
+                    <button class="nav-item" type="button" data-view="agents" data-search="算力节点 agents gpu">
+                      <span class="nav-label">算力节点</span>
+                    </button>
+                    <button class="nav-item" type="button" data-view="settings" data-search="工作区设置 settings 密钥">
+                      <span class="nav-label">工作区设置</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="cat-folder" data-folder="ops">
+                  <button type="button" class="cat-toggle" aria-expanded="false">
+                    <span class="cat-left">
+                      <span class="cat-chev" aria-hidden="true">
+                        <svg width="10" height="10" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                          <path d="M6 3.5L10.5 8 6 12.5"/>
+                        </svg>
+                      </span>
+                      <span class="cat-code" data-tone="ops">OPS</span>
+                      <span class="cat-label-txt">观测与治理</span>
+                    </span>
+                    <span class="cat-count">2</span>
+                  </button>
+                  <div class="cat-children">
+                    <button class="nav-item" type="button" data-view="audit" data-search="审计日志 audit log 合规">
+                      <span class="nav-label">审计日志</span>
+                    </button>
+                    <button class="nav-item" type="button" data-view="roles" data-search="团队权限 roles iam rbac">
+                      <span class="nav-label">团队权限</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sb-empty" id="sbEmpty">无匹配导航项</div>
+            </nav>
+
+            <div class="sb-foot">
+              <div class="user-chip">
+                <span class="avatar">ZL</span>
+                <div class="rail-foot-meta">
+                  <span class="user-name">钟理智</span>
+                  <span class="user-role">Owner</span>
+                </div>
+              </div>
+              <span class="kbd-mini" title="按 [ 键快速折叠">[</span>
             </div>
           </div>
-          <span class="kbd-hint" title="按 [ 键快速折叠">[</span>
-        </div>
-      </aside>
+        </aside>
 
+        <!-- Floating circular edge handle anchored on sidebar border -->
+        <button type="button" class="rail-edge-btn" id="railEdgeBtn" aria-expanded="true" aria-label="折叠或展开侧边栏" title="折叠侧边栏 ([)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="9 18 15 12 9 6"></polyline>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Fluid Right Workspace -->
       <section class="workspace" aria-live="polite">
         <header class="ws-topbar">
-          <div class="ws-crumb">
-            <span class="ws-section-tag" id="wsSection">核心视图 /</span>
-            <h1 class="ws-title" id="wsTitle">收件箱</h1>
+          <div class="ws-left">
+            <button type="button" class="mobile-menu-btn" id="mobileMenuBtn" aria-label="打开导航菜单" title="打开导航菜单">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <line x1="3" y1="6" x2="21" y2="6"></line>
+                <line x1="3" y1="12" x2="21" y2="12"></line>
+                <line x1="3" y1="18" x2="21" y2="18"></line>
+              </svg>
+            </button>
+            <div class="ws-crumb">
+              <span class="ws-section-tag" id="wsSection">核心视图 /</span>
+              <h1 class="ws-title" id="wsTitle">收件箱</h1>
+            </div>
           </div>
           <div class="ws-actions">
             <button class="pill-btn" id="railToggleBtn" type="button">折叠侧栏</button>
@@ -782,7 +1400,7 @@
     </div>
 
     <div class="rail-tooltip" id="railTooltip" role="tooltip"></div>
-    <p class="hint">点击折叠按钮或按键盘 [ 键切换 220px ↔ 60px 极简图标栏，折叠态悬浮图标可预览标签</p>
+    <p class="hint">点击侧栏边界圆形手柄或按 [ 键体验 256px ↔ 56px 零重排双层折叠，支持目录搜索与移动端抽屉降级</p>
   </main>
 
   <script>
@@ -878,26 +1496,114 @@
             { id: 'CFG-02', text: 'Webhook 失败重试策略（指数退避 5 次）', tag: '已配置', tone: 'info' },
             { id: 'CFG-03', text: '生产环境高危操作二次审批拦截', tag: '已启用', tone: 'ok' }
           ]
+        },
+        audit: {
+          section: '观测与治理 /',
+          title: '审计日志',
+          action: '导出审计',
+          metrics: [
+            { label: '今日事件', val: '1,284', delta: '全量签名' },
+            { label: '高危拦截', val: '3', delta: '已触发审批' },
+            { label: '日志完整度', val: '100%', delta: '零丢包' }
+          ],
+          rows: [
+            { id: 'AUD-519', text: '管理员更新生产网关 CORS 策略规则', tag: '已核验', tone: 'ok' },
+            { id: 'AUD-518', text: '外部 Token 异常频次请求已自动限流', tag: '已拦截', tone: 'warn' },
+            { id: 'AUD-517', text: '完成每周跨区密钥轮换与签名校验', tag: '合规', tone: 'info' }
+          ]
+        },
+        roles: {
+          section: '观测与治理 /',
+          title: '团队权限',
+          action: '新建角色',
+          metrics: [
+            { label: '权限角色', val: '6', delta: 'RBAC 隔离' },
+            { label: 'SSO 覆盖率', val: '100%', delta: '全员开启' },
+            { label: '待审授权', val: '2', delta: '研发组申请' }
+          ],
+          rows: [
+            { id: 'IAM-104', text: 'Owner · 全局账单、密钥与成员管理权限', tag: '核心', tone: 'info' },
+            { id: 'IAM-102', text: 'SRE · 流水线发布与集群弹性调度权限', tag: '已授权', tone: 'ok' },
+            { id: 'IAM-098', text: 'Auditor · 全量只读日志与合规报告导出', tag: '只读', tone: 'warn' }
+          ]
         }
       };
 
-      var shell = document.getElementById('appShell');
-      var collapseBtn = document.getElementById('collapseBtn');
+      var sidebar = document.getElementById('sidebar');
+      var drawerBackdrop = document.getElementById('drawerBackdrop');
+      var railEdgeBtn = document.getElementById('railEdgeBtn');
       var railToggleBtn = document.getElementById('railToggleBtn');
+      var miniExpandBtn = document.getElementById('miniExpandBtn');
+      var miniSearchBtn = document.getElementById('miniSearchBtn');
+      var mobileMenuBtn = document.getElementById('mobileMenuBtn');
+      var mobileCloseBtn = document.getElementById('mobileCloseBtn');
       var quickActionBtn = document.getElementById('quickActionBtn');
       var wsSection = document.getElementById('wsSection');
       var wsTitle = document.getElementById('wsTitle');
       var wsBody = document.getElementById('wsBody');
       var tooltip = document.getElementById('railTooltip');
-      var navItems = Array.from(document.querySelectorAll('.nav-item'));
+      var miniRail = document.getElementById('miniRail');
+      var searchInput = document.getElementById('sbSearchInput');
+      var searchClear = document.getElementById('sbSearchClear');
+      var toggleAllFoldersBtn = document.getElementById('toggleAllFoldersBtn');
+      var sbEmpty = document.getElementById('sbEmpty');
+      var folders = Array.from(document.querySelectorAll('.cat-folder'));
+      var navItems = Array.from(document.querySelectorAll('.sb-full .nav-item'));
+      var miniBtns = Array.from(document.querySelectorAll('[data-mini-view]'));
       var currentKey = 'inbox';
       var actionTimer = null;
 
+      function isMobile() {
+        return window.innerWidth <= 560;
+      }
+
+      function setDrawerOpen(open) {
+        sidebar.classList.toggle('is-drawer-open', open);
+        drawerBackdrop.classList.toggle('open', open);
+      }
+
       function setCollapsed(collapsed) {
-        shell.classList.toggle('is-collapsed', collapsed);
+        sidebar.classList.toggle('is-collapsed', collapsed);
         railToggleBtn.textContent = collapsed ? '展开侧栏' : '折叠侧栏';
-        collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+        railEdgeBtn.setAttribute('aria-expanded', String(!collapsed));
         tooltip.classList.remove('show');
+      }
+
+      function syncFolderToggleText() {
+        var allOpen = folders.every(function (f) { return f.classList.contains('open'); });
+        toggleAllFoldersBtn.textContent = allOpen ? '全部收起' : '展开全部';
+      }
+
+      function filterNav(query) {
+        var q = String(query || '').trim().toLowerCase();
+        searchClear.classList.toggle('visible', q.length > 0);
+        var visibleCount = 0;
+
+        navItems.forEach(function (btn) {
+          var hay = (btn.textContent + ' ' + (btn.dataset.search || '')).toLowerCase();
+          var hit = !q || hay.indexOf(q) !== -1;
+          btn.classList.toggle('is-hidden', !hit);
+          if (hit) visibleCount++;
+        });
+
+        folders.forEach(function (folder) {
+          var children = Array.from(folder.querySelectorAll('.nav-item'));
+          var folderTitle = (folder.querySelector('.cat-label-txt')?.textContent || '').toLowerCase();
+          var hasVisibleChild = children.some(function (c) { return !c.classList.contains('is-hidden'); });
+          var titleMatch = q && folderTitle.indexOf(q) !== -1;
+          if (titleMatch && !hasVisibleChild) {
+            children.forEach(function (c) { c.classList.remove('is-hidden'); visibleCount++; });
+            hasVisibleChild = true;
+          }
+          folder.classList.toggle('is-hidden', q.length > 0 && !hasVisibleChild);
+          if (q.length > 0 && hasVisibleChild) {
+            folder.classList.add('open');
+            var tgl = folder.querySelector('.cat-toggle');
+            if (tgl) tgl.setAttribute('aria-expanded', 'true');
+          }
+        });
+
+        sbEmpty.classList.toggle('show', visibleCount === 0);
       }
 
       function renderView(key) {
@@ -910,6 +1616,12 @@
         wsSection.textContent = v.section;
         wsTitle.textContent = v.title;
         quickActionBtn.textContent = v.action;
+
+        navItems.forEach(function (b) { b.classList.toggle('active', b.dataset.view === key); });
+        miniBtns.forEach(function (b) {
+          if (b.classList.contains('is-brand')) return;
+          b.classList.toggle('active', b.dataset.miniView === key);
+        });
 
         wsBody.innerHTML =
           '<div class="metric-strip">' +
@@ -936,30 +1648,103 @@
 
       navItems.forEach(function (btn) {
         btn.addEventListener('click', function () {
-          navItems.forEach(function (b) { b.classList.toggle('active', b === btn); });
           renderView(btn.dataset.view);
-        });
-
-        btn.addEventListener('mouseenter', function () {
-          if (!shell.classList.contains('is-collapsed')) return;
-          var rect = btn.getBoundingClientRect();
-          tooltip.textContent = btn.dataset.tip || '';
-          tooltip.style.left = (rect.right + 10) + 'px';
-          tooltip.style.top = (rect.top + rect.height / 2 - 13) + 'px';
-          tooltip.classList.add('show');
-        });
-
-        btn.addEventListener('mouseleave', function () {
-          tooltip.classList.remove('show');
+          if (isMobile()) setDrawerOpen(false);
         });
       });
 
-      collapseBtn.addEventListener('click', function () {
-        setCollapsed(!shell.classList.contains('is-collapsed'));
+      miniBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          renderView(btn.dataset.miniView);
+        });
+      });
+
+      folders.forEach(function (folder) {
+        var toggle = folder.querySelector('.cat-toggle');
+        toggle.addEventListener('click', function () {
+          var willOpen = !folder.classList.contains('open');
+          folder.classList.toggle('open', willOpen);
+          toggle.setAttribute('aria-expanded', String(willOpen));
+          syncFolderToggleText();
+        });
+      });
+
+      toggleAllFoldersBtn.addEventListener('click', function () {
+        var allOpen = folders.every(function (f) { return f.classList.contains('open'); });
+        var targetOpen = !allOpen;
+        folders.forEach(function (f) {
+          f.classList.toggle('open', targetOpen);
+          var tgl = f.querySelector('.cat-toggle');
+          if (tgl) tgl.setAttribute('aria-expanded', String(targetOpen));
+        });
+        syncFolderToggleText();
+      });
+
+      searchInput.addEventListener('input', function () {
+        filterNav(searchInput.value);
+      });
+
+      searchClear.addEventListener('click', function () {
+        searchInput.value = '';
+        filterNav('');
+        searchInput.focus();
+      });
+
+      railEdgeBtn.addEventListener('click', function () {
+        setCollapsed(!sidebar.classList.contains('is-collapsed'));
       });
 
       railToggleBtn.addEventListener('click', function () {
-        setCollapsed(!shell.classList.contains('is-collapsed'));
+        setCollapsed(!sidebar.classList.contains('is-collapsed'));
+      });
+
+      miniExpandBtn.addEventListener('click', function () {
+        setCollapsed(false);
+      });
+
+      miniSearchBtn.addEventListener('click', function () {
+        setCollapsed(false);
+        setTimeout(function () { searchInput.focus(); }, 220);
+      });
+
+      mobileMenuBtn.addEventListener('click', function () {
+        setDrawerOpen(true);
+      });
+
+      mobileCloseBtn.addEventListener('click', function () {
+        setDrawerOpen(false);
+      });
+
+      drawerBackdrop.addEventListener('click', function () {
+        setDrawerOpen(false);
+      });
+
+      // Tooltip for collapsed mini rail (hover + keyboard focus)
+      function showTip(el) {
+        if (!sidebar.classList.contains('is-collapsed')) return;
+        var tip = el && el.dataset ? el.dataset.tip : '';
+        if (!tip) { tooltip.classList.remove('show'); return; }
+        var r = el.getBoundingClientRect();
+        tooltip.textContent = tip;
+        tooltip.style.left = (r.right + 10) + 'px';
+        tooltip.style.top = (r.top + r.height / 2) + 'px';
+        tooltip.classList.add('show');
+      }
+
+      miniRail.addEventListener('mouseover', function (ev) {
+        var btn = ev.target.closest('[data-tip]');
+        if (btn) showTip(btn);
+        else tooltip.classList.remove('show');
+      });
+      miniRail.addEventListener('mouseleave', function () {
+        tooltip.classList.remove('show');
+      });
+      miniRail.addEventListener('focusin', function (ev) {
+        var btn = ev.target.closest('[data-tip]');
+        if (btn) showTip(btn);
+      });
+      miniRail.addEventListener('focusout', function () {
+        tooltip.classList.remove('show');
       });
 
       quickActionBtn.addEventListener('click', function () {
@@ -972,14 +1757,21 @@
       });
 
       document.addEventListener('keydown', function (ev) {
-        if (ev.key === '[' && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
-          setCollapsed(!shell.classList.contains('is-collapsed'));
+        var tag = document.activeElement && document.activeElement.tagName;
+        var isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
+        if (ev.key === '[' && !isTyping && !ev.metaKey && !ev.ctrlKey && !ev.altKey) {
+          if (isMobile()) setDrawerOpen(!sidebar.classList.contains('is-drawer-open'));
+          else setCollapsed(!sidebar.classList.contains('is-collapsed'));
+        } else if (ev.key === 'Escape') {
+          if (sidebar.classList.contains('is-drawer-open')) setDrawerOpen(false);
+          else if (document.activeElement === searchInput && searchInput.value) {
+            searchInput.value = '';
+            filterNav('');
+          }
         }
       });
 
-      if (window.innerWidth <= 420) {
-        setCollapsed(true);
-      }
+      syncFolderToggleText();
       renderView('inbox');
     })();
   </script>

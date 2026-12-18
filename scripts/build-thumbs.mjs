@@ -12,6 +12,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
+import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -166,17 +167,19 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const { port } = server.address();
 
+const profileDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-ui-kb-thumbs-'));
 const cdpPort = 19500 + Math.floor(Math.random() * 400);
 const chrome = spawn(chromeBin, [
   '--headless=new',
   '--disable-gpu',
   '--no-sandbox',
+  `--user-data-dir=${profileDir}`,
   `--remote-debugging-port=${cdpPort}`,
   '--window-size=1280,800',
   'about:blank'
 ], { stdio: 'ignore' });
 
-const WORKERS = 6;
+const WORKERS = Math.min(6, tasks.length);
 const clients = [];
 
 try {
@@ -252,5 +255,6 @@ try {
 } finally {
   for (const c of clients) c.close();
   try { chrome.kill(); } catch {}
+  try { fs.rmSync(profileDir, { recursive: true, force: true }); } catch {}
   server.close();
 }
