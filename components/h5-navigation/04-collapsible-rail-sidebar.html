@@ -54,6 +54,7 @@
       --ease-spring: var(--kb-ease-spring-snappy, cubic-bezier(0.22, 1, 0.36, 1));
       --sidebar-w: 256px;
       --rail-w: 56px;
+      --topbar-h: 52px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -158,8 +159,8 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      padding: 10px 6px;
-      gap: 5px;
+      padding: 0 0 10px;
+      gap: 0;
       opacity: 0;
       pointer-events: none;
       transition: opacity 160ms ease;
@@ -169,6 +170,26 @@
     .sidebar.is-collapsed .sb-mini-rail {
       opacity: 1;
       pointer-events: auto;
+    }
+
+    .mini-rail-head {
+      width: 100%;
+      height: var(--topbar-h);
+      display: grid;
+      place-items: center;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .mini-rail-body {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px 6px 0;
+      gap: 5px;
     }
 
     .mini-rail-scroll {
@@ -186,7 +207,7 @@
     .mini-rail-scroll::-webkit-scrollbar { display: none; }
 
     .mini-rail-foot {
-      padding-top: 6px;
+      padding: 6px 6px 0;
       border-top: 1px solid var(--border);
       width: 100%;
       display: flex;
@@ -258,7 +279,7 @@
     /* Floating seam chevron button */
     .rail-edge-btn {
       position: absolute;
-      top: 52px;
+      top: calc(var(--topbar-h) - 11px);
       right: -11px;
       width: 22px;
       height: 22px;
@@ -297,7 +318,8 @@
 
     /* Expanded Sidebar Head, Search, Nav & Foot */
     .sb-head {
-      padding: 12px 12px 10px;
+      height: var(--topbar-h);
+      padding: 0 16px 0 12px;
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -382,7 +404,7 @@
     }
 
     .sb-search {
-      padding: 9px 11px;
+      padding: 12px 14px 10px;
       border-bottom: 1px solid var(--border);
       flex-shrink: 0;
     }
@@ -828,12 +850,14 @@
     }
 
     .ws-topbar {
+      height: var(--topbar-h);
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      padding: 13px 18px;
+      padding: 0 18px;
       border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
     }
 
     .ws-left {
@@ -1111,7 +1135,7 @@
         opacity: 1;
         pointer-events: auto;
       }
-      .ws-topbar { padding: 11px 12px; }
+      .ws-topbar { padding: 0 12px; }
       .ws-body { padding: 12px; }
       .metric-strip {
         grid-template-columns: minmax(0, 1fr);
@@ -1184,37 +1208,41 @@
         <aside class="sidebar" id="sidebar" aria-label="主工作台侧边栏">
           <!-- Layer 2: Mini Icon Rail (visible when collapsed) -->
           <div class="sb-mini-rail" id="miniRail" aria-label="极简图标导航轨">
-            <button type="button" class="mini-rail-btn is-brand" data-mini-view="inbox" data-tip="Lumina Core" aria-label="Lumina Core">LN</button>
-            <button type="button" class="mini-rail-btn" id="miniSearchBtn" data-tip="快速搜索" aria-label="快速搜索">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
-              </svg>
-            </button>
-            <div class="mini-rail-scroll">
-              <button type="button" class="mini-rail-btn active" data-mini-view="inbox" data-tip="收件箱 · 6" aria-label="收件箱 · 6">
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M2.5 9.5h3.2l1.1 1.8h2.4l1.1-1.8h3.2"/>
-                  <rect x="2.5" y="3" width="11" height="10" rx="2"/>
+            <div class="mini-rail-head">
+              <button type="button" class="mini-rail-btn is-brand" data-mini-view="inbox" data-tip="Lumina Core" aria-label="Lumina Core">LN</button>
+            </div>
+            <div class="mini-rail-body">
+              <button type="button" class="mini-rail-btn" id="miniSearchBtn" data-tip="快速搜索" aria-label="快速搜索">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7"></circle>
+                  <line x1="20" y1="20" x2="16.2" y2="16.2"></line>
                 </svg>
               </button>
-              <button type="button" class="mini-rail-btn" data-mini-view="issues" data-tip="迭代需求 · 24" aria-label="迭代需求 · 24">
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <circle cx="8" cy="8" r="5.5"/>
-                  <path d="M8 5.2v3l2 1.2"/>
-                </svg>
-              </button>
-              <button type="button" class="mini-rail-btn" data-mini-view="roadmap" data-tip="季度路线图" aria-label="季度路线图">
-                <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path d="M3 4.5h6M3 8h10M3 11.5h7.5"/>
-                </svg>
-              </button>
-              <span class="mini-rail-sep" aria-hidden="true"></span>
-              <button type="button" class="mini-rail-btn" data-mini-view="deploy" data-tip="发布流水线 · 2" aria-label="发布流水线 · 2">CI</button>
-              <button type="button" class="mini-rail-btn" data-mini-view="agents" data-tip="AI 算力节点" aria-label="AI 算力节点">GPU</button>
-              <button type="button" class="mini-rail-btn" data-mini-view="settings" data-tip="工作区设置" aria-label="工作区设置">CFG</button>
-              <button type="button" class="mini-rail-btn" data-mini-view="audit" data-tip="审计日志" aria-label="审计日志">LOG</button>
-              <button type="button" class="mini-rail-btn" data-mini-view="roles" data-tip="团队权限" aria-label="团队权限">IAM</button>
+              <div class="mini-rail-scroll">
+                <button type="button" class="mini-rail-btn active" data-mini-view="inbox" data-tip="收件箱 · 6" aria-label="收件箱 · 6">
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M2.5 9.5h3.2l1.1 1.8h2.4l1.1-1.8h3.2"/>
+                    <rect x="2.5" y="3" width="11" height="10" rx="2"/>
+                  </svg>
+                </button>
+                <button type="button" class="mini-rail-btn" data-mini-view="issues" data-tip="迭代需求 · 24" aria-label="迭代需求 · 24">
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="8" cy="8" r="5.5"/>
+                    <path d="M8 5.2v3l2 1.2"/>
+                  </svg>
+                </button>
+                <button type="button" class="mini-rail-btn" data-mini-view="roadmap" data-tip="季度路线图" aria-label="季度路线图">
+                  <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M3 4.5h6M3 8h10M3 11.5h7.5"/>
+                  </svg>
+                </button>
+                <span class="mini-rail-sep" aria-hidden="true"></span>
+                <button type="button" class="mini-rail-btn" data-mini-view="deploy" data-tip="发布流水线 · 2" aria-label="发布流水线 · 2">CI</button>
+                <button type="button" class="mini-rail-btn" data-mini-view="agents" data-tip="AI 算力节点" aria-label="AI 算力节点">GPU</button>
+                <button type="button" class="mini-rail-btn" data-mini-view="settings" data-tip="工作区设置" aria-label="工作区设置">CFG</button>
+                <button type="button" class="mini-rail-btn" data-mini-view="audit" data-tip="审计日志" aria-label="审计日志">LOG</button>
+                <button type="button" class="mini-rail-btn" data-mini-view="roles" data-tip="团队权限" aria-label="团队权限">IAM</button>
+              </div>
             </div>
             <div class="mini-rail-foot">
               <span class="mini-rail-sep" aria-hidden="true"></span>
