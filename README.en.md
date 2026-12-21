@@ -77,7 +77,7 @@ npm run test:erp-grid
 
 Open `auk-demo/erp-power-grid-workbench.html` in your browser. The exported file uses Chinese labels. Select **库存查询** → **行内过滤** and enter `=0` under **可用库存**. Expect 4 of 36 rows, then 36 after clearing the filter. The [English demo](https://zlz3907.github.io/ai-ui-kb/templates/erp-power-grid-workbench.html?lang=en) loads translations from the site.
 
-Keep the full HTML for this workflow. The `--snippet` export omits controls the grid needs. To reuse just the filtering logic, see [matchColumnNumericFilter](./adapters/headless/erp-grid-engine.js).
+To embed the grid in an existing page, append `--snippet --with-tokens` to the export command. Paste the snippet into your HTML and link the exported `tokens.css`. To reuse just the filtering logic, see [matchColumnNumericFilter](./adapters/headless/erp-grid-engine.js).
 
 To explore the catalog from another project, use `npx`
 

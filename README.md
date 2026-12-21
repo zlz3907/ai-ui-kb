@@ -118,7 +118,7 @@ npm run test:erp-grid
 
 用浏览器打开 `auk-demo/erp-power-grid-workbench.html`，切到「库存查询」，打开「行内过滤」，在「可用库存」列输入 `=0`。应命中 4 条，清空后恢复 36 条。
 
-这个工作台需要完整 HTML，`--snippet` 会漏掉筛选所需的控件。只需复用数值筛选逻辑时，可直接参考 [matchColumnNumericFilter](./adapters/headless/erp-grid-engine.js)。
+要嵌入现有页面，可在导出命令末尾加上 `--snippet --with-tokens`，将片段放入页面并引入同目录的 `tokens.css`。只需复用数值筛选逻辑时，可直接参考 [matchColumnNumericFilter](./adapters/headless/erp-grid-engine.js)。
 
 其他选型与导出命令
 

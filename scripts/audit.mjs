@@ -201,6 +201,35 @@ const missingReg = regFiles.filter((p) => !fs.existsSync(path.join(ROOT, p)));
 if (missingReg.length) {
   throw new Error(`Missing files referenced in registry.json: ${missingReg.join(', ')}`);
 }
+
+// CLI snippets need the demo's controls even when they live outside main.stage.
+const snippetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-ui-kb-snippets-'));
+function snippetMarkup(html) {
+  return html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, '');
+}
+function markupIds(markup) {
+  return new Set(Array.from(markup.matchAll(/\sid=["']([^"']+)["']/g), (match) => match[1]));
+}
+try {
+  execFileSync(process.execPath, [
+    path.join(ROOT, 'bin/ai-ui-kb.mjs'), 'add', ...regItems.map((item) => item.id),
+    '--snippet', '--dir', snippetDir,
+  ]);
+  for (const item of regItems) {
+    const source = fs.readFileSync(path.join(ROOT, item.file), 'utf8');
+    const snippet = fs.readFileSync(path.join(snippetDir, `${item.id}.snippet.html`), 'utf8');
+    const markup = snippetMarkup(snippet);
+    if (!/<[a-z]/i.test(markup)) throw new Error(`Empty CLI snippet: ${item.id}`);
+    const ids = markupIds(markup);
+    const body = source.match(/<body\b[^>]*>([\s\S]*)<\/body>/i)[1];
+    for (const id of markupIds(snippetMarkup(body))) {
+      if (!ids.has(id)) throw new Error(`CLI snippet ${item.id} lost #${id}`);
+    }
+  }
+} finally {
+  fs.rmSync(snippetDir, { recursive: true, force: true });
+}
+
 // Validate 5-dimension taxonomy coverage across every single item
 const tax = registry.taxonomy || {};
 const validSet = (k) => new Set((tax[k] || []).map((x) => x.id));

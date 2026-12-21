@@ -80,10 +80,11 @@ function resolveItem(items, query) {
 
 function extractSnippet(html) {
   const styleMatch = html.match(/<style[^>]*>([\s\S]*?)<\/style>/i);
-  const mainMatch = html.match(/<main[^>]*class="stage"[^>]*>([\s\S]*?)<\/main>/i);
-  const bodyScriptMatches = [...html.matchAll(/<script>\s*(\(function[\s\S]*?)<\/script>/gi)];
+  const body = html.match(/<body\b[^>]*>([\s\S]*)<\/body>/i);
+  if (!body) throw new Error('Cannot export a snippet without a demo body');
+  const inlineScripts = [...html.matchAll(/<script>\s*(\(function[\s\S]*?)<\/script>/gi)];
 
-  let css = (styleMatch?.[1] || '')
+  const css = (styleMatch?.[1] || '')
     .replace(/\* \{ box-sizing: border-box; margin: 0; padding: 0; \}\s*/g, '')
     .replace(/html,\s*body\s*\{[\s\S]*?\}\s*/g, '')
     .replace(/(^|\n)\s*body\s*\{[\s\S]*?\}\s*/g, '\n')
@@ -92,14 +93,13 @@ function extractSnippet(html) {
     .replace(/\.hint\s*\{[\s\S]*?\}\s*/g, '')
     .trim();
 
-  let markup = (mainMatch?.[1] || '')
+  // Keep other roots and sibling controls, including dialogs bound by the demo script.
+  const markup = body[1]
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+    .replace(/<main\b[^>]*\sclass="stage"[^>]*>([\s\S]*?)<\/main>/i, '$1')
     .replace(/<p class="hint">[\s\S]*?<\/p>/gi, '')
     .trim();
-
-  const auroraMatch = html.match(/<div class="aurora-bg"[\s\S]*?<\/div>\s*<\/div>/i);
-  if (auroraMatch) markup = `${auroraMatch[0]}\n\n${markup}`;
-
-  const js = bodyScriptMatches.map((m) => m[1].trim()).join('\n\n');
+  const js = inlineScripts.map((m) => m[1].trim()).join('\n\n');
 
   return [
     '<!-- ai-ui-kb clean component snippet (html/body shell stripped) -->',
