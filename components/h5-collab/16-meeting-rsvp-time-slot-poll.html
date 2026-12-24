@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-16 · 多人会议时间投票与时段锁定卡 — Meeting Time-Slot Poll &amp; Lock Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-16-meeting-rsvp-time-slot-poll",
+    "num": "CL-16",
+    "category": "h5-collab",
+    "name": "多人会议时间投票与时段锁定卡",
+    "en": "Meeting Time-Slot Poll & Lock Card",
+    "layout": "wide",
+    "stageBg": "#f6f7f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["跨部门评审会候选时间投票与最佳时段推荐", "协同办公日程冲突协调与最终会议锁定", "项目周会全员 RSVP 出勤率矩阵"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["点击「你的投票」行内任意时段在可行 / 待定 / 不可行间循环切换", "实时重算每列参会得分并自动高亮推荐最佳时段", "一键锁定最佳时段发出日程确认状态并支持重新开放投票"],
+    "bestFor": "强调快速决策与清晰可用性矩阵的多人会议排期投票卡片",
+    "avoidWhen": "单人周视图排班与冲突拖放（建议改用 CL-2）",
+    "pairsWith": ["CL-2", "CL-6", "CL-15"],
+    "reusableParts": ["候选时段得分表头 (.slot-head)", "可点击 RSVP 状态矩阵 (.poll-table)", "推荐时段锁定栏 (.lock-bar)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f6f7f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.16));
+      --shadow: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 900px; min-width: 0; }
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .head-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .sub { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .best-pill {
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-lock {
+      appearance: none;
+      border: 0;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .btn-lock { background: #4f46e5; }
+    .btn-lock.is-locked { background: var(--ok-fg); }
+    html[data-theme="dark"] .btn-lock.is-locked { background: #059669; }
+
+    .table-wrap { width: 100%; overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+      table-layout: fixed;
+    }
+    th, td {
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    th:first-child, td:first-child { text-align: left; width: 28%; padding-left: 18px; }
+    th:last-child, td:last-child { padding-right: 18px; }
+    thead th { background: var(--subtle); font-weight: 600; color: var(--ink-2); }
+    thead th.is-best { background: var(--accent-soft); }
+
+    .slot-head { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .slot-name { font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .slot-meta { display: inline-flex; align-items: center; gap: 5px; font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+    .rec-tag {
+      font-family: var(--font-sans);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      white-space: nowrap;
+    }
+
+    td.is-best { background: var(--accent-soft); }
+    tr.is-you td:first-child { font-weight: 700; color: var(--ink); }
+    .person-name { font-size: 13px; color: var(--ink-2); }
+    .person-role { display: block; font-size: 11px; color: var(--muted); font-weight: 400; }
+
+    .state-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 28px;
+      border-radius: 8px;
+      margin: 0 auto;
+    }
+    .st-yes { background: var(--ok-bg); color: var(--ok-fg); }
+    .st-maybe { background: var(--warn-bg); color: var(--warn-fg); }
+    .st-no { background: var(--err-bg); color: var(--err-fg); }
+
+    .vote-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      border-radius: 8px;
+      width: 38px;
+      height: 30px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 120ms ease, background 120ms ease;
+    }
+    .vote-btn:hover { transform: scale(1.05); }
+    .vote-btn.st-yes { background: var(--ok-bg); color: var(--ok-fg); border-color: transparent; }
+    .vote-btn.st-maybe { background: var(--warn-bg); color: var(--warn-fg); border-color: transparent; }
+    .vote-btn.st-no { background: var(--err-bg); color: var(--err-fg); border-color: transparent; }
+
+    .foot-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 12px 18px;
+      background: var(--subtle);
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .legend { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .leg-item { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+    .leg-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .leg-dot.d-yes { background: var(--ok-fg); }
+    .leg-dot.d-maybe { background: var(--warn-fg); }
+    .leg-dot.d-no { background: var(--err-fg); }
+    .status-msg { font-weight: 600; color: var(--ink-2); }
+    .status-msg.is-locked { color: var(--ok-fg); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="多人会议时间投票与时段锁定卡">
+      <header class="top-bar">
+        <div class="head-info">
+          <h1 class="title">Q1 产品架构与排期评审会</h1>
+          <p class="sub">45 分钟 · Asia/Shanghai · 5 位参会人</p>
+        </div>
+        <div class="top-actions">
+          <span class="best-pill" id="bestPill" role="status" aria-live="polite">最佳时段：周四 14:30</span>
+          <button type="button" class="btn-lock" id="lockBtn">锁定最佳时段</button>
+        </div>
+      </header>
+
+      <div class="table-wrap">
+        <table aria-label="候选时间投票矩阵">
+          <thead id="pollHead"></thead>
+          <tbody id="pollBody"></tbody>
+        </table>
+      </div>
+
+      <footer class="foot-bar">
+        <div class="legend">
+          <span class="leg-item"><span class="leg-dot d-yes" aria-hidden="true"></span><span>可行</span></span>
+          <span class="leg-item"><span class="leg-dot d-maybe" aria-hidden="true"></span><span>待定</span></span>
+          <span class="leg-item"><span class="leg-dot d-no" aria-hidden="true"></span><span>不可行</span></span>
+        </div>
+        <span class="status-msg" id="statusMsg" aria-live="polite">点击你的时段格子即可更新投票</span>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const SLOTS = ['周四 10:00', '周四 14:30', '周五 10:30', '周五 15:00'];
+      const ATTENDEES = [
+        { name: '林知行', role: '前端架构', votes: ['yes', 'yes', 'maybe', 'no'] },
+        { name: '苏婉清', role: '产品设计', votes: ['maybe', 'yes', 'yes', 'yes'] },
+        { name: '陈致远', role: '后端负责', votes: ['no', 'yes', 'yes', 'maybe'] },
+        { name: '周明远', role: '交付经理', votes: ['yes', 'yes', 'no', 'yes'] },
+        { name: '你', role: '点击切换投票', you: true, votes: ['maybe', 'yes', 'maybe', 'no'] }
+      ];
+
+      const CYCLE = { yes: 'maybe', maybe: 'no', no: 'yes' };
+      const LABEL = { yes: '可行', maybe: '待定', no: '不可行' };
+      const SVG = {
+        yes: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+        maybe: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="12" x2="18" y2="12"/></svg>',
+        no: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'
+      };
+
+      let locked = false;
+      const pollHead = document.getElementById('pollHead');
+      const pollBody = document.getElementById('pollBody');
+      const bestPill = document.getElementById('bestPill');
+      const lockBtn = document.getElementById('lockBtn');
+      const statusMsg = document.getElementById('statusMsg');
+
+      function computeScores() {
+        return SLOTS.map((_, idx) => ATTENDEES.filter((a) => a.votes[idx] === 'yes').length);
+      }
+
+      function render() {
+        const scores = computeScores();
+        const maxScore = Math.max(...scores);
+        const bestIdx = scores.indexOf(maxScore);
+
+        bestPill.textContent = `最佳时段：${SLOTS[bestIdx]}`;
+        lockBtn.textContent = locked ? '重新开放投票' : '锁定最佳时段';
+        lockBtn.classList.toggle('is-locked', locked);
+        statusMsg.classList.toggle('is-locked', locked);
+        statusMsg.textContent = locked ? `已锁定：${SLOTS[bestIdx]}（等待日历邀请）` : '点击你的时段格子即可更新投票';
+
+        pollHead.innerHTML = `<tr><th>参会人</th>` + SLOTS.map((s, idx) =>
+          `<th class="${idx === bestIdx ? 'is-best' : ''}">` +
+            `<div class="slot-head">` +
+              `<span class="slot-name">${s}</span>` +
+              `<span class="slot-meta"><span>${scores[idx]}/${ATTENDEES.length}</span>` +
+                (idx === bestIdx ? `<span class="rec-tag">推荐</span>` : '') +
+              `</span>` +
+            `</div>` +
+          `</th>`
+        ).join('') + `</tr>`;
+
+        pollBody.innerHTML = ATTENDEES.map((a) =>
+          `<tr class="${a.you ? 'is-you' : ''}">` +
+            `<td><span class="person-name">${a.name}</span><span class="person-role">${a.role}</span></td>` +
+            a.votes.map((v, idx) => {
+              const cls = idx === bestIdx ? ' class="is-best"' : '';
+              if (a.you && !locked) {
+                return `<td${cls}><button type="button" class="vote-btn st-${v}" data-slot="${idx}" aria-label="${SLOTS[idx]} ${LABEL[v]}">${SVG[v]}</button></td>`;
+              }
+              return `<td${cls}><span class="state-badge st-${v}" aria-label="${LABEL[v]}">${SVG[v]}</span></td>`;
+            }).join('') +
+          `</tr>`
+        ).join('');
+
+        pollBody.querySelectorAll('.vote-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.slot);
+            const me = ATTENDEES[ATTENDEES.length - 1];
+            me.votes[idx] = CYCLE[me.votes[idx]];
+            render();
+          });
+        });
+      }
+
+      lockBtn.addEventListener('click', () => {
+        locked = !locked;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

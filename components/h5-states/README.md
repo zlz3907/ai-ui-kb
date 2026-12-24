@@ -1,6 +1,6 @@
-# 系统态与管理原语组件库（`components/h5-states/` · 16 套）
+# 系统态与管理原语组件库（`components/h5-states/` · 17 套）
 
-本目录收录 **16 套零依赖单文件 States, Auth & Admin 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **17 套零依赖单文件 States, Auth & Admin 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -22,3 +22,4 @@
 | **ST-14** | `14-notification-preferences-matrix.html` | **多渠道通知偏好与订阅矩阵**<br>Notification Preferences & Channel Matrix | `linear-minimal` | 明暗双态 | SaaS 账户设置页多渠道通知订阅矩阵、企业审批与运维 P0 告警推送策略配置、免打扰时段与摘要汇总频率管控面板 | 每项事件与渠道组合支持无障碍 switch 开关并实时统计开启项、点击列头渠道名称可批量全开或关闭该渠道所有通知 |
 | **ST-15** | `15-service-status-incident-page.html` | **服务状态与故障公告时间轴**<br>Service Status & Incident Timeline | `linear-minimal` | 明暗双态 | 云平台与 SaaS 公开服务健康状态页、核心接口 30 日可用性监控与 SLA 披露、故障恢复进度与计划维护窗口时间轴 | 切换「模拟降级演练 / 恢复全部正常」实时联动顶部状态横幅与服务状态、切换「订阅状态通知」开关获得即时反馈 |
 | **ST-16** | `16-active-sessions-device-security.html` | **登录会话与受信任设备安全管理**<br>Active Sessions & Device Security | `stripe-fintech` | 明暗双态 | 企业账号中心活跃会话审计、丢失设备远程一键下线与撤销、Passkey / 硬件密钥多因素安全总览 | 单台设备点击「下线」立即注销会话并支持撤销恢复、点击「注销其他设备」展开内联二次确认条 |
+| **ST-17** | `17-feature-flags-rollout-console.html` | **灰度发布与功能开关控制台**<br>Feature Flags & Gradual Rollout Console | `linear-minimal` | 明暗双态 | SaaS 多环境功能开关与按比例放量控制台、新版本灰测回滚与内部白名单定向开启、运维值班紧急降级熔断开关面板 | 在 Production 与 Staging 环境间切换独立开关状态、按全部 / 已开启 / 灰度中过滤功能开关列表 |

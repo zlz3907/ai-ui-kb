@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-16 · Webhook 签名校验与载荷调试器 — Webhook Payload &amp; Signature Tester | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-16-webhook-payload-signature-tester",
+    "num": "ED-16",
+    "category": "h5-editors",
+    "name": "Webhook 签名校验与载荷调试器",
+    "en": "Webhook Payload & Signature Tester",
+    "layout": "wide",
+    "stageBg": "#f6f7f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["支付与身份系统 Webhook HMAC 签名联调验证", "开放平台开发者沙箱回调载荷篡改测试", "事件投递 HTTP 200 / 401 响应模拟检查"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["切换 invoice.paid / order.refunded / scim.updated 事件模板", "编辑 JSON 载荷或签名密钥即时重算摘要头", "开启模拟载荷篡改开关即时触发签名不匹配与 401 响应", "一键复制签名头或模拟发送测试回调"],
+    "bestFor": "Stripe / Clerk 风格的开发者 Webhook 签名验证与载荷调试面板",
+    "avoidWhen": "仅展示静态 API 请求示例（建议改用 ED-2）",
+    "pairsWith": ["ED-13", "ED-15", "ST-8"],
+    "reusableParts": ["JSON 载荷与密钥编辑区 (.editor-pane)", "摘要签名头复制卡片 (.sig-box)", "回调响应模拟状态区 (.resp-box)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f6f7f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.16));
+      --shadow: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button, input, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 940px; min-width: 0; }
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .title-group { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .verify-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .verify-pill.is-bad { background: var(--err-bg); color: var(--err-fg); }
+
+    .top-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .evt-tabs {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .tab-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.09);
+      box-shadow: none;
+    }
+
+    .btn-send {
+      appearance: none;
+      border: 0;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .btn-send { background: #4f46e5; }
+    .btn-send:hover { opacity: 0.92; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+      align-items: stretch;
+    }
+
+    .editor-pane {
+      padding: 15px 18px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+    }
+    .field-label {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    .field-hint { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-weight: 500; }
+
+    .payload-area {
+      width: 100%;
+      min-height: 186px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    .secret-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .tamper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+    }
+    .tamper-label { font-size: 12px; font-weight: 600; color: var(--ink-2); }
+    .switch-btn {
+      appearance: none;
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--border-strong);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 150ms ease;
+    }
+    .switch-btn::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+      transition: transform 150ms ease;
+    }
+    .switch-btn[aria-checked="true"] { background: var(--err-fg); }
+    .switch-btn[aria-checked="true"]::after { transform: translateX(16px); }
+
+    .resp-pane {
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .sig-box, .resp-box {
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .resp-box { flex: 1; }
+    .sig-code {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: var(--ink);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+      overflow-wrap: anywhere;
+      font-variant-numeric: tabular-nums;
+    }
+    .btn-copy {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-copy.is-copied { background: var(--ok-bg); color: var(--ok-fg); border-color: transparent; }
+
+    .status-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ok-fg);
+      font-variant-numeric: tabular-nums;
+    }
+    .status-line.is-bad { color: var(--err-fg); }
+    .resp-json {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 11px;
+      overflow-x: auto;
+      white-space: pre;
+      flex: 1;
+    }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: minmax(0, 1fr); }
+      .editor-pane { border-right: 0; border-bottom: 1px solid var(--border); padding: 14px; }
+      .resp-pane { padding: 14px; }
+      .top-bar { padding: 12px 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="Webhook 签名校验与载荷调试器">
+      <header class="top-bar">
+        <div class="title-group">
+          <h1 class="title">Webhook 签名调试器</h1>
+          <span class="verify-pill" id="verifyPill" role="status" aria-live="polite">签名校验通过</span>
+        </div>
+        <div class="top-tools">
+          <div class="evt-tabs" role="tablist" aria-label="事件类型切换">
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" data-evt="invoice">invoice.paid</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-evt="refund">order.refunded</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-evt="scim">scim.updated</button>
+          </div>
+          <button type="button" class="btn-send" id="sendBtn">发送测试回调</button>
+        </div>
+      </header>
+
+      <div class="grid">
+        <div class="editor-pane">
+          <div class="field-label">
+            <span>事件 JSON 载荷</span>
+            <span class="field-hint">UTF-8 raw body</span>
+          </div>
+          <textarea class="payload-area" id="payloadArea" spellcheck="false" aria-label="事件 JSON 载荷"></textarea>
+
+          <div class="field-label">
+            <span>签名密钥</span>
+            <span class="field-hint">HMAC-SHA256</span>
+          </div>
+          <input type="text" class="secret-input" id="secretInput" value="whsec_live_8f4c9a2e1d70" spellcheck="false" aria-label="签名密钥" />
+
+          <div class="tamper-row">
+            <span class="tamper-label">模拟载荷篡改</span>
+            <button type="button" class="switch-btn" role="switch" aria-checked="false" aria-label="模拟载荷篡改" id="tamperSwitch"></button>
+          </div>
+        </div>
+
+        <aside class="resp-pane" aria-label="签名结果与模拟响应">
+          <div class="sig-box">
+            <div class="field-label">
+              <span>X-Webhook-Signature</span>
+              <button type="button" class="btn-copy" id="copySigBtn">复制签名头</button>
+            </div>
+            <div class="sig-code" id="sigCode"></div>
+          </div>
+
+          <div class="resp-box">
+            <div class="field-label">
+              <span>模拟接收端响应</span>
+              <span class="field-hint" id="respLatency">48 ms</span>
+            </div>
+            <div class="status-line" id="statusLine">
+              <span id="httpCode">HTTP 200 OK</span>
+              <span id="httpDesc">回调已接收</span>
+            </div>
+            <pre class="resp-json" id="respJson"></pre>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const EVENTS = {
+        invoice: '{\n  "id": "evt_20261225_019",\n  "type": "invoice.paid",\n  "data": {\n    "invoiceId": "INV-2026-4810",\n    "amount": 128400,\n    "currency": "CNY"\n  }\n}',
+        refund: '{\n  "id": "evt_20261225_024",\n  "type": "order.refunded",\n  "data": {\n    "orderId": "ORD-90412",\n    "refundAmount": 19800,\n    "reason": "duplicate_charge"\n  }\n}',
+        scim: '{\n  "id": "evt_20261225_031",\n  "type": "scim.updated",\n  "data": {\n    "userId": "usr_88412",\n    "active": true,\n    "role": "engineering"\n  }\n}'
+      };
+
+      const TIMESTAMP = 1798148400;
+      let tampered = false;
+      let sentCount = 0;
+
+      const payloadArea = document.getElementById('payloadArea');
+      const secretInput = document.getElementById('secretInput');
+      const tamperSwitch = document.getElementById('tamperSwitch');
+      const verifyPill = document.getElementById('verifyPill');
+      const sigCode = document.getElementById('sigCode');
+      const copySigBtn = document.getElementById('copySigBtn');
+      const statusLine = document.getElementById('statusLine');
+      const httpCode = document.getElementById('httpCode');
+      const httpDesc = document.getElementById('httpDesc');
+      const respLatency = document.getElementById('respLatency');
+      const respJson = document.getElementById('respJson');
+      const sendBtn = document.getElementById('sendBtn');
+
+      function digestHex(input) {
+        let out = '';
+        for (let r = 0; r < 8; r++) {
+          let h = 2166136261 ^ (r * 2654435761);
+          for (let i = 0; i < input.length; i++) {
+            h ^= input.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+          }
+          out += (h >>> 0).toString(16).padStart(8, '0');
+        }
+        return out;
+      }
+
+      function render() {
+        const raw = `${TIMESTAMP}.${secretInput.value.trim()}.${payloadArea.value}`;
+        const sig = digestHex(raw);
+        sigCode.textContent = `t=${TIMESTAMP},v1=${sig}`;
+
+        verifyPill.classList.toggle('is-bad', tampered);
+        verifyPill.textContent = tampered ? '签名不匹配' : '签名校验通过';
+        statusLine.classList.toggle('is-bad', tampered);
+
+        if (tampered) {
+          httpCode.textContent = 'HTTP 401 Unauthorized';
+          httpDesc.textContent = '拒绝投递';
+          respLatency.textContent = '12 ms';
+          respJson.textContent = JSON.stringify({
+            ok: false,
+            error: 'invalid_signature',
+            attempt: sentCount || 1
+          }, null, 2);
+        } else {
+          httpCode.textContent = 'HTTP 200 OK';
+          httpDesc.textContent = '回调已接收';
+          respLatency.textContent = '48 ms';
+          respJson.textContent = JSON.stringify({
+            ok: true,
+            verified: true,
+            attempt: sentCount || 1
+          }, null, 2);
+        }
+      }
+
+      document.querySelectorAll('[data-evt]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-evt]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          payloadArea.value = EVENTS[btn.dataset.evt];
+          render();
+        });
+      });
+
+      payloadArea.addEventListener('input', render);
+      secretInput.addEventListener('input', render);
+
+      tamperSwitch.addEventListener('click', () => {
+        tampered = !tampered;
+        tamperSwitch.setAttribute('aria-checked', String(tampered));
+        render();
+      });
+
+      sendBtn.addEventListener('click', () => {
+        sentCount++;
+        render();
+      });
+
+      let copyTimer = null;
+      copySigBtn.addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(sigCode.textContent).catch(() => {});
+        }
+        copySigBtn.classList.add('is-copied');
+        copySigBtn.textContent = '已复制';
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copySigBtn.classList.remove('is-copied');
+          copySigBtn.textContent = '复制签名头';
+        }, 1600);
+      });
+
+      payloadArea.value = EVENTS.invoice;
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

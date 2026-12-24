@@ -1,6 +1,6 @@
-# 编辑器与代码画布组件库（`components/h5-editors/` · 15 套）
+# 编辑器与代码画布组件库（`components/h5-editors/` · 16 套）
 
-本目录收录 **15 套零依赖单文件 Editors & Code Canvas 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **16 套零依赖单文件 Editors & Code Canvas 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -21,3 +21,4 @@
 | **ED-13** | `13-rest-api-playground-inspector.html` | **API 请求调试与响应检视器**<br>REST API Playground & Inspector | `linear-minimal` | 明暗双态 | 开发者文档与开放平台在线 API 调试台、SaaS Webhook / REST 接口联调工作台、企业内网接口状态、响应头与耗时排查面板 | 切换 3 组真实接口预设与 GET/POST/PUT/DELETE 方法色标、勾选启用或禁用 Query Params 与 Headers 参数行并同步 URL |
 | **ED-14** | `14-env-secrets-dotenv-editor.html` | **环境变量与密钥配置编辑器**<br>Environment Variables & Secrets Editor | `linear-minimal` | 明暗双态 | 云部署控制台环境变量与加密密钥管理、Production / Preview / Development 多环境作用域隔离、批量粘贴 .env 文本解析导入与单行脱敏复制 | 切换全部 / Production / Preview / Development 环境筛选标签、行内显示/隐藏密钥明文、一键复制与删除 |
 | **ED-15** | `15-cron-schedule-expression-builder.html` | **Cron 定时表达式可视化构建器**<br>Cron Schedule Expression Builder | `linear-minimal` | 明暗双态 | CI/CD 定时构建与数据同步任务调度配置、报表订阅与财务结账定时任务创建、运维备份窗口与巡检策略可视化校验 | 实时双向同步 Cron 表达式与分/时/日/月/周 5 段输入框、一键套用 5 组常用预设模板并实时校验语法 |
+| **ED-16** | `16-webhook-payload-signature-tester.html` | **Webhook 签名校验与载荷调试器**<br>Webhook Payload & Signature Tester | `linear-minimal` | 明暗双态 | 支付与身份系统 Webhook HMAC 签名联调验证、开放平台开发者沙箱回调载荷篡改测试、事件投递 HTTP 200 / 401 响应模拟检查 | 切换 invoice.paid / order.refunded / scim.updated 事件模板、编辑 JSON 载荷或签名密钥即时重算摘要头 |

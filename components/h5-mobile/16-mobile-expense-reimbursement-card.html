@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MB-16 · 移动端报销票据识别与提交卡 — Mobile Expense Receipt &amp; Claim Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "mb-16-mobile-expense-reimbursement-card",
+    "num": "MB-16",
+    "category": "h5-mobile",
+    "name": "移动端报销票据识别与提交卡",
+    "en": "Mobile Expense Receipt & Claim Card",
+    "layout": "card",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-bento",
+    "scenarios": ["企业差旅费移动端拍照 OCR 票据识别报销", "企微/钉钉审批流发起前的发票验真与科目归类", "员工快速提交高铁票、酒店水单与餐费报销单"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["切换高铁票 / 差旅酒店 / 商务餐费实时更新 OCR 识别字段", "点选费用科目与成本中心胶囊即时绑定归属部门", "点击提交报销审批切换至已提交状态并支持撤回修改"],
+    "bestFor": "移动端 OA、费控报销与出差审批场景的票据核验提交卡片",
+    "avoidWhen": "桌面端多行发票台账批量审核（建议改用 TPL-18）",
+    "pairsWith": ["MB-13", "MB-14", "TPL-18"],
+    "reusableParts": ["票据 OCR 验真摘要卡 (.ocr-card)", "科目与成本中心胶囊组 (.pill-group)", "吸底提交与撤回操作栏 (.cta-bar)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #2563eb);
+      --accent-soft: var(--kb-accent-soft, rgba(37, 99, 235, 0.1));
+      --btn-bg: #2563eb;
+      --btn-done-bg: #059669;
+      --focus: var(--kb-focus-ring, #2563eb);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 18px 40px -16px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #60a5fa);
+      --accent-soft: var(--kb-accent-soft, rgba(96, 165, 250, 0.16));
+      --btn-bg: #2563eb;
+      --btn-done-bg: #059669;
+      --focus: var(--kb-focus-ring, #60a5fa);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 24px 52px -18px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 14px 12px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .sheet {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .sheet-head {
+      padding: 14px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .sheet-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .ocr-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      font-size: 11px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .rcp-tabs {
+      margin: 0 16px 12px;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 3px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 29px;
+      padding: 0 6px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .tab-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.09);
+      box-shadow: none;
+    }
+
+    .ocr-card {
+      margin: 0 16px 14px;
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .ocr-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .ocr-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .ocr-merchant-wrap { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .ocr-merchant { font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ocr-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .amount-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border-strong);
+    }
+    .amount-val {
+      font-family: var(--font-mono);
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+    }
+    .amount-tax { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .meta-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sec { padding: 0 16px 12px; display: flex; flex-direction: column; gap: 7px; }
+    .sec-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 7px; }
+    .opt-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .opt-pill[aria-pressed="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .cta-bar {
+      padding: 12px 16px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .btn-submit {
+      appearance: none;
+      border: 0;
+      width: 100%;
+      height: 40px;
+      border-radius: 11px;
+      background: var(--btn-bg);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 160ms ease, opacity 140ms ease;
+    }
+    .btn-submit:hover { opacity: 0.94; }
+    .btn-submit.is-done { background: var(--btn-done-bg); }
+    .status-note {
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      min-height: 16px;
+    }
+    .status-note.is-done { color: var(--ok-fg); font-weight: 600; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="sheet" aria-label="移动端报销票据识别与提交卡">
+    <header class="sheet-head">
+      <h1 class="sheet-title">报销票据核验</h1>
+      <span class="ocr-pill" role="status">发票验真 99.2%</span>
+    </header>
+
+    <div class="rcp-tabs" role="tablist" aria-label="选择票据类型">
+      <button type="button" class="tab-btn" role="tab" aria-selected="true" data-rcp="rail">高铁票</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-rcp="hotel">差旅酒店</button>
+      <button type="button" class="tab-btn" role="tab" aria-selected="false" data-rcp="meal">商务餐费</button>
+    </div>
+
+    <section class="ocr-card" aria-label="识别票面信息">
+      <div class="ocr-top">
+        <span class="ocr-ico" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M8 10h8"/><path d="M8 14h5"/></svg>
+        </span>
+        <div class="ocr-merchant-wrap">
+          <span class="ocr-merchant" id="rcpMerchant">中国铁路电子客票</span>
+          <span class="ocr-sub" id="rcpDetail">上海虹桥 → 杭州东 · G7507</span>
+        </div>
+      </div>
+      <div class="amount-row">
+        <span class="amount-val" id="rcpAmount">¥73.00</span>
+        <span class="amount-tax" id="rcpTax">含税 ¥6.03</span>
+      </div>
+      <div class="meta-line">
+        <span id="rcpCode">No. 2631208841</span>
+        <span id="rcpDate">2026-12-24</span>
+      </div>
+    </section>
+
+    <div class="sec">
+      <span class="sec-label">费用科目</span>
+      <div class="pill-group" id="catGroup" role="group" aria-label="费用科目">
+        <button type="button" class="opt-pill" aria-pressed="true" data-cat="rail">差旅交通</button>
+        <button type="button" class="opt-pill" aria-pressed="false" data-cat="hotel">酒店住宿</button>
+        <button type="button" class="opt-pill" aria-pressed="false" data-cat="meal">业务招待</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <span class="sec-label">成本中心</span>
+      <div class="pill-group" id="ccGroup" role="group" aria-label="成本中心">
+        <button type="button" class="opt-pill" aria-pressed="true" data-cc="rd">华东研发中心</button>
+        <button type="button" class="opt-pill" aria-pressed="false" data-cc="cs">大客户交付部</button>
+      </div>
+    </div>
+
+    <footer class="cta-bar">
+      <button type="button" class="btn-submit" id="submitBtn">提交报销审批</button>
+      <p class="status-note" id="statusNote" aria-live="polite">验真结果已自动关联月度预算额度</p>
+    </footer>
+  </main>
+
+  <script>
+    (() => {
+      const RECEIPTS = {
+        rail: { merchant: '中国铁路电子客票', detail: '上海虹桥 → 杭州东 · G7507', amount: '¥73.00', tax: '含税 ¥6.03', code: 'No. 2631208841', date: '2026-12-24' },
+        hotel: { merchant: '杭州滨江亚朵酒店', detail: '行政大床房 · 1 晚含早', amount: '¥548.00', tax: '含税 ¥31.02', code: 'No. 2633019482', date: '2026-12-23' },
+        meal: { merchant: '静安商务简餐', detail: '客户方案沟通工作餐 · 3 人', amount: '¥286.00', tax: '含税 ¥16.19', code: 'No. 2631775210', date: '2026-12-22' }
+      };
+
+      let submitted = false;
+      const rcpMerchant = document.getElementById('rcpMerchant');
+      const rcpDetail = document.getElementById('rcpDetail');
+      const rcpAmount = document.getElementById('rcpAmount');
+      const rcpTax = document.getElementById('rcpTax');
+      const rcpCode = document.getElementById('rcpCode');
+      const rcpDate = document.getElementById('rcpDate');
+      const submitBtn = document.getElementById('submitBtn');
+      const statusNote = document.getElementById('statusNote');
+
+      function resetSubmit() {
+        submitted = false;
+        submitBtn.classList.remove('is-done');
+        submitBtn.textContent = '提交报销审批';
+        statusNote.classList.remove('is-done');
+        statusNote.textContent = '验真结果已自动关联月度预算额度';
+      }
+
+      document.querySelectorAll('[data-rcp]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.rcp;
+          const d = RECEIPTS[key];
+          document.querySelectorAll('[data-rcp]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          document.querySelectorAll('[data-cat]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.cat === key)));
+          rcpMerchant.textContent = d.merchant;
+          rcpDetail.textContent = d.detail;
+          rcpAmount.textContent = d.amount;
+          rcpTax.textContent = d.tax;
+          rcpCode.textContent = d.code;
+          rcpDate.textContent = d.date;
+          resetSubmit();
+        });
+      });
+
+      document.querySelectorAll('[data-cat]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-cat]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          if (submitted) resetSubmit();
+        });
+      });
+
+      document.querySelectorAll('[data-cc]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('[data-cc]').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+          if (submitted) resetSubmit();
+        });
+      });
+
+      submitBtn.addEventListener('click', () => {
+        if (submitted) {
+          resetSubmit();
+          return;
+        }
+        submitted = true;
+        submitBtn.classList.add('is-done');
+        submitBtn.textContent = '已提交至财务审批';
+        statusNote.classList.add('is-done');
+        statusNote.textContent = '点击按钮可撤回并修改票据归属';
+      });
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
