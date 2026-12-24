@@ -327,8 +327,9 @@ if (ghostTokenErrors.length) {
 
 // Permanent boutique craft gates (anti-AI-slop, zero cliché brands, zero chrome emojis, zero personal names)
 const CLICHE_BRAND_RE = /\b(?:Lumina|Nexus|Acme)\b|星曜|北辰|青川/i;
-const CHROME_EMOJI_RE = /[🖥🤖🔒🔔🖼🌐📄📐📎🎙🎉🖨]/u;
+const CHROME_EMOJI_RE = /[🖥🤖🔒🔔🖼🌐📄📐📎🎙🎉🖨⏳]/u;
 const PERSONAL_NAME_RE = /钟理智|钟立志|Lizhi|zlz@/i;
+const GENERIC_COPY_RE = /\b(?:Lorem ipsum|John Doe|Jane Doe|foo@bar|example\.com)\b/i;
 const craftErrors = [];
 for (const it of regItems) {
   const src = fs.readFileSync(path.join(ROOT, it.file), 'utf8');
@@ -339,6 +340,7 @@ for (const it of regItems) {
     craftErrors.push(`${it.file}: native OS emoji used as UI chrome`);
   }
   if (PERSONAL_NAME_RE.test(src)) craftErrors.push(`${it.file}: personal name/email detected`);
+  if (GENERIC_COPY_RE.test(src)) craftErrors.push(`${it.file}: generic placeholder copy detected`);
   const itemStyle = src.match(/<style[^>]*>([\s\S]*?)<\/style>/i)?.[1] || '';
   if (/outline\s*:\s*(?:none|0)\b/i.test(itemStyle)) {
     craftErrors.push(`${it.file}: outline: none/0 forbidden (WCAG 2.4.7)`);
@@ -372,7 +374,7 @@ for (const loc of localesConfig.locales) {
 if (craftErrors.length) {
   throw new Error(`Boutique craft & WCAG 2.4.7 gate failures:\n  - ${craftErrors.slice(0, 20).join('\n  - ')}`);
 }
-console.log(`✓ Boutique craft & WCAG 2.4.7 gates passed (all ${regItems.length} demos: 0 cliché brands, 0 chrome emojis, 0 personal names, 0 outline:none, 0 dead dark selectors, 100% :focus-visible, reduced-motion & ARIA)`);
+console.log(`✓ Boutique craft & WCAG 2.4.7 gates passed (all ${regItems.length} demos: 0 cliché brands, 0 chrome emojis, 0 personal names, 0 generic copy, 0 outline:none, 0 dead dark selectors, 100% :focus-visible, reduced-motion & ARIA)`);
 console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy + ${nonSourceLocales.length} locale metadata pack(s) verified`);
 
 // 5. Real Headless Chrome Multi-Viewport Visual Overflow, Wrap & Dark-Mode Audit
