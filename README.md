@@ -9,9 +9,9 @@
 
 [English guide](./README.en.md) · [Live demos in English](https://zlz3907.github.io/ai-ui-kb/?lang=en#overview) · [中文展墙](https://zlz3907.github.io/ai-ui-kb/?lang=zh#overview) · [Agent Skill](./skills/ai-ui-kb/SKILL.md) · [llms.txt](./llms.txt)
 
-**Give your coding agent a working example and a test it can run.** Explore 276 demos, inspect the HTML, and adapt the interactions to your project.
+**Give your coding agent a working example and a test it can run.** Explore 280 demos, inspect the HTML, and adapt the interactions to your project.
 
-选一个可以直接操作的界面，把源码和验收条件一起交给 AI。这里有 255 个组件范例和 21 套整页模板，覆盖企业后台、AI 应用和移动端。
+选一个可以直接操作的界面，把源码和验收条件一起交给 AI。这里有 259 个组件范例和 21 套整页模板，覆盖企业后台、AI 应用和移动端。
 
 ### 试一试，找出库存为零的 4 条记录
 
@@ -29,7 +29,7 @@
 
 ## 核心亮点
 
-- **276 个可运行范例**覆盖 13 类组件和 21 套整页模板。大部分支持明暗切换，部分驾驶舱采用固定暗色主题。可在[快速上手](https://zlz3907.github.io/ai-ui-kb/?lang=zh#quickstart)中按场景试用。
+- **280 个可运行范例**覆盖 13 类组件和 21 套整页模板。大部分支持明暗切换，部分驾驶舱采用固定暗色主题。可在[快速上手](https://zlz3907.github.io/ai-ui-kb/?lang=zh#quickstart)中按场景试用。
 - **5 维行业/受众受控标签体系 & 一句话项目选型**：`registry.json` 内置 **行业领域（8 类）× 受众角色（5 类）× 终端形态（4 类）× 信息密度（3 类）× 视觉流派（8 类）** 标准标签字典及每套组件的 `bestFor / avoidWhen / pairsWith / reusableParts`，支持展墙多维秒筛、CLI `--industry / --audience / --platform` 精准过滤与全局 Agent Skill 一句话选型。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
@@ -51,19 +51,19 @@ ai-ui-kb/
 │   └── anti-patterns.md                 # Do / Don't 正反对照规范
 ├── interactions/                        # 02 Interactions：移动端 H5 工程规范
 │   └── mobile-h5-patterns.md            # 防滚动误触按压、rAF 3D 扫光、Safari 毛玻璃兜底
-├── components/                          # 03 Components：255 套零依赖精选基准件（13 大深度类目）
+├── components/                          # 03 Components：259 套零依赖精选基准件（13 大深度类目）
 │   ├── h5-cards/                        # 18 套流行风格与商业卡片
 │   ├── motion-fx/                       # 21 套潮流微交互与空间动效
 │   ├── h5-forms/                        # 26 套全谱系表单与日期输入（含 FM-23 16 运算符 Filter Editor、FM-26 IP/CIDR 白名单）
 │   ├── data-viz/                        # 31 套多维表格与可视化（含 DV-25 分组汇总表、DV-30 区域占比、DV-31 SLO 错误预算）
-│   ├── h5-controls/                     # 17 套高质感按钮与精密物理控件（长按确认/双滑块/旋钮/外观密度/画布缩放工具栏）
+│   ├── h5-controls/                     # 18 套高质感按钮与精密物理控件（双滑块/外观密度/画布缩放/BI 时间对比条）
 │   ├── h5-ai/                           # 21 套 AI-Native 组件（思考流/Diff审阅/RAG切片/脱敏护栏预览）
-│   ├── h5-overlays/                     # 17 套手势弹层与反馈（阻尼抽屉/玻璃菜单/灵动岛/批量导出/协作者权限分享）
+│   ├── h5-overlays/                     # 18 套手势弹层与反馈（阻尼抽屉/灵动岛/批量导出/权限分享/Cookie 偏好）
 │   ├── h5-navigation/                   # 18 套导航与布局容器（悬浮 Dock/可折叠侧栏/三栏文档壳/初始化引导侧轨）
 │   ├── h5-states/                       # 18 套系统态与管理原语（空态/Passkey/RBAC/灰度功能开关/数据留存隐私卡）
 │   ├── h5-editors/                      # 17 套编辑器与代码画布（Markdown/Diff/SQL/Cron/Webhook 签名/GraphQL 调试）
-│   ├── h5-commerce/                     # 17 套计费交易与财资（席位报价/收银台/换汇/发票/账单历史/算力点数充值）
-│   ├── h5-collab/                       # 17 套协同办公与看板（看板/排班/OKR树/值班轮换/会议投票/上线签核清单）
+│   ├── h5-commerce/                     # 18 套计费交易与财资（收银台/换汇/账单历史/点数充值/席位增值结算）
+│   ├── h5-collab/                       # 18 套协同办公与看板（看板/OKR树/值班轮换/上线签核/PR 合并门禁）
 │   └── h5-mobile/                       # 17 套移动 H5 原生手势（卡叠/PIN键盘/外勤打卡/报销票据/多人分账结算）
 ├── templates/                           # 04 Templates：21 套高辨识度旗舰业务整页
 │   ├── fey-financial-cockpit.html       # TPL-1 Fey 精密暗夜金融终端驾驶舱

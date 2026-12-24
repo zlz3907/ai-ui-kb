@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-18 · 隐私与 Cookie 偏好设置弹窗 — Privacy &amp; Cookie Preferences Modal | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-18-cookie-consent-preferences-modal",
+    "num": "OV-18",
+    "category": "h5-overlays",
+    "name": "隐私与 Cookie 偏好设置弹窗",
+    "en": "Privacy & Cookie Preferences Modal",
+    "layout": "wide",
+    "stageBg": "#eef1f5",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["B2B SaaS 官网与国际站 GDPR / PIPL 隐私合规授权弹窗", "用户随时修改遥测、个性化与归因 Cookie 分类偏好", "企业信任中心嵌入透明化数据收集类别开关面板"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["必要安全与会话保持锁定启用态，不可关闭", "独立切换产品性能、体验个性化与营销归因三类开关", "点击仅保留必要、保存当前偏好或全部接受即时更新启用数与状态提示"],
+    "bestFor": "需要兼顾合规透明与清晰操作层级的隐私 Cookie 偏好对话框",
+    "avoidWhen": "仅含单行底部通知条的轻量提示（建议改用 OV-11）",
+    "pairsWith": ["ST-18", "OV-13", "CD-18"],
+    "reusableParts": ["隐私盾牌标题栏 (.modal-head)", "可锁定分类开关清单 (.pref-list)", "三按钮合规操作底栏 (.modal-foot)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef1f5);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .modal {
+      width: 100%;
+      max-width: 620px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .head-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+    .head-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .head-left h1 { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .head-sub { font-size: 12px; color: var(--muted); }
+    .comp-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pref-list {
+      padding: 14px 20px 16px;
+      display: grid;
+      gap: 9px;
+    }
+    .pref-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+    .pref-copy { min-width: 0; flex: 1; }
+    .pref-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .pref-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
+
+    .locked-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .switch {
+      appearance: none;
+      position: relative;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 140ms ease, background 140ms ease;
+    }
+    .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+    .switch[aria-checked="true"]::after { transform: translateX(16px); background: #ffffff; }
+    html[data-theme="dark"] .switch[aria-checked="true"]::after { background: #090b10; }
+
+    .modal-foot {
+      padding: 13px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .foot-status {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .foot-status[data-ok="true"] { color: var(--ok-fg); font-weight: 600; }
+    .foot-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+
+    .btn-primary, .btn-secondary {
+      appearance: none;
+      height: 33px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-primary {
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .btn-primary:not(:disabled) { color: #090b10; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-secondary {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+    }
+    .btn-secondary:hover { background: var(--hover); color: var(--ink); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="modal" role="dialog" aria-modal="true" aria-labelledby="cookieTitle">
+    <header class="modal-head">
+      <div class="head-left">
+        <span class="head-ico" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </span>
+        <div>
+          <h1 id="cookieTitle">隐私与 Cookie 偏好设置</h1>
+          <div class="head-sub">自主管理本地存储与数据遥测权限</div>
+        </div>
+      </div>
+      <span class="comp-pill">GDPR / PIPL</span>
+    </header>
+
+    <div class="pref-list" role="group" aria-label="Cookie 权限类别">
+      <div class="pref-row">
+        <div class="pref-copy">
+          <div class="pref-title">必要安全与会话</div>
+          <div class="pref-desc">用于身份校验、CSRF 防护与基础路由状态，不可禁用</div>
+        </div>
+        <span class="locked-pill">始终启用</span>
+      </div>
+      <div class="pref-row">
+        <div class="pref-copy">
+          <div class="pref-title">产品性能与遥测</div>
+          <div class="pref-desc">采集匿名渲染耗时与错误堆栈，用于持续优化稳定性</div>
+        </div>
+        <button type="button" class="switch" role="switch" data-key="perf" aria-checked="true" aria-label="产品性能与遥测"></button>
+      </div>
+      <div class="pref-row">
+        <div class="pref-copy">
+          <div class="pref-title">界面体验个性化</div>
+          <div class="pref-desc">记住深浅色主题、语言偏好与侧栏折叠布局状态</div>
+        </div>
+        <button type="button" class="switch" role="switch" data-key="prefs" aria-checked="true" aria-label="界面体验个性化"></button>
+      </div>
+      <div class="pref-row">
+        <div class="pref-copy">
+          <div class="pref-title">营销归因与广告</div>
+          <div class="pref-desc">衡量活动落地页来源效果，绝不向第三方出售个人数据</div>
+        </div>
+        <button type="button" class="switch" role="switch" data-key="mkt" aria-checked="false" aria-label="营销归因与广告"></button>
+      </div>
+    </div>
+
+    <footer class="modal-foot">
+      <span class="foot-status" id="statusText" role="status" aria-live="polite">已启用 3 / 4 类偏好</span>
+      <div class="foot-actions">
+        <button type="button" class="btn-secondary" id="essentialBtn">仅保留必要</button>
+        <button type="button" class="btn-secondary" id="saveBtn">保存偏好</button>
+        <button type="button" class="btn-primary" id="acceptAllBtn">全部接受</button>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const state = { perf: true, prefs: true, mkt: false };
+      const switches = Array.from(document.querySelectorAll('.switch[data-key]'));
+      const statusText = document.getElementById('statusText');
+      const essentialBtn = document.getElementById('essentialBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const acceptAllBtn = document.getElementById('acceptAllBtn');
+
+      function render(msg, ok) {
+        switches.forEach((sw) => sw.setAttribute('aria-checked', String(state[sw.dataset.key])));
+        const count = 1 + Object.values(state).filter(Boolean).length;
+        statusText.dataset.ok = ok ? 'true' : 'false';
+        statusText.textContent = msg || `已启用 ${count} / 4 类偏好`;
+      }
+
+      switches.forEach((sw) => sw.addEventListener('click', () => {
+        const k = sw.dataset.key;
+        state[k] = !state[k];
+        render('', false);
+      }));
+
+      essentialBtn.addEventListener('click', () => {
+        state.perf = false; state.prefs = false; state.mkt = false;
+        render('已仅保留必要安全 Cookie', true);
+      });
+
+      saveBtn.addEventListener('click', () => {
+        render('当前隐私偏好已保存', true);
+      });
+
+      acceptAllBtn.addEventListener('click', () => {
+        state.perf = true; state.prefs = true; state.mkt = true;
+        render('已全部接受 4 / 4 类偏好', true);
+      });
+
+      render('', false);
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

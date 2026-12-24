@@ -1,6 +1,6 @@
-# 动效按钮与微控件组件库（`components/h5-controls/` · 17 套）
+# 动效按钮与微控件组件库（`components/h5-controls/` · 18 套）
 
-本目录收录 **17 套零依赖单文件 Buttons & Controls 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **18 套零依赖单文件 Buttons & Controls 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -23,3 +23,4 @@
 | **CT-15** | `15-inline-audio-waveform-player.html` | **精密音频波形与纪要联动播放条**<br>Precision Audio Waveform & Transcript Bar | `braun-industrial` | 明暗双态 | 会议录音回放与纪要时间戳联动、AI 语音质检与客服工单音频定位、播客/培训课程精密波形进度条控件 | 播放/暂停按钮推进时间轴与波形染色进度（纯本地模拟播放）、点击 36 根任意波形柱或 ±10s 按钮即时跳转播放位置 |
 | **CT-16** | `16-theme-density-appearance-popover.html` | **界面外观与排版密度控制面板**<br>Appearance & Density Control Panel | `linear-minimal` | 明暗双态 | 企业工作台个性化外观与品牌主色切换面板、高密度报表与宽敞阅读视图间一键切换排版密度、设计系统 Token 调试与 CSS 变量实时导出控件 | 切换 5 组通过 WCAG 校验的强调色色板并即时渲染右侧预览、分别调节排版密度（32/40/48px）、圆角尺度（4/10/16px）与正文字号（13/14/15px） |
 | **CT-17** | `17-segmented-zoom-canvas-toolbar.html` | **画布悬浮缩放与工具栏底座**<br>Floating Canvas Zoom & Tool Dock | `linear-minimal` | 明暗双态 | 在线白板、流程画布与低代码编辑器的悬浮操作条、原型设计工具底部缩放步进与网格吸附控制、GIS 地图与大图审阅台的多工具模式切换底座 | 点击或使用快捷键 V/H/R/L/C 切换 5 种画布工具、通过缩放加减步进、100% 重置与适应画布按钮实时缩放中央线框 |
+| **CT-18** | `18-date-preset-compare-range-bar.html` | **BI 时间区间与同比对比工具条**<br>BI Date Range & Comparison Control Bar | `stripe-fintech` | 明暗双态 | BI 报表与经营看板顶部的快捷时间窗与对比期切换、SaaS 营收分析页切换环比上期与同比去年增幅口径、多时区运营团队统一核对统计周期起止日期 | 在 7D / 30D / 90D / QTD / YTD 五个快捷时间窗间切换、切换环比上期、同比去年或关闭对比实时刷新起止日期 |

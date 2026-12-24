@@ -1,6 +1,6 @@
-# 计费交易与财资组件库（`components/h5-commerce/` · 17 套）
+# 计费交易与财资组件库（`components/h5-commerce/` · 18 套）
 
-本目录收录 **17 套零依赖单文件 Commerce & Billing 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **18 套零依赖单文件 Commerce & Billing 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -23,3 +23,4 @@
 | **CM-15** | `15-billing-history-invoice-table.html` | **订阅账单记录与发票批量下载**<br>Subscription Billing History & Invoice Table | `stripe-fintech` | 明暗双态 | SaaS 账户计费中心历史账单列表、企业财务年度发票检索与批量打包下载、待结算账单模拟支付与开票抬头管理 | 支持年份、状态胶囊及发票号关键字实时联动筛选、顶部实时统计年度实付总额、已开具发票数与待结算账单 |
 | **CM-16** | `16-enterprise-quote-signoff-card.html` | **企业年度报价单与在线签署确认卡**<br>Enterprise Quote-to-Order & Sign-Off Card | `swiss-editorial` | 明暗双态 | B2B SaaS 年度框架报价与采购审批、可选增值服务实时重算未税/增值税/含税总额、客户在线确认签署与签署回执归档 | 勾选或取消「7×24 专属技术支持包」实时重算小计、6% 增值税与合同总额、输入签署人姓名并点击「确认条款并签署」切换至已签署生效态 |
 | **CM-17** | `17-credit-topup-auto-recharge-card.html` | **算力点数充值与自动续充卡**<br>Credits Top-Up & Auto-Recharge Card | `stripe-fintech` | 明暗双态 | AI API 平台与云厂商的 Token 算力额度预充值、SaaS 短信、存储或流水线分钟数的自动补量策略、企业账户余额预警阈值与月度封顶控费设置 | 在 4 档算力充值包间切换并实时刷新底部确认金额按钮、开关自动续充规则并在三档触发阈值间点选 |
+| **CM-18** | `18-enterprise-seat-addon-checkout-card.html` | **企业席位与增值模块订阅结算卡**<br>Seat & Add-On Subscription Summary Card | `stripe-fintech` | 明暗双态 | B2B SaaS 企业版席位扩容与增值能力按需选购结算、年付折扣与月付灵活切换实时计算节省总额、管理员自助勾选 SSO、客户成功与高并发 API 配额包 | 按月付或年付省 20% 切换实时重算席位单价与总计、通过加减步进或快捷档位调整席位数（5–200 席） |

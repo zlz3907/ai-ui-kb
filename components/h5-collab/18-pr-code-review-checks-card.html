@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-18 · PR 代码评审与 CI 门禁合并卡 — PR Code Review &amp; CI Checks Gate Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-18-pr-code-review-checks-card",
+    "num": "CL-18",
+    "category": "h5-collab",
+    "name": "PR 代码评审与 CI 门禁合并卡",
+    "en": "PR Code Review & CI Checks Gate Card",
+    "layout": "wide",
+    "stageBg": "#eef1f5",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["研发协作平台 Pull Request 评审状态与合并门禁面板", "自动化测试、类型检查与安全扫描 CI 结果追踪", "多评审人会签与失败检查一键重跑后解锁合并"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["点击两位评审人胶囊切换已批准或待评审会签状态", "点击失败的视觉回归检查右侧重跑按钮即时切换为通过", "所有评审人批准且 4/4 CI 通过后自动解锁合并至主分支按钮", "完成合并后显示已合并徽章并支持一键重置演示"],
+    "bestFor": "需要明确呈现评审人会签与 CI 阻塞项的研发合并门禁卡片",
+    "avoidWhen": "仅展示发布说明正文（建议改用 CL-15）",
+    "pairsWith": ["CL-17", "ED-02", "TPL-05"],
+    "reusableParts": ["评审人会签胶囊栏 (.reviewer-row)", "CI 检查状态与重跑清单 (.checks-list)", "门禁解锁合并底栏 (.card-foot)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef1f5);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .card {
+      width: 100%;
+      max-width: 650px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .card-head {
+      padding: 15px 20px 13px;
+      border-bottom: 1px solid var(--border);
+      display: grid;
+      gap: 7px;
+    }
+    .head-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pr-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 0;
+    }
+    .state-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .state-pill[data-state="ready"], .state-pill[data-state="merged"] {
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+    }
+    .branch-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .card-body { padding: 14px 20px 16px; display: grid; gap: 13px; }
+
+    .reviewer-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sec-label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+    .rev-pills { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .rev-btn {
+      appearance: none;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .rev-btn[aria-pressed="true"] {
+      background: var(--ok-bg);
+      border-color: var(--ok-fg);
+      color: var(--ok-fg);
+    }
+
+    .checks-list { display: grid; gap: 6px; }
+    .chk-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+    .chk-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .chk-dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .chk-dot[data-fail="true"] { background: var(--err-bg); color: var(--err-fg); }
+    .chk-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .chk-right { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+    .chk-time { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .rerun-btn {
+      appearance: none;
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .rerun-btn:hover { background: var(--hover); color: var(--ink); }
+
+    .card-foot {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .foot-msg { font-size: 12px; color: var(--muted); min-width: 0; }
+    .foot-msg[data-ok="true"] { color: var(--ok-fg); font-weight: 600; }
+    .foot-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .link-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      padding: 4px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .link-btn:hover { color: var(--ink); background: var(--hover); }
+    .merge-btn {
+      appearance: none;
+      height: 35px;
+      padding: 0 15px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .merge-btn:not(:disabled) { color: #090b10; }
+    .merge-btn:disabled {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      color: var(--muted);
+      cursor: not-allowed;
+    }
+    html[data-theme="dark"] .merge-btn:disabled { color: var(--muted); }
+    .merge-btn[data-merged="true"] { background: var(--ok-fg); border-color: var(--ok-fg); color: #ffffff; }
+    html[data-theme="dark"] .merge-btn[data-merged="true"] { color: #090b10; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card" aria-label="PR 代码评审与 CI 门禁合并卡">
+    <header class="card-head">
+      <div class="head-top">
+        <div class="pr-title">#418 账单导出支持多币种精度与并发限流</div>
+        <span class="state-pill" id="statePill" data-state="blocked">等待门禁</span>
+      </div>
+      <div class="branch-pill">feat/ledger-v3 → main</div>
+    </header>
+
+    <div class="card-body">
+      <div class="reviewer-row">
+        <span class="sec-label">代码评审会签</span>
+        <div class="rev-pills">
+          <button type="button" class="rev-btn" data-rev="r1" aria-pressed="true">陈明远 · 已批准</button>
+          <button type="button" class="rev-btn" data-rev="r2" aria-pressed="false">苏晓琳 · 待评审</button>
+        </div>
+      </div>
+
+      <div class="checks-list" id="checksList" role="group" aria-label="CI 检查项"></div>
+    </div>
+
+    <footer class="card-foot">
+      <span class="foot-msg" id="footMsg" role="status" aria-live="polite">需全部评审人批准且 4 项检查通过</span>
+      <div class="foot-actions">
+        <button type="button" class="link-btn" id="resetBtn">重置演示</button>
+        <button type="button" class="merge-btn" id="mergeBtn" disabled>合并至主分支</button>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const INITIAL_CHECKS = [
+        { id: 'c1', name: '单元测试 (412/412)', time: '28s', ok: true },
+        { id: 'c2', name: '静态类型检查', time: '14s', ok: true },
+        { id: 'c3', name: '安全依赖扫描', time: '19s', ok: true },
+        { id: 'c4', name: '视觉回归巡检', time: '42s', ok: false }
+      ];
+      let checks = INITIAL_CHECKS.map((x) => ({ ...x }));
+      const revs = { r1: true, r2: false };
+      let merged = false;
+
+      const checksList = document.getElementById('checksList');
+      const statePill = document.getElementById('statePill');
+      const footMsg = document.getElementById('footMsg');
+      const mergeBtn = document.getElementById('mergeBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const revBtns = Array.from(document.querySelectorAll('.rev-btn'));
+
+      function render() {
+        revBtns.forEach((b) => {
+          const k = b.dataset.rev;
+          const approved = revs[k];
+          b.setAttribute('aria-pressed', String(approved));
+          if (k === 'r1') b.textContent = approved ? '陈明远 · 已批准' : '陈明远 · 待评审';
+          else b.textContent = approved ? '苏晓琳 · 已批准' : '苏晓琳 · 待评审';
+        });
+
+        checksList.innerHTML = '';
+        checks.forEach((c) => {
+          const row = document.createElement('div');
+          row.className = 'chk-row';
+          const left = document.createElement('div');
+          left.className = 'chk-left';
+          const dot = document.createElement('span');
+          dot.className = 'chk-dot';
+          dot.dataset.fail = String(!c.ok);
+          dot.setAttribute('aria-hidden', 'true');
+          dot.innerHTML = c.ok
+            ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+            : '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+          const nm = document.createElement('span');
+          nm.className = 'chk-name';
+          nm.textContent = c.name;
+          left.append(dot, nm);
+
+          const right = document.createElement('div');
+          right.className = 'chk-right';
+          const tm = document.createElement('span');
+          tm.className = 'chk-time';
+          tm.textContent = c.time;
+          right.appendChild(tm);
+          if (!c.ok) {
+            const rerun = document.createElement('button');
+            rerun.type = 'button';
+            rerun.className = 'rerun-btn';
+            rerun.textContent = '重跑检查';
+            rerun.addEventListener('click', () => {
+              c.ok = true;
+              c.time = '39s';
+              render();
+            });
+            right.appendChild(rerun);
+          }
+          row.append(left, right);
+          checksList.appendChild(row);
+        });
+
+        const allRev = revs.r1 && revs.r2;
+        const allChecks = checks.every((c) => c.ok);
+        const ready = allRev && allChecks;
+
+        if (merged) {
+          statePill.dataset.state = 'merged';
+          statePill.textContent = '已合并';
+          footMsg.dataset.ok = 'true';
+          footMsg.textContent = '已合并至 main 分支';
+          mergeBtn.disabled = true;
+          mergeBtn.dataset.merged = 'true';
+          mergeBtn.textContent = '已合并';
+        } else if (ready) {
+          statePill.dataset.state = 'ready';
+          statePill.textContent = '可合并';
+          footMsg.dataset.ok = 'true';
+          footMsg.textContent = '门禁全部通过，可以合并';
+          mergeBtn.disabled = false;
+          mergeBtn.dataset.merged = 'false';
+          mergeBtn.textContent = '合并至主分支';
+        } else {
+          statePill.dataset.state = 'blocked';
+          statePill.textContent = '等待门禁';
+          footMsg.dataset.ok = 'false';
+          footMsg.textContent = '需全部评审人批准且 4 项检查通过';
+          mergeBtn.disabled = true;
+          mergeBtn.dataset.merged = 'false';
+          mergeBtn.textContent = '合并至主分支';
+        }
+      }
+
+      revBtns.forEach((b) => b.addEventListener('click', () => {
+        if (merged) return;
+        const k = b.dataset.rev;
+        revs[k] = !revs[k];
+        render();
+      }));
+
+      mergeBtn.addEventListener('click', () => {
+        if (revs.r1 && revs.r2 && checks.every((c) => c.ok)) {
+          merged = true;
+          render();
+        }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        checks = INITIAL_CHECKS.map((x) => ({ ...x }));
+        revs.r1 = true;
+        revs.r2 = false;
+        merged = false;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
