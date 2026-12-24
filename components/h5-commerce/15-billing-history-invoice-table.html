@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-15 · 订阅账单记录与发票批量下载 — Subscription Billing History &amp; Invoice Table | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-15-billing-history-invoice-table",
+    "num": "CM-15",
+    "category": "h5-commerce",
+    "name": "订阅账单记录与发票批量下载",
+    "en": "Subscription Billing History & Invoice Table",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-fintech",
+    "scenarios": ["SaaS 账户计费中心历史账单列表", "企业财务年度发票检索与批量打包下载", "待结算账单模拟支付与开票抬头管理"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["支持年份、状态胶囊及发票号关键字实时联动筛选", "顶部实时统计年度实付总额、已开具发票数与待结算账单", "勾选多笔发票弹出批量操作条并模拟打包 PDF 下载", "支持待支付账单在线结算模拟及单张 PDF 回执提示"],
+    "bestFor": "Stripe 风格 B2B 订阅中心、财务对账台与企业自助开票门户",
+    "avoidWhen": "仅展示单张可打印 A4 发票纸面排版（建议改用 CM-13）",
+    "pairsWith": ["CM-13", "CM-6", "TPL-6"],
+    "reusableParts": ["年度计费 KPI 与抬头栏 (.kpi-row)", "可筛选多选账单表 (.inv-table)", "选中态底部批量操作条 (.batch-bar)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.17));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.09));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.17));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.15));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.16));
+      --shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 16px;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; }
+
+    :where(button, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 980px; min-width: 0; }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .kpi-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+    }
+    .kpi-cell { padding: 14px 18px; min-width: 0; }
+    .kpi-cell + .kpi-cell { border-left: 1px solid var(--border); }
+    .kpi-k { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .kpi-v { margin-top: 4px; font-family: var(--font-mono); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .kpi-v.warn { color: var(--warn-fg); }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 12px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tool-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .seg {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      height: 26px;
+      padding: 0 9px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .seg-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+
+    .filter-pills { display: inline-flex; gap: 5px; flex-wrap: wrap; }
+    .f-pill {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .f-pill.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .search-inp {
+      height: 30px;
+      width: 210px;
+      max-width: 100%;
+      min-width: 0;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .search-inp::placeholder { color: var(--muted); }
+
+    .entity-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      flex-wrap: wrap;
+    }
+    .entity-info { min-width: 0; overflow-wrap: anywhere; }
+    .entity-tag { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); margin-left: 6px; }
+
+    /* Table */
+    .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
+    .inv-table { width: 100%; min-width: 620px; border-collapse: collapse; font-size: 12.5px; }
+    .inv-table thead th {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border-strong);
+      background: var(--surface);
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .inv-table th.chk-col, .inv-table td.chk-col { width: 42px; padding-left: 18px; text-align: center; }
+    .inv-table th.num, .inv-table td.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .inv-table th.act-col, .inv-table td.act-col { text-align: right; padding-right: 18px; white-space: nowrap; }
+    .inv-table tbody td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    .inv-table tbody tr:last-child td { border-bottom: 0; }
+    .inv-table tbody tr:hover { background: var(--hover); }
+    .inv-table tbody tr.is-sel { background: var(--accent-soft); }
+    .chk { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; vertical-align: middle; }
+    .inv-id { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .inv-plan { font-weight: 600; color: var(--ink); }
+    .inv-period { font-size: 11px; color: var(--muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
+
+    .st-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .st-pill.paid { background: var(--ok-bg); color: var(--ok-fg); }
+    .st-pill.due { background: var(--warn-bg); color: var(--warn-fg); }
+    .st-pill.refunded { background: var(--err-bg); color: var(--err-fg); }
+
+    .act-btn {
+      height: 27px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .act-btn:hover { background: var(--hover); color: var(--ink); }
+    .act-btn.pay { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .empty-row { text-align: center; padding: 28px 16px; color: var(--muted); font-size: 12.5px; }
+
+    .batch-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--ink);
+      color: var(--surface);
+      font-size: 12px;
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+    .batch-bar[hidden] { display: none; }
+    .batch-btns { display: flex; gap: 7px; flex-wrap: wrap; }
+    .batch-btn {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid rgba(255, 255, 255, 0.28);
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .batch-btn.primary { background: var(--surface); color: var(--ink); border-color: var(--surface); }
+
+    .toast-foot {
+      padding: 8px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .kpi-row { grid-template-columns: minmax(0, 1fr); }
+      .kpi-cell + .kpi-cell { border-left: 0; border-top: 1px solid var(--border); }
+      .search-inp { width: 100%; }
+      .toolbar, .entity-bar, .batch-bar, .toast-foot { padding-left: 14px; padding-right: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="订阅账单记录与发票表">
+      <div class="kpi-row" aria-live="polite">
+        <div class="kpi-cell"><div class="kpi-k">实付总额（当前筛选）</div><div class="kpi-v" id="kpiPaid">¥0.00</div></div>
+        <div class="kpi-cell"><div class="kpi-k">已开具发票</div><div class="kpi-v" id="kpiCount">0 张</div></div>
+        <div class="kpi-cell"><div class="kpi-k">待结算账单</div><div class="kpi-v warn" id="kpiDue">¥0.00</div></div>
+      </div>
+
+      <div class="toolbar">
+        <div class="tool-left">
+          <div class="seg" role="group" aria-label="账单年份">
+            <button type="button" class="seg-btn active" data-year="2026">2026</button>
+            <button type="button" class="seg-btn" data-year="2025">2025</button>
+            <button type="button" class="seg-btn" data-year="ALL">全部</button>
+          </div>
+          <div class="filter-pills" role="group" aria-label="账单状态">
+            <button type="button" class="f-pill active" data-st="ALL">全部状态</button>
+            <button type="button" class="f-pill" data-st="paid">已支付</button>
+            <button type="button" class="f-pill" data-st="due">待支付</button>
+            <button type="button" class="f-pill" data-st="refunded">已退款</button>
+          </div>
+        </div>
+        <input type="search" class="search-inp" id="searchInp" aria-label="搜索发票号或套餐" placeholder="搜索发票号或套餐..." />
+      </div>
+
+      <div class="entity-bar">
+        <div class="entity-info"><strong>开票抬头：</strong><span id="entityName">华东精工制造有限公司</span><span class="entity-tag">91320594MA1X••••8Q</span></div>
+        <span id="entityType">增值税专用发票 (6%)</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="inv-table">
+          <thead>
+            <tr>
+              <th class="chk-col"><input type="checkbox" class="chk" id="selectAllChk" aria-label="全选当前发票" /></th>
+              <th>发票编号</th>
+              <th>订阅套餐与周期</th>
+              <th>状态</th>
+              <th class="num">金额 (CNY)</th>
+              <th class="act-col">操作</th>
+            </tr>
+          </thead>
+          <tbody id="invBody"></tbody>
+        </table>
+      </div>
+
+      <div class="batch-bar" id="batchBar" hidden>
+        <span id="batchText">已选 0 张发票</span>
+        <div class="batch-btns">
+          <button type="button" class="batch-btn" id="clearSelBtn">取消选择</button>
+          <button type="button" class="batch-btn primary" id="zipBtn">批量打包 PDF</button>
+        </div>
+      </div>
+
+      <div class="toast-foot" id="toastFoot" aria-live="polite">点击勾选多笔账单可一键打包下载 PDF 电子发票归档包</div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var INVOICES = [
+        { id: 'INV-2026-1208', year: '2026', plan: '企业版 · 40 席位', period: '2026-12-01 ~ 12-31', amount: 14800, status: 'due' },
+        { id: 'INV-2026-1102', year: '2026', plan: '企业版 · 40 席位', period: '2026-11-01 ~ 11-30', amount: 14800, status: 'paid' },
+        { id: 'INV-2026-1015', year: '2026', plan: 'AI 算力增量包 (200M)', period: '2026-10-15 按量结算', amount: 6400, status: 'paid' },
+        { id: 'INV-2026-0901', year: '2026', plan: '企业版 · 32 席位', period: '2026-09-01 ~ 09-30', amount: 11840, status: 'paid' },
+        { id: 'INV-2026-0819', year: '2026', plan: '重复席位折算退费', period: '2026-08-19 差额退款', amount: -1480, status: 'refunded' },
+        { id: 'INV-2025-1201', year: '2025', plan: '企业版 · 24 席位', period: '2025-12-01 ~ 12-31', amount: 8880, status: 'paid' }
+      ];
+
+      var STATUS_LBL = { paid: '已支付', due: '待支付', refunded: '已退款' };
+      var year = '2026', st = 'ALL', query = '';
+      var selected = {};
+
+      var bodyEl = document.getElementById('invBody');
+      var kpiPaid = document.getElementById('kpiPaid');
+      var kpiCount = document.getElementById('kpiCount');
+      var kpiDue = document.getElementById('kpiDue');
+      var selectAllChk = document.getElementById('selectAllChk');
+      var batchBar = document.getElementById('batchBar');
+      var batchText = document.getElementById('batchText');
+      var toastFoot = document.getElementById('toastFoot');
+
+      function fmtMoney(n) {
+        var sign = n < 0 ? '-' : '';
+        return sign + '¥' + Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function filtered() {
+        var q = query.trim().toLowerCase();
+        return INVOICES.filter(function (inv) {
+          if (year !== 'ALL' && inv.year !== year) return false;
+          if (st !== 'ALL' && inv.status !== st) return false;
+          if (q && inv.id.toLowerCase().indexOf(q) === -1 && inv.plan.toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+      }
+
+      function render() {
+        var rows = filtered();
+        var paidSum = 0, dueSum = 0;
+        rows.forEach(function (inv) {
+          if (inv.status === 'paid' || inv.status === 'refunded') paidSum += inv.amount;
+          if (inv.status === 'due') dueSum += inv.amount;
+        });
+        kpiPaid.textContent = fmtMoney(paidSum);
+        kpiCount.textContent = rows.length + ' 张';
+        kpiDue.textContent = fmtMoney(dueSum);
+
+        if (!rows.length) {
+          bodyEl.innerHTML = '<tr><td colspan="6" class="empty-row">当前筛选条件下暂无账单记录</td></tr>';
+        } else {
+          bodyEl.innerHTML = rows.map(function (inv) {
+            var chk = !!selected[inv.id];
+            var act = inv.status === 'due'
+              ? '<button type="button" class="act-btn pay" data-pay="' + inv.id + '">立即结算</button>'
+              : '<button type="button" class="act-btn" data-pdf="' + inv.id + '">下载 PDF</button>';
+            return '<tr class="' + (chk ? 'is-sel' : '') + '">' +
+              '<td class="chk-col"><input type="checkbox" class="chk row-chk" data-id="' + inv.id + '"' + (chk ? ' checked' : '') + ' aria-label="' + inv.id + '" /></td>' +
+              '<td><span class="inv-id">' + inv.id + '</span></td>' +
+              '<td><div class="inv-plan">' + inv.plan + '</div><div class="inv-period">' + inv.period + '</div></td>' +
+              '<td><span class="st-pill ' + inv.status + '">' + STATUS_LBL[inv.status] + '</span></td>' +
+              '<td class="num">' + fmtMoney(inv.amount) + '</td>' +
+              '<td class="act-col">' + act + '</td>' +
+              '</tr>';
+          }).join('');
+        }
+
+        var selRows = INVOICES.filter(function (inv) { return selected[inv.id]; });
+        selectAllChk.checked = rows.length > 0 && rows.every(function (inv) { return selected[inv.id]; });
+        if (selRows.length) {
+          var selSum = selRows.reduce(function (s, r) { return s + r.amount; }, 0);
+          batchBar.hidden = false;
+          batchText.textContent = '已选 ' + selRows.length + ' 张 · 合计 ' + fmtMoney(selSum);
+        } else {
+          batchBar.hidden = true;
+        }
+      }
+
+      document.querySelectorAll('[data-year]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          year = b.dataset.year;
+          document.querySelectorAll('[data-year]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-st]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          st = b.dataset.st;
+          document.querySelectorAll('[data-st]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          render();
+        });
+      });
+
+      document.getElementById('searchInp').addEventListener('input', function (e) {
+        query = e.target.value;
+        render();
+      });
+
+      selectAllChk.addEventListener('change', function () {
+        var rows = filtered();
+        rows.forEach(function (r) { selected[r.id] = selectAllChk.checked; });
+        render();
+      });
+
+      bodyEl.addEventListener('change', function (e) {
+        if (!e.target.classList.contains('row-chk')) return;
+        selected[e.target.dataset.id] = e.target.checked;
+        render();
+      });
+
+      bodyEl.addEventListener('click', function (e) {
+        var pdfBtn = e.target.closest('[data-pdf]');
+        if (pdfBtn) {
+          toastFoot.textContent = '已生成 ' + pdfBtn.dataset.pdf + '.pdf（演示模式未触发真实下载）';
+          return;
+        }
+        var payBtn = e.target.closest('[data-pay]');
+        if (payBtn) {
+          var inv = INVOICES.find(function (x) { return x.id === payBtn.dataset.pay; });
+          if (inv) {
+            inv.status = 'paid';
+            toastFoot.textContent = '已完成模拟结算：' + inv.id + ' (' + fmtMoney(inv.amount) + ')';
+            render();
+          }
+        }
+      });
+
+      document.getElementById('clearSelBtn').addEventListener('click', function () {
+        selected = {};
+        render();
+      });
+
+      document.getElementById('zipBtn').addEventListener('click', function () {
+        var ids = Object.keys(selected).filter(function (k) { return selected[k]; });
+        toastFoot.textContent = '已打包 ' + ids.length + ' 份 PDF 电子发票归档包（invoices-bundle.zip）';
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

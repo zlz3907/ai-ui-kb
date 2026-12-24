@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ST-14 · 多渠道通知偏好与订阅矩阵 — Notification Preferences &amp; Channel Matrix | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "st-14-notification-preferences-matrix",
+    "num": "ST-14",
+    "category": "h5-states",
+    "name": "多渠道通知偏好与订阅矩阵",
+    "en": "Notification Preferences & Channel Matrix",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["SaaS 账户设置页多渠道通知订阅矩阵", "企业审批与运维 P0 告警推送策略配置", "免打扰时段与摘要汇总频率管控面板"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["每项事件与渠道组合支持无障碍 switch 开关并实时统计开启项", "点击列头渠道名称可批量全开或关闭该渠道所有通知", "配置免打扰时段与实时/每小时/每日早报推送频率", "变更后自动出现未保存状态条，支持保存偏好与恢复默认"],
+    "bestFor": "需要精细管理站内信、邮件、企微机器人及 Webhook 多通道推送的 B 端设置页",
+    "avoidWhen": "仅含单个消息开关的极简个人资料卡",
+    "pairsWith": ["NV-14", "OV-9", "ST-6"],
+    "reusableParts": ["列头可批量开关的通知矩阵表 (.pref-table)", "免打扰与汇总频率工具条 (.dnd-strip)", "无障碍滑动开关原语 (.sw-btn)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.17));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.09));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.17));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.15));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 16px;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 960px; min-width: 0; }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .head-title { min-width: 0; }
+    h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+    .sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .head-actions { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; flex-shrink: 0; }
+    .count-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn:hover { background: var(--hover); color: var(--ink); }
+    .btn.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    .dnd-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 20px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .dnd-left { display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 600; color: var(--ink); }
+    .dnd-time { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .seg {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .seg-btn {
+      height: 26px;
+      padding: 0 9px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .seg-btn.active { background: var(--ink); color: var(--surface); }
+
+    /* Table */
+    .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
+    .pref-table { width: 100%; min-width: 580px; border-collapse: collapse; font-size: 12.5px; }
+    .pref-table thead th {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border-strong);
+      background: var(--surface);
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    .pref-table thead th:first-child { text-align: left; padding-left: 20px; width: 42%; color: var(--muted); }
+    .col-toggle {
+      border: 0;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+    .col-toggle:hover { background: var(--hover); color: var(--accent); }
+
+    .grp-row td {
+      padding: 7px 20px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+    .pref-table tbody tr.ev-row td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      vertical-align: middle;
+    }
+    .pref-table tbody tr.ev-row td:first-child { text-align: left; padding-left: 20px; }
+    .pref-table tbody tr.ev-row:last-child td { border-bottom: 0; }
+    .ev-name { font-weight: 650; color: var(--ink); }
+    .ev-desc { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+
+    /* Accessible Switch */
+    .sw-btn {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      transition: background 160ms ease, border-color 160ms ease;
+      flex-shrink: 0;
+    }
+    .sw-btn[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+    .sw-knob {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.28);
+      transform: translateX(0);
+      transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+    }
+    html[data-theme="dark"] .sw-btn { border-color: rgba(255, 255, 255, 0.22); }
+    html[data-theme="dark"] .sw-btn[aria-checked="true"] { border-color: var(--accent); }
+    html[data-theme="dark"] .sw-btn[aria-checked="false"] .sw-knob { background: #cbd5e1; }
+    .sw-btn[aria-checked="true"] .sw-knob { transform: translateX(16px); }
+
+    .foot-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .foot-state { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; color: var(--muted); }
+    .foot-state.dirty { color: var(--warn-fg); }
+    .foot-state.saved { color: var(--ok-fg); }
+    .state-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    .foot-btns { display: flex; gap: 7px; flex-wrap: wrap; }
+
+    @media (max-width: 640px) {
+      .head, .dnd-strip, .foot-bar { padding: 12px 14px; }
+      .pref-table thead th:first-child,
+      .pref-table tbody tr.ev-row td:first-child,
+      .grp-row td { padding-left: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="多渠道通知偏好矩阵">
+      <header class="head">
+        <div class="head-title">
+          <h1>通知偏好与推送渠道</h1>
+          <p class="sub">点击列头渠道名称可快速批量切换整列订阅状态</p>
+        </div>
+        <div class="head-actions">
+          <span class="count-pill" id="activePill" aria-live="polite">已开启 13 / 20 项</span>
+          <button type="button" class="btn" id="muteAllBtn">静音全部</button>
+          <button type="button" class="btn" id="resetBtn">恢复默认</button>
+        </div>
+      </header>
+
+      <div class="dnd-strip">
+        <div class="dnd-left">
+          <button type="button" class="sw-btn" id="dndSwitch" role="switch" aria-checked="true" aria-label="免打扰时段开关"><span class="sw-knob"></span></button>
+          <span>免打扰时段</span>
+          <span class="dnd-time">22:00 – 08:00</span>
+        </div>
+        <div class="seg" role="group" aria-label="汇总频率">
+          <button type="button" class="seg-btn active" data-freq="rt">实时推送</button>
+          <button type="button" class="seg-btn" data-freq="hr">每小时汇总</button>
+          <button type="button" class="seg-btn" data-freq="day">每日早报</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="pref-table">
+          <thead>
+            <tr>
+              <th>事件类型</th>
+              <th><button type="button" class="col-toggle" data-col="0">站内信</button></th>
+              <th><button type="button" class="col-toggle" data-col="1">邮件</button></th>
+              <th><button type="button" class="col-toggle" data-col="2">企微机器人</button></th>
+              <th><button type="button" class="col-toggle" data-col="3">Webhook</button></th>
+            </tr>
+          </thead>
+          <tbody id="matrixBody"></tbody>
+        </table>
+      </div>
+
+      <footer class="foot-bar">
+        <span class="foot-state" id="footState" aria-live="polite"><span class="state-dot" aria-hidden="true"></span><span id="footText">当前配置已同步</span></span>
+        <div class="foot-btns">
+          <button type="button" class="btn primary" id="saveBtn">保存偏好</button>
+        </div>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var CHANNELS = ['站内信', '邮件', '企微机器人', 'Webhook'];
+      var DEFAULT_ROWS = [
+        { grp: '业务审批与单据', id: 'approval', name: '审批待办提醒', desc: '有新采购单、报销或变更等待您的签批', ch: [true, true, true, false] },
+        { grp: '业务审批与单据', id: 'budget', name: '预算超支预警', desc: '部门月度实际支出达到预算 85% 阈值', ch: [true, true, true, true] },
+        { grp: '业务审批与单据', id: 'invoice', name: '发票开具完成', desc: '电子专票已验真并生成 PDF 归档链接', ch: [true, true, false, false] },
+        { grp: '系统与安全', id: 'p0', name: '生产告警 P0', desc: '核心网关错误率突增或节点失联', ch: [true, false, true, true] },
+        { grp: '系统与安全', id: 'login', name: '新设备登录提醒', desc: '检测到异地 IP 或未信任终端访问账户', ch: [true, true, false, false] }
+      ];
+
+      var rows = JSON.parse(JSON.stringify(DEFAULT_ROWS));
+      var dnd = true;
+      var freq = 'rt';
+      var dirty = false;
+
+      var bodyEl = document.getElementById('matrixBody');
+      var activePill = document.getElementById('activePill');
+      var dndSwitch = document.getElementById('dndSwitch');
+      var footState = document.getElementById('footState');
+      var footText = document.getElementById('footText');
+
+      function setDirty(flag, msg) {
+        dirty = flag;
+        footState.className = 'foot-state ' + (flag ? 'dirty' : 'saved');
+        footText.textContent = msg || (flag ? '有未保存的偏好更改' : '当前配置已同步');
+      }
+
+      function render() {
+        var onCount = 0;
+        var lastGrp = '';
+        var html = '';
+        rows.forEach(function (r, rIdx) {
+          if (r.grp !== lastGrp) {
+            lastGrp = r.grp;
+            html += '<tr class="grp-row"><td colspan="5">' + r.grp + '</td></tr>';
+          }
+          html += '<tr class="ev-row"><td><div class="ev-name">' + r.name + '</div><div class="ev-desc">' + r.desc + '</div></td>';
+          r.ch.forEach(function (on, cIdx) {
+            if (on) onCount++;
+            html += '<td><button type="button" class="sw-btn" role="switch" aria-checked="' + (on ? 'true' : 'false') +
+              '" aria-label="' + r.name + ' · ' + CHANNELS[cIdx] + '" data-r="' + rIdx + '" data-c="' + cIdx + '"><span class="sw-knob"></span></button></td>';
+          });
+          html += '</tr>';
+        });
+        bodyEl.innerHTML = html;
+        activePill.textContent = '已开启 ' + onCount + ' / ' + (rows.length * 4) + ' 项';
+        dndSwitch.setAttribute('aria-checked', dnd ? 'true' : 'false');
+        document.querySelectorAll('[data-freq]').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.freq === freq);
+        });
+      }
+
+      bodyEl.addEventListener('click', function (e) {
+        var sw = e.target.closest('.sw-btn');
+        if (!sw) return;
+        var r = Number(sw.dataset.r), c = Number(sw.dataset.c);
+        rows[r].ch[c] = !rows[r].ch[c];
+        setDirty(true);
+        render();
+      });
+
+      document.querySelectorAll('.col-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var c = Number(btn.dataset.col);
+          var allOn = rows.every(function (r) { return r.ch[c]; });
+          rows.forEach(function (r) { r.ch[c] = !allOn; });
+          setDirty(true);
+          render();
+        });
+      });
+
+      dndSwitch.addEventListener('click', function () {
+        dnd = !dnd;
+        setDirty(true);
+        render();
+      });
+
+      document.querySelectorAll('[data-freq]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          freq = btn.dataset.freq;
+          setDirty(true);
+          render();
+        });
+      });
+
+      document.getElementById('muteAllBtn').addEventListener('click', function () {
+        rows.forEach(function (r) { r.ch = [false, false, false, false]; });
+        setDirty(true);
+        render();
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', function () {
+        rows = JSON.parse(JSON.stringify(DEFAULT_ROWS));
+        dnd = true;
+        freq = 'rt';
+        setDirty(false, '已恢复默认推荐配置');
+        render();
+      });
+
+      document.getElementById('saveBtn').addEventListener('click', function () {
+        setDirty(false, dirty ? '已保存最新推送偏好' : '配置已为最新状态');
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

@@ -9,9 +9,9 @@
 
 [English guide](./README.en.md) · [Live demos in English](https://zlz3907.github.io/ai-ui-kb/?lang=en#overview) · [中文展墙](https://zlz3907.github.io/ai-ui-kb/?lang=zh#overview) · [Agent Skill](./skills/ai-ui-kb/SKILL.md) · [llms.txt](./llms.txt)
 
-**Give your coding agent a working example and a test it can run.** Explore 230 demos, inspect the HTML, and adapt the interactions to your project.
+**Give your coding agent a working example and a test it can run.** Explore 234 demos, inspect the HTML, and adapt the interactions to your project.
 
-选一个可以直接操作的界面，把源码和验收条件一起交给 AI。这里有 215 个组件范例和 15 套整页模板，覆盖企业后台、AI 应用和移动端。
+选一个可以直接操作的界面，把源码和验收条件一起交给 AI。这里有 219 个组件范例和 15 套整页模板，覆盖企业后台、AI 应用和移动端。
 
 ### 试一试，找出库存为零的 4 条记录
 
@@ -29,7 +29,7 @@
 
 ## 核心亮点
 
-- **230 个可运行范例**覆盖 13 类组件和 15 套整页模板。大部分支持明暗切换，部分驾驶舱采用固定暗色主题。可在[快速上手](https://zlz3907.github.io/ai-ui-kb/?lang=zh#quickstart)中按场景试用。
+- **234 个可运行范例**覆盖 13 类组件和 15 套整页模板。大部分支持明暗切换，部分驾驶舱采用固定暗色主题。可在[快速上手](https://zlz3907.github.io/ai-ui-kb/?lang=zh#quickstart)中按场景试用。
 - **5 维行业/受众受控标签体系 & 一句话项目选型**：`registry.json` 内置 **行业领域（8 类）× 受众角色（5 类）× 终端形态（4 类）× 信息密度（3 类）× 视觉流派（8 类）** 标准标签字典及每套组件的 `bestFor / avoidWhen / pairsWith / reusableParts`，支持展墙多维秒筛、CLI `--industry / --audience / --platform` 精准过滤与全局 Agent Skill 一句话选型。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
@@ -51,7 +51,7 @@ ai-ui-kb/
 │   └── anti-patterns.md                 # Do / Don't 正反对照规范
 ├── interactions/                        # 02 Interactions：移动端 H5 工程规范
 │   └── mobile-h5-patterns.md            # 防滚动误触按压、rAF 3D 扫光、Safari 毛玻璃兜底
-├── components/                          # 03 Components：215 套零依赖精选基准件（13 大深度类目）
+├── components/                          # 03 Components：219 套零依赖精选基准件（13 大深度类目）
 │   ├── h5-cards/                        # 14 套流行风格与商业卡片
 │   ├── motion-fx/                       # 20 套潮流微交互与空间动效
 │   ├── h5-forms/                        # 23 套全谱系表单与日期输入（含 FM-23 16 运算符树状 Filter Editor）

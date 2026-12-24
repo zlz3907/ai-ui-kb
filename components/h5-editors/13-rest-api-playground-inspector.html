@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-13 · API 请求调试与响应检视器 — REST API Playground &amp; Inspector | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-13-rest-api-playground-inspector",
+    "num": "ED-13",
+    "category": "h5-editors",
+    "name": "API 请求调试与响应检视器",
+    "en": "REST API Playground & Inspector",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["开发者文档与开放平台在线 API 调试台", "SaaS Webhook / REST 接口联调工作台", "企业内网接口状态、响应头与耗时排查面板"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-status-info-fg","--kb-status-info-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["切换 3 组真实接口预设与 GET/POST/PUT/DELETE 方法色标", "勾选启用或禁用 Query Params 与 Headers 参数行并同步 URL", "点击发送模拟真实网络延迟并返回 JSON、响应头与耗时瀑布", "一键复制完整 cURL 命令并实时反馈复制状态"],
+    "bestFor": "需要零依赖嵌入开发者文档、API 门户或运维后台的轻量在线请求调试器",
+    "avoidWhen": "仅需静态展示单段接口示例代码（建议改用 ED-2）",
+    "pairsWith": ["ED-2", "ED-3", "ST-8"],
+    "reusableParts": ["方法选择与 URL 请求条 (.req-bar)", "双栏请求/响应检视壳层 (.split-pane)", "CSS 耗时瀑布条 (.wf-list)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.17));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.09));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --info-fg: var(--kb-status-info-fg, #1d4ed8);
+      --info-bg: var(--kb-status-info-soft, rgba(37, 99, 235, 0.11));
+      --syn-key: #1d4ed8;
+      --syn-str: #047857;
+      --syn-num: #b45309;
+      --syn-bool: #6d28d9;
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.17));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.14));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.16));
+      --info-fg: var(--kb-status-info-fg, #60a5fa);
+      --info-bg: var(--kb-status-info-soft, rgba(96, 165, 250, 0.15));
+      --syn-key: #93c5fd;
+      --syn-str: #6ee7b7;
+      --syn-num: #fcd34d;
+      --syn-bool: #c4b5fd;
+      --shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 16px;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; }
+
+    :where(button, input, textarea, [tabindex]):focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .stage { width: 100%; max-width: 980px; min-width: 0; }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    /* Preset header */
+    .preset-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+    }
+    .preset-left { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+    .brand-tag {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+      margin-right: 4px;
+      white-space: nowrap;
+    }
+    .pill-btn {
+      height: 27px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill-btn:hover { background: var(--hover); color: var(--ink); }
+    .pill-btn.active { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+
+    /* Request Bar */
+    .req-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .method-seg {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .m-btn {
+      height: 28px;
+      padding: 0 8px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .m-btn.active[data-m="GET"] { background: var(--ok-bg); color: var(--ok-fg); }
+    .m-btn.active[data-m="POST"] { background: var(--info-bg); color: var(--info-fg); }
+    .m-btn.active[data-m="PUT"] { background: var(--warn-bg); color: var(--warn-fg); }
+    .m-btn.active[data-m="DELETE"] { background: var(--err-bg); color: var(--err-fg); }
+
+    .url-input {
+      flex: 1 1 240px;
+      min-width: 0;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+    .send-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 0;
+      background: var(--ink);
+      color: var(--surface);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .send-btn:hover { opacity: 0.9; }
+    .send-btn:disabled { opacity: 0.6; cursor: wait; }
+
+    /* Two-column split */
+    .split-pane {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      min-width: 0;
+    }
+    .pane { min-width: 0; display: flex; flex-direction: column; }
+    .pane + .pane { border-left: 1px solid var(--border); }
+
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+    }
+    .tabs { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .tab-btn {
+      height: 26px;
+      padding: 0 9px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+
+    .status-strip { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .status-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .status-pill.ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .status-pill.err { background: var(--err-bg); color: var(--err-fg); }
+    .metric {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .pane-body { padding: 12px 14px; min-height: 248px; min-width: 0; }
+    .kv-list { display: flex; flex-direction: column; gap: 6px; }
+    .kv-row {
+      display: grid;
+      grid-template-columns: 20px minmax(0, 0.9fr) minmax(0, 1.3fr);
+      gap: 8px;
+      align-items: center;
+      padding: 7px 9px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      min-width: 0;
+    }
+    .kv-row.is-off { opacity: 0.48; }
+    .kv-chk { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
+    .kv-key { color: var(--ink); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .kv-val { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .body-area {
+      width: 100%;
+      min-height: 184px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.55;
+      resize: vertical;
+    }
+
+    .curl-row {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .copy-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover { background: var(--hover); color: var(--ink); }
+    .copy-note { font-size: 11px; color: var(--muted); font-family: var(--font-mono); }
+
+    .code-wrap {
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      overflow-x: auto;
+      padding: 11px 13px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .json-pre {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.58;
+      color: var(--ink-2);
+      white-space: pre;
+    }
+    .jk { color: var(--syn-key); font-weight: 600; }
+    .js { color: var(--syn-str); }
+    .jn { color: var(--syn-num); }
+    .jb { color: var(--syn-bool); font-weight: 600; }
+
+    /* Waterfall */
+    .wf-list { display: flex; flex-direction: column; gap: 11px; padding-top: 4px; }
+    .wf-row { display: grid; grid-template-columns: 76px minmax(0, 1fr) 54px; gap: 10px; align-items: center; font-size: 11.5px; }
+    .wf-lbl { color: var(--ink-2); font-weight: 600; white-space: nowrap; }
+    .wf-track { position: relative; height: 10px; border-radius: 999px; background: var(--subtle); border: 1px solid var(--border); overflow: hidden; }
+    .wf-bar { position: absolute; top: 0; bottom: 0; border-radius: 999px; background: var(--accent); transition: width 220ms ease, left 220ms ease; }
+    .wf-bar.ok { background: var(--ok-fg); }
+    .wf-bar.warn { background: var(--warn-fg); }
+    .wf-ms { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+
+    @media (max-width: 720px) {
+      .split-pane { grid-template-columns: minmax(0, 1fr); }
+      .pane + .pane { border-left: 0; border-top: 1px solid var(--border); }
+      .pane-body { min-height: 196px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="REST API 请求调试器">
+      <div class="preset-bar">
+        <div class="preset-left" role="group" aria-label="接口预设">
+          <span class="brand-tag">YUNFAN API v2</span>
+          <button type="button" class="pill-btn active" data-preset="list">查询结算单</button>
+          <button type="button" class="pill-btn" data-preset="create">创建对账任务</button>
+          <button type="button" class="pill-btn" data-preset="limit">触发限流 429</button>
+        </div>
+        <span class="metric" id="envTag">PROD · cn-shanghai</span>
+      </div>
+
+      <div class="req-bar">
+        <div class="method-seg" role="group" aria-label="HTTP 方法">
+          <button type="button" class="m-btn active" data-m="GET">GET</button>
+          <button type="button" class="m-btn" data-m="POST">POST</button>
+          <button type="button" class="m-btn" data-m="PUT">PUT</button>
+          <button type="button" class="m-btn" data-m="DELETE">DELETE</button>
+        </div>
+        <input type="text" class="url-input" id="urlInput" aria-label="请求地址" value="https://api.yunfan.dev/v2/invoices?status=paid&amp;limit=20" />
+        <button type="button" class="send-btn" id="sendBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          <span>发送请求</span>
+        </button>
+      </div>
+
+      <div class="split-pane">
+        <!-- Request Pane -->
+        <div class="pane">
+          <div class="pane-head">
+            <div class="tabs" role="tablist" aria-label="请求配置页签">
+              <button type="button" class="tab-btn" role="tab" aria-selected="true" data-reqtab="params">Params</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-reqtab="headers">Headers</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-reqtab="body">Body</button>
+            </div>
+            <span class="metric" id="reqSummary">2 项参数</span>
+          </div>
+          <div class="pane-body">
+            <div id="reqContent"></div>
+            <div class="curl-row">
+              <span class="copy-note" id="curlStatus">cURL · 已同步当前参数</span>
+              <button type="button" class="copy-btn" id="copyCurlBtn">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                <span>复制 cURL</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Response Pane -->
+        <div class="pane">
+          <div class="pane-head">
+            <div class="tabs" role="tablist" aria-label="响应检视页签">
+              <button type="button" class="tab-btn" role="tab" aria-selected="true" data-restab="json">JSON 响应</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-restab="headers">响应头</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-restab="timing">耗时瀑布</button>
+            </div>
+            <div class="status-strip" aria-live="polite">
+              <span class="status-pill ok" id="resStatus">200 OK</span>
+              <span class="metric" id="resLatency">84 ms</span>
+              <span class="metric" id="resSize">1.4 KB</span>
+            </div>
+          </div>
+          <div class="pane-body" id="resContent"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var PRESETS = {
+        list: {
+          method: 'GET',
+          baseUrl: 'https://api.yunfan.dev/v2/invoices',
+          params: [
+            { on: true, k: 'status', v: 'paid' },
+            { on: true, k: 'limit', v: '20' },
+            { on: false, k: 'tenant_id', v: 'hd-mfg-09' }
+          ],
+          headers: [
+            { on: true, k: 'Authorization', v: 'Bearer yf_live_••••9k2m' },
+            { on: true, k: 'X-Tenant-Id', v: 'hd-mfg-09' },
+            { on: true, k: 'Accept', v: 'application/json' }
+          ],
+          body: '{\n  "period": "2026-Q4"\n}',
+          status: 200, statusText: '200 OK', ok: true, latency: 84, size: '1.4 KB',
+          timing: [
+            { lbl: 'DNS 解析', start: 0, pct: 10, ms: 8, cls: '' },
+            { lbl: 'TLS 握手', start: 10, pct: 18, ms: 15, cls: '' },
+            { lbl: 'TTFB 等待', start: 28, pct: 54, ms: 46, cls: 'ok' },
+            { lbl: '内容下载', start: 82, pct: 18, ms: 15, cls: 'warn' }
+          ],
+          resHeaders: [
+            { k: 'content-type', v: 'application/json; charset=utf-8' },
+            { k: 'x-request-id', v: 'req_01JGQ9X2M8K4T' },
+            { k: 'x-ratelimit-remaining', v: '118 / 120' },
+            { k: 'cache-control', v: 'private, max-age=15' }
+          ],
+          response: {
+            code: 0,
+            request_id: 'req_01JGQ9X2M8K4T',
+            data: {
+              total: 48,
+              currency: 'CNY',
+              items: [
+                { id: 'INV-2026-1208', customer: '华东精工制造', amount: 14800.00, paid: true },
+                { id: 'INV-2026-1194', customer: '瑞康医疗科技', amount: 28600.00, paid: true }
+              ]
+            }
+          }
+        },
+        create: {
+          method: 'POST',
+          baseUrl: 'https://api.yunfan.dev/v2/reconcile/jobs',
+          params: [
+            { on: true, k: 'dry_run', v: 'false' },
+            { on: false, k: 'notify', v: 'wecom' }
+          ],
+          headers: [
+            { on: true, k: 'Authorization', v: 'Bearer yf_live_••••9k2m' },
+            { on: true, k: 'Content-Type', v: 'application/json' },
+            { on: true, k: 'Idempotency-Key', v: 'idem_20261225_04' }
+          ],
+          body: '{\n  "ledger": "cn_east_2026",\n  "batch_date": "2026-12-25",\n  "auto_flag_diff": true\n}',
+          status: 201, statusText: '201 Created', ok: true, latency: 142, size: '0.6 KB',
+          timing: [
+            { lbl: 'DNS 解析', start: 0, pct: 6, ms: 9, cls: '' },
+            { lbl: 'TLS 握手', start: 6, pct: 13, ms: 18, cls: '' },
+            { lbl: 'TTFB 等待', start: 19, pct: 69, ms: 98, cls: 'ok' },
+            { lbl: '内容下载', start: 88, pct: 12, ms: 17, cls: 'warn' }
+          ],
+          resHeaders: [
+            { k: 'content-type', v: 'application/json; charset=utf-8' },
+            { k: 'location', v: '/v2/reconcile/jobs/job_88412' },
+            { k: 'x-request-id', v: 'req_01JGQ9ZC7P3R1' }
+          ],
+          response: {
+            code: 0,
+            job_id: 'job_88412',
+            status: 'queued',
+            estimated_seconds: 12,
+            auto_flag_diff: true
+          }
+        },
+        limit: {
+          method: 'POST',
+          baseUrl: 'https://api.yunfan.dev/v2/exports/pdf',
+          params: [{ on: true, k: 'format', v: 'a4' }],
+          headers: [
+            { on: true, k: 'Authorization', v: 'Bearer yf_live_••••9k2m' },
+            { on: true, k: 'Content-Type', v: 'application/json' }
+          ],
+          body: '{\n  "invoice_ids": ["INV-2026-1208", "INV-2026-1194"]\n}',
+          status: 429, statusText: '429 Too Many Requests', ok: false, latency: 36, size: '0.3 KB',
+          timing: [
+            { lbl: 'DNS 解析', start: 0, pct: 12, ms: 4, cls: '' },
+            { lbl: 'TLS 握手', start: 12, pct: 25, ms: 9, cls: '' },
+            { lbl: 'TTFB 等待', start: 37, pct: 52, ms: 19, cls: 'warn' },
+            { lbl: '内容下载', start: 89, pct: 11, ms: 4, cls: '' }
+          ],
+          resHeaders: [
+            { k: 'content-type', v: 'application/json; charset=utf-8' },
+            { k: 'retry-after', v: '18' },
+            { k: 'x-ratelimit-remaining', v: '0 / 120' }
+          ],
+          response: {
+            code: 42901,
+            error: 'rate_limit_exceeded',
+            retry_after_seconds: 18,
+            message: '已触发租户级并发导出限流，请在 18 秒后重试。'
+          }
+        }
+      };
+
+      var curPreset = 'list';
+      var method = 'GET';
+      var reqTab = 'params';
+      var resTab = 'json';
+      var state = JSON.parse(JSON.stringify(PRESETS.list));
+
+      var urlInput = document.getElementById('urlInput');
+      var reqContent = document.getElementById('reqContent');
+      var resContent = document.getElementById('resContent');
+      var reqSummary = document.getElementById('reqSummary');
+      var resStatus = document.getElementById('resStatus');
+      var resLatency = document.getElementById('resLatency');
+      var resSize = document.getElementById('resSize');
+      var sendBtn = document.getElementById('sendBtn');
+      var copyCurlBtn = document.getElementById('copyCurlBtn');
+      var curlStatus = document.getElementById('curlStatus');
+
+      function esc(s) {
+        return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      }
+
+      function buildUrl() {
+        var qs = state.params.filter(function (p) { return p.on; }).map(function (p) {
+          return encodeURIComponent(p.k) + '=' + encodeURIComponent(p.v);
+        }).join('&');
+        return state.baseUrl + (qs ? '?' + qs : '');
+      }
+
+      function highlightJson(obj) {
+        var raw = esc(JSON.stringify(obj, null, 2));
+        return raw
+          .replace(/(&quot;|")([^"&]+)(&quot;|")(\s*:)/g, '<span class="jk">"$2"</span>$4')
+          .replace(/:\s*(&quot;|")([^"&]*)(&quot;|")/g, ': <span class="js">"$2"</span>')
+          .replace(/:\s*(-?\d+(?:\.\d+)?)/g, ': <span class="jn">$1</span>')
+          .replace(/:\s*(true|false|null)/g, ': <span class="jb">$1</span>');
+      }
+
+      function renderReq() {
+        urlInput.value = buildUrl();
+        document.querySelectorAll('.m-btn').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.m === method);
+        });
+        document.querySelectorAll('[data-reqtab]').forEach(function (b) {
+          b.setAttribute('aria-selected', b.dataset.reqtab === reqTab ? 'true' : 'false');
+        });
+        if (reqTab === 'params' || reqTab === 'headers') {
+          var arr = reqTab === 'params' ? state.params : state.headers;
+          var activeCount = arr.filter(function (x) { return x.on; }).length;
+          reqSummary.textContent = activeCount + ' 项启用';
+          reqContent.innerHTML = '<div class="kv-list">' + arr.map(function (row, i) {
+            return '<label class="kv-row' + (row.on ? '' : ' is-off') + '">' +
+              '<input type="checkbox" class="kv-chk" data-arr="' + reqTab + '" data-i="' + i + '"' + (row.on ? ' checked' : '') + ' aria-label="' + esc(row.k) + '" />' +
+              '<span class="kv-key">' + esc(row.k) + '</span>' +
+              '<span class="kv-val">' + esc(row.v) + '</span>' +
+              '</label>';
+          }).join('') + '</div>';
+        } else {
+          reqSummary.textContent = 'JSON';
+          reqContent.innerHTML = '<textarea class="body-area" id="bodyArea" aria-label="JSON 请求体">' + esc(state.body) + '</textarea>';
+          document.getElementById('bodyArea').addEventListener('input', function (e) {
+            state.body = e.target.value;
+          });
+        }
+      }
+
+      function renderRes() {
+        document.querySelectorAll('[data-restab]').forEach(function (b) {
+          b.setAttribute('aria-selected', b.dataset.restab === resTab ? 'true' : 'false');
+        });
+        resStatus.textContent = state.statusText;
+        resStatus.className = 'status-pill ' + (state.ok ? 'ok' : 'err');
+        resLatency.textContent = state.latency + ' ms';
+        resSize.textContent = state.size;
+
+        if (resTab === 'json') {
+          resContent.innerHTML = '<div class="code-wrap"><pre class="json-pre">' + highlightJson(state.response) + '</pre></div>';
+        } else if (resTab === 'headers') {
+          resContent.innerHTML = '<div class="kv-list">' + state.resHeaders.map(function (h) {
+            return '<div class="kv-row" style="grid-template-columns:minmax(0,0.9fr) minmax(0,1.3fr)">' +
+              '<span class="kv-key">' + esc(h.k) + '</span>' +
+              '<span class="kv-val">' + esc(h.v) + '</span>' +
+              '</div>';
+          }).join('') + '</div>';
+        } else {
+          resContent.innerHTML = '<div class="wf-list">' + state.timing.map(function (t) {
+            return '<div class="wf-row">' +
+              '<span class="wf-lbl">' + esc(t.lbl) + '</span>' +
+              '<div class="wf-track"><div class="wf-bar ' + t.cls + '" style="left:' + t.start + '%;width:' + t.pct + '%"></div></div>' +
+              '<span class="wf-ms">' + t.ms + ' ms</span>' +
+              '</div>';
+          }).join('') + '</div>';
+        }
+      }
+
+      reqContent.addEventListener('change', function (e) {
+        if (!e.target.classList.contains('kv-chk')) return;
+        var arr = state[e.target.dataset.arr];
+        arr[Number(e.target.dataset.i)].on = e.target.checked;
+        renderReq();
+      });
+
+      document.querySelectorAll('[data-preset]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          curPreset = b.dataset.preset;
+          state = JSON.parse(JSON.stringify(PRESETS[curPreset]));
+          method = state.method;
+          document.querySelectorAll('[data-preset]').forEach(function (x) {
+            x.classList.toggle('active', x === b);
+          });
+          curlStatus.textContent = 'cURL · 已同步当前参数';
+          renderReq();
+          renderRes();
+        });
+      });
+
+      document.querySelectorAll('.m-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          method = b.dataset.m;
+          state.method = method;
+          renderReq();
+        });
+      });
+
+      document.querySelectorAll('[data-reqtab]').forEach(function (b) {
+        b.addEventListener('click', function () { reqTab = b.dataset.reqtab; renderReq(); });
+      });
+
+      document.querySelectorAll('[data-restab]').forEach(function (b) {
+        b.addEventListener('click', function () { resTab = b.dataset.restab; renderRes(); });
+      });
+
+      sendBtn.addEventListener('click', function () {
+        sendBtn.disabled = true;
+        var span = sendBtn.querySelector('span');
+        span.textContent = '请求中…';
+        setTimeout(function () {
+          var jitter = Math.floor(Math.random() * 24) - 8;
+          state.latency = Math.max(18, PRESETS[curPreset].latency + jitter);
+          renderRes();
+          sendBtn.disabled = false;
+          span.textContent = '发送请求';
+        }, 180);
+      });
+
+      copyCurlBtn.addEventListener('click', function () {
+        var hdrs = state.headers.filter(function (h) { return h.on; }).map(function (h) {
+          return '-H "' + h.k + ': ' + h.v + '"';
+        }).join(' ');
+        var cmd = 'curl -X ' + method + ' "' + urlInput.value + '" ' + hdrs;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(cmd).catch(function () {});
+        }
+        curlStatus.textContent = '已复制 cURL 命令';
+        setTimeout(function () { curlStatus.textContent = 'cURL · 已同步当前参数'; }, 2000);
+      });
+
+      renderReq();
+      renderRes();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
