@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CD-16 · 版本功能对比矩阵与 FAQ 手风琴 — Feature Comparison Matrix &amp; FAQ Accordion | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cd-16-feature-comparison-faq-matrix",
+    "num": "CD-16",
+    "category": "h5-cards",
+    "name": "版本功能对比矩阵与 FAQ 手风琴",
+    "en": "Feature Comparison Matrix & FAQ Accordion",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["SaaS 定价页多版本权益对比表", "官网售前常见问题解答手风琴", "企业采购方案评审矩阵"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-surface-hover","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["功能对比与常见问题双页签即时切换", "一键「仅看差异」过滤掉三档完全一致的能力行", "可访问 FAQ 手风琴展开/收起与旋转加号指示器", "移动端表格容器内平滑横向滚动保证零溢出"],
+    "bestFor": "SaaS 定价落地页、选型评审页与帮助中心需要清晰拆解版本差异与高频疑问的场景",
+    "avoidWhen": "仅含单一免费开源版本的极简说明页",
+    "pairsWith": ["CD-8", "CD-15", "CM-1"],
+    "reusableParts": ["仅看差异多版本对比矩阵表", "无障碍 FAQ 折叠手风琴组件", "推荐档位高亮列样式"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.10));
+      --ok: var(--kb-status-success-fg, #059669);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.15), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #121620);
+      --subtle: var(--kb-card-subtle, #181f2e);
+      --ink: var(--kb-text, #f3f4f6);
+      --ink-2: var(--kb-text-secondary, #b4bccb);
+      --muted: var(--kb-text-muted, #7c8599);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.17));
+      --ok: var(--kb-status-success-fg, #34d399);
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.05));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -22px rgba(0, 0, 0, 0.78));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px 14px; }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .stage { width: 100%; min-width: 0; max-width: 920px; }
+
+    .cmp-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .cmp-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border);
+    }
+
+    .seg {
+      display: inline-flex; padding: 3px; border-radius: 8px; background: var(--subtle);
+      border: 1px solid var(--border); gap: 2px; flex-shrink: 0;
+    }
+    .seg-btn {
+      height: 28px; padding: 0 12px; border: none; border-radius: 6px; background: transparent;
+      color: var(--ink-2); font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .seg-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+
+    .diff-btn {
+      height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink-2); font-family: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .diff-btn.active { background: var(--accent-soft); border-color: rgba(79, 70, 229, 0.35); color: var(--accent); }
+    .diff-btn[hidden] { display: none; }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .tbl-wrap { width: 100%; overflow-x: auto; }
+    table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 12px 16px; border-bottom: 1px solid var(--border); text-align: center; }
+    th:first-child, td:first-child { text-align: left; font-weight: 550; color: var(--ink); width: 34%; }
+    th { font-size: 12px; font-weight: 700; color: var(--ink-2); background: var(--subtle); }
+    th.is-pro, td.is-pro { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
+    tr:last-child td { border-bottom: none; }
+    tr.is-same.hide-same { display: none; }
+
+    .pro-tag { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; margin-left: 5px; padding: 1px 5px; border-radius: 4px; background: var(--accent); color: #ffffff; }
+    .chk { color: var(--ok); font-weight: 800; }
+    .dash { color: var(--muted); }
+    .val-mono { font-family: var(--font-mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+
+    /* FAQ Accordion */
+    .faq-list { display: flex; flex-direction: column; }
+    .faq-item { border-bottom: 1px solid var(--border); }
+    .faq-item:last-child { border-bottom: none; }
+
+    .faq-q.card-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 15px 18px; border: none; background: transparent; color: var(--ink);
+      font-family: inherit; font-size: 13.5px; font-weight: 650; text-align: left; cursor: pointer;
+    }
+    .faq-q.card-btn:hover { background: var(--hover); }
+    .faq-plus { font-family: var(--font-mono); font-size: 16px; color: var(--muted); flex-shrink: 0; transition: transform 180ms ease, color 180ms ease; }
+    .faq-item.open .faq-plus { transform: rotate(45deg); color: var(--accent); }
+
+    .faq-a { display: none; padding: 0 18px 16px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
+    .faq-item.open .faq-a { display: block; }
+
+    .hint { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="cmp-card">
+      <header class="cmp-head">
+        <div class="seg" id="cmpSeg">
+          <button type="button" class="seg-btn active" data-tab="matrix">功能对比</button>
+          <button type="button" class="seg-btn" data-tab="faq">常见问题</button>
+        </div>
+        <button type="button" class="diff-btn" id="diffBtn">仅看差异</button>
+      </header>
+
+      <div class="panel active" id="panelMatrix">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>核心能力项</th>
+                <th>基础版</th>
+                <th class="is-pro">专业版<span class="pro-tag">PRO</span></th>
+                <th>企业版</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="is-same">
+                <td>明暗双主题与 W3C 令牌</td>
+                <td><span class="chk">✓</span></td>
+                <td class="is-pro"><span class="chk">✓</span></td>
+                <td><span class="chk">✓</span></td>
+              </tr>
+              <tr>
+                <td>月度 API 调用配额</td>
+                <td><span class="val-mono">100K</span></td>
+                <td class="is-pro"><span class="val-mono">2M</span></td>
+                <td><span class="val-mono">不限量</span></td>
+              </tr>
+              <tr>
+                <td>团队席位上限</td>
+                <td><span class="val-mono">5</span></td>
+                <td class="is-pro"><span class="val-mono">50</span></td>
+                <td><span class="val-mono">不限量</span></td>
+              </tr>
+              <tr>
+                <td>SSO 与 Passkey 登录</td>
+                <td><span class="dash">—</span></td>
+                <td class="is-pro"><span class="chk">✓</span></td>
+                <td><span class="chk">✓</span></td>
+              </tr>
+              <tr>
+                <td>审计日志留存周期</td>
+                <td><span class="val-mono">7 天</span></td>
+                <td class="is-pro"><span class="val-mono">90 天</span></td>
+                <td><span class="val-mono">365 天</span></td>
+              </tr>
+              <tr>
+                <td>私有化部署与专属 SLA</td>
+                <td><span class="dash">—</span></td>
+                <td class="is-pro"><span class="dash">—</span></td>
+                <td><span class="chk">✓</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="panel" id="panelFaq">
+        <div class="faq-list" id="faqList">
+          <div class="faq-item open">
+            <button type="button" class="faq-q card-btn" aria-expanded="true">
+              <span>是否支持按月灵活升级或降级方案？</span>
+              <span class="faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-a">支持。升级将在确认后立即生效并按剩余天数自动折算差价；降级将在当前计费周期结束时平滑切换，历史数据完整保留。</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q card-btn" aria-expanded="false">
+              <span>企业版私有化部署需要哪些基础设施条件？</span>
+              <span class="faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-a">只需标准的 Kubernetes 1.26+ 集群与只读镜像仓权限，支持离线内网环境部署并提供完整的自动化健康巡检清单。</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q card-btn" aria-expanded="false">
+              <span>是否提供正规增值税专用发票与对公转账？</span>
+              <span class="faq-plus" aria-hidden="true">+</span>
+            </button>
+            <div class="faq-a">专业版年付及企业版均支持对公银行转账与增值税专用发票，财务核销完成后 2 个工作日内自动开具电子发票。</div>
+          </div>
+        </div>
+      </div>
+    </section>
+    <p class="hint">点击「仅看差异」过滤完全相同的能力行，或切换至「常见问题」体验无障碍手风琴展开/收起</p>
+  </main>
+
+  <script>
+    (function () {
+      var tabBtns = Array.from(document.querySelectorAll('#cmpSeg .seg-btn'));
+      var panelMatrix = document.getElementById('panelMatrix');
+      var panelFaq = document.getElementById('panelFaq');
+      var diffBtn = document.getElementById('diffBtn');
+      var sameRows = Array.from(document.querySelectorAll('tr.is-same'));
+      var faqItems = Array.from(document.querySelectorAll('.faq-item'));
+
+      tabBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          var isMatrix = b.dataset.tab === 'matrix';
+          tabBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
+          panelMatrix.classList.toggle('active', isMatrix);
+          panelFaq.classList.toggle('active', !isMatrix);
+          diffBtn.hidden = !isMatrix;
+        });
+      });
+
+      diffBtn.addEventListener('click', function () {
+        var on = diffBtn.classList.toggle('active');
+        sameRows.forEach(function (r) { r.classList.toggle('hide-same', on); });
+      });
+
+      faqItems.forEach(function (item) {
+        var btn = item.querySelector('.faq-q');
+        btn.addEventListener('click', function () {
+          var willOpen = !item.classList.contains('open');
+          item.classList.toggle('open', willOpen);
+          btn.setAttribute('aria-expanded', String(willOpen));
+        });
+      });
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

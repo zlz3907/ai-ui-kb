@@ -17,6 +17,8 @@
 | **05** | `05-skeuomorphic-ticket.html` | **拟物锯齿票券**<br>Skeuomorphic Ticket | 两侧半圆撕票缺口、虚线撕裂线、锯齿底边、矢量条形码 | 演出/展览电子票、登机牌、优惠核销券、线下沙龙入场证 | 点击核销盖红章 + 副券物理微撕动画（支持重置） |
 | **06** | `06-obsidian-gold-vip.html` | **曜石黑金会员**<br>Obsidian Black-Gold VIP | 拉丝暗金碳纤质感、香槟金箔渐变排版、金属芯片 SVG | 黑卡会员权益、高客单订阅付费、私享俱乐部、资产卡 | 3D 金属镜面扫光倾斜 + 正反面 3D 翻转核验码 |
 | **07** | `07-neo-brutalist-interactive.html` | **新粗野撞色互动**<br>Neo-Brutalist Interactive | 酸性青柠/电光粉高饱和撞色、2.5px 纯黑描边、硬偏移投影 | 潮玩联名、互动投票 PK、Z世代营销弹窗、裂变活动 | 硬阴影机械按压闭合、投票柱状条展开与贴纸弹跳 |
+| **15** | `15-saas-landing-hero-bento.html` | **产品官网 Hero 首屏与信任背书**<br>SaaS Landing Hero & Trust Strip | Clean Linear 居中大标题、双 CTA、SVG 伙伴带与三栏 Bento | SaaS 产品官网、开源项目发布页、品牌指标首屏 | 公告胶囊与双 CTA 交互、4 家信任标志带、三列 Bento 能力卡 |
+| **16** | `16-feature-comparison-faq-matrix.html` | **版本功能对比矩阵与 FAQ 手风琴**<br>Feature Comparison Matrix & FAQ | 推荐档位高亮列、细线矩阵表、旋转加号手风琴 | SaaS 定价对比页、售前 FAQ、企业采购方案评审 | 矩阵/FAQ 双页签、「仅看差异」过滤、可访问手风琴展开与横向滚动 |
 
 ---
 

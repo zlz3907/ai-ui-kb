@@ -1,6 +1,6 @@
 # H5 导航与容器组件（`components/h5-navigation/`）
 
-涵盖移动端 H5、企业微信工作台与高密度 B 端 SaaS 的 15 套导航与布局容器原语，全部内置 Light / Dark 双主题与 320px 零溢出适配。
+涵盖移动端 H5、企业微信工作台与高密度 B 端 SaaS 的 16 套导航与布局容器原语，全部内置 Light / Dark 双主题与 320px 零溢出适配。
 
 | 编号 | 文件名 | 组件名称 | 适用场景 | 核心交互特征 |
 | --- | --- | --- | --- | --- |
@@ -19,3 +19,4 @@
 | **NV-13** | `13-multi-tab-workspace-bar.html` | **多页签工作台标签栏（Multi-Tab Workspace）** | ERP 多开工作台、财务订单核对 | 固定首页签 + 可关闭多页签 + 未保存橙点 + 右键/批量菜单 + 新建恢复视图 |
 | **NV-14** | `14-settings-shell-unsaved-bar.html` | **分栏设置页壳层与未保存提示条** | SaaS 系统设置、安全与通知中心 | 桌面双栏/移动横向标签 + 脏数据基线比对 + 底部浮现未保存操作条 |
 | **NV-15** | `15-topnav-mega-menu-bar.html` | **顶部主导航与多列 Mega Menu 面板** | SaaS 官网、云平台与门户顶栏 | 双列功能网格 + 右侧专题推荐卡 + 移动端折叠菜单 + Esc 收起 |
+| **NV-16** | `16-docs-three-column-reader.html` | **文档站三栏阅读器壳层（Docs Reader）** | SDK/API 文档站、内部知识库、设计系统手册 | 左目录切换章节 + 中正文 Callout/一键复制代码块 + 右侧本页大纲联动 |

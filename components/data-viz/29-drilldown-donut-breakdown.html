@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-29 · 可钻取环形分布图 — Drilldown Donut Breakdown Chart | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-29-drilldown-donut-breakdown",
+    "num": "DV-29",
+    "category": "data-viz",
+    "name": "可钻取环形分布图（Donut Breakdown）",
+    "en": "Drilldown Donut Breakdown Chart",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["集团业务线收入结构占比下钻", "云资源成本分类逐级拆解", "渠道转化与客户分层分布面板"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-chart-1","--kb-chart-2","--kb-chart-3","--kb-chart-4","--kb-surface-hover","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["点击环形扇区或右侧明细行平滑下钻至二级分类", "面包屑与返回总览按钮即时回溯上层结构", "中心 KPI 总计金额随层级动态重算", "严格遵循等宽 tabular-nums 占比对齐"],
+    "bestFor": "需要从顶层大类逐级拆解到细项占比与金额的财务分析、BI 看板与成本治理视图",
+    "avoidWhen": "分类数量超过 7 项的细分排行（建议改用条形排行图）",
+    "pairsWith": ["DV-28", "DV-16", "DV-25"],
+    "reusableParts": ["SVG 分段环形图渲染器", "可下钻面包屑导航栏", "右侧联动占比明细列表"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --c1: var(--kb-chart-1, #2563eb);
+      --c2: var(--kb-chart-2, #059669);
+      --c3: var(--kb-chart-3, #d97706);
+      --c4: var(--kb-chart-4, #7c3aed);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.05));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.15), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #121620);
+      --subtle: var(--kb-card-subtle, #181f2e);
+      --ink: var(--kb-text, #f3f4f6);
+      --ink-2: var(--kb-text-secondary, #b4bccb);
+      --muted: var(--kb-text-muted, #7c8599);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --c1: var(--kb-chart-1, #60a5fa);
+      --c2: var(--kb-chart-2, #34d399);
+      --c3: var(--kb-chart-3, #fbbf24);
+      --c4: var(--kb-chart-4, #a78bfa);
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.06));
+      --shadow: var(--kb-shadow-lg, 0 24px 56px -24px rgba(0, 0, 0, 0.72));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px 14px; }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+    :focus-visible { outline: 2px solid var(--c1); outline-offset: 2px; }
+
+    .stage { width: 100%; min-width: 0; max-width: 920px; }
+
+    .donut-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .dn-head {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+      gap: 10px; padding: 15px 20px; border-bottom: 1px solid var(--border);
+    }
+    .dn-crumb { display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--muted); min-width: 0; }
+    .dn-crumb-cur { font-size: 15px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+
+    .back-btn {
+      height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink-2); font-family: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .back-btn:hover { background: var(--hover); color: var(--ink); }
+    .back-btn[hidden] { display: none; }
+
+    .dn-grid {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 24px;
+      align-items: center;
+      padding: 24px 22px;
+    }
+
+    .ring-wrap {
+      position: relative;
+      width: 224px;
+      height: 224px;
+      margin: 0 auto;
+    }
+    .ring-svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .ring-arc { cursor: pointer; transition: stroke-dasharray 320ms ease, stroke-width 150ms ease; }
+    .ring-arc:hover { stroke-width: 28; }
+
+    .ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      text-align: center;
+      padding: 0 28px;
+    }
+    .ring-lbl { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .ring-val { margin-top: 3px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+    .bd-list { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+    .bd-row.card-btn {
+      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 14px; border-radius: 11px; border: 1px solid var(--border); background: var(--subtle);
+      color: var(--ink); font-family: inherit; text-align: left; cursor: pointer; min-width: 0;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .bd-row.card-btn:hover { border-color: var(--border-strong); background: var(--hover); }
+    .bd-row.card-btn:disabled { cursor: default; opacity: 0.96; }
+
+    .bd-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+    .bd-dot { width: 10px; height: 10px; border-radius: 3px; flex-shrink: 0; }
+    .bd-name { font-size: 13px; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bd-sub { font-size: 11px; color: var(--muted); }
+
+    .bd-right { display: inline-flex; align-items: center; gap: 10px; flex-shrink: 0; }
+    .bd-amt { font-family: var(--font-mono); font-size: 12.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .bd-pct { font-family: var(--font-mono); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; padding: 2px 7px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--ink-2); }
+
+    .hint { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 640px) {
+      .dn-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 18px 14px; }
+      .ring-wrap { width: 196px; height: 196px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="donut-card">
+      <header class="dn-head">
+        <div class="dn-crumb">
+          <span>全集团营收</span>
+          <span id="crumbSep" hidden>/</span>
+          <h1 class="dn-crumb-cur" id="crumbCur">业务线构成</h1>
+        </div>
+        <button type="button" class="back-btn" id="backBtn" hidden>← 返回总览</button>
+      </header>
+
+      <div class="dn-grid">
+        <div class="ring-wrap">
+          <svg class="ring-svg" id="ringSvg" viewBox="0 0 200 200"></svg>
+          <div class="ring-center">
+            <span class="ring-lbl" id="centerLbl">年度总计</span>
+            <span class="ring-val" id="centerVal">¥142.0M</span>
+          </div>
+        </div>
+
+        <div class="bd-list" id="bdList"></div>
+      </div>
+    </section>
+    <p class="hint">点击任意环形扇区或右侧分类条目即可下钻查看二级收入明细，点击「返回总览」回到顶层</p>
+  </main>
+
+  <script>
+    (function () {
+      var COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)'];
+      var TREE = [
+        {
+          id: 'saas', name: '企业订阅', sub: '含标准版与企业版年付', val: 64.0,
+          children: [
+            { name: '企业版席位', val: 38.4, sub: '128 家大客' },
+            { name: '专业版年付', val: 17.2, sub: '642 家团队' },
+            { name: '增值合规包', val: 8.4, sub: 'SOC2 与 SSO' }
+          ]
+        },
+        {
+          id: 'cloud', name: '算力云服务', sub: 'GPU 推理与微调集群', val: 42.5,
+          children: [
+            { name: '在线推理 API', val: 25.0, sub: '按 Token 计费' },
+            { name: '专属 GPU 实例', val: 12.1, sub: 'H100 包月' },
+            { name: '向量存储索引', val: 5.4, sub: '高可用副本' }
+          ]
+        },
+        {
+          id: 'services', name: '实施交付', sub: '私有化部署与定制', val: 21.3,
+          children: [
+            { name: '私有化部署', val: 13.5, sub: '政企专有云' },
+            { name: '架构咨询', val: 7.8, sub: '季度巡检' }
+          ]
+        },
+        {
+          id: 'apps', name: '生态插件', sub: '市场分成与连接器', val: 14.2,
+          children: [
+            { name: 'ERP 连接器', val: 8.6, sub: 'SAP / 金蝶' },
+            { name: '行业模板包', val: 5.6, sub: '开箱即用' }
+          ]
+        }
+      ];
+
+      var selected = null;
+      var ringSvg = document.getElementById('ringSvg');
+      var bdList = document.getElementById('bdList');
+      var centerLbl = document.getElementById('centerLbl');
+      var centerVal = document.getElementById('centerVal');
+      var crumbSep = document.getElementById('crumbSep');
+      var crumbCur = document.getElementById('crumbCur');
+      var backBtn = document.getElementById('backBtn');
+
+      function render() {
+        var items = selected ? selected.children : TREE;
+        var total = items.reduce(function (s, x) { return s + x.val; }, 0);
+        var R = 76;
+        var C = 2 * Math.PI * R;
+        var offset = 0;
+
+        crumbSep.hidden = !selected;
+        backBtn.hidden = !selected;
+        crumbCur.textContent = selected ? selected.name : '业务线构成';
+        centerLbl.textContent = selected ? '分类小计' : '年度总计';
+        centerVal.textContent = '¥' + total.toFixed(1) + 'M';
+
+        var arcs = '<circle cx="100" cy="100" r="' + R + '" fill="none" stroke="var(--subtle)" stroke-width="24"/>';
+        items.forEach(function (it, i) {
+          var len = (it.val / total) * C;
+          var gap = 2;
+          arcs += '<circle class="ring-arc" data-drill="' + (it.id || '') + '" cx="100" cy="100" r="' + R + '" fill="none" stroke="' + COLORS[i % COLORS.length] + '" stroke-width="24" stroke-dasharray="' + Math.max(2, len - gap) + ' ' + C + '" stroke-dashoffset="' + (-offset) + '"/>';
+          offset += len;
+        });
+        ringSvg.innerHTML = arcs;
+
+        bdList.innerHTML = items.map(function (it, i) {
+          var pct = ((it.val / total) * 100).toFixed(1);
+          var canDrill = Boolean(it.children);
+          return '<button type="button" class="bd-row card-btn" data-drill="' + (it.id || '') + '"' + (canDrill ? '' : ' disabled') + '>' +
+            '<div class="bd-left">' +
+              '<span class="bd-dot" style="background:' + COLORS[i % COLORS.length] + ';"></span>' +
+              '<div style="min-width:0;">' +
+                '<div class="bd-name">' + it.name + (canDrill ? ' ›' : '') + '</div>' +
+                '<div class="bd-sub">' + it.sub + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div class="bd-right">' +
+              '<span class="bd-amt">¥' + it.val.toFixed(1) + 'M</span>' +
+              '<span class="bd-pct">' + pct + '%</span>' +
+            '</div>' +
+          '</button>';
+        }).join('');
+      }
+
+      function handleDrill(ev) {
+        var el = ev.target.closest('[data-drill]');
+        if (!el || !el.dataset.drill) return;
+        var found = TREE.find(function (t) { return t.id === el.dataset.drill; });
+        if (found) { selected = found; render(); }
+      }
+
+      ringSvg.addEventListener('click', handleDrill);
+      bdList.addEventListener('click', handleDrill);
+      backBtn.addEventListener('click', function () { selected = null; render(); });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

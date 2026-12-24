@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-19 · 多会话 AI 对话工作台壳层 — Multi-Session AI Chat Workspace | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-19-ai-multi-session-chat-shell",
+    "num": "AI-19",
+    "category": "h5-ai",
+    "name": "多会话 AI 对话工作台壳层",
+    "en": "Multi-Session AI Chat Workspace",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["企业级 AI Copilot 独立对话应用", "多任务并发提问与历史记录管理", "研发与客服智能助手工作台壳层"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-surface-hover","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["左侧置顶/最近历史会话自由切换与新建对话", "支持会话置顶/取消置顶与删除管理", "顶栏 Pro / Flash 模型切换胶囊与快捷提示词芯片", "发送消息即时追加用户气泡与模拟 AI 回复并自适应移动抽屉"],
+    "bestFor": "需要完整会话历史侧栏、多轮消息流与底部输入器的 AI 对话产品与 Copilot 工作台",
+    "avoidWhen": "仅需嵌在表单旁的轻量单次润色按钮（建议改用 AI-8）",
+    "pairsWith": ["AI-1", "AI-2", "AI-7"],
+    "reusableParts": ["历史会话侧栏（置顶/最近分组）", "双角色消息流气泡区", "带快捷提示词与模型切换的输入器"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --rail: #f8f9fb;
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.10));
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.05));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #121620);
+      --rail: #0d1119;
+      --subtle: var(--kb-card-subtle, #192030);
+      --ink: var(--kb-text, #f3f4f6);
+      --ink-2: var(--kb-text-secondary, #b4bccb);
+      --muted: var(--kb-text-muted, #7c8599);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.17));
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.06));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -22px rgba(0, 0, 0, 0.8));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px 14px; }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .stage { width: 100%; min-width: 0; max-width: 960px; }
+
+    .chat-shell {
+      position: relative;
+      display: grid;
+      grid-template-columns: 224px minmax(0, 1fr);
+      height: 492px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Left Session Sidebar */
+    .sess-rail {
+      background: var(--rail);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      padding: 12px 10px;
+      gap: 10px;
+      min-width: 0;
+    }
+    .new-chat-btn {
+      width: 100%; height: 34px; border-radius: 8px; border: 1px solid var(--border-strong);
+      background: var(--surface); color: var(--ink); font-family: inherit; font-size: 12.5px; font-weight: 650;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .new-chat-btn:hover { background: var(--hover); }
+
+    .sess-scroll { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+    .sess-group-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); padding: 0 6px 4px; letter-spacing: 0.03em; }
+    .sess-list { display: flex; flex-direction: column; gap: 3px; }
+
+    .sess-row {
+      display: flex; align-items: center; gap: 4px; border-radius: 8px; padding-right: 4px;
+    }
+    .sess-row:hover { background: var(--hover); }
+    .sess-row.active { background: var(--accent-soft); }
+
+    .sess-btn.card-btn {
+      flex: 1; min-width: 0; border: none; background: transparent; padding: 7px 8px;
+      text-align: left; font-family: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+    }
+    .sess-title { font-size: 12px; font-weight: 600; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sess-row.active .sess-title { color: var(--accent); }
+    .sess-time { font-size: 10px; color: var(--muted); font-family: var(--font-mono); }
+
+    .sess-act {
+      width: 22px; height: 22px; border: none; border-radius: 5px; background: transparent; color: var(--muted);
+      font-size: 11px; cursor: pointer; display: grid; place-items: center; flex-shrink: 0; white-space: nowrap;
+    }
+    .sess-act:hover { background: var(--border); color: var(--ink); }
+
+    /* Center Chat Area */
+    .chat-main { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+    .chat-head {
+      height: 50px; padding: 0 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    }
+    .head-left { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .mob-hist-btn {
+      display: none; width: 28px; height: 28px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--ink); place-items: center; cursor: pointer; flex-shrink: 0; white-space: nowrap;
+    }
+    .chat-title { font-size: 13.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .model-seg { display: inline-flex; padding: 2px; border-radius: 7px; background: var(--subtle); border: 1px solid var(--border); gap: 2px; flex-shrink: 0; }
+    .model-btn {
+      height: 24px; padding: 0 9px; border: none; border-radius: 5px; background: transparent;
+      color: var(--ink-2); font-family: var(--font-mono); font-size: 11px; font-weight: 700; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0;
+    }
+    .model-btn.active { background: var(--surface); color: var(--accent); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+
+    .thread { flex: 1; min-height: 0; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .msg { display: flex; flex-direction: column; gap: 4px; max-width: 84%; }
+    .msg.user { align-self: flex-end; align-items: flex-end; }
+    .msg.ai { align-self: flex-start; align-items: flex-start; }
+    .msg-role { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+    .bubble {
+      padding: 10px 13px; border-radius: 12px; font-size: 12.5px; line-height: 1.55; overflow-wrap: anywhere;
+    }
+    .msg.user .bubble { background: var(--ink); color: var(--surface); border-bottom-right-radius: 4px; }
+    .msg.ai .bubble { background: var(--subtle); color: var(--ink); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
+
+    .composer-wrap { padding: 10px 14px 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+    .starter-row { display: flex; align-items: center; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .starter-row::-webkit-scrollbar { display: none; }
+    .chip-btn {
+      height: 25px; padding: 0 9px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--subtle); color: var(--ink-2); font-family: inherit; font-size: 11px; font-weight: 550;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .composer { display: flex; align-items: center; gap: 8px; }
+    .chat-input {
+      flex: 1; min-width: 0; height: 36px; padding: 0 12px; border-radius: 9px;
+      border: 1px solid var(--border-strong); background: var(--surface); color: var(--ink);
+      font-family: inherit; font-size: 12.5px;
+    }
+    .send-btn {
+      height: 36px; padding: 0 14px; border-radius: 9px; border: none;
+      background: var(--accent); color: #ffffff; font-family: inherit; font-size: 12.5px; font-weight: 650;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+
+    .hint { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 560px) {
+      .chat-shell { grid-template-columns: minmax(0, 1fr); }
+      .sess-rail {
+        position: absolute; inset: 0 auto 0 0; width: 224px; max-width: 82%; z-index: 20;
+        transform: translateX(-100%); transition: transform 220ms ease; box-shadow: var(--shadow);
+      }
+      .sess-rail.open { transform: translateX(0); }
+      .mob-hist-btn { display: grid; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <div class="chat-shell">
+      <aside class="sess-rail" id="sessRail" aria-label="历史会话列表">
+        <button type="button" class="new-chat-btn" id="newChatBtn">+ 新建对话</button>
+        <div class="sess-scroll" id="sessScroll"></div>
+      </aside>
+
+      <section class="chat-main">
+        <header class="chat-head">
+          <div class="head-left">
+            <button type="button" class="mob-hist-btn" id="mobHistBtn" aria-label="展开历史会话">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+            </button>
+            <h1 class="chat-title" id="chatTitle">Q4 营收复盘分析</h1>
+          </div>
+          <div class="model-seg" id="modelSeg">
+            <button type="button" class="model-btn active" data-model="Pro">Pro</button>
+            <button type="button" class="model-btn" data-model="Flash">Flash</button>
+          </div>
+        </header>
+
+        <div class="thread" id="thread" aria-live="polite"></div>
+
+        <div class="composer-wrap">
+          <div class="starter-row" id="starterRow">
+            <button type="button" class="chip-btn" data-prompt="帮我提炼三条核心结论">提炼三条结论</button>
+            <button type="button" class="chip-btn" data-prompt="列出下周风险与对策">风险与对策</button>
+            <button type="button" class="chip-btn" data-prompt="生成一段发给管理层的摘要">管理层摘要</button>
+          </div>
+          <div class="composer">
+            <input class="chat-input" id="chatInput" type="text" placeholder="输入问题或指令…" aria-label="输入对话内容" />
+            <button type="button" class="send-btn" id="sendBtn">发送</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <p class="hint">支持新建、切换、置顶/删除历史会话，切换 Pro / Flash 模型并直接输入发送体验多轮对话</p>
+  </main>
+
+  <script>
+    (function () {
+      var nextId = 4;
+      var model = 'Pro';
+      var sessions = [
+        {
+          id: 1, title: 'Q4 营收复盘分析', time: '10:24', pinned: true,
+          msgs: [
+            { role: 'user', text: '汇总一下 Q4 企业订阅和算力云的增速对比。' },
+            { role: 'ai', text: 'Q4 总营收 ¥48.4M，同比 +31.4%。企业订阅稳健增长 +24.8%，算力云服务受在线推理拉动同比 +46.2%。' }
+          ]
+        },
+        {
+          id: 2, title: '发布清单安全核验', time: '昨日', pinned: false,
+          msgs: [
+            { role: 'user', text: '上线前必须核对哪些无障碍与令牌项？' },
+            { role: 'ai', text: '重点检查三项：正文对比度 >= 4.5:1、交互焦点轮廓可见、8 语言包零漏翻且无横向溢出。' }
+          ]
+        },
+        {
+          id: 3, title: '周报润色草稿', time: '周二', pinned: false,
+          msgs: [
+            { role: 'user', text: '把这周完成的 3 个地基组件整理成一句简报。' },
+            { role: 'ai', text: '本周交付多页签工作台、分栏设置页与标准弹窗套件，并通过全量 8 语言明暗双态审计。' }
+          ]
+        }
+      ];
+      var activeId = 1;
+
+      var sessRail = document.getElementById('sessRail');
+      var sessScroll = document.getElementById('sessScroll');
+      var chatTitle = document.getElementById('chatTitle');
+      var thread = document.getElementById('thread');
+      var chatInput = document.getElementById('chatInput');
+      var sendBtn = document.getElementById('sendBtn');
+      var modelBtns = Array.from(document.querySelectorAll('.model-btn'));
+
+      function getCur() { return sessions.find(function (s) { return s.id === activeId; }) || sessions[0]; }
+
+      function renderSessions() {
+        var pinned = sessions.filter(function (s) { return s.pinned; });
+        var recent = sessions.filter(function (s) { return !s.pinned; });
+        function block(label, list) {
+          if (!list.length) return '';
+          return '<div><div class="sess-group-lbl">' + label + '</div><div class="sess-list">' +
+            list.map(function (s) {
+              return '<div class="sess-row' + (s.id === activeId ? ' active' : '') + '">' +
+                '<button type="button" class="sess-btn card-btn" data-sel="' + s.id + '">' +
+                  '<span class="sess-title">' + s.title + '</span>' +
+                  '<span class="sess-time">' + s.time + '</span>' +
+                '</button>' +
+                '<button type="button" class="sess-act" data-pin="' + s.id + '" aria-label="置顶" title="置顶">★</button>' +
+                (sessions.length > 1 ? '<button type="button" class="sess-act" data-del="' + s.id + '" aria-label="删除" title="删除">×</button>' : '') +
+              '</div>';
+            }).join('') +
+          '</div></div>';
+        }
+        sessScroll.innerHTML = block('已置顶', pinned) + block('最近会话', recent);
+      }
+
+      function renderThread() {
+        var cur = getCur();
+        if (!cur) return;
+        activeId = cur.id;
+        chatTitle.textContent = cur.title;
+        thread.innerHTML = cur.msgs.map(function (m) {
+          return '<div class="msg ' + m.role + '">' +
+            '<span class="msg-role">' + (m.role === 'user' ? '我' : 'AI · ' + model) + '</span>' +
+            '<div class="bubble">' + m.text + '</div>' +
+          '</div>';
+        }).join('');
+        thread.scrollTop = thread.scrollHeight;
+      }
+
+      function sendText(text) {
+        var t = String(text || '').trim();
+        if (!t) return;
+        var cur = getCur();
+        cur.msgs.push({ role: 'user', text: t });
+        if (cur.msgs.length === 1) cur.title = t.slice(0, 12);
+        chatInput.value = '';
+        renderSessions();
+        renderThread();
+        setTimeout(function () {
+          cur.msgs.push({ role: 'ai', text: '已收到请求，正在以 ' + model + ' 模式整理关键要点并生成结构化建议。' });
+          renderThread();
+        }, 280);
+      }
+
+      sessScroll.addEventListener('click', function (ev) {
+        var sel = ev.target.closest('[data-sel]');
+        if (sel) {
+          activeId = Number(sel.dataset.sel);
+          sessRail.classList.remove('open');
+          renderSessions(); renderThread(); return;
+        }
+        var pin = ev.target.closest('[data-pin]');
+        if (pin) {
+          var s = sessions.find(function (x) { return x.id === Number(pin.dataset.pin); });
+          if (s) s.pinned = !s.pinned;
+          renderSessions(); return;
+        }
+        var del = ev.target.closest('[data-del]');
+        if (del) {
+          var did = Number(del.dataset.del);
+          sessions = sessions.filter(function (x) { return x.id !== did; });
+          if (activeId === did && sessions.length) activeId = sessions[0].id;
+          renderSessions(); renderThread();
+        }
+      });
+
+      document.getElementById('newChatBtn').addEventListener('click', function () {
+        var id = nextId++;
+        sessions.unshift({ id: id, title: '新会话', time: '刚刚', pinned: false, msgs: [] });
+        activeId = id;
+        sessRail.classList.remove('open');
+        renderSessions(); renderThread();
+        chatInput.focus();
+      });
+
+      document.getElementById('mobHistBtn').addEventListener('click', function () {
+        sessRail.classList.toggle('open');
+      });
+
+      modelBtns.forEach(function (b) {
+        b.addEventListener('click', function () {
+          model = b.dataset.model;
+          modelBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
+          renderThread();
+        });
+      });
+
+      document.getElementById('starterRow').addEventListener('click', function (ev) {
+        var c = ev.target.closest('[data-prompt]');
+        if (c) sendText(c.dataset.prompt);
+      });
+
+      sendBtn.addEventListener('click', function () { sendText(chatInput.value); });
+      chatInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') sendText(chatInput.value);
+      });
+
+      renderSessions();
+      renderThread();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

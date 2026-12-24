@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-14 · 图片灯箱与画廊预览器 — Image Gallery &amp; Lightbox Viewer | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-14-image-gallery-lightbox",
+    "num": "OV-14",
+    "category": "h5-overlays",
+    "name": "图片灯箱与画廊预览器（Lightbox）",
+    "en": "Image Gallery & Lightbox Viewer",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["设计稿与原型附件大图预览", "监控截图与工单凭证画廊", "电商晒图与文档插图灯箱查看"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-surface-hover","--kb-shadow-lg","--kb-font-sans","--kb-font-mono","--kb-ease-spring-snappy"],
+    "interactions": ["左右按钮与键盘方向键平滑切换多张画廊图稿", "50%–200% 无级缩放、90° 旋转与一键复位视图", "底部缩略图轨道高亮联动与实时页码指示", "零外链内联 SVG 矢量图稿适配明暗双主题"],
+    "bestFor": "需要大图查看、缩放旋转与缩略图快切的附件中心、工单凭证、设计评审与媒体画廊",
+    "avoidWhen": "仅需展示单张固定装饰封面的轻量卡片",
+    "pairsWith": ["OV-13", "FM-24", "ST-13"],
+    "reusableParts": ["灯箱顶部缩放旋转工具条（.lb-bar）", "可变换画布与左右翻页箭头（.lb-stage）", "底部缩略图切换轨道（.thumb-strip）"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --stage-bg: #eef1f6;
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.12));
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.05));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+      --ease: var(--kb-ease-spring-snappy, cubic-bezier(0.22, 1, 0.36, 1));
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #121620);
+      --stage-bg: #0b0f17;
+      --subtle: var(--kb-card-subtle, #181f2e);
+      --ink: var(--kb-text, #f3f4f6);
+      --ink-2: var(--kb-text-secondary, #b4bccb);
+      --muted: var(--kb-text-muted, #7c8599);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.10));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.18));
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.06));
+      --shadow: var(--kb-shadow-lg, 0 28px 60px -20px rgba(0, 0, 0, 0.8));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px 14px; }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .stage { width: 100%; min-width: 0; max-width: 920px; }
+
+    .lb-shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .lb-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lb-meta { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .lb-counter { font-family: var(--font-mono); font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+    .lb-title { font-size: 13.5px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .lb-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 5px; flex-shrink: 0; }
+    .tool-btn {
+      height: 28px; padding: 0 9px; border-radius: 7px; border: 1px solid var(--border); background: var(--surface);
+      color: var(--ink-2); font-family: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer;
+      white-space: nowrap; flex-shrink: 0; transition: background 120ms ease, border-color 120ms ease, color 120ms ease;
+    }
+    .tool-btn:hover { background: var(--hover); border-color: var(--border-strong); color: var(--ink); }
+    .zoom-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; font-variant-numeric: tabular-nums; min-width: 44px; text-align: center; color: var(--ink-2); }
+
+    .lb-stage {
+      position: relative;
+      height: 316px;
+      background: var(--stage-bg);
+      display: grid;
+      place-items: center;
+      overflow: hidden;
+      padding: 20px 54px;
+    }
+
+    .lb-frame {
+      width: 100%;
+      max-width: 460px;
+      aspect-ratio: 16 / 10;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 18px 40px -20px rgba(15, 23, 42, 0.35);
+      transition: transform 220ms var(--ease);
+      background: var(--surface);
+    }
+    .lb-frame svg { width: 100%; height: 100%; display: block; }
+
+    .nav-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
+      z-index: 4;
+      transition: border-color 140ms ease, color 140ms ease;
+    }
+    .nav-arrow:hover { border-color: var(--accent); color: var(--accent); }
+    .nav-arrow.prev { left: 12px; }
+    .nav-arrow.next { right: 12px; }
+
+    .thumb-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 12px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .thumb-btn.card-btn {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 5px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      text-align: left;
+      cursor: pointer;
+      min-width: 0;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .thumb-btn.card-btn:hover { border-color: var(--border-strong); }
+    .thumb-btn.card-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    .thumb-art { width: 100%; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; display: block; }
+    .thumb-art svg { width: 100%; height: 100%; display: block; }
+    .thumb-lbl { font-size: 11px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px; }
+
+    .hint { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 560px) {
+      .lb-stage { height: 228px; padding: 14px 42px; }
+      .nav-arrow { width: 28px; height: 28px; }
+      .nav-arrow.prev { left: 8px; }
+      .nav-arrow.next { right: 8px; }
+      .thumb-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px 12px; }
+      .lb-bar { padding: 10px 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .lb-frame { transition: none !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <div class="lb-shell">
+      <header class="lb-bar">
+        <div class="lb-meta">
+          <span class="lb-counter" id="lbCounter">1 / 4</span>
+          <h1 class="lb-title" id="lbTitle">边缘拓扑架构图</h1>
+        </div>
+        <div class="lb-tools">
+          <button type="button" class="tool-btn" id="zoomOutBtn" aria-label="缩小">−</button>
+          <span class="zoom-val" id="zoomVal">100%</span>
+          <button type="button" class="tool-btn" id="zoomInBtn" aria-label="放大">+</button>
+          <button type="button" class="tool-btn" id="rotateBtn">旋转</button>
+          <button type="button" class="tool-btn" id="resetBtn">重置</button>
+        </div>
+      </header>
+
+      <div class="lb-stage">
+        <button type="button" class="nav-arrow prev" id="prevBtn" aria-label="上一张">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <div class="lb-frame" id="lbFrame"></div>
+        <button type="button" class="nav-arrow next" id="nextBtn" aria-label="下一张">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      </div>
+
+      <div class="thumb-strip" id="thumbStrip"></div>
+    </div>
+    <p class="hint">使用左右箭头或缩略图切换图稿，支持 50%–200% 缩放、90° 旋转、键盘方向键与 0 键一键复位</p>
+  </main>
+
+  <script>
+    (function () {
+      var SLIDES = [
+        {
+          title: '边缘拓扑架构图',
+          svg: '<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#0f172a"/><stop offset="100%" stop-color="#1e293b"/></linearGradient></defs><rect width="480" height="300" fill="url(#g1)"/><g stroke="#334155" stroke-width="1" stroke-dasharray="4 4" fill="none"><path d="M120 150 L240 85 L360 150 L240 215 Z"/></g><g stroke="#6366f1" stroke-width="2.4" fill="none"><path d="M120 150 Q180 95 240 85"/><path d="M240 85 Q300 95 360 150"/><path d="M120 150 Q180 205 240 215"/><path d="M240 215 Q300 205 360 150"/></g><circle cx="240" cy="85" r="24" fill="#312e81" stroke="#818cf8" stroke-width="2"/><circle cx="120" cy="150" r="22" fill="#0f766e" stroke="#34d399" stroke-width="2"/><circle cx="360" cy="150" r="22" fill="#1d4ed8" stroke="#60a5fa" stroke-width="2"/><circle cx="240" cy="215" r="22" fill="#334155" stroke="#94a3b8" stroke-width="2"/><text x="240" y="90" text-anchor="middle" fill="#e0e7ff" font-size="11" font-family="monospace">CORE</text><text x="120" y="155" text-anchor="middle" fill="#d1fae5" font-size="10" font-family="monospace">CN</text><text x="360" y="155" text-anchor="middle" fill="#dbeafe" font-size="10" font-family="monospace">SG</text><text x="240" y="220" text-anchor="middle" fill="#f1f5f9" font-size="10" font-family="monospace">DB</text></svg>'
+        },
+        {
+          title: '暗夜指标驾驶舱',
+          svg: '<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="300" fill="#0b0f17"/><rect x="28" y="26" width="132" height="68" rx="10" fill="#151b28" stroke="#263044"/><rect x="174" y="26" width="132" height="68" rx="10" fill="#151b28" stroke="#263044"/><rect x="320" y="26" width="132" height="68" rx="10" fill="#151b28" stroke="#263044"/><rect x="44" y="44" width="48" height="7" rx="3" fill="#475569"/><rect x="44" y="60" width="76" height="16" rx="4" fill="#34d399"/><rect x="190" y="44" width="52" height="7" rx="3" fill="#475569"/><rect x="190" y="60" width="68" height="16" rx="4" fill="#818cf8"/><rect x="336" y="44" width="44" height="7" rx="3" fill="#475569"/><rect x="336" y="60" width="84" height="16" rx="4" fill="#60a5fa"/><rect x="28" y="112" width="424" height="160" rx="12" fill="#151b28" stroke="#263044"/><path d="M56 232 L116 206 L176 218 L236 168 L296 184 L356 144 L424 156" fill="none" stroke="#34d399" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M56 232 L116 206 L176 218 L236 168 L296 184 L356 144 L424 156 L424 252 L56 252 Z" fill="#34d399" fill-opacity="0.12"/></svg>'
+        },
+        {
+          title: '设计令牌色板规范',
+          svg: '<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="300" fill="#f8fafc"/><rect x="32" y="34" width="96" height="106" rx="12" fill="#0f172a"/><rect x="140" y="34" width="96" height="106" rx="12" fill="#4f46e5"/><rect x="248" y="34" width="96" height="106" rx="12" fill="#059669"/><rect x="356" y="34" width="92" height="106" rx="12" fill="#d97706"/><rect x="32" y="158" width="416" height="108" rx="12" fill="#ffffff" stroke="#e2e8f0"/><rect x="52" y="182" width="140" height="12" rx="6" fill="#0f172a"/><rect x="52" y="206" width="260" height="9" rx="4.5" fill="#94a3b8"/><rect x="52" y="226" width="210" height="9" rx="4.5" fill="#cbd5e1"/><rect x="348" y="194" width="76" height="32" rx="8" fill="#4f46e5"/></svg>'
+        },
+        {
+          title: '移动端原型稿',
+          svg: '<svg viewBox="0 0 480 300" xmlns="http://www.w3.org/2000/svg"><rect width="480" height="300" fill="#eef2ff"/><rect x="172" y="18" width="136" height="264" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/><rect x="216" y="28" width="48" height="8" rx="4" fill="#0f172a"/><rect x="188" y="52" width="104" height="58" rx="10" fill="#4f46e5"/><rect x="188" y="122" width="104" height="24" rx="7" fill="#f1f5f9"/><rect x="188" y="154" width="104" height="24" rx="7" fill="#f1f5f9"/><rect x="188" y="186" width="104" height="24" rx="7" fill="#f1f5f9"/><rect x="188" y="232" width="104" height="32" rx="9" fill="#0f172a"/></svg>'
+        }
+      ];
+
+      var idx = 0;
+      var zoom = 100;
+      var rot = 0;
+
+      var lbCounter = document.getElementById('lbCounter');
+      var lbTitle = document.getElementById('lbTitle');
+      var lbFrame = document.getElementById('lbFrame');
+      var zoomVal = document.getElementById('zoomVal');
+      var thumbStrip = document.getElementById('thumbStrip');
+
+      function applyTransform() {
+        zoomVal.textContent = zoom + '%';
+        lbFrame.style.transform = 'scale(' + (zoom / 100) + ') rotate(' + rot + 'deg)';
+      }
+
+      function renderThumbs() {
+        thumbStrip.innerHTML = SLIDES.map(function (s, i) {
+          return '<button type="button" class="thumb-btn card-btn' + (i === idx ? ' active' : '') + '" data-idx="' + i + '">' +
+            '<span class="thumb-art">' + s.svg + '</span>' +
+            '<span class="thumb-lbl">' + s.title + '</span>' +
+          '</button>';
+        }).join('');
+      }
+
+      function show(i) {
+        idx = (i + SLIDES.length) % SLIDES.length;
+        lbCounter.textContent = (idx + 1) + ' / ' + SLIDES.length;
+        lbTitle.textContent = SLIDES[idx].title;
+        lbFrame.innerHTML = SLIDES[idx].svg;
+        applyTransform();
+        renderThumbs();
+      }
+
+      document.getElementById('prevBtn').addEventListener('click', function () { show(idx - 1); });
+      document.getElementById('nextBtn').addEventListener('click', function () { show(idx + 1); });
+      document.getElementById('zoomOutBtn').addEventListener('click', function () { zoom = Math.max(50, zoom - 25); applyTransform(); });
+      document.getElementById('zoomInBtn').addEventListener('click', function () { zoom = Math.min(200, zoom + 25); applyTransform(); });
+      document.getElementById('rotateBtn').addEventListener('click', function () { rot = (rot + 90) % 360; applyTransform(); });
+      document.getElementById('resetBtn').addEventListener('click', function () { zoom = 100; rot = 0; applyTransform(); });
+
+      thumbStrip.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-idx]');
+        if (btn) show(Number(btn.dataset.idx));
+      });
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'ArrowLeft') show(idx - 1);
+        else if (ev.key === 'ArrowRight') show(idx + 1);
+        else if (ev.key === '+' || ev.key === '=') { zoom = Math.min(200, zoom + 25); applyTransform(); }
+        else if (ev.key === '-') { zoom = Math.max(50, zoom - 25); applyTransform(); }
+        else if (ev.key === '0') { zoom = 100; rot = 0; applyTransform(); }
+      });
+
+      show(0);
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

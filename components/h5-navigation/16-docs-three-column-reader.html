@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NV-16 · 文档站三栏阅读器壳层 — Three-Column Docs Reader Shell | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "nv-16-docs-three-column-reader",
+    "num": "NV-16",
+    "category": "h5-navigation",
+    "name": "文档站三栏阅读器壳层（Docs Reader）",
+    "en": "Three-Column Docs Reader Shell",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["开发者 SDK 与 API 文档站", "企业内部知识库与规范手册", "设计系统使用指南阅读页"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-surface-hover","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["左侧章节目录切换文档正文与右侧本页大纲", "代码块一键复制并反馈已复制状态", "右侧 On This Page 锚点高亮与快捷定位", "平板与移动端自动收起侧栏转为顶部横向章节栏"],
+    "bestFor": "结构化技术文档、API 指南、设计系统规范手册与长篇 SOP 阅读页",
+    "avoidWhen": "短小精悍的单卡通知页或重交互数据录入表单",
+    "pairsWith": ["NV-15", "NV-5", "ED-2"],
+    "reusableParts": ["经典三栏文档网格（左目录 + 中正文 + 右 TOC）", "带一键复制按钮的代码块容器", "文档语义 Callout 提示框"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --nav-bg: #f8f9fb;
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.10));
+      --code-bg: #0f172a;
+      --code-fg: #e2e8f0;
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.05));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.15), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #121620);
+      --nav-bg: #0d1119;
+      --subtle: var(--kb-card-subtle, #181f2e);
+      --ink: var(--kb-text, #f3f4f6);
+      --ink-2: var(--kb-text-secondary, #b4bccb);
+      --muted: var(--kb-text-muted, #7c8599);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.17));
+      --code-bg: #080b12;
+      --code-fg: #e2e8f0;
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.06));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -22px rgba(0, 0, 0, 0.78));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px 14px; }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .stage { width: 100%; min-width: 0; max-width: 960px; }
+
+    .docs-shell {
+      display: grid;
+      grid-template-columns: 192px minmax(0, 1fr) 160px;
+      min-height: 452px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Left Navigation */
+    .docs-nav {
+      background: var(--nav-bg);
+      border-right: 1px solid var(--border);
+      padding: 16px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .docs-group-lbl { font-size: 11px; font-weight: 700; color: var(--muted); padding: 2px 8px 6px; letter-spacing: 0.03em; }
+    .docs-nav-list { display: flex; flex-direction: column; gap: 3px; }
+    .doc-link {
+      height: 32px; padding: 0 10px; border: none; border-radius: 7px; background: transparent;
+      color: var(--ink-2); font-family: inherit; font-size: 12.5px; font-weight: 550; text-align: left;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .doc-link:hover { background: var(--hover); color: var(--ink); }
+    .doc-link.active { background: var(--accent-soft); color: var(--accent); font-weight: 650; }
+
+    /* Center Prose */
+    .docs-main {
+      padding: 22px 26px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .doc-kicker { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--accent); }
+    .doc-h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .doc-h2 { font-size: 14.5px; font-weight: 700; color: var(--ink); margin-top: 4px; }
+    .doc-p { font-size: 13px; line-height: 1.65; color: var(--ink-2); overflow-wrap: anywhere; }
+
+    .callout {
+      padding: 11px 14px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      border-left: 3px solid var(--accent);
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+
+    .code-box {
+      border-radius: 10px;
+      background: var(--code-bg);
+      color: var(--code-fg);
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .code-bar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      font-family: var(--font-mono); font-size: 10.5px; color: #94a3b8;
+    }
+    .copy-code-btn {
+      height: 22px; padding: 0 8px; border-radius: 5px; border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06); color: #e2e8f0; font-family: inherit; font-size: 10.5px;
+      font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .code-box pre {
+      padding: 12px 14px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+    }
+
+    /* Right TOC */
+    .docs-toc {
+      border-left: 1px solid var(--border);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+    .toc-title { font-size: 11px; font-weight: 700; color: var(--muted); margin-bottom: 4px; letter-spacing: 0.02em; }
+    .toc-btn {
+      border: none; border-left: 2px solid var(--border); background: transparent; color: var(--muted);
+      font-family: inherit; font-size: 12px; font-weight: 500; text-align: left;
+      padding: 4px 0 4px 10px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      transition: color 120ms ease, border-color 120ms ease;
+    }
+    .toc-btn:hover { color: var(--ink); }
+    .toc-btn.active { border-left-color: var(--accent); color: var(--accent); font-weight: 650; }
+
+    .hint { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 760px) {
+      .docs-shell { grid-template-columns: 176px minmax(0, 1fr); }
+      .docs-toc { display: none; }
+    }
+    @media (max-width: 560px) {
+      .docs-shell { grid-template-columns: minmax(0, 1fr); min-height: 0; }
+      .docs-nav { border-right: none; border-bottom: 1px solid var(--border); padding: 10px 12px; }
+      .docs-group-lbl { display: none; }
+      .docs-nav-list { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 6px; }
+      .docs-nav-list::-webkit-scrollbar { display: none; }
+      .docs-main { padding: 16px 14px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <div class="docs-shell">
+      <aside class="docs-nav" aria-label="文档目录">
+        <div class="docs-group-lbl">入门指南</div>
+        <div class="docs-nav-list" id="docNavList">
+          <button type="button" class="doc-link active" data-doc="start">快速接入</button>
+          <button type="button" class="doc-link" data-doc="tokens">令牌规范</button>
+          <button type="button" class="doc-link" data-doc="a11y">无障碍红线</button>
+        </div>
+      </aside>
+
+      <article class="docs-main" id="docsMain">
+        <span class="doc-kicker" id="docKicker">GUIDE / QUICKSTART</span>
+        <h1 class="doc-h1" id="docTitle">快速接入组件库</h1>
+        <p class="doc-p" id="docIntro">无需安装重型构建依赖，通过单条命令即可将设计令牌与示例组件引入现有项目。</p>
+        <div class="callout" id="docCallout">所有组件均采用语义化 --kb-* 变量与明暗双主题适配，支持按需复制或整套导入。</div>
+        <h2 class="doc-h2" id="docSecTitle">安装与初始化</h2>
+        <div class="code-box">
+          <div class="code-bar">
+            <span>SHELL</span>
+            <button type="button" class="copy-code-btn" id="copyCodeBtn">复制代码</button>
+          </div>
+          <pre id="docCode">npx github:zlz3907/ai-ui-kb add nv-13 ov-13</pre>
+        </div>
+        <p class="doc-p" id="docFoot">执行完成后可直接检查生成的单文件源码，并结合项目框架替换业务数据源。</p>
+      </article>
+
+      <aside class="docs-toc" aria-label="本页大纲">
+        <div class="toc-title">本页大纲</div>
+        <div id="tocList"></div>
+      </aside>
+    </div>
+    <p class="hint">经典三栏文档站壳层：左侧切换章节、中间正文带提示框与可复制代码块、右侧联动本页大纲</p>
+  </main>
+
+  <script>
+    (function () {
+      var DOCS = {
+        start: {
+          kicker: 'GUIDE / QUICKSTART',
+          title: '快速接入组件库',
+          intro: '无需安装重型构建依赖，通过单条命令即可将设计令牌与示例组件引入现有项目。',
+          callout: '所有组件均采用语义化 --kb-* 变量与明暗双主题适配，支持按需复制或整套导入。',
+          sec: '安装与初始化',
+          code: 'npx github:zlz3907/ai-ui-kb add nv-13 ov-13',
+          foot: '执行完成后可直接检查生成的单文件源码，并结合项目框架替换业务数据源。',
+          toc: ['概述说明', '安装与初始化', '注意事项']
+        },
+        tokens: {
+          kicker: 'FOUNDATION / DTCG',
+          title: 'W3C 设计令牌规范',
+          intro: '全部色彩、字阶、圆角与阴影均来自单一 JSON 真相源，通过构建脚本生成 CSS 变量。',
+          callout: '请勿直接手改生成的 tokens.css，修改源码后务必执行 npm run tokens 完成校验同步。',
+          sec: '引用语义变量',
+          code: 'background: var(--kb-card);\ncolor: var(--kb-text);\nborder: 1px solid var(--kb-border);',
+          foot: '通过语义令牌替换原始色值，可确保组件在浅色与深色模式下保持一致层级。',
+          toc: ['设计原则', '引用语义变量', '主题切换']
+        },
+        a11y: {
+          kicker: 'QUALITY / WCAG AA',
+          title: '无障碍与对比度红线',
+          intro: '所有交互控件必须保留清晰键盘焦点轮廓，正文对比度不低于 4.5:1，边框与图表不低于 3:1。',
+          callout: '严禁使用 outline: none 移除键盘焦点框，统一使用 :focus-visible 呈现焦点指示器。',
+          sec: '推荐焦点样式',
+          code: ':focus-visible {\n  outline: 2px solid var(--kb-accent);\n  outline-offset: 2px;\n}',
+          foot: '每次提交前运行自动化质检脚本，覆盖多视口溢出、8 语言漏翻与对比度门槛。',
+          toc: ['对比度基准', '推荐焦点样式', '自动化验收']
+        }
+      };
+
+      var docLinks = Array.from(document.querySelectorAll('.doc-link'));
+      var docKicker = document.getElementById('docKicker');
+      var docTitle = document.getElementById('docTitle');
+      var docIntro = document.getElementById('docIntro');
+      var docCallout = document.getElementById('docCallout');
+      var docSecTitle = document.getElementById('docSecTitle');
+      var docCode = document.getElementById('docCode');
+      var docFoot = document.getElementById('docFoot');
+      var tocList = document.getElementById('tocList');
+      var copyCodeBtn = document.getElementById('copyCodeBtn');
+      var copyTimer = null;
+
+      function renderDoc(key) {
+        var d = DOCS[key];
+        docKicker.textContent = d.kicker;
+        docTitle.textContent = d.title;
+        docIntro.textContent = d.intro;
+        docCallout.textContent = d.callout;
+        docSecTitle.textContent = d.sec;
+        docCode.textContent = d.code;
+        docFoot.textContent = d.foot;
+        docLinks.forEach(function (b) { b.classList.toggle('active', b.dataset.doc === key); });
+        tocList.innerHTML = d.toc.map(function (t, i) {
+          return '<button type="button" class="toc-btn' + (i === 0 ? ' active' : '') + '">' + t + '</button>';
+        }).join('');
+      }
+
+      docLinks.forEach(function (b) {
+        b.addEventListener('click', function () { renderDoc(b.dataset.doc); });
+      });
+
+      tocList.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.toc-btn');
+        if (!btn) return;
+        Array.from(tocList.querySelectorAll('.toc-btn')).forEach(function (x) {
+          x.classList.toggle('active', x === btn);
+        });
+      });
+
+      copyCodeBtn.addEventListener('click', function () {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(docCode.textContent).catch(function () {});
+        }
+        if (copyTimer) clearTimeout(copyTimer);
+        copyCodeBtn.textContent = '已复制 ✓';
+        copyTimer = setTimeout(function () {
+          copyTimer = null;
+          copyCodeBtn.textContent = '复制代码';
+        }, 1200);
+      });
+
+      renderDoc('start');
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

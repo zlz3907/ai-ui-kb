@@ -1,6 +1,6 @@
-# 商业计费与交易履约组件库（H5 Commerce & Billing · CM-1..CM-12）
+# 商业计费与交易履约组件库（H5 Commerce & Billing · CM-1..CM-14）
 
-本目录收录 **12 套零依赖单文件商业与交易 UI 交互范本**（`CM-1` ~ `CM-12`），覆盖 B2B SaaS 实时报价、订阅按天折算、多渠道收银台、履约物流追踪、多币种资金换汇、瑞士风电子发票、扣款账户库、按量阶梯费率、嵌入式购物袋、退款争议仲裁、License 密钥绑定与优惠券叠算引擎。
+本目录收录 **14 套零依赖单文件商业与交易 UI 交互范本**（`CM-1` ~ `CM-14`），覆盖 B2B SaaS 实时报价、订阅按天折算、多渠道收银台、履约物流追踪、多币种资金换汇、瑞士风电子发票、扣款账户库、按量阶梯费率、嵌入式购物袋、退款争议仲裁、License 密钥绑定、优惠券叠算引擎、A4 打印单据与多维 SKU 规格矩阵。
 
 > 所有组件均原生支持 **Light / Dark 双主题**（`?theme=dark` 及 `postMessage`）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并在 320px/373px 窄屏下零横向溢出。
 
@@ -22,6 +22,8 @@
 | **CM-10** | `10-refund-dispute-resolver.html` | **退款与争议处理仲裁工作卡**<br>Refund & Dispute Resolver | Stripe Radar | 商家售后退款审批、风控拒付争议举证与仲裁 | 全额/部分退款上限校验、争议原因标签、举证附件勾选、批准/升级风控状态机 |
 | **CM-11** | `11-license-key-activation.html` | **软件 License 密钥激活与设备绑定卡**<br>License Key Activation Card | Raycast Dev | 桌面软件/开发工具离线授权密钥与终端席位管理 | 脱敏/明文切换与密钥复制、`3 / 5` 分段席位计、终端解绑（Revoke）与模拟激活 |
 | **CM-12** | `12-promo-voucher-selector.html` | **优惠券叠算与核销选择器**<br>Promo Voucher Selector | Clean Commerce | 结算页卡券组合核销、互斥规则说明与最优折扣求解 | 可叠加与互斥专享券冲突处理、未达门槛差额提示、一键自动匹配最大净省组合 |
+| **CM-13** | `13-printable-a4-invoice-sheet.html` | **单据与发票 A4 打印预览布局**<br>Printable A4 Invoice & Document Sheet | Swiss Editorial | ERP 财务结算单打印、B2B 报价单 PDF 预览 | 结算单/报价单双模板、电子签章开关、缩放预览与真实 `@media print` 规则 |
+| **CM-14** | `14-sku-variant-matrix-selector.html` | **电商商品 SKU 多维规格矩阵选择器**<br>E-Commerce SKU Variant Matrix Selector | Clean Commerce | 硬件数码电商商品详情页、多规格采购配置台 | 颜色/容量/保修多维联动、缺货禁选、动态着色 SVG 预览与总价加购栏 |
 
 ---
 

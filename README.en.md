@@ -9,7 +9,7 @@
 
 [中文文档](./README.md) · [Browse demos](https://zlz3907.github.io/ai-ui-kb/?lang=en#overview) · [Agent Skill](./skills/ai-ui-kb/SKILL.md) · [llms.txt](./llms.txt) · [Brand guidelines](./TRADEMARKS.md)
 
-**Give your coding agent a working example and a test it can run.** Pick from 204 component demos and 15 full-page templates. Inspect the HTML or adapt the logic to your existing app.
+**Give your coding agent a working example and a test it can run.** Pick from 215 component demos and 15 full-page templates. Inspect the HTML or adapt the logic to your existing app.
 
 ### Try it in your browser — find four out-of-stock items
 
@@ -26,7 +26,7 @@ Copy this prompt into a coding agent with GitHub access
 ---
 
 ## Key Highlights
-- **219 running examples** across 13 component categories and 15 full-page templates. Most support light and dark themes. Some dashboards use a fixed dark theme.
+- **230 running examples** across 13 component categories and 15 full-page templates. Most support light and dark themes. Some dashboards use a fixed dark theme.
 - **5-Dimension Controlled Taxonomy**: Every demo in [`registry.json`](./registry.json) is tagged by **`industries` (8)** × **`audiences` (5)** × **`platforms` (4)** × **`density` (3)** × **`aesthetics` (8)**, plus `bestFor`, `avoidWhen`, `pairsWith`, and `reusableParts`.
 - **DevExpress-Grade Modern ERP Suite**: High-density enterprise benchmarks including **`TPL-15`** (ERP Power Grid Workbench), **`DV-25`** (N-level drag-to-group, cell merge, inline edit & dynamic `SUM/AVG/COUNT/MAX/MIN` summary grid), **`DV-26`** (compact accounting/category tree), and **`FM-23`** (16-operator recursive tree Filter Editor).
 - **W3C DTCG 2025.10 Tokens + Headless Ecosystem Standards**: Strict [W3C DTCG 2025.10](https://www.designtokens.org/tr/2025.10/format/) 3-tier `--kb-*` tokens ([`tokens/design-tokens.json`](./tokens/design-tokens.json) compiled via `npm run tokens` into [`tokens/tokens.css`](./tokens/tokens.css)) paired with curated headless engine standards (`TanStack Table v8`, `vxe-table v4`, `AG Grid Enterprise`, `Reka UI / Radix`, `Zod`, `Tabler / Lucide / Phosphor Icons`).
@@ -34,7 +34,7 @@ Copy this prompt into a coding agent with GitHub access
 
 ---
 
-## Catalog Overview (219 Demos)
+## Catalog Overview (230 Demos)
 
 | Prefix | Category | Count | Signature Benchmarks |
 | :---: | --- | ---: | --- |
@@ -94,7 +94,7 @@ npx github:zlz3907/ai-ui-kb init --stack vanilla
 ```
 
 ### 3. Interactive Workbench
-Explore all 219 live demos with 5-dimension filtering, instant Light/Dark toggle, 375px phone frame preview, and 1-click AI Blueprint Cart:
+Explore all 230 live demos with 5-dimension filtering, instant Light/Dark toggle, 375px phone frame preview, and 1-click AI Blueprint Cart:
 - **English Workbench**: https://zlz3907.github.io/ai-ui-kb/?lang=en
 - **中文工作台**: https://zlz3907.github.io/ai-ui-kb/?lang=zh
 

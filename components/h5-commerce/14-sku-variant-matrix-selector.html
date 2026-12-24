@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-14 · 电商商品 SKU 多维规格矩阵选择器 — E-Commerce SKU Variant Matrix Selector | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-14-sku-variant-matrix-selector",
+    "num": "CM-14",
+    "category": "h5-commerce",
+    "name": "电商商品 SKU 多维规格矩阵选择器",
+    "en": "E-Commerce SKU Variant Matrix Selector",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-bento",
+    "scenarios": ["实体硬件与数码电商商品详情页", "多规格 SKU 库存联动选型", "B2B 设备采购配置下单台"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["配色、容量与保修服务多维组合实时计算价格与 SKU 编码", "无库存规格自动置灰禁选并动态更新库存水位提示", "内联 SVG 产品主图随所选配色即时切换外观色调", "数量步进器实时重算合计金额并支持加入购物车反馈"],
+    "bestFor": "包含颜色、容量、版本等多维规格组合的电商商品页、硬件商城与企业采购配置器",
+    "avoidWhen": "纯软件按席位阶梯报价场景（建议改用 CM-1）",
+    "pairsWith": ["CM-9", "CM-3", "CM-12"],
+    "reusableParts": ["SKU 联动规格矩阵选择器", "动态着色内联 SVG 产品预览卡", "步进数量与总价核算加购栏"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6fa);
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.10));
+      --ok: var(--kb-status-success-fg, #059669);
+      --ok-soft: var(--kb-status-success-soft, rgba(5, 150, 105, 0.11));
+      --warn: var(--kb-status-warning-fg, #d97706);
+      --warn-soft: var(--kb-status-warning-soft, rgba(217, 119, 6, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.15), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #121620);
+      --subtle: var(--kb-card-subtle, #181f2e);
+      --ink: var(--kb-text, #f3f4f6);
+      --ink-2: var(--kb-text-secondary, #b4bccb);
+      --muted: var(--kb-text-muted, #7c8599);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.10));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.17));
+      --ok: var(--kb-status-success-fg, #34d399);
+      --ok-soft: var(--kb-status-success-soft, rgba(52, 211, 153, 0.14));
+      --warn: var(--kb-status-warning-fg, #fbbf24);
+      --warn-soft: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -22px rgba(0, 0, 0, 0.8));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+    body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px 14px; }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+    .stage { width: 100%; min-width: 0; max-width: 920px; }
+
+    .sku-card {
+      display: grid;
+      grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.15fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .media-pane {
+      background: var(--subtle);
+      border-right: 1px solid var(--border);
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .sku-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sku-code { font-family: var(--font-mono); font-size: 11px; font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .stock-pill {
+      font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: var(--ok-soft); color: var(--ok); white-space: nowrap; flex-shrink: 0;
+    }
+    .stock-pill.low { background: var(--warn-soft); color: var(--warn); }
+
+    .dev-art { display: grid; place-items: center; padding: 12px 0; }
+    .dev-art svg { width: 100%; max-width: 240px; height: auto; display: block; }
+
+    .spec-note { font-size: 11.5px; color: var(--muted); text-align: center; }
+
+    .cfg-pane {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .prod-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; color: var(--ink); }
+    .price-row { margin-top: 6px; display: flex; align-items: baseline; gap: 8px; }
+    .price-now { font-family: var(--font-mono); font-size: 24px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .price-unit { font-size: 12px; color: var(--muted); }
+
+    .opt-group { display: flex; flex-direction: column; gap: 8px; }
+    .opt-lbl { font-size: 12px; font-weight: 650; color: var(--ink-2); }
+    .opt-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .swatch-btn {
+      height: 32px; padding: 0 11px; border-radius: 999px; border: 1.5px solid var(--border-strong);
+      background: var(--surface); color: var(--ink-2); font-family: inherit; font-size: 12px; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .swatch-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .sw-dot { width: 12px; height: 12px; border-radius: 999px; border: 1px solid rgba(15, 23, 42, 0.16); flex-shrink: 0; }
+
+    .pill-btn {
+      height: 32px; padding: 0 13px; border-radius: 8px; border: 1.5px solid var(--border-strong);
+      background: var(--surface); color: var(--ink-2); font-family: inherit; font-size: 12px; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .pill-btn.active { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+    .pill-btn:disabled { opacity: 0.42; text-decoration: line-through; cursor: not-allowed; }
+
+    .buy-bar {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .qty-box {
+      display: inline-flex; align-items: center; border: 1px solid var(--border-strong);
+      border-radius: 9px; overflow: hidden; flex-shrink: 0;
+    }
+    .qty-btn {
+      width: 32px; height: 36px; border: none; background: var(--subtle); color: var(--ink);
+      font-size: 15px; font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .qty-val { min-width: 34px; text-align: center; font-family: var(--font-mono); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .add-btn {
+      flex: 1 1 160px; height: 38px; border-radius: 9px; border: none;
+      background: var(--ink); color: var(--surface); font-family: inherit; font-size: 13px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .add-btn:hover { opacity: 0.92; }
+
+    .hint { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 680px) {
+      .sku-card { grid-template-columns: minmax(0, 1fr); }
+      .media-pane { border-right: none; border-bottom: 1px solid var(--border); padding: 18px; }
+      .cfg-pane { padding: 18px; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="sku-card">
+      <div class="media-pane">
+        <div class="sku-top">
+          <span class="sku-code" id="skuCode">SKU · AUK-SLV-512</span>
+          <span class="stock-pill" id="stockPill">现货充足</span>
+        </div>
+        <div class="dev-art">
+          <svg viewBox="0 0 260 180" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="26" y="28" width="208" height="122" rx="18" id="devBody" fill="#cbd5e1" stroke="rgba(15,23,42,0.22)" stroke-width="2"/>
+            <rect x="40" y="42" width="180" height="94" rx="11" fill="#0f172a"/>
+            <circle cx="88" cy="89" r="24" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
+            <circle cx="88" cy="89" r="10" id="devRing" fill="#4f46e5"/>
+            <rect x="132" y="68" width="68" height="10" rx="5" fill="#334155"/>
+            <rect x="132" y="88" width="52" height="8" rx="4" fill="#475569"/>
+            <rect x="132" y="104" width="38" height="8" rx="4" id="devBar" fill="#34d399"/>
+          </svg>
+        </div>
+        <div class="spec-note">边缘 AI 推理盒 · 铝合金一体机壳 · 双千兆网口</div>
+      </div>
+
+      <div class="cfg-pane">
+        <div>
+          <h1 class="prod-title">Auk Edge Mini 推理终端</h1>
+          <div class="price-row">
+            <span class="price-now" id="priceNow">¥4,999</span>
+            <span class="price-unit" id="priceNote">含标准 1 年质保</span>
+          </div>
+        </div>
+
+        <div class="opt-group">
+          <span class="opt-lbl">外观配色</span>
+          <div class="opt-row" id="colorRow">
+            <button type="button" class="swatch-btn active" data-color="silver"><span class="sw-dot" style="background:#cbd5e1;"></span><span>星际银</span></button>
+            <button type="button" class="swatch-btn" data-color="graphite"><span class="sw-dot" style="background:#334155;"></span><span>石墨黑</span></button>
+            <button type="button" class="swatch-btn" data-color="indigo"><span class="sw-dot" style="background:#4f46e5;"></span><span>极光蓝</span></button>
+          </div>
+        </div>
+
+        <div class="opt-group">
+          <span class="opt-lbl">存储容量</span>
+          <div class="opt-row" id="capRow">
+            <button type="button" class="pill-btn" data-cap="256">256 GB</button>
+            <button type="button" class="pill-btn active" data-cap="512">512 GB</button>
+            <button type="button" class="pill-btn" data-cap="1t">1 TB</button>
+          </div>
+        </div>
+
+        <div class="opt-group">
+          <span class="opt-lbl">保修方案</span>
+          <div class="opt-row" id="careRow">
+            <button type="button" class="pill-btn active" data-care="std">标准保修</button>
+            <button type="button" class="pill-btn" data-care="plus">延保 3 年 (+¥600)</button>
+          </div>
+        </div>
+
+        <div class="buy-bar">
+          <div class="qty-box">
+            <button type="button" class="qty-btn" id="qtyDecBtn" aria-label="减少数量">−</button>
+            <span class="qty-val" id="qtyVal">1</span>
+            <button type="button" class="qty-btn" id="qtyIncBtn" aria-label="增加数量">+</button>
+          </div>
+          <button type="button" class="add-btn" id="addCartBtn">加入购物车</button>
+        </div>
+      </div>
+    </section>
+    <p class="hint">多维规格组合实时计算 SKU 与库存（石墨黑 + 256 GB 演示缺货禁选态），支持数量步进核算</p>
+  </main>
+
+  <script>
+    (function () {
+      var COLOR_META = {
+        silver:   { code: 'SLV', fill: '#cbd5e1', ring: '#4f46e5' },
+        graphite: { code: 'GRP', fill: '#334155', ring: '#94a3b8' },
+        indigo:   { code: 'IND', fill: '#4f46e5', ring: '#a5b4fc' }
+      };
+      var CAP_PRICE = { '256': 4299, '512': 4999, '1t': 5999 };
+      var color = 'silver', cap = '512', care = 'std', qty = 1;
+      var cartTimer = null;
+
+      var skuCode = document.getElementById('skuCode');
+      var stockPill = document.getElementById('stockPill');
+      var devBody = document.getElementById('devBody');
+      var devRing = document.getElementById('devRing');
+      var priceNow = document.getElementById('priceNow');
+      var priceNote = document.getElementById('priceNote');
+      var qtyVal = document.getElementById('qtyVal');
+      var addCartBtn = document.getElementById('addCartBtn');
+      var colorBtns = Array.from(document.querySelectorAll('#colorRow .swatch-btn'));
+      var capBtns = Array.from(document.querySelectorAll('#capRow .pill-btn'));
+      var careBtns = Array.from(document.querySelectorAll('#careRow .pill-btn'));
+
+      function render() {
+        var oos256 = color === 'graphite';
+        if (oos256 && cap === '256') cap = '512';
+
+        capBtns.forEach(function (b) {
+          var isDis = oos256 && b.dataset.cap === '256';
+          b.disabled = isDis;
+          b.classList.toggle('active', b.dataset.cap === cap);
+        });
+        colorBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.color === color); });
+        careBtns.forEach(function (b) { b.classList.toggle('active', b.dataset.care === care); });
+
+        var cm = COLOR_META[color];
+        devBody.setAttribute('fill', cm.fill);
+        devRing.setAttribute('fill', cm.ring);
+        skuCode.textContent = 'SKU · AUK-' + cm.code + '-' + cap.toUpperCase();
+
+        var isLow = cap === '1t';
+        stockPill.textContent = isLow ? '库存紧张' : '现货充足';
+        stockPill.classList.toggle('low', isLow);
+
+        var unit = CAP_PRICE[cap] + (care === 'plus' ? 600 : 0);
+        priceNow.textContent = '¥' + (unit * qty).toLocaleString('en-US');
+        priceNote.textContent = care === 'plus' ? '含 3 年延保换新' : '含标准 1 年质保';
+        qtyVal.textContent = String(qty);
+      }
+
+      colorBtns.forEach(function (b) { b.addEventListener('click', function () { color = b.dataset.color; render(); }); });
+      capBtns.forEach(function (b) { b.addEventListener('click', function () { if (!b.disabled) { cap = b.dataset.cap; render(); } }); });
+      careBtns.forEach(function (b) { b.addEventListener('click', function () { care = b.dataset.care; render(); }); });
+
+      document.getElementById('qtyDecBtn').addEventListener('click', function () { qty = Math.max(1, qty - 1); render(); });
+      document.getElementById('qtyIncBtn').addEventListener('click', function () { qty = Math.min(20, qty + 1); render(); });
+
+      addCartBtn.addEventListener('click', function () {
+        if (cartTimer) clearTimeout(cartTimer);
+        addCartBtn.textContent = '已加入购物车 ✓';
+        cartTimer = setTimeout(function () { cartTimer = null; addCartBtn.textContent = '加入购物车'; }, 1200);
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
