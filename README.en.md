@@ -9,7 +9,7 @@
 
 [中文文档](./README.md) · [Browse demos](https://zlz3907.github.io/ai-ui-kb/?lang=en#overview) · [Agent Skill](./skills/ai-ui-kb/SKILL.md) · [llms.txt](./llms.txt) · [Brand guidelines](./TRADEMARKS.md)
 
-**Give your coding agent a working example and a test it can run.** Pick from 243 component demos and 19 full-page templates. Inspect the HTML or adapt the logic to your existing app.
+**Give your coding agent a working example and a test it can run.** Pick from 243 component demos and 20 full-page templates. Inspect the HTML or adapt the logic to your existing app.
 
 ### Try it in your browser — find four out-of-stock items
 
@@ -26,7 +26,7 @@ Copy this prompt into a coding agent with GitHub access
 ---
 
 ## Key Highlights
-- **262 running examples** across 13 component categories and 19 full-page templates. Most support light and dark themes. Some dashboards use a fixed dark theme.
+- **263 running examples** across 13 component categories and 20 full-page templates. Most support light and dark themes. Some dashboards use a fixed dark theme.
 - **5-Dimension Controlled Taxonomy**: Every demo in [`registry.json`](./registry.json) is tagged by **`industries` (8)** × **`audiences` (5)** × **`platforms` (4)** × **`density` (3)** × **`aesthetics` (8)**, plus `bestFor`, `avoidWhen`, `pairsWith`, and `reusableParts`.
 - **DevExpress-Grade Modern ERP Suite**: High-density enterprise benchmarks including **`TPL-15`** (ERP Power Grid Workbench), **`DV-25`** (N-level drag-to-group, cell merge, inline edit & dynamic `SUM/AVG/COUNT/MAX/MIN` summary grid), **`DV-26`** (compact accounting/category tree), and **`FM-23`** (16-operator recursive tree Filter Editor).
 - **W3C DTCG 2025.10 Tokens + Headless Ecosystem Standards**: Strict [W3C DTCG 2025.10](https://www.designtokens.org/tr/2025.10/format/) 3-tier `--kb-*` tokens ([`tokens/design-tokens.json`](./tokens/design-tokens.json) compiled via `npm run tokens` into [`tokens/tokens.css`](./tokens/tokens.css)) paired with curated headless engine standards (`TanStack Table v8`, `vxe-table v4`, `AG Grid Enterprise`, `Reka UI / Radix`, `Zod`, `Tabler / Lucide / Phosphor Icons`).
@@ -34,7 +34,7 @@ Copy this prompt into a coding agent with GitHub access
 
 ---
 
-## Catalog Overview (262 Demos)
+## Catalog Overview (263 Demos)
 
 | Prefix | Category | Count | Signature Benchmarks |
 | :---: | --- | ---: | --- |
@@ -51,7 +51,7 @@ Copy this prompt into a coding agent with GitHub access
 | **`MB`** | **Mobile H5 Native** (`components/h5-mobile/`) | **16** | Swipeable Card Deck, iOS Action Sheet, A–Z Indexed Contacts, Floating Dock TabBar, Voice Waveform Bubble, 6-Digit PIN Keypad, Filter Drawer, Wheel Picker (`MB-11`), Approval Sign-Off (`MB-12`), Photo Grid Uploader (`MB-13`), Field Check-In (`MB-14`), Live Delivery Tracker (`MB-15`), Expense Receipt Card (`MB-16`) |
 | **`ED`** | **Editors & Code Canvas** (`components/h5-editors/`) | **16** | Markdown Split Editor, Code Block Tabs/Diff, JSON Tree Inspector, SQL Workbench, Formula Builder, Workflow Node Canvas, Inline Comments, CSV Column Mapper, Regex Tester, Slash Block Editor, JSON Schema, REST API Playground (`ED-13`), Env & Secrets Editor (`ED-14`), Cron Expression Builder (`ED-15`), Webhook Signature Tester (`ED-16`) |
 | **`CL`** | **Collab & Workflows** (`components/h5-collab/`) | **16** | Compact Kanban Board, Weekly Schedule, Chat Thread, Meeting Action Extractor, OKR Tree, Team Poll, Approval Inbox, Asset Vault, Issue Triage, Standup, Workload Matrix, Upvote Roadmap, Doc Version History (`CL-13`), On-Call Rotation (`CL-14`), Release Notes Publisher (`CL-15`), Meeting Time-Slot Poll (`CL-16`) |
-| **`TPL`** | **Flagship Full-Page Blueprints** (`templates/`) | **19** | Fey Financial Terminal (`TPL-1`), Braun × TE Industrial Cockpit (`TPL-2`), Swiss Editorial BI Sandbox (`TPL-3`), Apple Spatial Bento (`TPL-4`), Linear Sprint (`TPL-5`), Stripe Billing (`TPL-6`), Vercel Observability (`TPL-7`), Attio CRM (`TPL-8`), SRE War Room (`TPL-9`), Mercury Treasury (`TPL-10`), Notion Wiki (`TPL-11`), Grafana Explorer (`TPL-12`), PostHog Analytics (`TPL-13`), Raycast AI Hub (`TPL-14`), Modern ERP Power Grid Workbench (`TPL-15`), AI Agent Ops & Eval Console (`TPL-16`), Customer Support Inbox & SLA Desk (`TPL-17`), Enterprise Procurement & Spend Approval Hub (`TPL-18`), Enterprise IAM, SSO & Compliance Center (`TPL-19`) |
+| **`TPL`** | **Flagship Full-Page Blueprints** (`templates/`) | **20** | Fey Financial Terminal (`TPL-1`), Braun × TE Industrial Cockpit (`TPL-2`), Swiss Editorial BI Sandbox (`TPL-3`), Apple Spatial Bento (`TPL-4`), Linear Sprint (`TPL-5`), Stripe Billing (`TPL-6`), Vercel Observability (`TPL-7`), Attio CRM (`TPL-8`), SRE War Room (`TPL-9`), Mercury Treasury (`TPL-10`), Notion Wiki (`TPL-11`), Grafana Explorer (`TPL-12`), PostHog Analytics (`TPL-13`), Raycast AI Hub (`TPL-14`), Modern ERP Power Grid Workbench (`TPL-15`), AI Agent Ops & Eval Console (`TPL-16`), Customer Support Inbox & SLA Desk (`TPL-17`), Enterprise Procurement & Spend Approval Hub (`TPL-18`), Enterprise IAM, SSO & Compliance Center (`TPL-19`), Recruiting Pipeline & Interview Scorecard Desk (`TPL-20`) |
 
 ---
 

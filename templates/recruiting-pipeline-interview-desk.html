@@ -1,0 +1,744 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-20 · 企业招聘管道与面试评估工作台 — Recruiting Pipeline &amp; Interview Scorecard Desk | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-20-recruiting-pipeline-interview-desk",
+    "num": "TPL-20",
+    "category": "templates",
+    "name": "企业招聘管道与面试评估工作台",
+    "en": "Recruiting Pipeline & Interview Scorecard Desk",
+    "layout": "wide",
+    "stageBg": "#f6f7f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["Ashby 风格企业级 ATS 招聘管道与候选人评估工作台", "多岗位招聘漏斗实时统计与阶段流转推进", "四维能力面试记分卡与面试官综合反馈决策面板"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-sm","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["顶部切换资深前端架构师 / AI 算法工程师 / 企业大客户经理岗位数据集", "左侧按全部 / 技术面 / 终面 / Offer 筛选候选人并点选查看记分卡", "点击推进至下一轮或淘汰归档实时刷新队列徽章、漏斗统计与顶部 KPI", "一键重置演示数据回到初始招聘管道状态"],
+    "bestFor": "Ashby / Linear 风格的 HR ATS 招聘管道、面试记分卡与 Offer 决策工作台",
+    "avoidWhen": "纯公开岗位投递落地页",
+    "pairsWith": ["TPL-18", "CL-16", "CL-7"],
+    "reusableParts": ["招聘漏斗 KPI 遥测条 (.kpi-grid)", "可筛选候选人评估队列 (.queue-pane)", "四维能力评分条与面试官评语卡 (.score-pane)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f6f7f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+      --shadow-lg: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.16));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.35));
+      --shadow-lg: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      padding: 18px 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .app {
+      width: 100%;
+      max-width: 1180px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; min-width: 0; }
+    .brand-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .open-pill {
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tabs {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 27px;
+      padding: 0 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .tab-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.09);
+      box-shadow: none;
+    }
+
+    .btn-ghost {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 33px;
+      padding: 0 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn-ghost:hover { background: var(--hover); color: var(--ink); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .tone-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .tone-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .tone-err { background: var(--err-bg); color: var(--err-fg); }
+    .tone-accent { background: var(--accent-soft); color: var(--accent); }
+    .tone-muted { background: var(--hover); color: var(--muted); }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .panel-title { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .panel-count { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+    }
+    .seg-sm { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+    .seg-sm .tab-btn { height: 24px; padding: 0 9px; font-size: 11px; }
+
+    .queue-list {
+      padding: 11px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      flex: 1;
+    }
+    .kb-card-btn.cand-btn {
+      appearance: none;
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      border-radius: 11px;
+      padding: 11px 12px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 0;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .kb-card-btn.cand-btn:hover { border-color: var(--border-strong); }
+    .kb-card-btn.cand-btn[aria-selected="true"] {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .cand-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+    .cand-name { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .cand-bg { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cand-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; }
+    .cand-score { font-family: var(--font-mono); font-size: 12px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    .panel-foot {
+      margin-top: auto;
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .detail-body {
+      padding: 15px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+    }
+    .profile-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .profile-left { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .profile-name { font-size: 17px; font-weight: 700; color: var(--ink); }
+    .profile-meta { font-size: 12px; color: var(--muted); }
+    .profile-pills { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+    .sec-title { font-size: 12px; font-weight: 700; color: var(--ink-2); margin-bottom: 8px; }
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 9px 14px;
+    }
+    .score-item { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+    .score-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
+    .score-lbl { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .score-num { font-family: var(--font-mono); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; flex-shrink: 0; }
+    .score-track { height: 6px; border-radius: 999px; background: var(--border-strong); overflow: hidden; }
+    .score-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 180ms ease; }
+    .score-fill.is-hi { background: var(--ok-fg); }
+
+    .fb-list { display: flex; flex-direction: column; gap: 8px; }
+    .fb-card {
+      padding: 11px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .fb-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .fb-author { font-size: 12px; font-weight: 700; color: var(--ink); }
+    .fb-note { font-size: 12px; color: var(--ink-2); line-height: 1.48; }
+
+    .decision-bar {
+      margin-top: auto;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .decision-hint { font-size: 12px; color: var(--muted); }
+    .decision-btns { display: flex; align-items: center; gap: 8px; }
+    .btn-primary {
+      appearance: none;
+      border: 0;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 33px;
+      padding: 0 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .btn-primary { background: #4f46e5; }
+    .btn-primary.is-done { background: var(--ok-fg); }
+    html[data-theme="dark"] .btn-primary.is-done { background: #059669; }
+    .btn-primary:disabled, .btn-ghost:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    @media (max-width: 920px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 780px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .score-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 460px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-ico" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        </span>
+        <h1>招聘管道与面试评估</h1>
+        <span class="open-pill" id="hcPill">目标 2 人 · 进行中</span>
+      </div>
+      <div class="top-actions">
+        <div class="tabs" role="tablist" aria-label="岗位切换">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" data-job="fe">资深前端架构师</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-job="ai">AI 算法工程师</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-job="ae">企业大客户经理</button>
+        </div>
+        <button type="button" class="btn-ghost" id="resetBtn">重置演示</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="招聘漏斗核心指标">
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">在招候选人</span>
+          <span class="pill tone-accent">本周 +6</span>
+        </div>
+        <div class="kpi-val" id="kpiTotal">5</div>
+        <span class="kpi-sub">活跃推进与待决策人选</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">进入终面</span>
+          <span class="pill tone-warn">高匹配</span>
+        </div>
+        <div class="kpi-val" id="kpiFinal">2</div>
+        <span class="kpi-sub">综合评分 ≥ 4.5 分优先</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">平均招聘周期</span>
+          <span class="pill tone-ok">-2.1 天</span>
+        </div>
+        <div class="kpi-val">9.4 天</div>
+        <span class="kpi-sub">从初筛至发放 Offer</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">已发 Offer</span>
+          <span class="pill tone-warn" id="kpiOfferBadge">推进中</span>
+        </div>
+        <div class="kpi-val" id="kpiOffer">1 / 2</div>
+        <span class="kpi-sub">当前岗位录用进度</span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel" aria-label="候选人队列">
+        <header class="panel-head">
+          <span class="panel-title">候选人队列</span>
+          <span class="panel-count" id="queueCount" aria-live="polite">共 5 人</span>
+        </header>
+        <div class="filter-bar">
+          <div class="seg-sm" role="tablist" aria-label="阶段筛选">
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" data-stage="all">全部</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-stage="tech">技术面</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-stage="final">终面</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-stage="offer">Offer</button>
+          </div>
+          <span class="panel-count" id="jobNote">资深前端架构师</span>
+        </div>
+        <div class="queue-list" id="queueList" role="listbox" aria-label="选择候选人"></div>
+        <footer class="panel-foot">
+          <span id="funnelText">初筛 14 → 技术面 2 → 终面 2 → Offer 1</span>
+          <span>实时联动</span>
+        </footer>
+      </section>
+
+      <section class="panel" aria-label="面试记分卡与流转决策">
+        <header class="panel-head">
+          <span class="panel-title">面试记分卡与流转决策</span>
+          <span class="panel-count" id="candCode">ATS-2041</span>
+        </header>
+        <div class="detail-body" id="detailBody"></div>
+        <footer class="decision-bar">
+          <span class="decision-hint" id="decisionHint">推进阶段后自动更新漏斗统计</span>
+          <div class="decision-btns">
+            <button type="button" class="btn-ghost" id="rejectBtn">淘汰归档</button>
+            <button type="button" class="btn-primary" id="advanceBtn">推进至下一轮</button>
+          </div>
+        </footer>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const STAGE_META = {
+        tech: { label: '技术面', cls: 'tone-accent', next: 'final', nextBtn: '推进至终面' },
+        final: { label: '终面', cls: 'tone-warn', next: 'offer', nextBtn: '发放 Offer' },
+        offer: { label: 'Offer', cls: 'tone-ok', next: null, nextBtn: '已完成发 Offer' },
+        rejected: { label: '已归档', cls: 'tone-muted', next: null, nextBtn: '已结束流程' }
+      };
+
+      const INITIAL_JOBS = {
+        fe: {
+          title: '资深前端架构师',
+          screened: 14,
+          dims: ['系统架构设计', '代码工程质量', '跨团队协同', '业务抽象能力'],
+          candidates: [
+            { id: 'c1', code: 'ATS-2041', name: '陆明轩', bg: '10 年 · 复杂前端平台与构建体系', notice: '2 周内可到岗', stage: 'final', rec: '强烈推荐', recTone: 'tone-ok', scores: [4.8, 4.6, 4.7, 4.5], fb: [{ author: '周明远 · 技术总监', verdict: '强烈推荐', note: '在微前端隔离与首屏性能治理方面有完整落地复盘，架构权衡清晰。' }, { author: '苏婉清 · 设计负责人', verdict: '推荐', note: '对设计令牌体系和无障碍细节理解深入，跨职能沟通顺畅。' }] },
+            { id: 'c2', code: 'ATS-2044', name: '唐清禾', bg: '8 年 · 可视化报表与 Canvas 引擎', notice: '1 个月内到岗', stage: 'offer', rec: '强烈推荐', recTone: 'tone-ok', scores: [4.9, 4.8, 4.6, 4.7], fb: [{ author: '周明远 · 技术总监', verdict: '强烈推荐', note: '手写虚拟滚动与增量渲染算法非常扎实，工程审美突出。' }, { author: '苏婉清 · 设计负责人', verdict: '强烈推荐', note: '交互流畅度与动效边界把控精准，可立即带核心专项。' }] },
+            { id: 'c3', code: 'ATS-2048', name: '魏景行', bg: '7 年 · 企业级 B2B SaaS 工作台', notice: '随时可到岗', stage: 'final', rec: '推荐', recTone: 'tone-accent', scores: [4.4, 4.5, 4.8, 4.4], fb: [{ author: '周明远 · 技术总监', verdict: '推荐', note: '中后台复杂表单和状态机经验丰富，代码可读性良好。' }, { author: '苏婉清 · 设计负责人', verdict: '推荐', note: '注重交付节奏与业务方对齐，配合度高。' }] },
+            { id: 'c4', code: 'ATS-2052', name: '孟思远', bg: '6 年 · 跨端 H5 与移动手势体验', notice: '2 周内可到岗', stage: 'tech', rec: '推荐', recTone: 'tone-accent', scores: [4.2, 4.4, 4.3, 4.1], fb: [{ author: '周明远 · 技术总监', verdict: '推荐', note: '移动端触控防误触与弱网降级思路清晰，建议终面重点考察架构视野。' }, { author: '苏婉清 · 设计负责人', verdict: '推荐', note: '能主动还原细微阻尼与暗色主题适配。' }] },
+            { id: 'c5', code: 'ATS-2055', name: '江舒仪', bg: '5 年 · 组件库研发与无障碍合规', notice: '3 周内可到岗', stage: 'tech', rec: '待复议', recTone: 'tone-warn', scores: [4.0, 4.3, 4.2, 3.9], fb: [{ author: '周明远 · 技术总监', verdict: '待复议', note: '组件规范意识强，但大规模复杂业务拆解案例偏少。' }, { author: '苏婉清 · 设计负责人', verdict: '推荐', note: '对 WCAG 对比度和键盘流导航非常熟悉。' }] }
+          ]
+        },
+        ai: {
+          title: 'AI 算法工程师',
+          screened: 19,
+          dims: ['模型评估设计', '工程部署能力', '推理性能优化', '业务理解深度'],
+          candidates: [
+            { id: 'a1', code: 'ATS-2102', name: '顾知微', bg: '6 年 · Agent 评测与 RAG 检索', notice: '2 周内可到岗', stage: 'final', rec: '强烈推荐', recTone: 'tone-ok', scores: [4.9, 4.6, 4.7, 4.8], fb: [{ author: '周明远 · 技术总监', verdict: '强烈推荐', note: '构建过全链路幻觉回归评测集，对召回与重排指标极其敏感。' }, { author: '苏婉清 · 设计负责人', verdict: '推荐', note: '理解终端用户在引用溯源中的信任成本。' }] },
+            { id: 'a2', code: 'ATS-2106', name: '许承泽', bg: '5 年 · 端侧量化与低延迟服务', notice: '1 个月内到岗', stage: 'tech', rec: '推荐', recTone: 'tone-accent', scores: [4.5, 4.7, 4.8, 4.2], fb: [{ author: '周明远 · 技术总监', verdict: '推荐', note: '推理吞吐压测与显存调度经验突出。' }, { author: '苏婉清 · 设计负责人', verdict: '推荐', note: '表达克制准确，善于用数据论证方案。' }] },
+            { id: 'a3', code: 'ATS-2110', name: '沈墨涵', bg: '7 年 · 多模态文档解析流水线', notice: '随时可到岗', stage: 'offer', rec: '强烈推荐', recTone: 'tone-ok', scores: [4.7, 4.8, 4.6, 4.7], fb: [{ author: '周明远 · 技术总监', verdict: '强烈推荐', note: '票据版面解析与结构化抽取上线经验成熟。' }, { author: '苏婉清 · 设计负责人', verdict: '强烈推荐', note: '能快速将模型置信度转化为直观产品反馈。' }] }
+          ]
+        },
+        ae: {
+          title: '企业大客户经理',
+          screened: 12,
+          dims: ['大客拓客能力', '方案呈现水准', '商务谈判节奏', '跨部门协同'],
+          candidates: [
+            { id: 'e1', code: 'ATS-2201', name: '陈致远', bg: '9 年 · 金融与制造头部 SaaS 签约', notice: '2 周内可到岗', stage: 'final', rec: '强烈推荐', recTone: 'tone-ok', scores: [4.8, 4.7, 4.6, 4.7], fb: [{ author: '周明远 · 技术总监', verdict: '强烈推荐', note: '对采购审批与安全合规异议处理非常专业。' }, { author: '苏婉清 · 设计负责人', verdict: '推荐', note: '客户视角敏锐，能精准提炼业务价值。' }] },
+            { id: 'e2', code: 'ATS-2205', name: '林书瑶', bg: '6 年 · 企业协同工具年度续约', notice: '1 个月内到岗', stage: 'tech', rec: '推荐', recTone: 'tone-accent', scores: [4.4, 4.6, 4.3, 4.5], fb: [{ author: '周明远 · 技术总监', verdict: '推荐', note: '历史续约率与增购表现稳定。' }, { author: '苏婉清 · 设计负责人', verdict: '推荐', note: '方案文档结构清晰，逻辑严谨。' }] }
+          ]
+        }
+      };
+
+      let state = structuredClone(INITIAL_JOBS);
+      let activeJob = 'fe';
+      let stageFilter = 'all';
+      let activeCandId = state.fe.candidates[0].id;
+
+      const queueList = document.getElementById('queueList');
+      const queueCount = document.getElementById('queueCount');
+      const jobNote = document.getElementById('jobNote');
+      const funnelText = document.getElementById('funnelText');
+      const detailBody = document.getElementById('detailBody');
+      const candCode = document.getElementById('candCode');
+      const kpiTotal = document.getElementById('kpiTotal');
+      const kpiFinal = document.getElementById('kpiFinal');
+      const kpiOffer = document.getElementById('kpiOffer');
+      const kpiOfferBadge = document.getElementById('kpiOfferBadge');
+      const hcPill = document.getElementById('hcPill');
+      const advanceBtn = document.getElementById('advanceBtn');
+      const rejectBtn = document.getElementById('rejectBtn');
+      const resetBtn = document.getElementById('resetBtn');
+
+      function avg(scores) {
+        return (scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(1);
+      }
+
+      function render() {
+        const job = state[activeJob];
+        const all = job.candidates;
+        const active = all.filter((c) => c.stage !== 'rejected');
+        const techN = all.filter((c) => c.stage === 'tech').length;
+        const finalN = all.filter((c) => c.stage === 'final').length;
+        const offerN = all.filter((c) => c.stage === 'offer').length;
+
+        kpiTotal.textContent = String(active.length);
+        kpiFinal.textContent = String(finalN);
+        kpiOffer.textContent = `${offerN} / 2`;
+        kpiOfferBadge.textContent = offerN >= 2 ? '达标' : '推进中';
+        kpiOfferBadge.className = 'pill ' + (offerN >= 2 ? 'tone-ok' : 'tone-warn');
+        hcPill.textContent = offerN >= 2 ? '目标已满 · 待入职' : '目标 2 人 · 进行中';
+        jobNote.textContent = job.title;
+        funnelText.textContent = `初筛 ${job.screened} → 技术面 ${techN} → 终面 ${finalN} → Offer ${offerN}`;
+
+        const visible = stageFilter === 'all' ? all : all.filter((c) => c.stage === stageFilter);
+        queueCount.textContent = `共 ${visible.length} 人`;
+        if (!visible.some((c) => c.id === activeCandId)) {
+          activeCandId = (visible[0] || all[0]).id;
+        }
+
+        queueList.innerHTML = visible.map((c) => {
+          const sm = STAGE_META[c.stage];
+          return `<button type="button" class="kb-card-btn cand-btn" role="option" aria-selected="${c.id === activeCandId}" data-cid="${c.id}">` +
+            `<div class="cand-info">` +
+              `<span class="cand-name">${c.name}</span>` +
+              `<span class="cand-bg">${c.bg}</span>` +
+            `</div>` +
+            `<div class="cand-right">` +
+              `<span class="cand-score">${avg(c.scores)}</span>` +
+              `<span class="pill ${sm.cls}">${sm.label}</span>` +
+            `</div>` +
+          `</button>`;
+        }).join('');
+
+        queueList.querySelectorAll('.cand-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeCandId = btn.dataset.cid;
+            render();
+          });
+        });
+
+        const cand = all.find((c) => c.id === activeCandId) || all[0];
+        const sm = STAGE_META[cand.stage];
+        candCode.textContent = cand.code;
+
+        detailBody.innerHTML =
+          `<div class="profile-head">` +
+            `<div class="profile-left">` +
+              `<h2 class="profile-name">${cand.name}</h2>` +
+              `<span class="profile-meta">${cand.bg} · ${cand.notice}</span>` +
+            `</div>` +
+            `<div class="profile-pills">` +
+              `<span class="pill ${sm.cls}">${sm.label}</span>` +
+              `<span class="pill ${cand.recTone}">${cand.rec}</span>` +
+            `</div>` +
+          `</div>` +
+          `<div>` +
+            `<div class="sec-title">四维能力评分</div>` +
+            `<div class="score-grid">` +
+              job.dims.map((d, idx) => {
+                const s = cand.scores[idx];
+                const pct = Math.round((s / 5) * 100);
+                return `<div class="score-item">` +
+                  `<div class="score-top"><span class="score-lbl">${d}</span><span class="score-num">${s.toFixed(1)}</span></div>` +
+                  `<div class="score-track"><div class="score-fill${s >= 4.6 ? ' is-hi' : ''}" style="width:${pct}%"></div></div>` +
+                `</div>`;
+              }).join('') +
+            `</div>` +
+          `</div>` +
+          `<div>` +
+            `<div class="sec-title">面试官评语</div>` +
+            `<div class="fb-list">` +
+              cand.fb.map((f) =>
+                `<div class="fb-card">` +
+                  `<div class="fb-head"><span class="fb-author">${f.author}</span><span class="pill ${f.verdict === '强烈推荐' ? 'tone-ok' : (f.verdict === '推荐' ? 'tone-accent' : 'tone-warn')}">${f.verdict}</span></div>` +
+                  `<p class="fb-note">${f.note}</p>` +
+                `</div>`
+              ).join('') +
+            `</div>` +
+          `</div>`;
+
+        advanceBtn.textContent = sm.nextBtn;
+        advanceBtn.disabled = !sm.next;
+        advanceBtn.classList.toggle('is-done', cand.stage === 'offer');
+        rejectBtn.disabled = cand.stage === 'rejected' || cand.stage === 'offer';
+      }
+
+      document.querySelectorAll('[data-job]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeJob = btn.dataset.job;
+          stageFilter = 'all';
+          activeCandId = state[activeJob].candidates[0].id;
+          document.querySelectorAll('[data-job]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          document.querySelectorAll('[data-stage]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.stage === 'all')));
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-stage]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          stageFilter = btn.dataset.stage;
+          document.querySelectorAll('[data-stage]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          render();
+        });
+      });
+
+      advanceBtn.addEventListener('click', () => {
+        const cand = state[activeJob].candidates.find((c) => c.id === activeCandId);
+        if (!cand) return;
+        const next = STAGE_META[cand.stage].next;
+        if (!next) return;
+        cand.stage = next;
+        render();
+      });
+
+      rejectBtn.addEventListener('click', () => {
+        const cand = state[activeJob].candidates.find((c) => c.id === activeCandId);
+        if (!cand) return;
+        cand.stage = 'rejected';
+        render();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state = structuredClone(INITIAL_JOBS);
+        stageFilter = 'all';
+        activeCandId = state[activeJob].candidates[0].id;
+        document.querySelectorAll('[data-stage]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.stage === 'all')));
+        render();
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../i18n/demo-i18n.js"></script>
+</body>
+</html>
