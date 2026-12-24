@@ -300,30 +300,43 @@ for (const loc of nonSourceLocales) {
   }
 }
 // Verify every demo HTML CSS var(--kb-*) and registry/AI_UI_KB_META tokens[] exist in tokens/tokens.css
+// and zero demos reference deprecated compat aliases.
+const tokensCssSrc = fs.readFileSync(path.join(ROOT, 'tokens/tokens.css'), 'utf8');
 const auditCssDefinedVars = new Set(
-  [...fs.readFileSync(path.join(ROOT, 'tokens/tokens.css'), 'utf8').matchAll(/(--kb-[a-z0-9-]+)\s*:/g)].map((m) => m[1])
+  [...tokensCssSrc.matchAll(/(--kb-[a-z0-9-]+)\s*:/g)].map((m) => m[1])
+);
+const auditCssDeprecatedVars = new Set(
+  [...tokensCssSrc.matchAll(/(--kb-[a-z0-9-]+)\s*:[^;]+;\s*\/\*\s*deprecated:/g)].map((m) => m[1])
 );
 const ghostTokenErrors = [];
+const deprecatedTokenErrors = [];
 for (const it of regItems) {
   for (const tk of it.tokens || []) {
     if (!auditCssDefinedVars.has(tk)) ghostTokenErrors.push(`${it.file}: undefined registry token "${tk}"`);
+    if (auditCssDeprecatedVars.has(tk)) deprecatedTokenErrors.push(`${it.file}: deprecated registry token "${tk}"`);
   }
   const htmlSrc = fs.readFileSync(path.join(ROOT, it.file), 'utf8');
   const styleBlock = htmlSrc.match(/<style[^>]*>([\s\S]*?)<\/style>/i)?.[1] || '';
   for (const m of styleBlock.matchAll(/var\(\s*(--kb-[a-z0-9-]+)/g)) {
     if (!auditCssDefinedVars.has(m[1])) ghostTokenErrors.push(`${it.file}: undefined CSS var(${m[1]})`);
+    if (auditCssDeprecatedVars.has(m[1])) deprecatedTokenErrors.push(`${it.file}: deprecated CSS var(${m[1]})`);
   }
   const metaMatch = htmlSrc.match(/<!--\s*AI_UI_KB_META\s*([\s\S]*?)-->/);
   if (metaMatch) {
     const metaTokens = JSON.parse(metaMatch[1].trim()).tokens || [];
     for (const tk of metaTokens) {
       if (!auditCssDefinedVars.has(tk)) ghostTokenErrors.push(`${it.file}: undefined AI_UI_KB_META token "${tk}"`);
+      if (auditCssDeprecatedVars.has(tk)) deprecatedTokenErrors.push(`${it.file}: deprecated AI_UI_KB_META token "${tk}"`);
     }
   }
 }
 if (ghostTokenErrors.length) {
   throw new Error(`Ghost --kb-* token references detected:\n  - ${ghostTokenErrors.slice(0, 20).join('\n  - ')}`);
 }
+if (deprecatedTokenErrors.length) {
+  throw new Error(`Deprecated --kb-* compat alias references detected (${deprecatedTokenErrors.length}):\n  - ${deprecatedTokenErrors.slice(0, 20).join('\n  - ')}`);
+}
+console.log(`✓ Zero deprecated --kb-* compat aliases across ${regItems.length} demos (${auditCssDeprecatedVars.size} deprecated tokens blocked)`);
 
 // Permanent boutique craft gates (anti-AI-slop, zero cliché brands, zero chrome emojis, zero personal names)
 const CLICHE_BRAND_RE = /\b(?:Lumina|Nexus|Acme)\b|星曜|北辰|青川/i;
