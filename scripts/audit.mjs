@@ -322,8 +322,16 @@ for (const it of regItems) {
     if (auditCssDeprecatedVars.has(m[1])) deprecatedTokenErrors.push(`${it.file}: deprecated CSS var(${m[1]})`);
   }
   const metaMatch = htmlSrc.match(/<!--\s*AI_UI_KB_META\s*([\s\S]*?)-->/);
-  if (metaMatch) {
-    const metaTokens = JSON.parse(metaMatch[1].trim()).tokens || [];
+  if (!metaMatch) {
+    ghostTokenErrors.push(`${it.file}: missing AI_UI_KB_META JSON block`);
+  } else {
+    const metaObj = JSON.parse(metaMatch[1].trim());
+    for (const reqKey of ['id', 'num', 'name', 'en']) {
+      if (typeof metaObj[reqKey] !== 'string' || !metaObj[reqKey].trim()) {
+        ghostTokenErrors.push(`${it.file}: AI_UI_KB_META missing required "${reqKey}"`);
+      }
+    }
+    const metaTokens = metaObj.tokens || [];
     for (const tk of metaTokens) {
       if (!auditCssDefinedVars.has(tk)) ghostTokenErrors.push(`${it.file}: undefined AI_UI_KB_META token "${tk}"`);
       if (auditCssDeprecatedVars.has(tk)) deprecatedTokenErrors.push(`${it.file}: deprecated AI_UI_KB_META token "${tk}"`);
@@ -367,9 +375,16 @@ for (const it of regItems) {
   if (!/aria-|role=/.test(src)) {
     craftErrors.push(`${it.file}: missing ARIA role/attributes`);
   }
+  const expectedI18nSrc = it.file.startsWith('templates/') ? '../i18n/demo-i18n.js' : '../../i18n/demo-i18n.js';
+  if (!src.includes(expectedI18nSrc)) {
+    craftErrors.push(`${it.file}: missing <script src="${expectedI18nSrc}"></script>`);
+  }
   if (it.themeSupport !== 'dark-only') {
-    if (/type=["'](?:checkbox|radio)["']/i.test(src) && !/color-scheme\s*:\s*dark/i.test(itemStyle)) {
-      craftErrors.push(`${it.file}: dual-theme checkbox/radio demo missing color-scheme: dark`);
+    if (!/ai-ui-kb-theme/.test(src)) {
+      craftErrors.push(`${it.file}: dual-theme demo missing ai-ui-kb-theme bootstrap hook`);
+    }
+    if (/type=["'](?:checkbox|radio)["']|<select\b/i.test(src) && !/color-scheme\s*:\s*dark/i.test(itemStyle)) {
+      craftErrors.push(`${it.file}: dual-theme checkbox/radio/select demo missing color-scheme: dark`);
     }
     const nonDarkStyle = itemStyle.replace(/html\[data-theme=["']dark["']\][^{]*\{[^}]*\}/gi, '');
     const haystack = nonDarkStyle + '\n' + src.slice(Math.max(0, src.indexOf('</style>')));
@@ -390,7 +405,7 @@ for (const loc of localesConfig.locales) {
 if (craftErrors.length) {
   throw new Error(`Boutique craft & WCAG 2.4.7 gate failures:\n  - ${craftErrors.slice(0, 20).join('\n  - ')}`);
 }
-console.log(`✓ Boutique craft & WCAG 2.4.7 gates passed (all ${regItems.length} demos: 0 cliché brands, 0 chrome emojis, 0 personal names, 0 generic copy, 0 outline:none, 0 dead dark selectors, 100% :focus-visible, reduced-motion & ARIA)`);
+console.log(`✓ Boutique craft & WCAG 2.4.7 gates passed (all ${regItems.length} demos: 0 cliché brands, 0 chrome emojis, 0 personal names, 0 generic copy, 0 outline:none, 0 dead dark selectors, 100% :focus-visible, reduced-motion, ARIA, AI_UI_KB_META, demo-i18n & dual-theme hooks)`);
 
 // Directory README sync gate: ensure every category README and templates/README.md lists all .html demos accurately
 {
