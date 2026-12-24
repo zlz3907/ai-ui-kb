@@ -324,6 +324,34 @@ for (const it of regItems) {
 if (ghostTokenErrors.length) {
   throw new Error(`Ghost --kb-* token references detected:\n  - ${ghostTokenErrors.slice(0, 20).join('\n  - ')}`);
 }
+
+// Permanent boutique craft gates (anti-AI-slop, zero cliché brands, zero chrome emojis, zero personal names)
+const CLICHE_BRAND_RE = /\b(?:Lumina|Nexus|Acme)\b|星曜|北辰|青川/i;
+const CHROME_EMOJI_RE = /[🖥🤖🔒🔔🖼🌐📄📐📎🎙🎉🖨]/u;
+const PERSONAL_NAME_RE = /钟理智|钟立志|Lizhi|zlz@/i;
+const craftErrors = [];
+for (const it of regItems) {
+  const src = fs.readFileSync(path.join(ROOT, it.file), 'utf8');
+  if (CLICHE_BRAND_RE.test(src)) craftErrors.push(`${it.file}: cliché placeholder brand detected`);
+  const bodySlice = src.slice(Math.max(0, src.indexOf('<body')));
+  // CT-7 is an intentional emoji reaction picker where 🎉 ("celebrate") is content, not UI chrome
+  if (it.id !== 'ct-07-reaction-vote-counter-pills' && CHROME_EMOJI_RE.test(bodySlice)) {
+    craftErrors.push(`${it.file}: native OS emoji used as UI chrome`);
+  }
+  if (PERSONAL_NAME_RE.test(src)) craftErrors.push(`${it.file}: personal name/email detected`);
+  if (it.updatedAt && Date.parse(it.updatedAt) >= Date.parse('2026-12-24T00:00:00Z')) {
+    if (!/prefers-reduced-motion/.test(src)) craftErrors.push(`${it.file}: missing prefers-reduced-motion`);
+    if (!/aria-|role=/.test(src)) craftErrors.push(`${it.file}: missing ARIA role/attributes`);
+  }
+}
+for (const loc of localesConfig.locales) {
+  const mainJson = fs.readFileSync(path.join(ROOT, `i18n/${loc.code}.json`), 'utf8');
+  if (PERSONAL_NAME_RE.test(mainJson)) craftErrors.push(`i18n/${loc.code}.json: personal name/email detected`);
+}
+if (craftErrors.length) {
+  throw new Error(`Boutique craft gate failures:\n  - ${craftErrors.slice(0, 20).join('\n  - ')}`);
+}
+console.log(`✓ Boutique craft gates passed (0 cliché brands, 0 chrome emojis, 0 personal names, recent a11y/motion OK)`);
 console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy + ${nonSourceLocales.length} locale metadata pack(s) verified`);
 
 // 5. Real Headless Chrome Multi-Viewport Visual Overflow, Wrap & Dark-Mode Audit
