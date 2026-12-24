@@ -355,6 +355,9 @@ for (const it of regItems) {
     craftErrors.push(`${it.file}: missing ARIA role/attributes`);
   }
   if (it.themeSupport !== 'dark-only') {
+    if (/type=["'](?:checkbox|radio)["']/i.test(src) && !/color-scheme\s*:\s*dark/i.test(itemStyle)) {
+      craftErrors.push(`${it.file}: dual-theme checkbox/radio demo missing color-scheme: dark`);
+    }
     const nonDarkStyle = itemStyle.replace(/html\[data-theme=["']dark["']\][^{]*\{[^}]*\}/gi, '');
     const haystack = nonDarkStyle + '\n' + src.slice(Math.max(0, src.indexOf('</style>')));
     for (const dm of itemStyle.matchAll(/html\[data-theme=["']dark["']\]([^{]+)\{/gi)) {

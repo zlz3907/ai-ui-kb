@@ -52,19 +52,19 @@ ai-ui-kb/
 ├── interactions/                        # 02 Interactions：移动端 H5 工程规范
 │   └── mobile-h5-patterns.md            # 防滚动误触按压、rAF 3D 扫光、Safari 毛玻璃兜底
 ├── components/                          # 03 Components：235 套零依赖精选基准件（13 大深度类目）
-│   ├── h5-cards/                        # 14 套流行风格与商业卡片
-│   ├── motion-fx/                       # 20 套潮流微交互与空间动效
-│   ├── h5-forms/                        # 23 套全谱系表单与日期输入（含 FM-23 16 运算符树状 Filter Editor）
-│   ├── data-viz/                        # 27 套多维表格与可视化（含 DV-25 DevExpress 级拖拽分组汇总合并表、DV-26 紧凑会计科目树）
-│   ├── h5-controls/                     # 14 套高质感按钮与精密物理控件（长按确认/双滑块直方图/旋转旋钮/SpeedDial/键帽/NPS/异步中止/磁吸 CTA）
-│   ├── h5-ai/                           # 18 套 AI-Native 组件（思考流/Diff审阅/工具追踪/盲测/Artifact/Token预算/多Agent拓扑/RAG溯源/语音球/评测卡）
-│   ├── h5-overlays/                     # 12 套手势弹层与反馈（阻尼抽屉/玻璃菜单/灵动岛/Sonner 栈/聚光灯指引/抽屉/快捷键/通知中心/批量浮条）
-│   ├── h5-navigation/                   # 12 套导航与布局容器（悬浮 Dock/可折叠侧栏/面包屑/审批时间轴/拖拽分栏/分页/租户切换/文件树/状态条）
-│   ├── h5-states/                       # 12 套系统态与管理原语（空态/403-404-500/骨架屏/Passkey SSO/审计流/RBAC矩阵/密钥/Webhook/配额/离线同步）
-│   ├── h5-editors/                      # 12 套编辑器与代码画布（Markdown分栏/代码Diff/JSON树/SQL/公式/节点流/批注/CSV映射/正则/块级/Schema）
-│   ├── h5-commerce/                     # 12 套计费交易与财资（席位报价/折算对比/收银台/物流追踪/多币种换汇/发票/支付库/阶梯费率/购物车/退款/License/券）
-│   ├── h5-collab/                       # 12 套协同办公与看板（敏捷看板/周排班/讨论串/会议待办/OKR树/投票/审批箱/资产库/工单分诊/站会/负荷矩阵/路线图）
-│   └── h5-mobile/                       # 10 套移动 H5 原生手势（滑动卡叠/底部操作表/字母索引/悬浮底栏/语音气泡/进度故事/安全PIN/筛选抽屉/吸底合算/长按菜单）
+│   ├── h5-cards/                        # 17 套流行风格与商业卡片
+│   ├── motion-fx/                       # 21 套潮流微交互与空间动效
+│   ├── h5-forms/                        # 25 套全谱系表单与日期输入（含 FM-23 16 运算符树状 Filter Editor、FM-25 快捷键录制）
+│   ├── data-viz/                        # 30 套多维表格与可视化（含 DV-25 DevExpress 级分组汇总表、DV-26 科目树、DV-30 区域占比卡）
+│   ├── h5-controls/                     # 15 套高质感按钮与精密物理控件（长按确认/双滑块/旋钮/SpeedDial/音频波形控制条）
+│   ├── h5-ai/                           # 20 套 AI-Native 组件（思考流/Diff审阅/工具追踪/盲测/RAG切片管理/多会话工作台）
+│   ├── h5-overlays/                     # 15 套手势弹层与反馈（阻尼抽屉/玻璃菜单/灵动岛/Sonner 栈/全局搜索 Spotlight）
+│   ├── h5-navigation/                   # 17 套导航与布局容器（悬浮 Dock/可折叠侧栏/多标签栏/三栏文档壳/工作空间顶栏）
+│   ├── h5-states/                       # 16 套系统态与管理原语（空态/错误页/Passkey/RBAC/服务状态页/设备安全管理）
+│   ├── h5-editors/                      # 14 套编辑器与代码画布（Markdown/Diff/JSON树/SQL/API Playground/环境变量编辑器）
+│   ├── h5-commerce/                     # 16 套计费交易与财资（席位报价/收银台/换汇/发票/A4单据/账单历史/年度报价签署）
+│   ├── h5-collab/                       # 14 套协同办公与看板（敏捷看板/排班/OKR树/版本历史/值班轮换与升级排班）
+│   └── h5-mobile/                       # 15 套移动 H5 原生手势（卡叠/操作表/PIN键盘/多图上传/外勤打卡/实时物流追踪）
 ├── templates/                           # 04 Templates：17 套高辨识度旗舰业务整页
 │   ├── fey-financial-cockpit.html       # TPL-1 Fey 精密暗夜金融终端驾驶舱
 │   ├── industrial-telemetry-cockpit.html# TPL-2 德系工业精密仪器驾驶舱（Dieter Rams × Teenage Engineering）
