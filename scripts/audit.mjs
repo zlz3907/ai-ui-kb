@@ -352,6 +352,18 @@ for (const it of regItems) {
   if (!/aria-|role=/.test(src)) {
     craftErrors.push(`${it.file}: missing ARIA role/attributes`);
   }
+  if (it.themeSupport !== 'dark-only') {
+    const nonDarkStyle = itemStyle.replace(/html\[data-theme=["']dark["']\][^{]*\{[^}]*\}/gi, '');
+    const haystack = nonDarkStyle + '\n' + src.slice(Math.max(0, src.indexOf('</style>')));
+    for (const dm of itemStyle.matchAll(/html\[data-theme=["']dark["']\]([^{]+)\{/gi)) {
+      for (const cm of dm[1].matchAll(/\.([a-zA-Z_-][a-zA-Z0-9_-]*)/g)) {
+        const cls = cm[1];
+        if (!new RegExp(`(?<![a-zA-Z0-9_-])${cls}(?![a-zA-Z0-9_-])`).test(haystack)) {
+          craftErrors.push(`${it.file}: dead dark-mode selector ".${cls}"`);
+        }
+      }
+    }
+  }
 }
 for (const loc of localesConfig.locales) {
   const mainJson = fs.readFileSync(path.join(ROOT, `i18n/${loc.code}.json`), 'utf8');
@@ -360,7 +372,7 @@ for (const loc of localesConfig.locales) {
 if (craftErrors.length) {
   throw new Error(`Boutique craft & WCAG 2.4.7 gate failures:\n  - ${craftErrors.slice(0, 20).join('\n  - ')}`);
 }
-console.log(`✓ Boutique craft & WCAG 2.4.7 gates passed (all ${regItems.length} demos: 0 cliché brands, 0 chrome emojis, 0 personal names, 0 outline:none, 100% :focus-visible, reduced-motion & ARIA)`);
+console.log(`✓ Boutique craft & WCAG 2.4.7 gates passed (all ${regItems.length} demos: 0 cliché brands, 0 chrome emojis, 0 personal names, 0 outline:none, 0 dead dark selectors, 100% :focus-visible, reduced-motion & ARIA)`);
 console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy + ${nonSourceLocales.length} locale metadata pack(s) verified`);
 
 // 5. Real Headless Chrome Multi-Viewport Visual Overflow, Wrap & Dark-Mode Audit
