@@ -1,6 +1,6 @@
-# 协同办公与看板组件库（`components/h5-collab/` · 14 套）
+# 协同办公与看板组件库（`components/h5-collab/` · 15 套）
 
-本目录收录 **14 套零依赖单文件 Collab & Workflows 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **15 套零依赖单文件 Collab & Workflows 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -20,3 +20,4 @@
 | **CL-12** | `12-feature-upvote-roadmap.html` | **需求池投票与路线图状态板**<br>Feature Upvote & Roadmap Board | `linear-minimal` | 明暗双态 | SaaS 公开路线图、用户需求池投票、产品迭代透明度公示 | 点击投票按钮即时增减并按票数实时重排、按规划中/开发中/已发布状态筛选 |
 | **CL-13** | `13-doc-version-history-drawer.html` | **文档版本历史与快照对比**<br>Document Version History & Snapshot Restore | `swiss-editorial` | 明暗双态 | 知识库 / Wiki 文档多版本快照回溯、技术规范与合同条款修订高亮对比、团队协作文档一键恢复与撤销保护 | 点击或使用上下方向键切换 5 个历史快照，实时刷新左侧正文、切换「高亮修订 / 纯净预览」查看行内新增与删改标记 |
 | **CL-14** | `14-oncall-rotation-escalation-schedule.html` | **团队值班轮换与告警升级排班表**<br>On-Call Rotation & Escalation Schedule | `linear-minimal` | 明暗双态 | SRE 与平台研发团队周值班轮换排班、临时换班与紧急测试寻呼演练、多级告警未响应自动升级策略展示 | 点击「临时换班」一键互换今日主值班与备班人员、点击排班表任意日期槽位轮换当班负责人 |
+| **CL-15** | `15-release-notes-changelog-publisher.html` | **版本更新日志与发布卡片**<br>Release Notes & Changelog Publisher | `linear-minimal` | 明暗双态 | SaaS 产品版本更新日志与客户公告发布、研发团队 Sprint 发版说明整理与归档、面向外部订阅者的 Markdown 变更记录推送 | 左侧版本时间线切换 v2.8.0 / v2.7.4 / v2.7.0、按全部 / 新增 / 优化 / 修复标签筛选变更条目 |

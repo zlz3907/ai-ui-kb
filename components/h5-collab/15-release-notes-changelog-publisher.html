@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-15 · 版本更新日志与发布卡片 — Release Notes &amp; Changelog Publisher | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-15-release-notes-changelog-publisher",
+    "num": "CL-15",
+    "category": "h5-collab",
+    "name": "版本更新日志与发布卡片",
+    "en": "Release Notes & Changelog Publisher",
+    "layout": "wide",
+    "stageBg": "#f6f7f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["SaaS 产品版本更新日志与客户公告发布", "研发团队 Sprint 发版说明整理与归档", "面向外部订阅者的 Markdown 变更记录推送"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["左侧版本时间线切换 v2.8.0 / v2.7.4 / v2.7.0", "按全部 / 新增 / 优化 / 修复标签筛选变更条目", "底部快速录入栏动态补充变更记录并更新计数", "一键复制当前版本标准 Markdown 更新日志"],
+    "bestFor": "强调清爽编辑排版与快速发版协作的产品 Changelog 面板",
+    "avoidWhen": "复杂二进制文件版本回滚与逐行对比（建议改用 CL-13）",
+    "pairsWith": ["CL-13", "ST-15", "ED-1"],
+    "reusableParts": ["版本时间线切换侧栏 (.rail)", "语义分类变更条目 (.entry-row)", "内联变更追加与导出栏 (.composer)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f6f7f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button, input, select):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 920px; min-width: 0; }
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 230px minmax(0, 1fr);
+      min-width: 0;
+    }
+
+    .rail {
+      background: var(--subtle);
+      border-right: 1px solid var(--border);
+      padding: 15px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .rail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 6px;
+    }
+    .rail-title { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .rail-count { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; flex-shrink: 0; }
+
+    .rel-list { display: flex; flex-direction: column; gap: 6px; }
+    .kb-card-btn.rel-item {
+      appearance: none;
+      width: 100%;
+      border: 1px solid transparent;
+      background: transparent;
+      border-radius: 10px;
+      padding: 10px 10px;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .kb-card-btn.rel-item:hover { background: var(--hover); }
+    .kb-card-btn.rel-item[aria-selected="true"] {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    }
+    html[data-theme="dark"] .kb-card-btn.rel-item[aria-selected="true"] { box-shadow: none; }
+    .rel-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      width: 100%;
+      min-width: 0;
+    }
+    .rel-ver {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .rel-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--hover);
+      color: var(--muted);
+    }
+    .rel-tag.is-latest { background: var(--ok-bg); color: var(--ok-fg); }
+    .rel-date {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .rail-foot {
+      margin-top: auto;
+      padding: 10px 8px 2px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .detail {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .detail-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 12px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .head-meta { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .head-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .head-title h1 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    .head-sub { font-size: 12px; color: var(--muted); }
+
+    .btn-copy {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease;
+    }
+    .btn-copy:hover { background: var(--hover); }
+    .btn-copy.is-copied { background: var(--ok-bg); color: var(--ok-fg); border-color: transparent; }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tabs {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .tab-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.09);
+      box-shadow: none;
+    }
+    .entry-total { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .entries {
+      padding: 12px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 224px;
+      max-height: 276px;
+      overflow-y: auto;
+    }
+    .entry-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      min-width: 0;
+    }
+    .type-pill {
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .type-feat { background: var(--ok-bg); color: var(--ok-fg); }
+    .type-perf { background: var(--accent-soft); color: var(--accent); }
+    .type-fix { background: var(--warn-bg); color: var(--warn-fg); }
+
+    .entry-text {
+      flex: 1;
+      min-width: 0;
+      font-size: 13px;
+      line-height: 1.48;
+      color: var(--ink-2);
+    }
+    .pr-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .composer {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+    }
+    .kb-select {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .composer-input {
+      flex: 1 1 180px;
+      min-width: 0;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+    }
+    .btn-add {
+      appearance: none;
+      border: 0;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .btn-add { background: #4f46e5; }
+    .btn-add:hover { opacity: 0.92; }
+
+    @media (max-width: 720px) {
+      .shell { grid-template-columns: minmax(0, 1fr); }
+      .rail { border-right: 0; border-bottom: 1px solid var(--border); padding: 12px; }
+      .rel-list { flex-direction: row; overflow-x: auto; }
+      .kb-card-btn.rel-item { width: auto; min-width: 150px; flex-shrink: 0; }
+      .rail-foot { display: none; }
+      .detail-head, .filter-bar, .entries, .composer { padding-left: 14px; padding-right: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="版本更新日志与发布卡片">
+      <aside class="rail" aria-label="历史版本时间线">
+        <div class="rail-head">
+          <span class="rail-title">更新日志</span>
+          <span class="rail-count">3 个版本</span>
+        </div>
+        <div class="rel-list" id="relList" role="tablist" aria-label="选择版本"></div>
+        <div class="rail-foot">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span>1,482 位订阅者</span>
+        </div>
+      </aside>
+
+      <div class="detail">
+        <header class="detail-head">
+          <div class="head-meta">
+            <div class="head-title">
+              <h1 id="verTitle">v2.8.0</h1>
+              <span class="rel-tag is-latest" id="verStatus">最新</span>
+            </div>
+            <p class="head-sub" id="verSub">2026-12-24 · 发布负责人：周明远</p>
+          </div>
+          <button type="button" class="btn-copy" id="copyMdBtn" aria-label="复制 Markdown 更新日志">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span id="copyMdLabel">复制 Markdown</span>
+          </button>
+        </header>
+
+        <div class="filter-bar">
+          <div class="tabs" role="tablist" aria-label="变更类型筛选">
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" data-filter="all">全部</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-filter="feat">新增</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-filter="perf">优化</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-filter="fix">修复</button>
+          </div>
+          <span class="entry-total" id="entryTotal" aria-live="polite">共 4 条变更</span>
+        </div>
+
+        <div class="entries" id="entriesWrap" role="region" aria-label="版本变更明细"></div>
+
+        <form class="composer" id="composerForm" aria-label="快速追加变更记录">
+          <select class="kb-select" id="newType" aria-label="变更类型">
+            <option value="feat">新增</option>
+            <option value="perf">优化</option>
+            <option value="fix">修复</option>
+          </select>
+          <input type="text" class="composer-input" id="newText" placeholder="补充一条变更记录..." aria-label="变更描述内容" maxlength="120" />
+          <button type="submit" class="btn-add">添加</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const TYPE_LABEL = { feat: '新增', perf: '优化', fix: '修复' };
+      const TYPE_CLASS = { feat: 'type-feat', perf: 'type-perf', fix: 'type-fix' };
+
+      const releases = [
+        {
+          id: 'v2.8.0',
+          status: '最新',
+          latest: true,
+          date: '2026-12-24',
+          author: '周明远',
+          items: [
+            { type: 'feat', text: '新增采购审批工作台，支持多级预算校验与超支标红提醒', pr: '#1428' },
+            { type: 'feat', text: '开放环境变量批量导入与单行脱敏复制能力', pr: '#1419' },
+            { type: 'perf', text: '首屏列表虚拟滚动重排耗时降低 38%，支持万行流畅拖拽', pr: '#1412' },
+            { type: 'fix', text: '修复暗色模式下原生复选框背景反白导致的对比度异常', pr: '#1405' }
+          ]
+        },
+        {
+          id: 'v2.7.4',
+          status: '已推送',
+          latest: false,
+          date: '2026-12-16',
+          author: '林书瑶',
+          items: [
+            { type: 'perf', text: '客服 SLA 倒计时刷新改为按可见区域调度，CPU 占用下降 22%', pr: '#1386' },
+            { type: 'fix', text: '修复多时区报表导出时跨日边界偏移一小时的问题', pr: '#1379' },
+            { type: 'fix', text: '修正移动端筛选抽屉关闭后滚动锁定未释放的问题', pr: '#1372' }
+          ]
+        },
+        {
+          id: 'v2.7.0',
+          status: '已归档',
+          latest: false,
+          date: '2026-12-03',
+          author: '陈致远',
+          items: [
+            { type: 'feat', text: '上线值班轮换与升级排班日历，支持告警链路可视化', pr: '#1340' },
+            { type: 'feat', text: '支持文档版本历史对比与一键回滚预览', pr: '#1328' },
+            { type: 'perf', text: '静态图标集全面切换为轻量化单色 SVG 矢量路径', pr: '#1315' }
+          ]
+        }
+      ];
+
+      let activeRelId = releases[0].id;
+      let activeFilter = 'all';
+      let nextPr = 1431;
+
+      const relList = document.getElementById('relList');
+      const verTitle = document.getElementById('verTitle');
+      const verStatus = document.getElementById('verStatus');
+      const verSub = document.getElementById('verSub');
+      const entryTotal = document.getElementById('entryTotal');
+      const entriesWrap = document.getElementById('entriesWrap');
+      const filterBtns = Array.from(document.querySelectorAll('.tab-btn'));
+      const copyMdBtn = document.getElementById('copyMdBtn');
+      const copyMdLabel = document.getElementById('copyMdLabel');
+      const composerForm = document.getElementById('composerForm');
+      const newType = document.getElementById('newType');
+      const newText = document.getElementById('newText');
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function render() {
+        relList.innerHTML = releases.map((r) =>
+          `<button type="button" class="kb-card-btn rel-item" role="tab" aria-selected="${r.id === activeRelId}" data-rel="${r.id}">` +
+            `<div class="rel-top">` +
+              `<span class="rel-ver">${r.id}</span>` +
+              `<span class="rel-tag${r.latest ? ' is-latest' : ''}">${r.status}</span>` +
+            `</div>` +
+            `<span class="rel-date">${r.date}</span>` +
+          `</button>`
+        ).join('');
+
+        const rel = releases.find((r) => r.id === activeRelId) || releases[0];
+        verTitle.textContent = rel.id;
+        verStatus.textContent = rel.status;
+        verStatus.className = 'rel-tag' + (rel.latest ? ' is-latest' : '');
+        verSub.textContent = `${rel.date} · 发布负责人：${rel.author}`;
+
+        const visible = activeFilter === 'all' ? rel.items : rel.items.filter((i) => i.type === activeFilter);
+        entryTotal.textContent = `共 ${visible.length} 条变更`;
+        entriesWrap.innerHTML = visible.map((it) =>
+          `<div class="entry-row">` +
+            `<span class="type-pill ${TYPE_CLASS[it.type]}">${TYPE_LABEL[it.type]}</span>` +
+            `<p class="entry-text">${escapeHtml(it.text)}</p>` +
+            `<span class="pr-chip">${it.pr}</span>` +
+          `</div>`
+        ).join('');
+
+        relList.querySelectorAll('.rel-item').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            activeRelId = btn.dataset.rel;
+            render();
+          });
+        });
+      }
+
+      filterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFilter = btn.dataset.filter;
+          filterBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          render();
+        });
+      });
+
+      composerForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = newText.value.trim();
+        if (!text) return;
+        const rel = releases.find((r) => r.id === activeRelId);
+        rel.items.unshift({ type: newType.value, text, pr: '#' + (nextPr++) });
+        newText.value = '';
+        if (activeFilter !== 'all' && activeFilter !== newType.value) {
+          activeFilter = 'all';
+          filterBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.filter === 'all')));
+        }
+        render();
+      });
+
+      let copyTimer = null;
+      copyMdBtn.addEventListener('click', () => {
+        const rel = releases.find((r) => r.id === activeRelId);
+        const lines = [`## ${rel.id} (${rel.date})`, ''];
+        rel.items.forEach((it) => lines.push(`- **${TYPE_LABEL[it.type]}**: ${it.text} (${it.pr})`));
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lines.join('\n')).catch(() => {});
+        }
+        copyMdBtn.classList.add('is-copied');
+        copyMdLabel.textContent = '已复制';
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyMdBtn.classList.remove('is-copied');
+          copyMdLabel.textContent = '复制 Markdown';
+        }, 1600);
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

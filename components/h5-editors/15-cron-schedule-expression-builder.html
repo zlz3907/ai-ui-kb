@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-15 · Cron 定时表达式可视化构建器 — Cron Schedule Expression Builder | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-15-cron-schedule-expression-builder",
+    "num": "ED-15",
+    "category": "h5-editors",
+    "name": "Cron 定时表达式可视化构建器",
+    "en": "Cron Schedule Expression Builder",
+    "layout": "wide",
+    "stageBg": "#f6f7f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["CI/CD 定时构建与数据同步任务调度配置", "报表订阅与财务结账定时任务创建", "运维备份窗口与巡检策略可视化校验"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["实时双向同步 Cron 表达式与分/时/日/月/周 5 段输入框", "一键套用 5 组常用预设模板并实时校验语法", "切换 Asia/Shanghai、UTC、America/New_York 时区预览未来 5 次执行时间", "一键复制表达式并给出已复制状态反馈"],
+    "bestFor": "需要精确校验定时规则并即时预览未来触发时间的开发者与中后台配置页",
+    "avoidWhen": "仅面向普通用户的简单日期时间预约（建议改用 FM-10）",
+    "pairsWith": ["ED-14", "FM-10", "ST-15"],
+    "reusableParts": ["双向联动 5 段 Cron 输入器 (.seg-grid)", "时区切换与预设胶囊栏 (.preset-strip)", "未来触发时间预览清单 (.run-list)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f6f7f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.16));
+      --shadow: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 900px; min-width: 0; }
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .title-group { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+    .title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+    }
+    .status-pill.is-error { background: var(--err-bg); color: var(--err-fg); }
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+    .top-tools { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tz-tabs {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .tz-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .tz-btn:hover { color: var(--ink); }
+    .tz-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .tz-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.09);
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+    .btn-primary:hover { background: var(--hover); }
+    .btn-primary.is-copied {
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      border-color: transparent;
+    }
+
+    .preset-strip {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      overflow-x: auto;
+      flex-wrap: wrap;
+    }
+    .preset-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-right: 2px;
+    }
+    .preset-chip {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .preset-chip:hover { color: var(--ink); border-color: var(--border-strong); }
+    .preset-chip.is-active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .body-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 0;
+    }
+
+    .editor-pane {
+      padding: 16px 18px;
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .expr-box {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .expr-input {
+      width: 100%;
+      min-width: 0;
+      height: 52px;
+      padding: 0 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .expr-input.is-error { border-color: var(--err-fg); background: var(--err-bg); color: var(--err-fg); }
+
+    .human-line {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13px;
+      font-weight: 600;
+      line-height: 1.45;
+      min-width: 0;
+    }
+    .human-line.is-error { background: var(--err-bg); color: var(--err-fg); }
+    .human-line svg { flex-shrink: 0; margin-top: 2px; }
+
+    .seg-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      min-width: 0;
+    }
+    .seg-field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      min-width: 0;
+    }
+    .seg-field label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .seg-input {
+      width: 100%;
+      min-width: 0;
+      height: 38px;
+      padding: 0 6px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .seg-input:hover { border-color: var(--border-strong); }
+    .seg-input.is-error { border-color: var(--err-fg); color: var(--err-fg); }
+
+    .syntax-note {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+    }
+    .syntax-note code {
+      font-family: var(--font-mono);
+      background: var(--subtle);
+      color: var(--ink-2);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 11px;
+    }
+
+    .runs-pane {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+    .runs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .runs-title { font-size: 12px; font-weight: 700; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+    .runs-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .run-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      list-style: none;
+    }
+    .run-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      min-width: 0;
+    }
+    .run-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .run-idx {
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .run-dt {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .run-wk {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+    .run-rel {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .run-empty {
+      padding: 28px 14px;
+      border-radius: 10px;
+      border: 1px dashed var(--border-strong);
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 720px) {
+      .body-grid { grid-template-columns: minmax(0, 1fr); }
+      .editor-pane { border-right: 0; border-bottom: 1px solid var(--border); padding: 14px; }
+      .runs-pane { padding: 14px; }
+      .top-bar, .preset-strip { padding-left: 14px; padding-right: 14px; }
+      .expr-input { font-size: 17px; letter-spacing: 0.08em; }
+    }
+    @media (max-width: 440px) {
+      .seg-grid { gap: 5px; }
+      .seg-input { font-size: 12px; height: 34px; }
+      .seg-field label { font-size: 10px; }
+      .run-wk { display: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="Cron 定时表达式构建器">
+      <header class="top-bar">
+        <div class="title-group">
+          <h1 class="title">Cron 定时表达式构建器</h1>
+          <span class="status-pill" id="statusPill" role="status" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="statusText">表达式有效</span>
+          </span>
+        </div>
+        <div class="top-tools">
+          <div class="tz-tabs" role="tablist" aria-label="时区切换">
+            <button type="button" class="tz-btn" role="tab" aria-selected="true" data-tz="Asia/Shanghai">CST +8</button>
+            <button type="button" class="tz-btn" role="tab" aria-selected="false" data-tz="UTC">UTC</button>
+            <button type="button" class="tz-btn" role="tab" aria-selected="false" data-tz="America/New_York">EST -5</button>
+          </div>
+          <button type="button" class="btn-primary" id="copyBtn" aria-label="复制 Cron 表达式">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <span id="copyLabel">复制表达式</span>
+          </button>
+        </div>
+      </header>
+
+      <div class="preset-strip" role="group" aria-label="常用定时预设">
+        <span class="preset-label">常用预设</span>
+        <button type="button" class="preset-chip" data-preset="*/5 * * * *">每 5 分钟</button>
+        <button type="button" class="preset-chip" data-preset="0 * * * *">每小时整点</button>
+        <button type="button" class="preset-chip is-active" data-preset="0 9 * * 1-5">工作日 09:00</button>
+        <button type="button" class="preset-chip" data-preset="30 2 * * *">每日 02:30</button>
+        <button type="button" class="preset-chip" data-preset="0 8 * * 1">每周一 08:00</button>
+      </div>
+
+      <div class="body-grid">
+        <div class="editor-pane">
+          <div class="expr-box">
+            <input type="text" class="expr-input" id="exprInput" value="0 9 * * 1-5" spellcheck="false" autocomplete="off" aria-label="五段 Cron 表达式" />
+            <div class="human-line" id="humanLine" aria-live="polite">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+              <span id="humanText">每个工作日上午 09:00 执行 · Asia/Shanghai</span>
+            </div>
+          </div>
+
+          <div class="seg-grid" role="group" aria-label="分段编辑">
+            <div class="seg-field">
+              <label for="seg0">分 0-59</label>
+              <input type="text" class="seg-input" id="seg0" value="0" spellcheck="false" aria-label="分钟字段" />
+            </div>
+            <div class="seg-field">
+              <label for="seg1">时 0-23</label>
+              <input type="text" class="seg-input" id="seg1" value="9" spellcheck="false" aria-label="小时字段" />
+            </div>
+            <div class="seg-field">
+              <label for="seg2">日 1-31</label>
+              <input type="text" class="seg-input" id="seg2" value="*" spellcheck="false" aria-label="日期字段" />
+            </div>
+            <div class="seg-field">
+              <label for="seg3">月 1-12</label>
+              <input type="text" class="seg-input" id="seg3" value="*" spellcheck="false" aria-label="月份字段" />
+            </div>
+            <div class="seg-field">
+              <label for="seg4">周 0-6</label>
+              <input type="text" class="seg-input" id="seg4" value="1-5" spellcheck="false" aria-label="星期字段" />
+            </div>
+          </div>
+
+          <div class="syntax-note">
+            <span>支持通配符 <code>*</code> · 步长 <code>*/5</code> · 范围 <code>1-5</code> · 枚举 <code>1,15</code></span>
+            <span>标准 5 段 POSIX 格式</span>
+          </div>
+        </div>
+
+        <aside class="runs-pane" aria-label="未来 5 次执行时间">
+          <div class="runs-head">
+            <span class="runs-title">未来 5 次执行时间</span>
+            <span class="runs-badge" id="tzBadge">Asia/Shanghai</span>
+          </div>
+          <ol class="run-list" id="runList"></ol>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const exprInput = document.getElementById('exprInput');
+      const segInputs = [0, 1, 2, 3, 4].map((i) => document.getElementById('seg' + i));
+      const statusPill = document.getElementById('statusPill');
+      const statusText = document.getElementById('statusText');
+      const humanLine = document.getElementById('humanLine');
+      const humanText = document.getElementById('humanText');
+      const runList = document.getElementById('runList');
+      const tzBadge = document.getElementById('tzBadge');
+      const copyBtn = document.getElementById('copyBtn');
+      const copyLabel = document.getElementById('copyLabel');
+      const presetBtns = Array.from(document.querySelectorAll('.preset-chip'));
+      const tzBtns = Array.from(document.querySelectorAll('.tz-btn'));
+
+      const LIMITS = [
+        { min: 0, max: 59 },
+        { min: 0, max: 23 },
+        { min: 1, max: 31 },
+        { min: 1, max: 12 },
+        { min: 0, max: 6 }
+      ];
+      const TZ_OFFSETS = {
+        'Asia/Shanghai': 8 * 60,
+        'UTC': 0,
+        'America/New_York': -5 * 60
+      };
+      const WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+      const PRESET_DESC = {
+        '*/5 * * * *': '每 5 分钟执行一次',
+        '0 * * * *': '每小时整点执行一次',
+        '0 9 * * 1-5': '每个工作日上午 09:00 执行',
+        '30 2 * * *': '每日凌晨 02:30 执行',
+        '0 8 * * 1': '每周一上午 08:00 执行'
+      };
+
+      let currentTz = 'Asia/Shanghai';
+
+      function parseField(raw, min, max) {
+        const s = raw.trim();
+        if (!s) return null;
+        const set = new Set();
+        const parts = s.split(',');
+        for (const part of parts) {
+          const p = part.trim();
+          if (!p) return null;
+          let step = 1;
+          let rangeStr = p;
+          if (p.includes('/')) {
+            const sp = p.split('/');
+            if (sp.length !== 2 || !/^\d+$/.test(sp[1])) return null;
+            step = Number(sp[1]);
+            if (step < 1 || step > max - min + 1) return null;
+            rangeStr = sp[0];
+          }
+          if (rangeStr === '*') {
+            for (let v = min; v <= max; v += step) set.add(v);
+          } else if (rangeStr.includes('-')) {
+            const rp = rangeStr.split('-');
+            if (rp.length !== 2 || !/^\d+$/.test(rp[0]) || !/^\d+$/.test(rp[1])) return null;
+            const a = Number(rp[0]);
+            const b = Number(rp[1]);
+            if (a < min || b > max || a > b) return null;
+            for (let v = a; v <= b; v += step) set.add(v);
+          } else if (/^\d+$/.test(rangeStr)) {
+            const v = Number(rangeStr);
+            if (v < min || v > max) return null;
+            if (p.includes('/')) {
+              for (let x = v; x <= max; x += step) set.add(x);
+            } else {
+              set.add(v);
+            }
+          } else {
+            return null;
+          }
+        }
+        return set.size ? set : null;
+      }
+
+      function describe(parts) {
+        const key = parts.join(' ');
+        if (PRESET_DESC[key]) return PRESET_DESC[key] + ' · ' + currentTz;
+        const [m, h, d, mo, w] = parts;
+        const pieces = [];
+        if (mo !== '*') pieces.push(mo + ' 月');
+        if (w === '1-5') pieces.push('每个工作日');
+        else if (w === '0,6' || w === '6,0') pieces.push('每周末');
+        else if (w !== '*') pieces.push('周 ' + w);
+        else if (d !== '*') pieces.push('每月 ' + d + ' 日');
+        else pieces.push('每日');
+
+        if (m.startsWith('*/') && h === '*') {
+          return '每 ' + m.slice(2) + ' 分钟执行一次 · ' + currentTz;
+        }
+        if (/^\d+$/.test(h) && /^\d+$/.test(m)) {
+          pieces.push(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ' 执行');
+        } else if (h === '*' && /^\d+$/.test(m)) {
+          pieces.push('每小时第 ' + m + ' 分执行');
+        } else {
+          pieces.push('按自定义规则触发');
+        }
+        return pieces.join(' ') + ' · ' + currentTz;
+      }
+
+      function formatRelative(diffMin) {
+        if (diffMin < 60) return diffMin + ' 分钟后';
+        const hrs = Math.floor(diffMin / 60);
+        const remMin = diffMin % 60;
+        if (hrs < 24) return remMin ? hrs + ' 小时 ' + remMin + ' 分后' : hrs + ' 小时后';
+        const days = Math.floor(hrs / 24);
+        const remH = hrs % 24;
+        return remH ? days + ' 天 ' + remH + ' 小时后' : days + ' 天后';
+      }
+
+      function computeNextRuns(sets, count) {
+        const offsetMin = TZ_OFFSETS[currentTz] || 0;
+        const nowUtcMin = Math.floor(Date.now() / 60000);
+        const startLocalMin = nowUtcMin + offsetMin + 1;
+        const out = [];
+        const maxSteps = 525600;
+        let probe = startLocalMin;
+        for (let i = 0; i < maxSteps && out.length < count; i++, probe++) {
+          const dt = new Date(probe * 60000);
+          const min = dt.getUTCMinutes();
+          const hr = dt.getUTCHours();
+          const dom = dt.getUTCDate();
+          const mon = dt.getUTCMonth() + 1;
+          const dow = dt.getUTCDay();
+          if (sets[0].has(min) && sets[1].has(hr) && sets[2].has(dom) && sets[3].has(mon) && sets[4].has(dow)) {
+            const yyyy = dt.getUTCFullYear();
+            const mm = String(mon).padStart(2, '0');
+            const dd = String(dom).padStart(2, '0');
+            const hh = String(hr).padStart(2, '0');
+            const mi = String(min).padStart(2, '0');
+            out.push({
+              stamp: `${yyyy}-${mm}-${dd} ${hh}:${mi}:00`,
+              weekday: WEEKDAYS[dow],
+              rel: formatRelative(probe - (nowUtcMin + offsetMin))
+            });
+          }
+        }
+        return out;
+      }
+
+      function render(source) {
+        const raw = exprInput.value.trim().replace(/\s+/g, ' ');
+        const parts = raw ? raw.split(' ') : [];
+        tzBadge.textContent = currentTz;
+
+        presetBtns.forEach((btn) => {
+          btn.classList.toggle('is-active', btn.dataset.preset === raw);
+        });
+
+        let valid = parts.length === 5;
+        const sets = [];
+        segInputs.forEach((inp, i) => {
+          if (source !== 'seg' && parts.length === 5) inp.value = parts[i];
+          const parsed = valid ? parseField(parts[i], LIMITS[i].min, LIMITS[i].max) : null;
+          inp.classList.toggle('is-error', !parsed);
+          if (!parsed) valid = false;
+          else sets.push(parsed);
+        });
+
+        if (!valid) {
+          exprInput.classList.add('is-error');
+          statusPill.classList.add('is-error');
+          statusText.textContent = '语法错误';
+          humanLine.classList.add('is-error');
+          humanText.textContent = '请输入合法的 5 段 Cron 表达式（分 时 日 月 周）';
+          runList.innerHTML = '<li class="run-empty">修正语法后自动预览未来 5 次执行时间</li>';
+          return;
+        }
+
+        exprInput.classList.remove('is-error');
+        statusPill.classList.remove('is-error');
+        statusText.textContent = '表达式有效';
+        humanLine.classList.remove('is-error');
+        humanText.textContent = describe(parts);
+
+        const runs = computeNextRuns(sets, 5);
+        if (!runs.length) {
+          runList.innerHTML = '<li class="run-empty">未来 1 年内无匹配的执行时间</li>';
+          return;
+        }
+        runList.innerHTML = runs.map((r, i) =>
+          `<li class="run-item">` +
+            `<div class="run-left">` +
+              `<span class="run-idx">${i + 1}</span>` +
+              `<span class="run-dt">${r.stamp}</span>` +
+              `<span class="run-wk">${r.weekday}</span>` +
+            `</div>` +
+            `<span class="run-rel">${r.rel}</span>` +
+          `</li>`
+        ).join('');
+      }
+
+      exprInput.addEventListener('input', () => render('expr'));
+      segInputs.forEach((inp) => {
+        inp.addEventListener('input', () => {
+          exprInput.value = segInputs.map((el) => el.value.trim() || '*').join(' ');
+          render('seg');
+        });
+      });
+
+      presetBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          exprInput.value = btn.dataset.preset;
+          render('preset');
+        });
+      });
+
+      tzBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          currentTz = btn.dataset.tz;
+          tzBtns.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          render('tz');
+        });
+      });
+
+      let copyTimer = null;
+      copyBtn.addEventListener('click', () => {
+        const val = exprInput.value.trim();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(val).catch(() => {});
+        }
+        copyBtn.classList.add('is-copied');
+        copyLabel.textContent = '已复制';
+        clearTimeout(copyTimer);
+        copyTimer = setTimeout(() => {
+          copyBtn.classList.remove('is-copied');
+          copyLabel.textContent = '复制表达式';
+        }, 1600);
+      });
+
+      render('init');
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

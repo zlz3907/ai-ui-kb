@@ -1,6 +1,6 @@
-# 动效按钮与微控件组件库（`components/h5-controls/` · 15 套）
+# 动效按钮与微控件组件库（`components/h5-controls/` · 16 套）
 
-本目录收录 **15 套零依赖单文件 Buttons & Controls 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **16 套零依赖单文件 Buttons & Controls 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -21,3 +21,4 @@
 | **CT-13** | `13-destructive-typed-confirm.html` | **高危操作输入关键字解锁按钮（GitHub Style）**<br>Destructive Typed-Confirm Unlock Button | `linear-minimal` | 明暗双态 | 云资源/生产集群永久销毁确认、Git 仓库删除或转让防误触、组织注销与不可逆账单清理 | 实时逐字符匹配校验条与错误输入即时红框提示、精确匹配资源标识后锁头图标平滑切换为解禁武装红态 |
 | **CT-14** | `14-magnetic-spotlight-cta-pack.html` | **磁吸位移与指针微光高定按钮展集**<br>Magnetic Pull & Spotlight CTA Pack | `fey-dark-terminal` | 明暗双态 | 品牌官网首屏核心转化 CTA、AI 工具与开发者平台付费升级按钮、高质感作品集/设计系统按钮规范展示 | 磁吸主按钮随指针在感应场内平滑阻尼吸附并附带内层视差位移、指针微光描边按钮实时追踪光标坐标渲染极细光学高光边框 |
 | **CT-15** | `15-inline-audio-waveform-player.html` | **精密音频波形与纪要联动播放条**<br>Precision Audio Waveform & Transcript Bar | `braun-industrial` | 明暗双态 | 会议录音回放与纪要时间戳联动、AI 语音质检与客服工单音频定位、播客/培训课程精密波形进度条控件 | 播放/暂停按钮推进时间轴与波形染色进度（纯本地模拟播放）、点击 36 根任意波形柱或 ±10s 按钮即时跳转播放位置 |
+| **CT-16** | `16-theme-density-appearance-popover.html` | **界面外观与排版密度控制面板**<br>Appearance & Density Control Panel | `linear-minimal` | 明暗双态 | 企业工作台个性化外观与品牌主色切换面板、高密度报表与宽敞阅读视图间一键切换排版密度、设计系统 Token 调试与 CSS 变量实时导出控件 | 切换 5 组通过 WCAG 校验的强调色色板并即时渲染右侧预览、分别调节排版密度（32/40/48px）、圆角尺度（4/10/16px）与正文字号（13/14/15px） |

@@ -1,6 +1,6 @@
-# 手势弹层与反馈组件库（`components/h5-overlays/` · 15 套）
+# 手势弹层与反馈组件库（`components/h5-overlays/` · 16 套）
 
-本目录收录 **15 套零依赖单文件 Overlays & Feedback 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **16 套零依赖单文件 Overlays & Feedback 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -21,3 +21,4 @@
 | **OV-13** | `13-form-confirm-dialog-suite.html` | **标准表单弹窗与高危二次确认框**<br>Form Modal & Destructive Confirm Dialog | `linear-minimal` | 明暗双态 | 中后台新建/编辑实体的标准表单弹窗、删除项目、吊销密钥等高危操作二次确认、发布上线、权限变更等不可逆动作轻量确认框 | 三种高频企业级弹窗模式一键切换与唤起演示、表单弹窗内置必填校验、环境切换与异步提交加载态 |
 | **OV-14** | `14-image-gallery-lightbox.html` | **图片灯箱与画廊预览器（Lightbox）**<br>Image Gallery & Lightbox Viewer | `linear-minimal` | 明暗双态 | 设计稿与工程架构图附件预览、监控曲线与故障凭证画廊查看、移动端与文档插图灯箱审阅 | 支持缩放（50%–250%）、双击放大、放大后拖拽平移与一键适配复位、支持左右 90° 旋转、水平翻转、透明棋盘格背景与 EXIF 信息栏展开 |
 | **OV-15** | `15-global-search-spotlight-modal.html` | **全局跨模块搜索与最近访问浮层**<br>Global Search & Recent Entities Spotlight | `linear-minimal` | 明暗双态 | 企业中台跨单据/文档/成员全局检索、SaaS 工作台顶部搜索框展开浮层、无鼠标键盘流 ↑/↓/Enter 快速跳转与最近访问 | 实时关键字过滤并高亮命中片段，支持清空与空态重置、5 组作用域页签（全部/单据/文档/成员/快捷操作）联动过滤与计数 |
+| **OV-16** | `16-import-export-progress-modal.html` | **数据批量导出与任务进度弹层**<br>Batch Export & Job Progress Modal | `linear-minimal` | 明暗双态 | ERP 与财务台账多格式批量导出对话框、后台报表生成与异步压缩下载进度反馈、按字段组精细裁剪导出列并估算文件体积 | 在 CSV / Excel / JSON Lines 三种格式卡片间切换并实时估算文件体积、切换导出范围（当前筛选 / 全部数据）并点选 6 个字段组胶囊 |
