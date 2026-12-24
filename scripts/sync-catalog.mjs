@@ -108,6 +108,7 @@ const EXPLICIT_TAGS = {
   'tpl-13-posthog-product-analytics':  { industries: ['commerce', 'collab-saas'], audiences: ['operator', 'executive'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
   'tpl-14-raycast-ai-command-hub':     { industries: ['ai-devtools', 'collab-saas'], audiences: ['developer', 'employee'], platforms: ['desktop'], density: 'medium', aesthetic: 'fey-dark-terminal' },
   'tpl-15-erp-power-grid-workbench':   { industries: ['enterprise-erp', 'fintech', 'commerce'], audiences: ['operator', 'employee'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
+  'tpl-16-ai-agent-ops-eval-console':  { industries: ['ai-devtools', 'enterprise-erp', 'industrial-ops'], audiences: ['developer', 'operator', 'executive'], platforms: ['desktop', 'cockpit'], density: 'high', aesthetic: 'linear-minimal' },
   'dv-25-power-grid-group-summary':    { industries: ['enterprise-erp', 'fintech', 'commerce'], audiences: ['operator', 'executive'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
   'dv-26-compact-account-category-tree': { industries: ['enterprise-erp', 'fintech'], audiences: ['operator', 'employee'], platforms: ['desktop'], density: 'high', aesthetic: 'linear-minimal' },
   'dv-27-server-fleet-monitor-cards':  { industries: ['industrial-ops', 'ai-devtools', 'enterprise-erp'], audiences: ['developer', 'operator'], platforms: ['desktop', 'cockpit', 'mobile-h5'], density: 'high', aesthetic: 'linear-minimal' },

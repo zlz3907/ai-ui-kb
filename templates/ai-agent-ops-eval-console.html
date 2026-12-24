@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-16 · AI Agent 编排评测与链路追踪中台 — AI Agent Ops, Traces &amp; Eval Console | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-16-ai-agent-ops-eval-console",
+    "num": "TPL-16",
+    "category": "templates",
+    "name": "AI Agent 编排评测与链路追踪中台",
+    "en": "AI Agent Ops, Traces & Eval Console",
+    "layout": "wide",
+    "stageBg": "#f6f7f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["多 Agent 生产链路 Span 瀑布流追踪与延迟定位", "Prompt / 模型版本回归评测矩阵与一键发布基线", "AI 护栏策略命中监控与人工复核标注闭环"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-status-info-fg","--kb-status-info-soft","--kb-shadow-sm","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["顶部切换发布基线版本（v2.14-prod / v2.15-rc2）并实时重算指标", "在「链路追踪 / 评测对比 / 护栏告警」三视图间切换", "筛选并点选 Trace 行联动右侧 Span 耗时瀑布流与 Payload 检视器", "执行「人工通过 / 标记幻觉 / 重放链路 / 运行回归评测」实时更新统计"],
+    "bestFor": "企业级 AI Agent 平台、LLM 应用可观测控制台与 Prompt 回归评测中台",
+    "avoidWhen": "单轮 C 端闲聊对话页（建议改用 AI-1 或 AI-2）",
+    "pairsWith": ["AI-6", "AI-9", "AI-14", "AI-20"],
+    "reusableParts": ["评测遥测 KPI 指标条 (.kpi-grid)", "可筛选链路追踪表 (.trace-table)", "嵌套 Span 瀑布流与 Payload 检视器 (.inspector)", "版本评测对比矩阵与护栏策略开关 (.eval-matrix)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f6f7f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --info-fg: var(--kb-status-info-fg, #1d4ed8);
+      --info-bg: var(--kb-status-info-soft, rgba(37, 99, 235, 0.12));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+      --shadow-lg: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.16));
+      --info-fg: var(--kb-status-info-fg, #60a5fa);
+      --info-bg: var(--kb-status-info-soft, rgba(96, 165, 250, 0.15));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.45));
+      --shadow-lg: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      padding: 18px 16px 26px;
+    }
+
+    html.is-embed body { padding: 10px 12px 14px; }
+    html.is-phone body { padding: 10px 8px 16px; }
+
+    :where(button, input, [role="tab"], [role="switch"], [tabindex]):focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 1240px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+      padding: 11px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      box-shadow: var(--shadow-sm);
+      min-width: 0;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--surface);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14.5px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+
+    .rel-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .rel-btn:hover { background: var(--hover); }
+    .rel-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok-fg);
+      flex-shrink: 0;
+    }
+    .rel-dot.rc { background: var(--warn-fg); }
+
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      height: 28px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .primary-btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 0;
+      background: var(--ink);
+      color: var(--surface);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .primary-btn:hover { opacity: 0.9; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 13px 14px;
+      box-shadow: var(--shadow-sm);
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .kpi-delta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .kpi-delta.ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .kpi-delta.warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .kpi-delta.info { background: var(--info-bg); color: var(--info-fg); }
+
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      line-height: 1.15;
+    }
+
+    .kpi-sub {
+      font-size: 11px;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.28fr) minmax(0, 1fr);
+      gap: 12px;
+      align-items: stretch;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-foot {
+      margin-top: auto;
+      padding: 11px 14px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      min-width: 0;
+    }
+    .dist-bar {
+      display: flex;
+      height: 6px;
+      border-radius: 999px;
+      overflow: hidden;
+      background: var(--border);
+      gap: 2px;
+    }
+    .dist-seg.pass { background: var(--ok-fg); }
+    .dist-seg.warn { background: var(--warn-fg); }
+    .dist-seg.fail { background: var(--err-fg); }
+    .dist-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .dist-items {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .dist-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .dist-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .dist-dot.pass { background: var(--ok-fg); }
+    .dist-dot.warn { background: var(--warn-fg); }
+    .dist-dot.fail { background: var(--err-fg); }
+
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .panel-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .panel-count {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .chip-group {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .chip[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .search-input {
+      height: 28px;
+      min-width: 0;
+      flex: 1 1 180px;
+      max-width: 260px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .search-input::placeholder { color: var(--muted); }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      min-width: 0;
+    }
+
+    .trace-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 540px;
+    }
+
+    .trace-table th {
+      text-align: left;
+      padding: 8px 12px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+      background: var(--surface);
+    }
+
+    .trace-table td {
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink-2);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .trace-table tr:last-child td { border-bottom: 0; }
+    .trace-table tbody tr {
+      cursor: pointer;
+      transition: background 120ms ease;
+    }
+    .trace-table tbody tr:hover { background: var(--hover); }
+    .trace-table tbody tr.selected { background: var(--accent-soft); }
+
+    .tid {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .agent-cell {
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .mono-num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 11.5px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      height: 21px;
+      padding: 0 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill.pass { background: var(--ok-bg); color: var(--ok-fg); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .pill.fail { background: var(--err-bg); color: var(--err-fg); }
+    .pill.info { background: var(--info-bg); color: var(--info-fg); }
+
+    .insp-body {
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 13px;
+      min-width: 0;
+    }
+
+    .insp-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 10px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .insp-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .sec-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .sec-btn:hover { background: var(--hover); }
+
+    .wf-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .wf-row {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: grid;
+      grid-template-columns: minmax(0, 128px) minmax(0, 1fr) 56px;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      font-family: inherit;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .wf-row.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+    .wf-name {
+      font-size: 11.5px;
+      font-weight: 600;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .wf-track {
+      position: relative;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+      min-width: 0;
+    }
+    .wf-bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+    .wf-bar.ok { background: var(--ok-fg); }
+    .wf-bar.warn { background: var(--warn-fg); }
+    .wf-bar.err { background: var(--err-fg); }
+    .wf-ms {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .subtabs {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .subtab {
+      height: 26px;
+      padding: 0 9px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .subtab[aria-selected="true"] {
+      background: var(--subtle);
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .payload-box {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.55;
+      color: var(--ink-2);
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    .rubric-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .rubric-item {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .rubric-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      gap: 8px;
+    }
+    .rubric-top span:first-child { color: var(--ink-2); font-weight: 600; }
+    .rubric-top span:last-child { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .rubric-track {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .rubric-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--accent);
+    }
+
+    .review-bar {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .rev-btn {
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .rev-btn.pass:hover { border-color: var(--ok-fg); color: var(--ok-fg); background: var(--ok-bg); }
+    .rev-btn.err:hover { border-color: var(--err-fg); color: var(--err-fg); background: var(--err-bg); }
+    .rev-btn.warn:hover { border-color: var(--warn-fg); color: var(--warn-fg); background: var(--warn-bg); }
+
+    .toast-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-left: auto;
+      overflow-wrap: anywhere;
+    }
+
+    .eval-matrix {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      min-width: 560px;
+    }
+    .eval-matrix th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      white-space: nowrap;
+    }
+    .eval-matrix td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+    .eval-matrix tr:last-child td { border-bottom: 0; }
+
+    .guard-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      padding: 14px;
+    }
+    .guard-card {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+    .guard-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .guard-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .guard-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .guard-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink-2);
+      padding-top: 6px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sw {
+      position: relative;
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--border-strong);
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+    .sw[aria-checked="true"] {
+      background: var(--ok-fg);
+      border-color: var(--ok-fg);
+    }
+    .sw-knob {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 150ms ease;
+    }
+    .sw[aria-checked="true"] .sw-knob { transform: translateX(16px); }
+
+    .hidden { display: none !important; }
+    .empty { padding: 28px 16px; text-align: center; color: var(--muted); font-size: 12.5px; }
+
+    @media (max-width: 980px) {
+      .split-grid { grid-template-columns: minmax(0, 1fr); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      body { padding: 10px 10px 18px; }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .guard-grid { grid-template-columns: minmax(0, 1fr); }
+      .wf-row { grid-template-columns: minmax(0, 96px) minmax(0, 1fr) 50px; }
+      .toast-note { margin-left: 0; width: 100%; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 11 14 15 20 7"/><circle cx="20" cy="7" r="2"/></svg>
+        </span>
+        <h1 class="brand-title">Agent 编排评测与链路追踪中台</h1>
+        <button type="button" class="rel-btn" id="relBtn" aria-label="切换发布基线版本">
+          <span class="rel-dot" id="relDot"></span>
+          <span id="relLabel">v2.14-prod</span>
+        </button>
+      </div>
+      <div class="nav-actions">
+        <div class="tabs" role="tablist" aria-label="工作台视图">
+          <button type="button" role="tab" class="tab-btn" data-view="traces" aria-selected="true">链路追踪</button>
+          <button type="button" role="tab" class="tab-btn" data-view="evals" aria-selected="false">评测对比</button>
+          <button type="button" role="tab" class="tab-btn" data-view="guardrails" aria-selected="false">护栏告警</button>
+        </div>
+        <button type="button" class="primary-btn" id="runEvalBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>运行回归评测</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="核心评测遥测指标">
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">评测通过率</span>
+          <span class="kpi-delta ok" id="kpiPassDelta">+2.4%</span>
+        </div>
+        <div class="kpi-val" id="kpiPassVal">83.3%</div>
+        <div class="kpi-sub" id="kpiPassSub">基线阈值 85.0%</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">端到端 P95 耗时</span>
+          <span class="kpi-delta ok" id="kpiLatDelta">-180ms</span>
+        </div>
+        <div class="kpi-val" id="kpiLatVal">2.18s</div>
+        <div class="kpi-sub">含工具调用与重排</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">单次任务均耗</span>
+          <span class="kpi-delta info" id="kpiCostDelta">$0.019</span>
+        </div>
+        <div class="kpi-val" id="kpiCostVal">4,210</div>
+        <div class="kpi-sub">平均输入输出 Tokens</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">护栏拦截命中</span>
+          <span class="kpi-delta warn" id="kpiGuardDelta">4 条规则</span>
+        </div>
+        <div class="kpi-val" id="kpiGuardVal">18</div>
+        <div class="kpi-sub">近 24 小时实时统计</div>
+      </article>
+    </section>
+
+    <section class="split-grid" id="viewTraces" aria-label="链路追踪与检视">
+      <div class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">生产调用链路流</h2>
+          <span class="panel-count" id="traceCount">6 条记录</span>
+        </div>
+        <div class="filter-bar">
+          <div class="chip-group" role="group" aria-label="状态筛选">
+            <button type="button" class="chip" data-filter="all" aria-pressed="true">全部</button>
+            <button type="button" class="chip" data-filter="pass" aria-pressed="false">通过</button>
+            <button type="button" class="chip" data-filter="warn" aria-pressed="false">告警</button>
+            <button type="button" class="chip" data-filter="fail" aria-pressed="false">失败</button>
+          </div>
+          <input type="search" class="search-input" id="searchInput" placeholder="搜索 Trace ID、Agent 或工具..." aria-label="搜索调用链路" />
+        </div>
+        <div class="table-wrap">
+          <table class="trace-table">
+            <thead>
+              <tr>
+                <th>Trace ID</th>
+                <th>Agent 任务</th>
+                <th>模型</th>
+                <th>耗时</th>
+                <th>Tokens</th>
+                <th>状态</th>
+              </tr>
+            </thead>
+            <tbody id="traceBody"></tbody>
+          </table>
+        </div>
+        <div class="panel-foot" id="traceSummary"></div>
+      </div>
+
+      <aside class="panel" aria-label="链路 Span 检视器">
+        <div class="panel-head">
+          <h2 class="panel-title" id="inspTitle">Span 瀑布流与检视</h2>
+          <button type="button" class="sec-btn" id="replayBtn">重放链路</button>
+        </div>
+        <div class="insp-body">
+          <div class="insp-meta">
+            <div class="insp-meta-left">
+              <span class="tid" id="inspId">tr-9401</span>
+              <span class="pill pass" id="inspBadge">通过</span>
+            </div>
+            <span class="panel-count" id="inspModel">GPT-4o · 1.42s</span>
+          </div>
+
+          <div class="wf-list" id="wfList" aria-label="嵌套 Span 瀑布流"></div>
+
+          <div class="subtabs" role="tablist" aria-label="详情标签">
+            <button type="button" role="tab" class="subtab" data-sub="payload" aria-selected="true">输入输出</button>
+            <button type="button" role="tab" class="subtab" data-sub="rubric" aria-selected="false">评分维度</button>
+          </div>
+
+          <div id="subPayload">
+            <pre class="payload-box" id="payloadBox"></pre>
+          </div>
+          <div id="subRubric" class="hidden">
+            <div class="rubric-list" id="rubricList"></div>
+          </div>
+
+          <div class="review-bar">
+            <button type="button" class="rev-btn pass" data-review="pass">确认通过</button>
+            <button type="button" class="rev-btn err" data-review="fail">标记幻觉</button>
+            <button type="button" class="rev-btn warn" data-review="warn">需优化 Prompt</button>
+            <span class="toast-note" id="toastNote" aria-live="polite">点选 Span 可查看对应载荷</span>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="panel hidden" id="viewEvals" aria-label="版本回归评测对比">
+      <div class="panel-head">
+        <h2 class="panel-title">版本回归评测矩阵（v2.14-prod vs v2.15-rc2）</h2>
+        <button type="button" class="primary-btn" id="promoteBtn">设为生产基线</button>
+      </div>
+      <div class="table-wrap">
+        <table class="eval-matrix">
+          <thead>
+            <tr>
+              <th>评测维度</th>
+              <th>v2.14-prod</th>
+              <th>v2.15-rc2</th>
+              <th>变化</th>
+              <th>判定</th>
+            </tr>
+          </thead>
+          <tbody id="evalBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel hidden" id="viewGuardrails" aria-label="护栏策略与告警">
+      <div class="panel-head">
+        <h2 class="panel-title">实时护栏策略中心</h2>
+        <span class="panel-count" id="guardActiveCount">4 项启用</span>
+      </div>
+      <div class="guard-grid" id="guardGrid"></div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var STATUS_LABEL = { pass: '通过', warn: '告警', fail: '失败' };
+
+      var RELEASES = {
+        'v2.14-prod': {
+          passDelta: '+2.4%', lat: '2.18s', latDelta: '-180ms', cost: '4,210', costDelta: '$0.019', isRc: false,
+          traces: [
+            {
+              id: 'tr-9401', agent: '客服工单分诊', model: 'GPT-4o', ms: 1420, tokens: 3280, status: 'pass',
+              rubrics: [['指令遵循', 96], ['工具参数准确', 94], ['引用忠实度', 92]],
+              spans: [
+                { name: 'router.intent', off: 0, w: 16, ms: 220, tone: 'ok', payload: '{\n  "intent": "billing_refund",\n  "confidence": 0.94,\n  "route": "tier2_finance"\n}' },
+                { name: 'rag.policy_lookup', off: 16, w: 28, ms: 410, tone: 'ok', payload: '{\n  "index": "sop_refund_v4",\n  "topK": 3,\n  "score": 0.89\n}' },
+                { name: 'tool.ticket_update', off: 44, w: 30, ms: 430, tone: 'ok', payload: '{\n  "ticketId": "TK-8821",\n  "priority": "P1",\n  "queue": "finance"\n}' },
+                { name: 'llm.summary_reply', off: 74, w: 26, ms: 360, tone: 'ok', payload: '{\n  "decision": "approved",\n  "citations": ["SOP-12", "SOP-19"]\n}' }
+              ]
+            },
+            {
+              id: 'tr-9402', agent: '合同条款核验', model: 'Claude 3.7', ms: 2480, tokens: 6140, status: 'pass',
+              rubrics: [['指令遵循', 98], ['工具参数准确', 95], ['引用忠实度', 97]],
+              spans: [
+                { name: 'doc.clause_split', off: 0, w: 20, ms: 480, tone: 'ok', payload: '{\n  "clauses": 18,\n  "jurisdiction": "CN"\n}' },
+                { name: 'rag.legal_matrix', off: 20, w: 32, ms: 810, tone: 'ok', payload: '{\n  "matchedRules": 6,\n  "riskFlags": 1\n}' },
+                { name: 'llm.risk_compare', off: 52, w: 36, ms: 890, tone: 'ok', payload: '{\n  "verdict": "conditional_pass",\n  "note": "第 7.2 条建议补充违约上限"\n}' },
+                { name: 'eval.citation_check', off: 88, w: 12, ms: 300, tone: 'ok', payload: '{\n  "groundedRatio": 0.97\n}' }
+              ]
+            },
+            {
+              id: 'tr-9403', agent: '财资对账辅助', model: 'DeepSeek-R1', ms: 2910, tokens: 5490, status: 'warn',
+              rubrics: [['指令遵循', 86], ['工具参数准确', 78], ['引用忠实度', 82]],
+              spans: [
+                { name: 'sql.ledger_fetch', off: 0, w: 22, ms: 640, tone: 'ok', payload: '{\n  "rows": 142,\n  "period": "2026-12"\n}' },
+                { name: 'tool.fx_convert', off: 22, w: 26, ms: 760, tone: 'warn', payload: '{\n  "pair": "USD/CNY",\n  "rate": 7.19,\n  "warning": "缓存行情已超 15 分钟"\n}' },
+                { name: 'llm.reconcile', off: 48, w: 38, ms: 1120, tone: 'warn', payload: '{\n  "unmatched": 2,\n  "delta": "¥1,240.00"\n}' },
+                { name: 'guard.numeric_verify', off: 86, w: 14, ms: 390, tone: 'ok', payload: '{\n  "precisionCheck": "passed"\n}' }
+              ]
+            },
+            {
+              id: 'tr-9404', agent: '供应链异常归因', model: 'Gemini 2.5 Pro', ms: 1840, tokens: 4020, status: 'pass',
+              rubrics: [['指令遵循', 93], ['工具参数准确', 91], ['引用忠实度', 90]],
+              spans: [
+                { name: 'tool.erp_events', off: 0, w: 25, ms: 460, tone: 'ok', payload: '{\n  "warehouse": "华东二号仓",\n  "delayOrders": 14\n}' },
+                { name: 'rag.carrier_sla', off: 25, w: 28, ms: 520, tone: 'ok', payload: '{\n  "thresholdHours": 24,\n  "breaches": 3\n}' },
+                { name: 'llm.root_cause', off: 53, w: 34, ms: 620, tone: 'ok', payload: '{\n  "cause": "干线分拨晚点",\n  "confidence": 0.91\n}' },
+                { name: 'tool.alert_draft', off: 87, w: 13, ms: 240, tone: 'ok', payload: '{\n  "status": "queued"\n}' }
+              ]
+            },
+            {
+              id: 'tr-9405', agent: '采购比价审核', model: 'GPT-4o', ms: 3120, tokens: 4860, status: 'fail',
+              rubrics: [['指令遵循', 71], ['工具参数准确', 62], ['引用忠实度', 58]],
+              spans: [
+                { name: 'tool.quote_parser', off: 0, w: 24, ms: 750, tone: 'ok', payload: '{\n  "vendors": 4,\n  "currency": "CNY"\n}' },
+                { name: 'llm.tax_normalize', off: 24, w: 40, ms: 1240, tone: 'err', payload: '{\n  "error": "未税与含税口径混用",\n  "item": "服务器机柜"\n}' },
+                { name: 'guard.hallucination', off: 64, w: 22, ms: 690, tone: 'err', payload: '{\n  "flagged": true,\n  "reason": "引用报价单号不存在"\n}' },
+                { name: 'fallback.escalate', off: 86, w: 14, ms: 440, tone: 'warn', payload: '{\n  "assignedTo": "人工复核队列"\n}' }
+              ]
+            },
+            {
+              id: 'tr-9406', agent: '合规问答检索', model: 'Claude 3.7', ms: 1180, tokens: 2470, status: 'pass',
+              rubrics: [['指令遵循', 95], ['工具参数准确', 96], ['引用忠实度', 94]],
+              spans: [
+                { name: 'rag.hybrid_search', off: 0, w: 34, ms: 400, tone: 'ok', payload: '{\n  "bm25Hits": 8,\n  "vecHits": 12\n}' },
+                { name: 'rerank.cross_enc', off: 34, w: 24, ms: 280, tone: 'ok', payload: '{\n  "topDoc": "ISO-27001-A9"\n}' },
+                { name: 'llm.answer_gen', off: 58, w: 30, ms: 360, tone: 'ok', payload: '{\n  "grounded": true,\n  "citations": 2\n}' },
+                { name: 'guard.pii_mask', off: 88, w: 12, ms: 140, tone: 'ok', payload: '{\n  "redactedFields": 0\n}' }
+              ]
+            }
+          ]
+        },
+        'v2.15-rc2': {
+          passDelta: '+5.1%', lat: '1.94s', latDelta: '-240ms', cost: '3,890', costDelta: '$0.016', isRc: true,
+          traces: [
+            {
+              id: 'tr-9511', agent: '客服工单分诊', model: 'GPT-4o', ms: 1190, tokens: 2940, status: 'pass',
+              rubrics: [['指令遵循', 98], ['工具参数准确', 97], ['引用忠实度', 95]],
+              spans: [
+                { name: 'router.intent', off: 0, w: 18, ms: 200, tone: 'ok', payload: '{\n  "intent": "billing_refund",\n  "confidence": 0.97\n}' },
+                { name: 'rag.policy_lookup', off: 18, w: 28, ms: 330, tone: 'ok', payload: '{\n  "index": "sop_refund_v5",\n  "score": 0.93\n}' },
+                { name: 'tool.ticket_update', off: 46, w: 28, ms: 340, tone: 'ok', payload: '{\n  "ticketId": "TK-9012",\n  "priority": "P1"\n}' },
+                { name: 'llm.summary_reply', off: 74, w: 26, ms: 320, tone: 'ok', payload: '{\n  "decision": "approved"\n}' }
+              ]
+            },
+            {
+              id: 'tr-9512', agent: '采购比价审核', model: 'Claude 3.7', ms: 2040, tokens: 4320, status: 'pass',
+              rubrics: [['指令遵循', 94], ['工具参数准确', 92], ['引用忠实度', 91]],
+              spans: [
+                { name: 'tool.quote_parser', off: 0, w: 24, ms: 490, tone: 'ok', payload: '{\n  "vendors": 4,\n  "taxMode": "unified_incl_tax"\n}' },
+                { name: 'llm.tax_normalize', off: 24, w: 36, ms: 730, tone: 'ok', payload: '{\n  "normalized": true\n}' },
+                { name: 'guard.hallucination', off: 60, w: 22, ms: 450, tone: 'ok', payload: '{\n  "flagged": false\n}' },
+                { name: 'llm.final_rank', off: 82, w: 18, ms: 370, tone: 'ok', payload: '{\n  "recommended": "华东精工"\n}' }
+              ]
+            },
+            {
+              id: 'tr-9513', agent: '财资对账辅助', model: 'DeepSeek-R1', ms: 2420, tokens: 4910, status: 'warn',
+              rubrics: [['指令遵循', 90], ['工具参数准确', 84], ['引用忠实度', 86]],
+              spans: [
+                { name: 'sql.ledger_fetch', off: 0, w: 22, ms: 530, tone: 'ok', payload: '{\n  "rows": 148\n}' },
+                { name: 'tool.fx_convert', off: 22, w: 28, ms: 670, tone: 'warn', payload: '{\n  "warning": "汇率源轻微抖动，已回退备用"\n}' },
+                { name: 'llm.reconcile', off: 50, w: 36, ms: 880, tone: 'ok', payload: '{\n  "unmatched": 1\n}' },
+                { name: 'guard.numeric_verify', off: 86, w: 14, ms: 340, tone: 'ok', payload: '{\n  "precisionCheck": "passed"\n}' }
+              ]
+            },
+            {
+              id: 'tr-9514', agent: '合规问答检索', model: 'Gemini 2.5 Pro', ms: 1090, tokens: 2380, status: 'pass',
+              rubrics: [['指令遵循', 96], ['工具参数准确', 97], ['引用忠实度', 96]],
+              spans: [
+                { name: 'rag.hybrid_search', off: 0, w: 36, ms: 390, tone: 'ok', payload: '{\n  "bm25Hits": 9,\n  "vecHits": 11\n}' },
+                { name: 'rerank.cross_enc', off: 36, w: 24, ms: 260, tone: 'ok', payload: '{\n  "topDoc": "ISO-27001-A9"\n}' },
+                { name: 'llm.answer_gen', off: 60, w: 28, ms: 310, tone: 'ok', payload: '{\n  "grounded": true\n}' },
+                { name: 'guard.pii_mask', off: 88, w: 12, ms: 130, tone: 'ok', payload: '{\n  "redactedFields": 0\n}' }
+              ]
+            }
+          ]
+        }
+      };
+
+      var EVAL_ROWS = [
+        { metric: '指令遵循', prod: '90.4%', rc: '94.8%', delta: '+4.4%', verdict: 'pass', label: '提升' },
+        { metric: '工具参数准确', prod: '86.2%', rc: '92.5%', delta: '+6.3%', verdict: 'pass', label: '提升' },
+        { metric: '引用忠实度', prod: '84.9%', rc: '91.2%', delta: '+6.3%', verdict: 'pass', label: '提升' },
+        { metric: 'P95 延迟达标', prod: '2.18s', rc: '1.94s', delta: '-240ms', verdict: 'pass', label: '更优' },
+        { metric: '单次成本控制', prod: '$0.019', rc: '$0.016', delta: '-15.8%', verdict: 'info', label: '收敛' }
+      ];
+
+      var GUARDS = [
+        { id: 'pii', name: 'PII 敏感脱敏', desc: '自动识别并掩码手机号、证件号与银行账号，避免写入第三方模型上下文。', on: true, hits: 9, sla: '阻止泄露' },
+        { id: 'rbac', name: '越权工具阻断', desc: '当 Agent 尝试调用超出当前用户角色权限的写接口时实时拦截。', on: true, hits: 4, sla: '零越权' },
+        { id: 'loop', name: '循环调用熔断', desc: '同一工具连续调用超过 3 次自动熔断并转入人工复核队列。', on: true, hits: 3, sla: '防死循环' },
+        { id: 'budget', name: '预算上限拦截', desc: '单次会话 Token 消耗触达 20k 阈值时降级至轻量模型或中止。', on: true, hits: 2, sla: '控成本' }
+      ];
+
+      var state = {
+        release: 'v2.14-prod',
+        view: 'traces',
+        filter: 'all',
+        query: '',
+        selectedTraceId: 'tr-9401',
+        selectedSpanIdx: 0,
+        subTab: 'payload',
+        seq: 9600
+      };
+
+      function currentTraces() {
+        return RELEASES[state.release].traces;
+      }
+
+      function visibleTraces() {
+        var q = state.query.trim().toLowerCase();
+        return currentTraces().filter(function (tr) {
+          if (state.filter !== 'all' && tr.status !== state.filter) return false;
+          if (q && (tr.id + ' ' + tr.agent + ' ' + tr.model + ' ' + tr.spans.map(function (s) { return s.name; }).join(' ')).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+      }
+
+      function renderKpis() {
+        var rel = RELEASES[state.release];
+        var traces = rel.traces;
+        var passCount = traces.filter(function (t) { return t.status === 'pass'; }).length;
+        var pct = traces.length ? (passCount / traces.length * 100).toFixed(1) : '0.0';
+        document.getElementById('kpiPassVal').textContent = pct + '%';
+        document.getElementById('kpiPassDelta').textContent = rel.passDelta;
+        document.getElementById('kpiLatVal').textContent = rel.lat;
+        document.getElementById('kpiLatDelta').textContent = rel.latDelta;
+        document.getElementById('kpiCostVal').textContent = rel.cost;
+        document.getElementById('kpiCostDelta').textContent = rel.costDelta;
+        var activeGuards = GUARDS.filter(function (g) { return g.on; });
+        var totalHits = activeGuards.reduce(function (sum, g) { return sum + g.hits; }, 0);
+        document.getElementById('kpiGuardVal').textContent = String(totalHits);
+        document.getElementById('kpiGuardDelta').textContent = activeGuards.length + ' 条规则';
+        document.getElementById('relLabel').textContent = state.release;
+        document.getElementById('relDot').classList.toggle('rc', rel.isRc);
+      }
+
+      function renderTraces() {
+        var items = visibleTraces();
+        document.getElementById('traceCount').textContent = items.length + ' 条记录';
+        var body = document.getElementById('traceBody');
+        if (!items.length) {
+          body.innerHTML = '<tr><td colspan="6" class="empty">当前筛选条件下暂无匹配链路</td></tr>';
+          return;
+        }
+        if (!items.some(function (t) { return t.id === state.selectedTraceId; })) {
+          state.selectedTraceId = items[0].id;
+          state.selectedSpanIdx = 0;
+        }
+        body.innerHTML = items.map(function (tr) {
+          var sel = tr.id === state.selectedTraceId ? ' class="selected"' : '';
+          return '<tr data-tid="' + tr.id + '"' + sel + '>' +
+            '<td class="tid">' + tr.id + '</td>' +
+            '<td class="agent-cell">' + tr.agent + '</td>' +
+            '<td>' + tr.model + '</td>' +
+            '<td class="mono-num">' + (tr.ms / 1000).toFixed(2) + 's</td>' +
+            '<td class="mono-num">' + tr.tokens.toLocaleString() + '</td>' +
+            '<td><span class="pill ' + tr.status + '">' + STATUS_LABEL[tr.status] + '</span></td>' +
+            '</tr>';
+        }).join('');
+        body.querySelectorAll('tr[data-tid]').forEach(function (row) {
+          row.addEventListener('click', function () {
+            state.selectedTraceId = row.getAttribute('data-tid');
+            state.selectedSpanIdx = 0;
+            renderTraces();
+            renderInspector();
+          });
+        });
+
+        var allT = currentTraces();
+        var nPass = allT.filter(function (x) { return x.status === 'pass'; }).length;
+        var nWarn = allT.filter(function (x) { return x.status === 'warn'; }).length;
+        var nFail = allT.filter(function (x) { return x.status === 'fail'; }).length;
+        var tot = allT.length || 1;
+        var avgMs = allT.reduce(function (s, x) { return s + x.ms; }, 0) / tot;
+        var sumEl = document.getElementById('traceSummary');
+        if (sumEl) {
+          sumEl.innerHTML =
+            '<div class="dist-bar" aria-hidden="true">' +
+              (nPass ? '<span class="dist-seg pass" style="flex:' + nPass + '"></span>' : '') +
+              (nWarn ? '<span class="dist-seg warn" style="flex:' + nWarn + '"></span>' : '') +
+              (nFail ? '<span class="dist-seg fail" style="flex:' + nFail + '"></span>' : '') +
+            '</div>' +
+            '<div class="dist-legend">' +
+              '<div class="dist-items">' +
+                '<span class="dist-item"><span class="dist-dot pass"></span><span>通过</span><strong class="mono-num">' + nPass + '</strong></span>' +
+                '<span class="dist-item"><span class="dist-dot warn"></span><span>告警</span><strong class="mono-num">' + nWarn + '</strong></span>' +
+                '<span class="dist-item"><span class="dist-dot fail"></span><span>失败</span><strong class="mono-num">' + nFail + '</strong></span>' +
+              '</div>' +
+              '<span class="mono-num">Avg ' + (avgMs / 1000).toFixed(2) + 's</span>' +
+            '</div>';
+        }
+      }
+
+      function renderInspector() {
+        var tr = currentTraces().find(function (x) { return x.id === state.selectedTraceId; }) || currentTraces()[0];
+        if (!tr) return;
+        document.getElementById('inspId').textContent = tr.id;
+        var badge = document.getElementById('inspBadge');
+        badge.className = 'pill ' + tr.status;
+        badge.textContent = STATUS_LABEL[tr.status];
+        document.getElementById('inspModel').textContent = tr.model + ' · ' + (tr.ms / 1000).toFixed(2) + 's';
+
+        var wf = document.getElementById('wfList');
+        wf.innerHTML = tr.spans.map(function (sp, idx) {
+          return '<button type="button" class="wf-row' + (idx === state.selectedSpanIdx ? ' active' : '') + '" data-sp="' + idx + '">' +
+            '<span class="wf-name">' + sp.name + '</span>' +
+            '<span class="wf-track"><span class="wf-bar ' + sp.tone + '" style="left:' + sp.off + '%;width:' + sp.w + '%"></span></span>' +
+            '<span class="wf-ms">' + sp.ms + 'ms</span>' +
+            '</button>';
+        }).join('');
+        wf.querySelectorAll('.wf-row').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            state.selectedSpanIdx = Number(btn.getAttribute('data-sp'));
+            renderInspector();
+          });
+        });
+
+        var curSpan = tr.spans[state.selectedSpanIdx] || tr.spans[0];
+        document.getElementById('payloadBox').textContent = curSpan.payload;
+
+        document.getElementById('rubricList').innerHTML = tr.rubrics.map(function (rb) {
+          return '<div class="rubric-item">' +
+            '<div class="rubric-top"><span>' + rb[0] + '</span><span>' + rb[1] + '</span></div>' +
+            '<div class="rubric-track"><div class="rubric-fill" style="width:' + rb[1] + '%"></div></div>' +
+            '</div>';
+        }).join('');
+
+        document.querySelectorAll('.subtab').forEach(function (b) {
+          b.setAttribute('aria-selected', b.getAttribute('data-sub') === state.subTab ? 'true' : 'false');
+        });
+        document.getElementById('subPayload').classList.toggle('hidden', state.subTab !== 'payload');
+        document.getElementById('subRubric').classList.toggle('hidden', state.subTab !== 'rubric');
+      }
+
+      function renderEvals() {
+        document.getElementById('evalBody').innerHTML = EVAL_ROWS.map(function (r) {
+          return '<tr>' +
+            '<td class="agent-cell">' + r.metric + '</td>' +
+            '<td class="mono-num">' + r.prod + '</td>' +
+            '<td class="mono-num">' + r.rc + '</td>' +
+            '<td class="mono-num">' + r.delta + '</td>' +
+            '<td><span class="pill ' + r.verdict + '">' + r.label + '</span></td>' +
+            '</tr>';
+        }).join('');
+      }
+
+      function renderGuards() {
+        var activeCount = GUARDS.filter(function (g) { return g.on; }).length;
+        document.getElementById('guardActiveCount').textContent = activeCount + ' 项启用';
+        var grid = document.getElementById('guardGrid');
+        grid.innerHTML = GUARDS.map(function (g, i) {
+          return '<article class="guard-card">' +
+            '<div class="guard-top">' +
+            '<span class="guard-name">' + g.name + '</span>' +
+            '<button type="button" class="sw" role="switch" aria-checked="' + String(g.on) + '" aria-label="' + g.name + '" data-gi="' + i + '"><span class="sw-knob"></span></button>' +
+            '</div>' +
+            '<p class="guard-desc">' + g.desc + '</p>' +
+            '<div class="guard-foot"><span>' + g.sla + '</span><span>' + g.hits + ' 次命中</span></div>' +
+            '</article>';
+        }).join('');
+        grid.querySelectorAll('.sw').forEach(function (sw) {
+          sw.addEventListener('click', function () {
+            var idx = Number(sw.getAttribute('data-gi'));
+            GUARDS[idx].on = !GUARDS[idx].on;
+            renderGuards();
+            renderKpis();
+          });
+        });
+      }
+
+      function switchView(v) {
+        state.view = v;
+        document.querySelectorAll('.tab-btn').forEach(function (b) {
+          b.setAttribute('aria-selected', b.getAttribute('data-view') === v ? 'true' : 'false');
+        });
+        document.getElementById('viewTraces').classList.toggle('hidden', v !== 'traces');
+        document.getElementById('viewEvals').classList.toggle('hidden', v !== 'evals');
+        document.getElementById('viewGuardrails').classList.toggle('hidden', v !== 'guardrails');
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(function (b) {
+        b.addEventListener('click', function () { switchView(b.getAttribute('data-view')); });
+      });
+      document.querySelectorAll('.chip').forEach(function (c) {
+        c.addEventListener('click', function () {
+          state.filter = c.getAttribute('data-filter');
+          document.querySelectorAll('.chip').forEach(function (x) {
+            x.setAttribute('aria-pressed', x === c ? 'true' : 'false');
+          });
+          renderTraces();
+          renderInspector();
+        });
+      });
+      document.getElementById('searchInput').addEventListener('input', function (e) {
+        state.query = e.target.value;
+        renderTraces();
+        renderInspector();
+      });
+      document.querySelectorAll('.subtab').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.subTab = b.getAttribute('data-sub');
+          renderInspector();
+        });
+      });
+      document.getElementById('relBtn').addEventListener('click', function () {
+        state.release = state.release === 'v2.14-prod' ? 'v2.15-rc2' : 'v2.14-prod';
+        state.selectedTraceId = currentTraces()[0].id;
+        state.selectedSpanIdx = 0;
+        renderKpis();
+        renderTraces();
+        renderInspector();
+      });
+      document.getElementById('runEvalBtn').addEventListener('click', function () {
+        state.seq++;
+        var newId = 'tr-' + state.seq;
+        currentTraces().unshift({
+          id: newId,
+          agent: '回归抽检任务',
+          model: 'Claude 3.7',
+          ms: 1310,
+          tokens: 3120,
+          status: 'pass',
+          rubrics: [['指令遵循', 97], ['工具参数准确', 95], ['引用忠实度', 96]],
+          spans: [
+            { name: 'router.intent', off: 0, w: 20, ms: 260, tone: 'ok', payload: '{\n  "suite": "nightly_regression",\n  "caseId": "C-' + state.seq + '"\n}' },
+            { name: 'rag.policy_lookup', off: 20, w: 30, ms: 390, tone: 'ok', payload: '{\n  "grounded": true\n}' },
+            { name: 'llm.eval_judge', off: 50, w: 35, ms: 460, tone: 'ok', payload: '{\n  "score": 0.96\n}' },
+            { name: 'guard.pii_mask', off: 85, w: 15, ms: 200, tone: 'ok', payload: '{\n  "clean": true\n}' }
+          ]
+        });
+        state.selectedTraceId = newId;
+        state.selectedSpanIdx = 0;
+        switchView('traces');
+        renderKpis();
+        renderTraces();
+        renderInspector();
+        document.getElementById('toastNote').textContent = '已完成回归评测并写入 ' + newId;
+      });
+      document.getElementById('replayBtn').addEventListener('click', function () {
+        document.getElementById('toastNote').textContent = '已重放链路 ' + state.selectedTraceId;
+      });
+      document.querySelectorAll('.rev-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var tr = currentTraces().find(function (x) { return x.id === state.selectedTraceId; });
+          if (!tr) return;
+          var rv = btn.getAttribute('data-review');
+          tr.status = rv;
+          renderKpis();
+          renderTraces();
+          renderInspector();
+          document.getElementById('toastNote').textContent = '已标注为：' + STATUS_LABEL[rv];
+        });
+      });
+      document.getElementById('promoteBtn').addEventListener('click', function () {
+        state.release = 'v2.15-rc2';
+        renderKpis();
+        renderTraces();
+        renderInspector();
+        switchView('traces');
+        document.getElementById('toastNote').textContent = '已切换生产基线至 v2.15-rc2';
+      });
+
+      renderKpis();
+      renderTraces();
+      renderInspector();
+      renderEvals();
+      renderGuards();
+    })();
+  </script>
+  <script src="../i18n/demo-i18n.js"></script>
+</body>
+</html>

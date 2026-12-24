@@ -1,6 +1,6 @@
-# 旗舰整页业务模板（`templates/` · 15 套）
+# 旗舰整页业务模板（`templates/` · 16 套）
 
-15 套具备高视觉辨识度、零 AI 塑料味的真实业务整页样板，全部通过无头 Chrome 明暗双态、WCAG 2.1 AA 焦点/动效/无障碍与 320px/373px 窄屏零溢出质检。
+16 套具备高视觉辨识度、零 AI 塑料味的真实业务整页样板，全部通过无头 Chrome 明暗双态、WCAG 2.1 AA 焦点/动效/无障碍与 320px/373px 窄屏零溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -21,3 +21,4 @@
 | **TPL-13** | `posthog-product-analytics.html` | **PostHog 风格产品增长漏斗与留存工作台**<br>PostHog Product Analytics | `linear-minimal` | 明暗双态 | SaaS 产品激活转化漏斗与流失归因分析、W0–W4 新用户周留存 Cohort 队列追踪、前端与企业微信渠道实时埋点事件流排查 |
 | **TPL-14** | `raycast-ai-command-hub.html` | **Raycast × Arc AI 桌面指令启动中枢**<br>Raycast AI Command Hub | `fey-dark-terminal` | 暗色专属 | 全局 ⌘K AI 指令与快捷工具启动台、研发团队代码片段与内部 Quicklinks 检索、键盘优先的 AI 流式推理与系统动作调度 |
 | **TPL-15** | `erp-power-grid-workbench.html` | **可配置渐进式 ERP 单据与筛选工作台（三档筛选引擎 + 12 模块全覆盖）**<br>Configurable Progressive ERP Power Grid & Schema-Driven Filter Workbench | `linear-minimal` | 明暗双态 | 同一套 ERP 工作台按配置在「极简（关键词+状态）」「常用（分店多选+日期口径切换）」「完整（对象按ID+三态+0值比较+复合弹窗）」三档间切换、筛选栏、列头过滤、FM-23 高级条件与业务外挂弹窗共用同一已生效条件条，且列设置完全独立于筛选状态、左右双向固定列 + 多层分组表头 (GridBand) + 逐格查档校验录入 + 跨列毛利率公式汇总 + 主从联动 + 导出打印 |
+| **TPL-16** | `ai-agent-ops-eval-console.html` | **AI Agent 编排评测与链路追踪中台**<br>AI Agent Ops, Traces & Eval Console | `linear-minimal` | 明暗双态 | 多 Agent 生产链路 Span 瀑布流追踪与延迟定位、Prompt / 模型版本回归评测矩阵与一键发布基线、AI 护栏策略命中监控与人工复核标注闭环 |

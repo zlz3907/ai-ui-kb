@@ -2,7 +2,7 @@
 name: ai-ui-kb
 description: >-
   Bilingual (EN / 中文) high-craft Visual & UI Knowledge Base and Project UI-Kit Architect skill
-  (zlz3907/ai-ui-kb, v3.6 · 242 curated zero-dependency dual-theme demos with 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy & DevExpress-grade ERP Power Grid suite). Use whenever: (1) the user asks to
+  (zlz3907/ai-ui-kb, v3.6 · 243 curated zero-dependency dual-theme demos with 5-dimension Industry/Audience/Platform/Density/Aesthetic taxonomy & DevExpress-grade ERP Power Grid suite). Use whenever: (1) the user asks to
   select/recommend a tailored set of UI components & ecosystem libraries for a project
   from a brief description ("pick a UI kit for this project" / "帮我选一套适合这个项目的组件库"), or (2) designing,
   generating, or refactoring BI dashboards, executive cockpits, DevExpress-grade ERP power grids/trees/filter editors, full-spectrum
@@ -11,14 +11,14 @@ description: >-
   in Vue 3 + Tailwind v4, React + Tailwind, or Vanilla with full Light/Dark theme support.
 ---
 
-# ai-ui-kb — Visual Consensus & Project UI-Kit Architect Skill (v3.6 · 242 Demos · 8 Locales)
+# ai-ui-kb — Visual Consensus & Project UI-Kit Architect Skill (v3.6 · 243 Demos · 8 Locales)
 
 This skill connects any AI coding agent (**Antigravity, Claude Code, Cursor, Codex**) to the open-source visual & UI knowledge base (**`zlz3907/ai-ui-kb`**, remote `https://raw.githubusercontent.com/zlz3907/ai-ui-kb/main/`, live bilingual workbench `https://zlz3907.github.io/ai-ui-kb/?lang=en` / `?lang=zh`).
 
 > **Language Rule**: Always respond, propose UI kits, and generate component UI copy in the **user's language** (English when prompted in English, Chinese when prompted in Chinese). When invoking the CLI for English users, append `--lang en`.
 
 ## Source of Truth Files
-- **Structured Selection Manifest (242 Demos + 5-Dim Taxonomy)**: `registry.json` — includes top-level `taxonomy` dictionary (`industries`, `audiences`, `platforms`, `density`, `aesthetics`), `latestUpdatedAt` / `latestBatchCount` (powering gallery default **updatedAt desc** sorting & auto-rotating `NEW` badge), and every component/template carries `industries[]`, `audiences[]`, `platforms[]`, `density`, normalized `aesthetic`, `bestFor`, `avoidWhen`, `pairsWith`, `reusableParts`, `themeSupport` (`dual` | `dark-only`), `scenarios`, `tokens`, `interactions`, and `updatedAt`.
+- **Structured Selection Manifest (243 Demos + 5-Dim Taxonomy)**: `registry.json` — includes top-level `taxonomy` dictionary (`industries`, `audiences`, `platforms`, `density`, `aesthetics`), `latestUpdatedAt` / `latestBatchCount` (powering gallery default **updatedAt desc** sorting & auto-rotating `NEW` badge), and every component/template carries `industries[]`, `audiences[]`, `platforms[]`, `density`, normalized `aesthetic`, `bestFor`, `avoidWhen`, `pairsWith`, `reusableParts`, `themeSupport` (`dual` | `dark-only`), `scenarios`, `tokens`, `interactions`, and `updatedAt`.
 - **Curated External Ecosystem Standards**: `guidelines/ecosystem-standards.md` (Icons: Tabler / Lucide / Phosphor / Iconify; Headless Tables: TanStack Table v8; Forms & Primitives: Reka UI / Radix / Zod; Charts: Inline SVG / ECharts; Motion).
 - **W3C DTCG 2025.10 Design Tokens (Format + Resolver)**: `tokens/design-tokens.resolver.json` + `tokens/design-tokens.json` + `tokens/themes/{light,dark}.tokens.json` → compiled into `tokens/tokens.css`.
 - **12 Mandatory Anti-Patterns (incl. Anti-AI-Slop Craft Redlines)**: `guidelines/anti-patterns.md`.
@@ -38,16 +38,16 @@ Trigger this mode whenever the user describes a project's domain/goals and asks 
    - **`density`**: `high` | `medium` | `editorial`
    - **`aesthetic`**: `linear-minimal` | `stripe-fintech` | `swiss-editorial` | `fey-dark-terminal` | `braun-industrial` | `apple-bento` | `spatial-glass` | `expressive-craft`
 3. **Filter & Assemble Strictly From the Matched Pool**:
-   - Lock **1 Dominant Aesthetic** and **1–2 Flagship Blueprints (`TPL-1..TPL-15`)** matching the locked 5-dim profile whose `bestFor` fits and whose `avoidWhen` is NOT violated.
+   - Lock **1 Dominant Aesthetic** and **1–2 Flagship Blueprints (`TPL-1..TPL-16`)** matching the locked 5-dim profile whose `bestFor` fits and whose `avoidWhen` is NOT violated.
    - Pick **6–10 Complementary Components** leveraging `pairsWith` and `reusableParts` across core functional slots: **Forms (`FM-1..25`)**, **Tables & Data-Viz (`DV-1..30`)**, **Controls (`CT-1..15`)**, **Overlays (`OV-1..15`)**, **Navigation (`NV-1..17`)**, **System States (`ST-1..14`)**, **Editors (`ED-1..13`)**, **Commerce (`CM-1..15`)**, **Collab (`CL-1..13`)**, **Mobile H5 (`MB-1..13`)**, **AI (`AI-1..20`)**, and **Motion/Cards (`FX-1..20`, `01..17`)**.
    - Attach curated **Ecosystem Standards** (1 Icon library + stroke-width rule, Headless Table/Form/Primitive engine, Chart strategy).
 4. **Output a Concise Project UI-Kit Proposal** (starting with the locked 5-dim profile) + ready-to-run `npx github:zlz3907/ai-ui-kb init --stack ...` & `add <codes...> --snippet --with-tokens` commands; once approved, bootstrap the project's local component library immediately.
 
 ---
 
-## Mode B: Complete v3.6 Catalog Map (242 Zero-Dependency CI-Verified Demos)
+## Mode B: Complete v3.6 Catalog Map (243 Zero-Dependency CI-Verified Demos)
 
-### 15 Flagship Full-Page Blueprints (`templates/TPL-1..TPL-15`)
+### 16 Flagship Full-Page Blueprints (`templates/TPL-1..TPL-16`)
 - **`TPL-1`**: Fey-Inspired Dark Financial Terminal (`fey-financial-cockpit.html`, dark-only)
 - **`TPL-2`**: Braun × Teenage Engineering Industrial Telemetry Cockpit (`industrial-telemetry-cockpit.html`, dual)
 - **`TPL-3`**: Swiss Editorial What-If BI Financial Sandbox (`swiss-editorial-bi-sandbox.html`, dual)
@@ -63,6 +63,7 @@ Trigger this mode whenever the user describes a project's domain/goals and asks 
 - **`TPL-13`**: PostHog-Style Product Funnel & Cohort Analytics (`posthog-product-analytics.html`, dual)
 - **`TPL-14`**: Raycast × Arc AI Desktop Command Hub (`raycast-ai-command-hub.html`, dark-only)
 - **`TPL-15`**: Configurable Progressive ERP Power Grid & Master-Detail Workbench (`erp-power-grid-workbench.html`, 3-tier presets + 12 orthogonal modules, banded headers, L/R pin, lookup writeback, validation, export/print, dual)
+- **`TPL-16`**: AI Agent Ops, Traces & Eval Console (`ai-agent-ops-eval-console.html`, trace stream, span waterfall, eval comparison matrix, guardrail switches, dual)
 
 ### 13 Deep Component Categories (227 Demos)
 - **`FM` Forms & Date Pickers (`components/h5-forms/` · `FM-1..25`)**: Breathing Form, Multi-Select Combobox, Currency/Textarea/OTP, Radio/Checkbox/Select/Upload, Cross-Year/Month Date Range Picker (`FM-5`), Inline Edit, Masked Card/Luhn, Intl Phone, Color Token Picker, Cron Builder, `@Mention /Slash` Composer, Multi-Step Wizard, Signature & Seal Pad, Cascader, Time-Slot Booking Grid, URL Slug & KV Builder, Dual-List Transfer Picker, Timezone Date-Time, Visual Rule Builder, Image Aspect Crop, Smart Address Parser, KYC Stepper, **16-Operator Tree Filter Editor (`FM-23`)**, Batch Import Progress & Error Mapper (`FM-24`), Keyboard Shortcut Recorder & Conflict Field (`FM-25`).
