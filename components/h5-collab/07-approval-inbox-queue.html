@@ -271,7 +271,7 @@
       color: var(--ink);
       font: inherit;
       font-size: 12.5px;
-      outline: none;
+      outline: 2px solid transparent; outline-offset: 2px;
     }
 
     .comment-input:focus { border-color: var(--accent); }
@@ -410,6 +410,11 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
     }
+  
+    :where(button, a, input, select, textarea, summary, [tabindex], [role="button"], [role="tab"], [role="option"], [role="switch"]):focus-visible {
+      outline: 2px solid var(--kb-focus-ring, #4f46e5);
+      outline-offset: 2px;
+    }
   </style>
   <script>
     (function () {
@@ -431,18 +436,18 @@
       <div class="title-wrap">
         <h1>审批待办队列</h1>
       </div>
-      <div class="tabs">
-        <button type="button" class="tab active" id="tabPending">待审批 (4)</button>
-        <button type="button" class="tab" id="tabHistory">已处理 (0)</button>
+      <div class="tabs" role="tablist" aria-label="审批视图">
+        <button type="button" class="tab active" id="tabPending" role="tab" aria-selected="true">待审批 (4)</button>
+        <button type="button" class="tab" id="tabHistory" role="tab" aria-selected="false">已处理 (0)</button>
       </div>
     </header>
 
-    <div class="undo-bar" id="undoBar">
+    <div class="undo-bar" id="undoBar" role="status" aria-live="polite">
       <span id="undoText">已同意审批单</span>
       <button type="button" class="undo-btn" id="undoBtn">撤销 Undo</button>
     </div>
 
-    <section class="stage" id="stage"></section>
+    <section class="stage" id="stage" aria-label="审批详情"></section>
   </main>
 
   <script>

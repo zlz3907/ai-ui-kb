@@ -387,48 +387,61 @@ function normalizeTokensList(rawList, relFile) {
 
 function buildFileUpdatedMap() {
   const committedAt = new Map();
+  const fallbackCommittedAt = new Map();
   const dirtyFiles = new Set();
+  const HOUSEKEEPING_RE = /^(?:chore|a11y|style|docs|i18n|fix)(?:\([^)]*\))?:/i;
   let maxCommittedMs = 0;
+  let maxFallbackMs = 0;
   try {
     const logOut = execFileSync(
       'git',
-      ['log', '--format=COMMIT %cI', '--name-only', '--', 'components/', 'templates/'],
+      ['log', '--format=COMMIT %cI%x09%s', '--name-only', '--', 'components/', 'templates/'],
       { cwd: ROOT, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }
     );
     let curIso = '';
     let curMs = 0;
+    let curIsHousekeeping = false;
     for (const rawLine of logOut.split('\n')) {
       const line = rawLine.trim();
       if (!line) continue;
       if (line.startsWith('COMMIT ')) {
-        curIso = line.slice(7).trim();
+        const rest = line.slice(7);
+        const tabIdx = rest.indexOf('\t');
+        curIso = (tabIdx >= 0 ? rest.slice(0, tabIdx) : rest).trim();
+        const subject = tabIdx >= 0 ? rest.slice(tabIdx + 1).trim() : '';
         curMs = Date.parse(curIso) || 0;
-        if (curMs > maxCommittedMs) maxCommittedMs = curMs;
-      } else if (line.endsWith('.html') && !committedAt.has(line) && curIso) {
-        committedAt.set(line, curIso);
+        curIsHousekeeping = HOUSEKEEPING_RE.test(subject);
+        if (curMs > maxFallbackMs) maxFallbackMs = curMs;
+        if (!curIsHousekeeping && curMs > maxCommittedMs) maxCommittedMs = curMs;
+      } else if (line.endsWith('.html') && curIso) {
+        if (!fallbackCommittedAt.has(line)) fallbackCommittedAt.set(line, curIso);
+        if (!curIsHousekeeping && !committedAt.has(line)) committedAt.set(line, curIso);
       }
     }
-    const statusOut = execFileSync(
-      'git',
-      ['status', '--porcelain', '--', 'components/', 'templates/'],
-      { cwd: ROOT, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 }
-    );
-    for (const rawLine of statusOut.split('\n')) {
-      if (!rawLine || rawLine.length < 4) continue;
-      let filePart = rawLine.slice(3).trim();
-      if (filePart.includes(' -> ')) filePart = filePart.split(' -> ').pop().trim();
-      if ((filePart.startsWith('"') && filePart.endsWith('"')) || (filePart.startsWith("'") && filePart.endsWith("'"))) {
-        filePart = filePart.slice(1, -1);
+    if (process.env.AI_UI_KB_SKIP_DIRTY_NEW !== '1') {
+      const statusOut = execFileSync(
+        'git',
+        ['status', '--porcelain', '--', 'components/', 'templates/'],
+        { cwd: ROOT, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 }
+      );
+      for (const rawLine of statusOut.split('\n')) {
+        if (!rawLine || rawLine.length < 4) continue;
+        let filePart = rawLine.slice(3).trim();
+        if (filePart.includes(' -> ')) filePart = filePart.split(' -> ').pop().trim();
+        if ((filePart.startsWith('"') && filePart.endsWith('"')) || (filePart.startsWith("'") && filePart.endsWith("'"))) {
+          filePart = filePart.slice(1, -1);
+        }
+        if (filePart.endsWith('.html')) dirtyFiles.add(filePart);
       }
-      if (filePart.endsWith('.html')) dirtyFiles.add(filePart);
     }
   } catch {
     // Fallback gracefully to existing registry timestamps or fs mtime if git is unavailable
   }
+  const latestBaseMs = maxCommittedMs || maxFallbackMs;
   const dirtyBatchIso = dirtyFiles.size
-    ? new Date(Math.max(Date.now(), maxCommittedMs + 1000)).toISOString().replace(/\.\d{3}Z$/, 'Z')
+    ? new Date(Math.max(Date.now(), latestBaseMs + 1000)).toISOString().replace(/\.\d{3}Z$/, 'Z')
     : '';
-  return { committedAt, dirtyFiles, dirtyBatchIso };
+  return { committedAt, fallbackCommittedAt, dirtyFiles, dirtyBatchIso };
 }
 
 const FILE_UPDATED_INFO = buildFileUpdatedMap();
@@ -462,6 +475,7 @@ function normalizeItem(meta, relFile, catId) {
   merged.updatedAt = FILE_UPDATED_INFO.dirtyFiles.has(relFile)
     ? FILE_UPDATED_INFO.dirtyBatchIso
     : (FILE_UPDATED_INFO.committedAt.get(relFile)
+      || FILE_UPDATED_INFO.fallbackCommittedAt.get(relFile)
       || base.updatedAt
       || fs.statSync(path.join(ROOT, relFile)).mtime.toISOString().replace(/\.\d{3}Z$/, 'Z'));
   delete merged.isNew;
