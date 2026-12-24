@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-16 · 企业年度报价单与在线签署确认卡 — Enterprise Quote-to-Order &amp; Sign-Off Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-16-enterprise-quote-signoff-card",
+    "num": "CM-16",
+    "category": "h5-commerce",
+    "name": "企业年度报价单与在线签署确认卡",
+    "en": "Enterprise Quote-to-Order & Sign-Off Card",
+    "layout": "wide",
+    "stageBg": "#f5f3ee",
+    "stageBgDark": "#0d0f14",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "swiss-editorial",
+    "scenarios": ["B2B SaaS 年度框架报价与采购审批", "可选增值服务实时重算未税/增值税/含税总额", "客户在线确认签署与签署回执归档"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["勾选或取消「7×24 专属技术支持包」实时重算小计、6% 增值税与合同总额", "输入签署人姓名并点击「确认条款并签署」切换至已签署生效态", "支持查看签署确认回执状态提示"],
+    "bestFor": "瑞士出版级排版的 B2B 大客报价单、合同订单确认与在线签核页面",
+    "avoidWhen": "C 端多件商品购物车结算（建议改用 CM-9）",
+    "pairsWith": ["CM-6", "CM-13", "CD-13"],
+    "reusableParts": ["报价单编号与状态头 (.quote-head)", "可勾选增值行明细表 (.quote-table)", "税额汇总与签署操作栏 (.sign-bar)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: #f5f3ee;
+      --surface: #ffffff;
+      --subtle: #f8f7f3;
+      --ink: var(--kb-text, #111318);
+      --ink-2: var(--kb-text-secondary, #374151);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: rgba(17, 19, 24, 0.12);
+      --border-strong: rgba(17, 19, 24, 0.24);
+      --accent: var(--kb-accent, #1e293b);
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(17, 19, 24, 0.12));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #0d0f14);
+      --surface: var(--kb-card, #14171f);
+      --subtle: var(--kb-card-subtle, #1b1f29);
+      --ink: var(--kb-text, #f3f4f6);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.11));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.22));
+      --accent: var(--kb-accent, #e5e7eb);
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -22px rgba(0, 0, 0, 0.72));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 16px;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; }
+
+    :where(button, input):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 880px; min-width: 0; }
+    .doc {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .quote-head {
+      padding: 18px 22px 15px;
+      border-bottom: 1px solid var(--border-strong);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .kicker { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+    .company { margin-top: 4px; font-size: 18px; font-weight: 750; letter-spacing: -0.02em; color: var(--ink); }
+    .meta-line { margin-top: 3px; font-size: 12px; color: var(--muted); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill.pending { background: var(--warn-bg); color: var(--warn-fg); }
+    .pill.signed { background: var(--ok-bg); color: var(--ok-fg); }
+
+    .table-wrap { width: 100%; overflow-x: auto; min-width: 0; }
+    .quote-table { width: 100%; border-collapse: collapse; min-width: 520px; font-size: 12.5px; }
+    .quote-table th {
+      text-align: left;
+      padding: 10px 22px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      white-space: nowrap;
+    }
+    .quote-table th.num, .quote-table td.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .quote-table td { padding: 13px 22px; border-bottom: 1px solid var(--border); color: var(--ink-2); }
+    .item-name { font-weight: 650; color: var(--ink); }
+    .addon-toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 650; color: var(--ink); }
+    .addon-toggle input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+
+    .totals {
+      padding: 14px 22px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      justify-content: flex-end;
+    }
+    .total-box { width: 100%; max-width: 280px; display: flex; flex-direction: column; gap: 6px; }
+    .t-row { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-2); }
+    .t-row span:last-child { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .t-row.grand {
+      padding-top: 8px;
+      margin-top: 2px;
+      border-top: 1px solid var(--border-strong);
+      font-size: 15px;
+      font-weight: 750;
+      color: var(--ink);
+    }
+
+    .sign-bar {
+      padding: 14px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .signer-wrap { display: flex; align-items: center; gap: 8px; flex: 1 1 260px; min-width: 0; flex-wrap: wrap; }
+    .signer-label { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .signer-inp {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      min-width: 0;
+      flex: 1 1 150px;
+      max-width: 220px;
+    }
+    .btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--ink);
+      color: var(--surface);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn.signed { background: var(--ok-fg); border-color: var(--ok-fg); color: #ffffff; }
+    .sign-note { width: 100%; font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
+
+    @media (max-width: 640px) {
+      .quote-head, .quote-table th, .quote-table td, .totals, .sign-bar { padding-left: 14px; padding-right: 14px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="doc" aria-label="企业年度报价单与签署">
+      <header class="quote-head">
+        <div>
+          <div class="kicker">QT-2026-0842</div>
+          <h1 class="company">华东精工制造 · 年度框架报价单</h1>
+          <p class="meta-line">有效期 14 天 · 按年一次性开票结算</p>
+        </div>
+        <span class="pill pending" id="statusPill">待客户签署</span>
+      </header>
+
+      <div class="table-wrap">
+        <table class="quote-table">
+          <thead>
+            <tr>
+              <th>订阅项与交付范围</th>
+              <th class="num">数量</th>
+              <th class="num">单价</th>
+              <th class="num">金额</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="item-name">企业版核心席位</span></td>
+              <td class="num">120</td>
+              <td class="num">¥2,800</td>
+              <td class="num">¥336,000</td>
+            </tr>
+            <tr>
+              <td><span class="item-name">私有化部署与 SSO 集成</span></td>
+              <td class="num">1</td>
+              <td class="num">¥60,000</td>
+              <td class="num">¥60,000</td>
+            </tr>
+            <tr>
+              <td>
+                <label class="addon-toggle">
+                  <input type="checkbox" id="addonChk" />
+                  <span>7×24 专属技术支持包</span>
+                </label>
+              </td>
+              <td class="num">1</td>
+              <td class="num">¥48,000</td>
+              <td class="num" id="addonAmt">¥0</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="totals">
+        <div class="total-box">
+          <div class="t-row"><span>未税小计</span><span id="subVal">¥396,000</span></div>
+          <div class="t-row"><span>增值税 (6%)</span><span id="taxVal">¥23,760</span></div>
+          <div class="t-row grand"><span>含税总额</span><span id="grandVal">¥419,760</span></div>
+        </div>
+      </div>
+
+      <footer class="sign-bar">
+        <div class="signer-wrap">
+          <label class="signer-label" for="signerInp">授权签署人</label>
+          <input type="text" class="signer-inp" id="signerInp" value="张明远" placeholder="输入签署人姓名" />
+        </div>
+        <button type="button" class="btn" id="signBtn">确认条款并签署</button>
+        <p class="sign-note" id="signNote" aria-live="polite">勾选可选服务包将实时重算含税金额</p>
+      </footer>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var addonChk = document.getElementById('addonChk');
+      var signed = false;
+
+      function fmt(n) { return '¥' + Math.round(n).toLocaleString(); }
+
+      function recalc() {
+        var addon = addonChk.checked ? 48000 : 0;
+        var sub = 336000 + 60000 + addon;
+        var tax = sub * 0.06;
+        document.getElementById('addonAmt').textContent = fmt(addon);
+        document.getElementById('subVal').textContent = fmt(sub);
+        document.getElementById('taxVal').textContent = fmt(tax);
+        document.getElementById('grandVal').textContent = fmt(sub + tax);
+      }
+
+      addonChk.addEventListener('change', recalc);
+      document.getElementById('signBtn').addEventListener('click', function () {
+        var name = document.getElementById('signerInp').value.trim() || '张明远';
+        signed = true;
+        var pill = document.getElementById('statusPill');
+        pill.className = 'pill signed';
+        pill.textContent = '已签署生效';
+        var btn = document.getElementById('signBtn');
+        btn.classList.add('signed');
+        btn.textContent = '已归档回执';
+        addonChk.disabled = true;
+        document.getElementById('signNote').textContent = '已由 ' + name + ' 确认签署，电子合同回执已生成';
+      });
+
+      recalc();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

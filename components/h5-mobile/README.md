@@ -1,6 +1,6 @@
-# 移动 H5 原生手势组件库（`components/h5-mobile/` · 14 套）
+# 移动 H5 原生手势组件库（`components/h5-mobile/` · 15 套）
 
-本目录收录 **14 套零依赖单文件 Mobile H5 Native 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **15 套零依赖单文件 Mobile H5 Native 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -20,3 +20,4 @@
 | **MB-12** | `12-mobile-approval-signoff-sheet.html` | **企微移动端审批详情与底部签批栏**<br>Mobile Approval Detail & Sign-off Bar | `apple-bento` | 明暗双态 | 企业微信/钉钉移动审批单签核、采购预算与用印移动流转详情、值班高危变更手机端授权确认 | 点击附件行展开内联 PDF 报价摘要预览，并展示抄送人头像条、快捷意见芯片一键填入审批意见，签批后实时把意见与时间戳回显到时间轴 |
 | **MB-13** | `13-mobile-photo-grid-uploader.html` | **移动端九宫格图片上传与排序卡**<br>Mobile Multi-Photo Uploader & Reorder Grid | `apple-bento` | 明暗双态 | 企微移动端现场巡检拍照留证上传、售后工单与报修多图附件排序管理、电商评价与内容发布九宫格封面设置 | 3×3 九宫格展示纯矢量设备巡检图，首位自动佩戴「封面」标识、支持一键前移设为封面、移除图片并实时更新数量上限计数 |
 | **MB-14** | `14-wecom-checkin-attendance-card.html` | **企微外勤定位打卡与考勤卡**<br>WeCom Field Check-In Card | `apple-bento` | 明暗双态 | 企业微信工区围栏上下班打卡、销售与售后人员外勤 GPS 拜访签到、移动端月度考勤统计摘要卡 | 切换「工区围栏打卡 / 外勤拜访打卡」并更新地理围栏校验提示、点击圆形打卡按钮实时记录下班时间并更新考勤卡槽状态 |
+| **MB-15** | `15-mobile-live-delivery-tracker-sheet.html` | **移动端实时物流追踪与骑手联络卡**<br>Mobile Live Delivery & Courier Tracker | `apple-bento` | 明暗双态 | 同城即时配送与快递实时 ETA 追踪、骑手一键联络与收货偏好指令切换、移动端订单履约时间轴状态卡 | 点击「推进进度」模拟配送节点从派件中切换至已送达、点击电话 / 消息图标触发骑手联络状态提示 |
