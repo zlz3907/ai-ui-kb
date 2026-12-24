@@ -12,148 +12,269 @@
     "name": "企微移动端审批详情与底部签批栏",
     "en": "Mobile Approval Detail & Sign-off Bar",
     "layout": "compact",
-    "stageBg": "#eef1f6",
+    "stageBg": "#f3f5f8",
     "stageBgDark": "#090b10",
     "stageTone": "light",
     "themeSupport": "dual",
     "aesthetic": "apple-bento",
     "scenarios": ["企业微信/钉钉移动审批单签核", "采购预算与用印移动流转详情", "值班高危变更手机端授权确认"],
-    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
-    "interactions": ["查看申请人、核心金额、明细字段与流转时间轴", "可选填写审批意见后点击驳回/转交/同意通过", "状态实时切换并更新底栏为可重置已办结反馈", "预留移动端 safe-area-inset-bottom 安全区间距"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-status-success-fg","--kb-status-warning-fg","--kb-status-danger-fg","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["点击附件行展开内联 PDF 报价摘要预览，并展示抄送人头像条", "快捷意见芯片一键填入审批意见，签批后实时把意见与时间戳回显到时间轴", "底部吸底安全区三态操作栏（驳回/转交/同意通过）切换为可重置已办结态", "完整 ARIA 状态与 safe-area-inset-bottom 适配"],
     "bestFor": "企业微信、钉钉及移动 OA 场景下的高效率移动端单据审批详情与一键签批",
     "avoidWhen": "需要横向比对十余列账务明细的桌面财务复核表",
-    "pairsWith": ["MB-11", "NV-6", "ST-13"],
-    "reusableParts": ["移动审批单金额摘要卡", "紧凑三步审批流转轴", "吸底安全区三态签批操作栏（驳回/转交/同意）"]
+    "pairsWith": ["MB-11", "NV-6", "CL-7"],
+    "reusableParts": ["移动审批摘要与附件预览卡 (.card)", "动态回显意见的三步流转时间轴 (.timeline)", "吸底安全区三态签批栏 (.sign-bar)"]
   }
   -->
   <style>
     :root {
-      --bg: var(--kb-bg, #eef1f6);
+      --bg: var(--kb-bg, #f3f5f8);
       --surface: var(--kb-card, #ffffff);
-      --subtle: var(--kb-card-subtle, #f4f6fa);
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
       --ink: var(--kb-text, #0f172a);
       --ink-2: var(--kb-text-secondary, #334155);
       --muted: var(--kb-text-muted, #64748b);
       --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.17));
       --accent: var(--kb-accent, #4f46e5);
-      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.12));
-      --ok: var(--kb-status-success-fg, #059669);
-      --ok-soft: var(--kb-status-success-soft, rgba(5, 150, 105, 0.12));
-      --warn: var(--kb-status-warning-fg, #d97706);
-      --warn-soft: var(--kb-status-warning-soft, rgba(217, 119, 6, 0.13));
-      --danger: var(--kb-status-danger-fg, #dc2626);
-      --danger-soft: var(--kb-status-danger-soft, rgba(220, 38, 38, 0.11));
-      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.22));
+      --ok: var(--kb-status-success-fg, #047857);
+      --ok-soft: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn: var(--kb-status-warning-fg, #b45309);
+      --warn-soft: rgba(245, 158, 11, 0.12);
+      --danger: var(--kb-status-danger-fg, #be123c);
+      --danger-soft: rgba(225, 29, 72, 0.10);
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04));
       --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
       --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
     }
 
     html[data-theme="dark"] {
       --bg: var(--kb-bg, #090b10);
-      --surface: var(--kb-card, #141925);
-      --subtle: var(--kb-card-subtle, #1b2232);
-      --ink: var(--kb-text, #f3f4f6);
-      --ink-2: var(--kb-text-secondary, #b4bccb);
-      --muted: var(--kb-text-muted, #7c8599);
-      --border: var(--kb-border, rgba(255, 255, 255, 0.10));
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.17));
       --accent: var(--kb-accent, #818cf8);
-      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.18));
       --ok: var(--kb-status-success-fg, #34d399);
-      --ok-soft: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --ok-soft: var(--kb-status-success-soft, rgba(16, 185, 129, 0.16));
       --warn: var(--kb-status-warning-fg, #fbbf24);
-      --warn-soft: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.16));
-      --danger: var(--kb-status-danger-fg, #f87171);
-      --danger-soft: var(--kb-status-danger-soft, rgba(248, 113, 113, 0.16));
-      --shadow: var(--kb-shadow-lg, 0 26px 56px -20px rgba(0, 0, 0, 0.8));
+      --warn-soft: rgba(245, 158, 11, 0.16);
+      --danger: var(--kb-status-danger-fg, #fb7185);
+      --danger-soft: rgba(244, 63, 94, 0.16);
+      --shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-    body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 18px 12px; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      place-items: center;
+      padding: 18px 12px;
+    }
     html.is-embed body { padding: 10px; }
-    html.is-phone body { padding: 8px; place-items: start center; }
-    html.is-embed .hint { display: none; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    html.is-phone body { padding: 8px; }
 
-    .stage { width: 100%; max-width: 390px; min-width: 0; }
+    :where(button, input):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
 
-    .app-card {
+    .stage { width: 100%; max-width: 400px; }
+
+    .app-sheet {
       background: var(--subtle);
       border: 1px solid var(--border);
-      border-radius: 22px;
+      border-radius: 20px;
       box-shadow: var(--shadow);
       overflow: hidden;
       display: flex;
       flex-direction: column;
     }
 
-    .app-body { padding: 14px; display: flex; flex-direction: column; gap: 11px; }
+    .scroll-area { padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
 
-    .card-box {
+    .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 13px 14px;
+      border-radius: 12px;
+      padding: 10px 12px;
     }
 
-    .ap-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .ap-user { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .req-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .req-user { display: flex; align-items: center; gap: 9px; min-width: 0; }
     .avatar {
-      width: 34px; height: 34px; border-radius: 999px; background: var(--accent-soft); color: var(--accent);
-      font-size: 12px; font-weight: 800; display: grid; place-items: center; flex-shrink: 0;
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border-strong);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
     }
-    .ap-name { font-size: 14px; font-weight: 700; color: var(--ink); }
-    .ap-dept { font-size: 11.5px; color: var(--muted); }
-
-    .st-badge {
-      font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
-      background: var(--warn-soft); color: var(--warn); white-space: nowrap; flex-shrink: 0;
+    .req-name { font-size: 13.5px; font-weight: 700; }
+    .req-dept { font-size: 11px; color: var(--muted); }
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--warn-soft);
+      color: var(--warn);
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .st-badge.ok { background: var(--ok-soft); color: var(--ok); }
-    .st-badge.danger { background: var(--danger-soft); color: var(--danger); }
-    .st-badge.info { background: var(--accent-soft); color: var(--accent); }
+    .status-pill.ok { background: var(--ok-soft); color: var(--ok); }
+    .status-pill.bad { background: var(--danger-soft); color: var(--danger); }
 
-    .amt-row { margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--border); display: flex; align-items: baseline; justify-content: space-between; }
-    .amt-lbl { font-size: 11.5px; color: var(--muted); font-weight: 500; }
-    .amt-val { font-family: var(--font-mono); font-size: 22px; font-weight: 800; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .amt-row {
+      margin-top: 9px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .amt-k { font-size: 11.5px; color: var(--muted); }
+    .amt-v { font-family: var(--font-mono); font-size: 19px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
 
-    .kv-list { display: flex; flex-direction: column; gap: 8px; font-size: 12.5px; }
-    .kv-row { display: flex; justify-content: space-between; gap: 10px; }
+    .kv-list { display: flex; flex-direction: column; gap: 5px; font-size: 12px; }
+    .kv { display: flex; justify-content: space-between; gap: 12px; }
     .kv-k { color: var(--muted); flex-shrink: 0; }
     .kv-v { color: var(--ink); font-weight: 600; text-align: right; min-width: 0; }
 
-    .tl { display: flex; flex-direction: column; gap: 9px; }
-    .tl-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; }
-    .tl-left { display: flex; align-items: center; gap: 8px; }
-    .tl-dot { width: 8px; height: 8px; border-radius: 999px; background: var(--ok); flex-shrink: 0; }
-    .tl-dot.cur { background: var(--warn); }
-    .tl-dot.wait { background: var(--border); }
-    .tl-txt { font-weight: 600; color: var(--ink); }
-    .tl-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; }
-
-    .note-input {
-      width: 100%; height: 36px; padding: 0 11px; border-radius: 9px;
-      border: 1px solid var(--border); background: var(--surface); color: var(--ink);
-      font-family: inherit; font-size: 12.5px;
+    .att-btn.card-btn {
+      width: 100%;
+      margin-top: 8px;
+      padding: 6px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
     }
+    .att-btn.card-btn:hover { border-color: var(--border-strong); }
+    .att-left { display: inline-flex; align-items: center; gap: 7px; min-width: 0; font-size: 12px; font-weight: 600; }
+    .att-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+    .att-preview {
+      margin-top: 6px;
+      padding: 9px 10px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px dashed var(--border-strong);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.5;
+      color: var(--ink-2);
+    }
+    .att-preview[hidden] { display: none; }
 
-    .act-bar {
-      display: flex; align-items: center; gap: 8px;
-      padding: 11px 14px calc(12px + env(safe-area-inset-bottom));
+    .cc-row {
+      margin-top: 8px;
+      padding-top: 7px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .cc-avatars { display: inline-flex; align-items: center; gap: 4px; color: var(--ink-2); font-weight: 500; }
+
+    .tl { display: flex; flex-direction: column; gap: 7px; }
+    .tl-item { display: flex; align-items: flex-start; gap: 9px; font-size: 12px; }
+    .tl-dot { width: 8px; height: 8px; border-radius: 999px; margin-top: 5px; background: var(--border-strong); flex-shrink: 0; }
+    .tl-dot.ok { background: var(--ok); }
+    .tl-dot.now { background: var(--warn); }
+    .tl-dot.bad { background: var(--danger); }
+    .tl-main { flex: 1 1 auto; min-width: 0; }
+    .tl-top { display: flex; justify-content: space-between; gap: 8px; }
+    .tl-name { font-weight: 600; color: var(--ink); }
+    .tl-time { font-family: var(--font-mono); font-size: 11px; color: var(--muted); white-space: nowrap; flex-shrink: 0; }
+    .tl-note { margin-top: 3px; font-size: 11.5px; color: var(--ink-2); background: var(--subtle); padding: 4px 8px; border-radius: 6px; overflow-wrap: anywhere; }
+
+    .quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .q-chip {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .q-chip:hover { border-color: var(--border-strong); color: var(--ink); }
+    .note-input {
+      width: 100%;
+      margin-top: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .note-input::placeholder { color: var(--muted); }
+
+    .sign-bar {
+      padding: 9px 12px calc(10px + env(safe-area-inset-bottom));
       background: var(--surface);
       border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
     }
+    .sign-bar[hidden] { display: none; }
     .act-btn {
-      height: 36px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border);
-      background: var(--surface); color: var(--ink-2); font-family: inherit; font-size: 12.5px; font-weight: 700;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      height: 38px;
+      padding: 0 13px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .act-btn.reject { color: var(--danger); border-color: rgba(220, 38, 38, 0.25); }
-    .act-btn.approve { flex: 1; background: var(--accent); color: #ffffff; border-color: transparent; }
-    .act-btn.reset { width: 100%; }
-    .act-bar[hidden] { display: none; }
-
-    .hint { margin-top: 10px; text-align: center; font-size: 12px; color: var(--muted); }
+    .act-btn.reject { color: var(--danger); border-color: var(--danger-soft); background: var(--danger-soft); }
+    .act-btn.approve { flex: 1 1 auto; background: var(--ink); color: var(--surface); border-color: var(--ink); }
+    .act-btn.reset { width: 100%; background: var(--subtle); }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
   </style>
   <script>
     (function () {
@@ -170,94 +291,155 @@
 </head>
 <body>
   <main class="stage">
-    <div class="app-card">
-      <div class="app-body">
-        <div class="card-box">
-          <div class="ap-head">
-            <div class="ap-user">
+    <section class="app-sheet">
+      <div class="scroll-area">
+        <div class="card">
+          <div class="req-head">
+            <div class="req-user">
               <span class="avatar">LZ</span>
               <div>
-                <div class="ap-name">林知遥</div>
-                <div class="ap-dept">AI 平台部 · 预算立项</div>
+                <div class="req-name">林知遥</div>
+                <div class="req-dept">基础设施部 · 预算立项</div>
               </div>
             </div>
-            <span class="st-badge" id="apBadge">待我审批</span>
+            <span class="status-pill" id="statusPill" aria-live="polite">待我审批</span>
           </div>
           <div class="amt-row">
-            <span class="amt-lbl">申请金额</span>
-            <span class="amt-val">¥186,000</span>
+            <span class="amt-k">申请金额</span>
+            <span class="amt-v">¥186,000.00</span>
           </div>
         </div>
 
-        <div class="card-box kv-list">
-          <div class="kv-row"><span class="kv-k">成本科目</span><span class="kv-v">云算力扩容</span></div>
-          <div class="kv-row"><span class="kv-k">期望上线</span><span class="kv-v">2027-01-10</span></div>
-          <div class="kv-row"><span class="kv-k">用途说明</span><span class="kv-v">Q1 推理集群扩容 8 节点</span></div>
+        <div class="card">
+          <div class="kv-list">
+            <div class="kv"><span class="kv-k">成本科目</span><span class="kv-v">云算力扩容</span></div>
+            <div class="kv"><span class="kv-k">期望上线</span><span class="kv-v" style="font-family:var(--font-mono);">2027-01-10</span></div>
+            <div class="kv"><span class="kv-k">用途说明</span><span class="kv-v">Q1 推理集群扩容 8 节点</span></div>
+          </div>
+
+          <button type="button" class="att-btn card-btn" id="attBtn" aria-expanded="false" aria-controls="attPreview">
+            <span class="att-left">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              <span>扩容报价单.pdf</span>
+            </span>
+            <span class="att-meta">1.2 MB</span>
+          </button>
+          <div class="att-preview" id="attPreview" hidden>
+            8 × 推理节点（包季） · ¥22,000 / 节点<br>
+            网络带宽增量包 · ¥10,000 / 季
+          </div>
+
+          <div class="cc-row">
+            <span>抄送</span>
+            <span class="cc-avatars">周明浩、陈思远</span>
+          </div>
         </div>
 
-        <div class="card-box tl">
-          <div class="tl-row"><span class="tl-left"><span class="tl-dot"></span><span class="tl-txt">发起申请</span></span><span class="tl-meta">09:12</span></div>
-          <div class="tl-row"><span class="tl-left"><span class="tl-dot cur" id="curDot"></span><span class="tl-txt" id="curStep">财务复核</span></span><span class="tl-meta" id="curMeta">处理中</span></div>
-          <div class="tl-row"><span class="tl-left"><span class="tl-dot wait" id="endDot"></span><span class="tl-txt">CFO 终审</span></span><span class="tl-meta" id="endMeta">待流转</span></div>
+        <div class="card">
+          <div class="tl" id="tlList">
+            <div class="tl-item">
+              <span class="tl-dot ok"></span>
+              <div class="tl-main">
+                <div class="tl-top"><span class="tl-name">发起申请</span><span class="tl-time">09:12</span></div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <span class="tl-dot now" id="dotRev"></span>
+              <div class="tl-main">
+                <div class="tl-top"><span class="tl-name">财务复核</span><span class="tl-time" id="lblRev">处理中</span></div>
+                <div class="tl-note" id="noteRev" hidden></div>
+              </div>
+            </div>
+            <div class="tl-item">
+              <span class="tl-dot" id="dotCfo"></span>
+              <div class="tl-main">
+                <div class="tl-top"><span class="tl-name">CFO 终审</span><span class="tl-time" id="lblCfo">待流转</span></div>
+              </div>
+            </div>
+          </div>
         </div>
 
-        <input class="note-input" id="noteInput" type="text" placeholder="选填：输入签批意见…" aria-label="审批意见" />
+        <div class="card" id="noteCard">
+          <div class="quick-chips">
+            <button type="button" class="q-chip" data-chip="同意按预算执行">同意按预算执行</button>
+            <button type="button" class="q-chip" data-chip="请补充比价单">请补充比价单</button>
+          </div>
+          <input type="text" class="note-input" id="noteInput" placeholder="选填：输入签批意见…" aria-label="审批意见" />
+        </div>
       </div>
 
-      <div class="act-bar" id="pendingBar">
+      <div class="sign-bar" id="actBar">
         <button type="button" class="act-btn reject" id="rejectBtn">驳回</button>
-        <button type="button" class="act-btn" id="forwardBtn">转交</button>
+        <button type="button" class="act-btn" id="delegateBtn">转交</button>
         <button type="button" class="act-btn approve" id="approveBtn">同意通过</button>
       </div>
-      <div class="act-bar" id="doneBar" hidden>
+      <div class="sign-bar" id="doneBar" hidden>
         <button type="button" class="act-btn reset" id="resetBtn">重置演示状态</button>
       </div>
-    </div>
-    <p class="hint">填写意见后点击底部「驳回 / 转交 / 同意通过」实时推进企微审批状态</p>
+    </section>
   </main>
 
   <script>
     (function () {
-      var apBadge = document.getElementById('apBadge');
-      var curDot = document.getElementById('curDot');
-      var curMeta = document.getElementById('curMeta');
-      var endDot = document.getElementById('endDot');
-      var endMeta = document.getElementById('endMeta');
-      var pendingBar = document.getElementById('pendingBar');
-      var doneBar = document.getElementById('doneBar');
+      var attBtn = document.getElementById('attBtn');
+      var attPreview = document.getElementById('attPreview');
       var noteInput = document.getElementById('noteInput');
+      var statusPill = document.getElementById('statusPill');
+      var dotRev = document.getElementById('dotRev');
+      var lblRev = document.getElementById('lblRev');
+      var noteRev = document.getElementById('noteRev');
+      var lblCfo = document.getElementById('lblCfo');
+      var dotCfo = document.getElementById('dotCfo');
+      var actBar = document.getElementById('actBar');
+      var doneBar = document.getElementById('doneBar');
+      var noteCard = document.getElementById('noteCard');
 
-      function apply(state, cls, meta) {
-        apBadge.textContent = state;
-        apBadge.className = 'st-badge' + (cls ? ' ' + cls : '');
-        curMeta.textContent = meta;
-        if (cls === 'ok') {
-          curDot.style.background = 'var(--ok)';
-          endDot.style.background = 'var(--warn)';
-          endMeta.textContent = '待终审';
-        } else if (cls === 'danger') {
-          curDot.style.background = 'var(--danger)';
-          endMeta.textContent = '已终止';
-        } else if (cls === 'info') {
-          curDot.style.background = 'var(--accent)';
-          endMeta.textContent = '待接手';
-        }
-        pendingBar.hidden = true;
+      attBtn.addEventListener('click', function () {
+        var open = attPreview.hidden;
+        attPreview.hidden = !open;
+        attBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+
+      document.querySelectorAll('[data-chip]').forEach(function (btn) {
+        btn.addEventListener('click', function () { noteInput.value = btn.getAttribute('data-chip'); noteInput.focus(); });
+      });
+
+      function decide(pillText, pillCls, dotCls, revLbl, cfoLbl, cfoCls, fallbackNote) {
+        statusPill.textContent = pillText;
+        statusPill.className = 'status-pill ' + pillCls;
+        dotRev.className = 'tl-dot ' + dotCls;
+        lblRev.textContent = revLbl;
+        dotCfo.className = 'tl-dot ' + cfoCls;
+        lblCfo.textContent = cfoLbl;
+        var txt = noteInput.value.trim() || fallbackNote;
+        noteRev.textContent = txt;
+        noteRev.hidden = false;
+        noteCard.hidden = true;
+        actBar.hidden = true;
         doneBar.hidden = false;
       }
 
-      document.getElementById('approveBtn').addEventListener('click', function () { apply('已同意', 'ok', '已通过'); });
-      document.getElementById('rejectBtn').addEventListener('click', function () { apply('已驳回', 'danger', '已退回'); });
-      document.getElementById('forwardBtn').addEventListener('click', function () { apply('已转交', 'info', '已转交'); });
+      document.getElementById('approveBtn').addEventListener('click', function () {
+        decide('已同意', 'ok', 'ok', '已通过', '待终审', 'now', '同意按预算执行');
+      });
+      document.getElementById('rejectBtn').addEventListener('click', function () {
+        decide('已驳回', 'bad', 'bad', '已退回', '已终止', '', '请补充比价明细后重提');
+      });
+      document.getElementById('delegateBtn').addEventListener('click', function () {
+        decide('已转交', '', 'now', '已转交', '待接手', '', '已转交财务负责人复核');
+      });
       document.getElementById('resetBtn').addEventListener('click', function () {
-        apBadge.textContent = '待我审批';
-        apBadge.className = 'st-badge';
-        curDot.style.background = '';
-        curMeta.textContent = '处理中';
-        endDot.style.background = '';
-        endMeta.textContent = '待流转';
+        statusPill.textContent = '待我审批';
+        statusPill.className = 'status-pill';
+        dotRev.className = 'tl-dot now';
+        lblRev.textContent = '处理中';
+        noteRev.hidden = true;
+        noteRev.textContent = '';
+        dotCfo.className = 'tl-dot';
+        lblCfo.textContent = '待流转';
         noteInput.value = '';
-        pendingBar.hidden = false;
+        noteCard.hidden = false;
+        actBar.hidden = false;
         doneBar.hidden = true;
       });
     })();

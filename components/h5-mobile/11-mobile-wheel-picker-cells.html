@@ -12,175 +12,274 @@
     "name": "移动端分组表单单元格与底部滚轮选择器",
     "en": "Mobile Cell Group & Wheel Picker",
     "layout": "compact",
-    "stageBg": "#eef1f6",
+    "stageBg": "#f3f5f8",
     "stageBgDark": "#090b10",
     "stageTone": "light",
     "themeSupport": "dual",
     "aesthetic": "apple-bento",
-    "scenarios": ["企微/钉钉移动端偏好与预约表单", "iOS 风格分组设置单元格列表", "城市、日期与时段滚轮选择器弹层"],
-    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-accent","--kb-accent-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
-    "interactions": ["点击任意表单单元格呼出对应选项的底部滚轮选择器", "支持点击选项或上下按钮微调选中项并实时高亮中心槽", "点击确定即时回写表单值并收起弹层", "内建 iOS 风格免打扰开关切换与底部安全区预留"],
-    "bestFor": "移动端 H5、企业微信与小程序中的分组设置页、预约表单与单列选项滚轮拾取",
+    "scenarios": ["企微/钉钉移动端偏好与拜访预约表单", "iOS 风格分组设置单元格列表", "双列联动日期/时段滚轮选择器弹层"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-status-success-fg","--kb-shadow-lg","--kb-font-sans","--kb-font-mono","--kb-ease-spring-snappy"],
+    "interactions": ["支持单列（城市/人数）与双列联动（日期 + 时段）底部滚轮选择器", "支持真实 Pointer 跟手上下拖拽吸附选中、点击选项与上下方向键微调", "点「确定」回写表单并更新底部预约摘要；Esc 或点遮罩关闭", "内建 iOS 风格免打扰开关与 safe-area-inset-bottom 安全区"],
+    "bestFor": "移动端 H5、企业微信与小程序中的分组设置页、预约表单与多列滚轮拾取",
     "avoidWhen": "桌面端宽屏高密度多列参数录入表（建议改用 FM-14 或 NV-14）",
-    "pairsWith": ["MB-12", "MB-2", "OV-1"],
-    "reusableParts": ["圆角分组单元格列表（.cell-group）", "底部半屏滚轮选择器面板（.wheel-sheet）", "中心选中高亮槽与上下微调按钮"]
+    "pairsWith": ["MB-12", "MB-2", "FM-5"],
+    "reusableParts": ["圆角分组单元格列表 (.cell-group)", "支持拖拽吸附的双列滚轮面板 (.wheel-sheet)", "底部安全区摘要与确认头 (.sheet-head)"]
   }
   -->
   <style>
     :root {
-      --bg: var(--kb-bg, #eef1f6);
+      --bg: var(--kb-bg, #f3f5f8);
       --surface: var(--kb-card, #ffffff);
-      --subtle: var(--kb-card-subtle, #f4f6fa);
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
       --ink: var(--kb-text, #0f172a);
       --ink-2: var(--kb-text-secondary, #334155);
       --muted: var(--kb-text-muted, #64748b);
       --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
       --accent: var(--kb-accent, #4f46e5);
-      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.12));
-      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.22));
+      --ok: var(--kb-status-success-fg, #047857);
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --ease: var(--kb-ease-spring-snappy, cubic-bezier(0.22, 1, 0.36, 1));
       --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
     }
 
     html[data-theme="dark"] {
       --bg: var(--kb-bg, #090b10);
-      --surface: var(--kb-card, #141925);
-      --subtle: var(--kb-card-subtle, #1b2232);
-      --ink: var(--kb-text, #f3f4f6);
-      --ink-2: var(--kb-text-secondary, #b4bccb);
-      --muted: var(--kb-text-muted, #7c8599);
-      --border: var(--kb-border, rgba(255, 255, 255, 0.10));
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.17));
       --accent: var(--kb-accent, #818cf8);
-      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.18));
-      --shadow: var(--kb-shadow-lg, 0 26px 56px -20px rgba(0, 0, 0, 0.8));
+      --ok: var(--kb-status-success-fg, #34d399);
+      --shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-    body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 18px 12px; }
-    html.is-embed body { padding: 10px; }
-    html.is-phone body { padding: 8px; place-items: start center; }
-    html.is-embed .hint { display: none; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      place-items: center;
+      padding: 20px 14px;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; }
 
-    .stage { width: 100%; max-width: 390px; min-width: 0; }
+    :where(button, [tabindex]):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .stage { width: 100%; max-width: 400px; }
 
     .phone-card {
       position: relative;
       background: var(--subtle);
       border: 1px solid var(--border);
       border-radius: 22px;
+      padding: 18px 14px calc(16px + env(safe-area-inset-bottom));
       box-shadow: var(--shadow);
       overflow: hidden;
-      min-height: 468px;
+      min-height: 492px;
       display: flex;
       flex-direction: column;
+      gap: 12px;
     }
-
-    .ph-head {
-      padding: 15px 18px 10px;
-      font-size: 16px;
-      font-weight: 800;
-      color: var(--ink);
-    }
+    .grp-title { font-size: 12px; font-weight: 700; color: var(--muted); padding: 0 6px; letter-spacing: 0.02em; }
 
     .cell-group {
-      margin: 0 12px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 14px;
       overflow: hidden;
     }
-
     .cell-row {
       width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 13px 14px;
-      border: none;
+      min-height: 50px;
+      padding: 10px 14px;
+      border: 0;
       border-bottom: 1px solid var(--border);
       background: transparent;
       color: var(--ink);
       font-family: inherit;
-      font-size: 13.5px;
-      cursor: pointer;
-      text-align: left;
-      white-space: nowrap;
-    }
-    .cell-row:last-child { border-bottom: none; }
-    .cell-lbl { font-weight: 600; color: var(--ink); flex-shrink: 0; }
-    .cell-val { display: inline-flex; align-items: center; gap: 5px; color: var(--muted); font-size: 13px; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-    .cell-val.active { color: var(--accent); font-weight: 600; }
-
-    .sw-btn {
-      position: relative; width: 42px; height: 24px; border-radius: 999px; border: 1px solid var(--border);
-      background: var(--subtle); cursor: pointer; flex-shrink: 0; white-space: nowrap; transition: background 150ms ease;
-    }
-    .sw-btn::after {
-      content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 999px;
-      background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.22); transition: transform 170ms ease;
-    }
-    .sw-btn[aria-checked="true"] { background: var(--accent); border-color: transparent; }
-    .sw-btn[aria-checked="true"]::after { transform: translateX(18px); }
-
-    /* Bottom Wheel Picker Sheet */
-    .wheel-mask {
-      position: absolute;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.32);
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      z-index: 10;
-    }
-    .wheel-mask[hidden] { display: none; }
-
-    .wheel-sheet {
-      background: var(--surface);
-      border-radius: 18px 18px 0 0;
-      border-top: 1px solid var(--border);
-      padding-bottom: calc(10px + env(safe-area-inset-bottom));
-    }
-
-    .wheel-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 11px 14px;
+      gap: 10px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .cell-row:last-child { border-bottom: 0; }
+    .cell-row:hover { background: var(--hover); }
+    .cell-lbl { font-size: 13.5px; font-weight: 550; white-space: nowrap; flex-shrink: 0; }
+    .cell-val {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 13px;
+      color: var(--muted);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .cell-val.is-set { color: var(--ink); font-weight: 600; }
+
+    .ios-switch {
+      width: 44px;
+      height: 26px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--border-strong);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 160ms ease;
+    }
+    .ios-switch::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #ffffff;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.2);
+      transition: transform 180ms var(--ease);
+    }
+    .ios-switch[aria-checked="true"] { background: var(--ok); }
+    .ios-switch[aria-checked="true"]::after { transform: translateX(18px); }
+
+    .summary-box {
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--ink-2);
+    }
+    .summary-k { font-size: 10.5px; color: var(--muted); font-weight: 600; margin-bottom: 3px; }
+
+    /* Bottom sheet wheel */
+    .sheet-mask {
+      position: absolute;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.38);
+      display: flex;
+      align-items: flex-end;
+      z-index: 10;
+    }
+    .sheet-mask[hidden] { display: none; }
+    .wheel-sheet {
+      width: 100%;
+      background: var(--surface);
+      border-radius: 18px 18px 0 0;
+      border-top: 1px solid var(--border);
+      padding-bottom: calc(14px + env(safe-area-inset-bottom));
+      box-shadow: 0 -14px 36px rgba(15, 23, 42, 0.22);
+    }
+    .sheet-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
       border-bottom: 1px solid var(--border);
+      gap: 8px;
     }
-    .wheel-title { font-size: 13.5px; font-weight: 700; color: var(--ink); }
-    .wh-btn {
-      height: 28px; padding: 0 10px; border-radius: 7px; border: none; background: transparent;
-      color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
-      white-space: nowrap; flex-shrink: 0;
+    .sheet-btn {
+      height: 30px;
+      padding: 0 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .wh-btn.ok { color: var(--accent); font-weight: 700; }
+    .sheet-btn.confirm { color: var(--accent); font-weight: 700; }
+    .sheet-title { font-size: 13.5px; font-weight: 700; }
 
     .wheel-body {
       position: relative;
-      padding: 10px 16px;
+      display: grid;
+      grid-template-columns: repeat(var(--cols, 1), minmax(0, 1fr));
+      height: 180px;
+      padding: 0 12px;
+      overflow: hidden;
+      user-select: none;
+      touch-action: none;
+    }
+    .wheel-band {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      top: 72px;
+      height: 36px;
+      border-top: 1px solid var(--border-strong);
+      border-bottom: 1px solid var(--border-strong);
+      background: var(--subtle);
+      border-radius: 8px;
+      pointer-events: none;
+    }
+    .wheel-col {
+      position: relative;
+      height: 180px;
+      overflow: hidden;
+      cursor: grab;
+      z-index: 2;
+    }
+    .wheel-col:active { cursor: grabbing; }
+    .wheel-track {
       display: flex;
       flex-direction: column;
-      align-items: stretch;
-      gap: 2px;
+      transition: transform 200ms var(--ease);
     }
+    .wheel-col.dragging .wheel-track { transition: none; }
     .wheel-opt {
-      height: 36px; border: none; border-radius: 9px; background: transparent;
-      color: var(--muted); font-family: inherit; font-size: 13.5px; font-weight: 500;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
-      transition: background 120ms ease, color 120ms ease, transform 120ms ease;
+      height: 36px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding: 0 6px;
     }
-    .wheel-opt.near { color: var(--ink-2); font-size: 14px; }
-    .wheel-opt.selected {
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 15px;
-      font-weight: 700;
+    .wheel-opt.is-sel { color: var(--ink); font-weight: 700; font-size: 14px; }
+    .wheel-fade-top, .wheel-fade-bot {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 44px;
+      pointer-events: none;
+      z-index: 3;
     }
+    .wheel-fade-top { top: 0; background: linear-gradient(to bottom, var(--surface), transparent); }
+    .wheel-fade-bot { bottom: 0; background: linear-gradient(to top, var(--surface), transparent); }
 
-    .hint { margin-top: 10px; text-align: center; font-size: 12px; color: var(--muted); }
+    @media (prefers-reduced-motion: reduce) {
+      .wheel-track, .ios-switch, .ios-switch::after { transition: none !important; }
+    }
   </style>
   <script>
     (function () {
@@ -197,105 +296,195 @@
 </head>
 <body>
   <main class="stage">
-    <div class="phone-card">
-      <h1 class="ph-head">拜访预约偏好</h1>
+    <section class="phone-card">
+      <div class="grp-title">拜访预约偏好</div>
+      <div class="cell-group">
+        <button type="button" class="cell-row" data-picker="city">
+          <span class="cell-lbl">所在城市</span>
+          <span class="cell-val is-set"><span id="valCity">上海 · 浦东</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </button>
+        <button type="button" class="cell-row" data-picker="slot">
+          <span class="cell-lbl">预约时段</span>
+          <span class="cell-val is-set"><span id="valSlot">12/26 · 14:00</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </button>
+        <button type="button" class="cell-row" data-picker="size">
+          <span class="cell-lbl">参会人数</span>
+          <span class="cell-val is-set"><span id="valSize">4 人</span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></span>
+        </button>
+      </div>
 
       <div class="cell-group">
-        <button type="button" class="cell-row" data-pick="city">
-          <span class="cell-lbl">所在城市</span>
-          <span class="cell-val" id="valCity">上海 · 浦东</span>
-        </button>
-        <button type="button" class="cell-row" data-pick="date">
-          <span class="cell-lbl">预约日期</span>
-          <span class="cell-val active" id="valDate">12 月 26 日（周六）</span>
-        </button>
-        <button type="button" class="cell-row" data-pick="slot">
-          <span class="cell-lbl">提醒时段</span>
-          <span class="cell-val" id="valSlot">14:00 – 15:00</span>
-        </button>
-        <div class="cell-row" role="group" aria-label="静默免打扰">
+        <div class="cell-row" style="cursor:default;">
           <span class="cell-lbl">静默免打扰</span>
-          <button type="button" class="sw-btn" id="dndSwitch" role="switch" aria-checked="true" aria-label="静默免打扰"></button>
+          <button type="button" class="ios-switch" id="dndSwitch" role="switch" aria-checked="true" aria-label="静默免打扰"></button>
         </div>
       </div>
 
-      <div class="wheel-mask" id="wheelMask">
-        <div class="wheel-sheet" role="dialog" aria-modal="true" aria-labelledby="wheelTitle">
-          <div class="wheel-head">
-            <button type="button" class="wh-btn" id="wheelCancelBtn">取消</button>
-            <span class="wheel-title" id="wheelTitle">选择预约日期</span>
-            <button type="button" class="wh-btn ok" id="wheelOkBtn">确定</button>
+      <div class="summary-box">
+        <div class="summary-k">预约摘要</div>
+        <div id="summaryTxt">上海 · 浦东 / 12/26 · 14:00 / 4 人 / 免打扰已开启</div>
+      </div>
+
+      <div class="sheet-mask" id="sheetMask">
+        <div class="wheel-sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+          <div class="sheet-head">
+            <button type="button" class="sheet-btn" id="cancelBtn">取消</button>
+            <div class="sheet-title" id="sheetTitle">选择预约时段</div>
+            <button type="button" class="sheet-btn confirm" id="confirmBtn">确定</button>
           </div>
-          <div class="wheel-body" id="wheelBody"></div>
+          <div class="wheel-body" id="wheelBody" style="--cols:2;">
+            <div class="wheel-band" aria-hidden="true"></div>
+            <div class="wheel-fade-top" aria-hidden="true"></div>
+            <div class="wheel-fade-bot" aria-hidden="true"></div>
+          </div>
         </div>
       </div>
-    </div>
-    <p class="hint">点击任意分组单元格呼出底部滚轮选择器，选中后点「确定」回写表单</p>
+    </section>
   </main>
 
   <script>
     (function () {
-      var FIELDS = {
-        city: { title: '选择所在城市', el: document.getElementById('valCity'), opts: ['北京 · 望京', '上海 · 浦东', '深圳 · 南山', '杭州 · 未来科技城', '成都 · 高新'] },
-        date: { title: '选择预约日期', el: document.getElementById('valDate'), opts: ['12 月 25 日（周五）', '12 月 26 日（周六）', '12 月 27 日（周日）', '12 月 28 日（周一）', '12 月 29 日（周二）'] },
-        slot: { title: '选择提醒时段', el: document.getElementById('valSlot'), opts: ['09:30 – 10:30', '10:30 – 11:30', '14:00 – 15:00', '15:30 – 16:30', '17:00 – 18:00'] }
+      var ITEM_H = 36;
+      var CENTER_OFFSET = 72;
+      var PICKERS = {
+        city: {
+          title: '选择所在城市',
+          cols: [['上海 · 浦东', '北京 · 望京', '深圳 · 南山', '杭州 · 滨江', '成都 · 高新']]
+        },
+        slot: {
+          title: '选择预约时段',
+          cols: [
+            ['12/25 周五', '12/26 周六', '12/27 周日', '12/28 周一', '12/29 周二'],
+            ['09:30', '11:00', '14:00', '15:30', '17:00']
+          ]
+        },
+        size: {
+          title: '选择参会人数',
+          cols: [['2 人', '4 人', '6 人', '8 人', '12 人']]
+        }
       };
-      var values = { city: 1, date: 1, slot: 2 };
-      var activeKey = 'date';
-      var draftIdx = 1;
 
-      var wheelMask = document.getElementById('wheelMask');
-      var wheelTitle = document.getElementById('wheelTitle');
+      var values = { city: [0], slot: [1, 2], size: [1] };
+      var activeKey = 'slot';
+      var draftIdx = [1, 2];
+      var dnd = true;
+
+      var sheetMask = document.getElementById('sheetMask');
+      var sheetTitle = document.getElementById('sheetTitle');
       var wheelBody = document.getElementById('wheelBody');
-      var dndSwitch = document.getElementById('dndSwitch');
+
+      function updateSummary() {
+        var c = PICKERS.city.cols[0][values.city[0]];
+        var d = PICKERS.slot.cols[0][values.slot[0]].split(' ')[0];
+        var t = PICKERS.slot.cols[1][values.slot[1]];
+        var s = PICKERS.size.cols[0][values.size[0]];
+        document.getElementById('valCity').textContent = c;
+        document.getElementById('valSlot').textContent = d + ' · ' + t;
+        document.getElementById('valSize').textContent = s;
+        document.getElementById('summaryTxt').textContent = c + ' / ' + d + ' · ' + t + ' / ' + s + ' / ' + (dnd ? '免打扰已开启' : '正常提醒');
+      }
 
       function renderWheel() {
-        var f = FIELDS[activeKey];
-        wheelTitle.textContent = f.title;
-        wheelBody.innerHTML = f.opts.map(function (opt, i) {
-          var dist = Math.abs(i - draftIdx);
-          var cls = dist === 0 ? 'selected' : dist === 1 ? 'near' : '';
-          return '<button type="button" class="wheel-opt ' + cls + '" data-opt="' + i + '">' + opt + '</button>';
-        }).join('');
+        var cfg = PICKERS[activeKey];
+        sheetTitle.textContent = cfg.title;
+        wheelBody.style.setProperty('--cols', cfg.cols.length);
+        wheelBody.querySelectorAll('.wheel-col').forEach(function (el) { el.remove(); });
+
+        cfg.cols.forEach(function (opts, colIdx) {
+          var col = document.createElement('div');
+          col.className = 'wheel-col';
+          col.tabIndex = 0;
+          col.setAttribute('role', 'listbox');
+          col.setAttribute('aria-label', cfg.title);
+
+          var track = document.createElement('div');
+          track.className = 'wheel-track';
+
+          function setTrack(index, extraPx) {
+            var y = CENTER_OFFSET - index * ITEM_H + (extraPx || 0);
+            track.style.transform = 'translateY(' + y + 'px)';
+            track.querySelectorAll('.wheel-opt').forEach(function (b, i) {
+              b.classList.toggle('is-sel', i === index);
+              b.setAttribute('aria-selected', i === index ? 'true' : 'false');
+            });
+          }
+
+          opts.forEach(function (label, i) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'wheel-opt';
+            btn.setAttribute('role', 'option');
+            btn.textContent = label;
+            btn.addEventListener('click', function () {
+              draftIdx[colIdx] = i;
+              setTrack(draftIdx[colIdx], 0);
+            });
+            track.appendChild(btn);
+          });
+
+          setTrack(draftIdx[colIdx], 0);
+
+          // Real pointer drag & snap
+          var dragging = false, startY = 0, lastDelta = 0;
+          col.addEventListener('pointerdown', function (e) {
+            if (e.target.closest('button')) return;
+            dragging = true; startY = e.clientY; lastDelta = 0;
+            col.classList.add('dragging');
+            col.setPointerCapture(e.pointerId);
+          });
+          col.addEventListener('pointermove', function (e) {
+            if (!dragging) return;
+            lastDelta = e.clientY - startY;
+            setTrack(draftIdx[colIdx], lastDelta);
+          });
+          function finishDrag() {
+            if (!dragging) return;
+            dragging = false;
+            col.classList.remove('dragging');
+            var shift = Math.round(-lastDelta / ITEM_H);
+            draftIdx[colIdx] = Math.max(0, Math.min(opts.length - 1, draftIdx[colIdx] + shift));
+            setTrack(draftIdx[colIdx], 0);
+          }
+          col.addEventListener('pointerup', finishDrag);
+          col.addEventListener('pointercancel', finishDrag);
+
+          col.addEventListener('keydown', function (e) {
+            if (e.key === 'ArrowDown') { e.preventDefault(); draftIdx[colIdx] = Math.min(opts.length - 1, draftIdx[colIdx] + 1); setTrack(draftIdx[colIdx], 0); }
+            if (e.key === 'ArrowUp') { e.preventDefault(); draftIdx[colIdx] = Math.max(0, draftIdx[colIdx] - 1); setTrack(draftIdx[colIdx], 0); }
+            if (e.key === 'Enter') { e.preventDefault(); document.getElementById('confirmBtn').click(); }
+          });
+
+          col.appendChild(track);
+          wheelBody.appendChild(col);
+        });
       }
 
-      function openPicker(key) {
-        activeKey = key;
-        draftIdx = values[key];
-        renderWheel();
-        wheelMask.hidden = false;
-      }
-
-      Array.from(document.querySelectorAll('[data-pick]')).forEach(function (btn) {
-        btn.addEventListener('click', function () { openPicker(btn.dataset.pick); });
+      document.querySelectorAll('[data-picker]').forEach(function (row) {
+        row.addEventListener('click', function () {
+          activeKey = row.getAttribute('data-picker');
+          draftIdx = values[activeKey].slice();
+          sheetMask.hidden = false;
+          renderWheel();
+        });
       });
 
-      wheelBody.addEventListener('click', function (ev) {
-        var b = ev.target.closest('[data-opt]');
-        if (!b) return;
-        draftIdx = Number(b.dataset.opt);
-        renderWheel();
+      document.getElementById('cancelBtn').addEventListener('click', function () { sheetMask.hidden = true; });
+      document.getElementById('confirmBtn').addEventListener('click', function () {
+        values[activeKey] = draftIdx.slice();
+        updateSummary();
+        sheetMask.hidden = true;
+      });
+      sheetMask.addEventListener('click', function (e) { if (e.target === sheetMask) sheetMask.hidden = true; });
+      document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !sheetMask.hidden) sheetMask.hidden = true; });
+
+      var dndBtn = document.getElementById('dndSwitch');
+      dndBtn.addEventListener('click', function () {
+        dnd = !dnd;
+        dndBtn.setAttribute('aria-checked', dnd ? 'true' : 'false');
+        updateSummary();
       });
 
-      document.getElementById('wheelCancelBtn').addEventListener('click', function () {
-        wheelMask.hidden = true;
-      });
-
-      document.getElementById('wheelOkBtn').addEventListener('click', function () {
-        values[activeKey] = draftIdx;
-        FIELDS[activeKey].el.textContent = FIELDS[activeKey].opts[draftIdx];
-        wheelMask.hidden = true;
-      });
-
-      wheelMask.addEventListener('click', function (ev) {
-        if (ev.target === wheelMask) wheelMask.hidden = true;
-      });
-
-      dndSwitch.addEventListener('click', function () {
-        var next = dndSwitch.getAttribute('aria-checked') !== 'true';
-        dndSwitch.setAttribute('aria-checked', String(next));
-      });
-
+      updateSummary();
       renderWheel();
     })();
   </script>

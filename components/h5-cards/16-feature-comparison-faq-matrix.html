@@ -16,14 +16,14 @@
     "stageBgDark": "#090b10",
     "stageTone": "light",
     "themeSupport": "dual",
-    "aesthetic": "clean-linear",
-    "scenarios": ["SaaS 定价页多版本权益对比表", "官网售前常见问题解答手风琴", "企业采购方案评审矩阵"],
-    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-surface-hover","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
-    "interactions": ["功能对比与常见问题双页签即时切换", "一键「仅看差异」过滤掉三档完全一致的能力行", "可访问 FAQ 手风琴展开/收起与旋转加号指示器", "移动端表格容器内平滑横向滚动保证零溢出"],
-    "bestFor": "SaaS 定价落地页、选型评审页与帮助中心需要清晰拆解版本差异与高频疑问的场景",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["SaaS 定价页多版本权益对比矩阵", "售前与采购常见问题可搜索手风琴", "企业版选型与合规能力评审表"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-shadow-lg","--kb-font-sans","--kb-font-mono","--kb-ease-spring-snappy"],
+    "interactions": ["月付/年付 (-20%) 实时切换并同步更新表头套餐报价", "分组功能矩阵支持「仅看差异」过滤与显示项实时计数", "FAQ 支持实时关键字搜索、空状态重置与全部展开/收起", "功能对比/常见问题双页签支持方向键切换与完整 ARIA 属性"],
+    "bestFor": "SaaS 定价页、采购选型页与帮助中心需要精准对比版本差异与高频疑问的场景",
     "avoidWhen": "仅含单一免费开源版本的极简说明页",
-    "pairsWith": ["CD-8", "CD-15", "CM-1"],
-    "reusableParts": ["仅看差异多版本对比矩阵表", "无障碍 FAQ 折叠手风琴组件", "推荐档位高亮列样式"]
+    "pairsWith": ["CD-15", "CD-8", "CM-1"],
+    "reusableParts": ["带计费周期切换的分组功能对比表 (.matrix-table)", "可搜索可全展的 FAQ 手风琴 (.faq-list)", "键盘可达双页签工具条 (.bar-head)"]
   }
   -->
   <style>
@@ -31,113 +31,326 @@
       --bg: var(--kb-bg, #f3f5f8);
       --surface: var(--kb-card, #ffffff);
       --subtle: var(--kb-card-subtle, #f6f8fb);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
       --ink: var(--kb-text, #0f172a);
       --ink-2: var(--kb-text-secondary, #334155);
       --muted: var(--kb-text-muted, #64748b);
       --border: var(--kb-border, rgba(15, 23, 42, 0.09));
-      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.17));
       --accent: var(--kb-accent, #4f46e5);
-      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.10));
-      --ok: var(--kb-status-success-fg, #059669);
-      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
-      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.15), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.08));
+      --ok: var(--kb-status-success-fg, #047857);
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --ease: var(--kb-ease-spring-snappy, cubic-bezier(0.22, 1, 0.36, 1));
       --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
       --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
     }
 
     html[data-theme="dark"] {
       --bg: var(--kb-bg, #090b10);
-      --surface: var(--kb-card, #121620);
-      --subtle: var(--kb-card-subtle, #181f2e);
-      --ink: var(--kb-text, #f3f4f6);
-      --ink-2: var(--kb-text-secondary, #b4bccb);
-      --muted: var(--kb-text-muted, #7c8599);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
       --border: var(--kb-border, rgba(255, 255, 255, 0.09));
-      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.17));
       --accent: var(--kb-accent, #818cf8);
-      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.17));
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.12));
       --ok: var(--kb-status-success-fg, #34d399);
-      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.05));
-      --shadow: var(--kb-shadow-lg, 0 26px 56px -22px rgba(0, 0, 0, 0.78));
+      --shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-    body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px 14px; }
-    html.is-embed body { padding: 12px; }
-    html.is-phone body { padding: 10px 8px; place-items: start center; }
-    html.is-embed .hint { display: none; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 16px;
+    }
+    html.is-embed body { padding: 14px; }
+    html.is-phone body { padding: 10px 8px; }
 
-    .stage { width: 100%; min-width: 0; max-width: 920px; }
+    :where(button, input):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
 
-    .cmp-card {
+    .stage { width: 100%; max-width: 980px; min-width: 0; }
+
+    .matrix-shell {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
       box-shadow: var(--shadow);
       overflow: hidden;
+      min-width: 0;
     }
 
-    .cmp-head {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-      gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--border);
+    .bar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-wrap: wrap;
+    }
+    .tab-seg {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .tab-btn {
+      height: 28px;
+      padding: 0 11px;
+      border: 0;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
     }
 
-    .seg {
-      display: inline-flex; padding: 3px; border-radius: 8px; background: var(--subtle);
-      border: 1px solid var(--border); gap: 2px; flex-shrink: 0;
+    .bar-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
     }
-    .seg-btn {
-      height: 28px; padding: 0 12px; border: none; border-radius: 6px; background: transparent;
-      color: var(--ink-2); font-family: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer;
-      white-space: nowrap; flex-shrink: 0;
+    .bill-seg {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 7px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
     }
-    .seg-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
-
-    .diff-btn {
-      height: 30px; padding: 0 11px; border-radius: 999px; border: 1px solid var(--border-strong);
-      background: var(--surface); color: var(--ink-2); font-family: inherit; font-size: 12px; font-weight: 600;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    .bill-btn {
+      height: 26px;
+      padding: 0 9px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
-    .diff-btn.active { background: var(--accent-soft); border-color: rgba(79, 70, 229, 0.35); color: var(--accent); }
-    .diff-btn[hidden] { display: none; }
+    .bill-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+    .save-tag { font-family: var(--font-mono); font-size: 10px; color: var(--ok); margin-left: 3px; }
 
-    .panel { display: none; }
-    .panel.active { display: block; }
+    .pill-toggle {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill-toggle:hover { background: var(--hover); color: var(--ink); }
+    .pill-toggle.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
 
-    .tbl-wrap { width: 100%; overflow-x: auto; }
-    table { width: 100%; min-width: 520px; border-collapse: collapse; font-size: 12.5px; }
-    th, td { padding: 12px 16px; border-bottom: 1px solid var(--border); text-align: center; }
-    th:first-child, td:first-child { text-align: left; font-weight: 550; color: var(--ink); width: 34%; }
-    th { font-size: 12px; font-weight: 700; color: var(--ink-2); background: var(--subtle); }
-    th.is-pro, td.is-pro { background: color-mix(in srgb, var(--accent-soft) 55%, transparent); }
-    tr:last-child td { border-bottom: none; }
-    tr.is-same.hide-same { display: none; }
+    .panel[hidden] { display: none; }
 
-    .pro-tag { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; margin-left: 5px; padding: 1px 5px; border-radius: 4px; background: var(--accent); color: #ffffff; }
-    .chk { color: var(--ok); font-weight: 800; }
-    .dash { color: var(--muted); }
-    .val-mono { font-family: var(--font-mono); font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+    /* Matrix Table */
+    .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; }
+    .matrix-table {
+      width: 100%;
+      min-width: 560px;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .matrix-table thead th {
+      padding: 14px 16px;
+      border-bottom: 1px solid var(--border-strong);
+      background: var(--subtle);
+      text-align: center;
+      vertical-align: bottom;
+      font-weight: 600;
+    }
+    .matrix-table thead th.feat-col { text-align: left; width: 38%; color: var(--muted); font-size: 11.5px; }
+    .plan-head { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+    .plan-name-row { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; font-weight: 700; color: var(--ink); }
+    .plan-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--ink);
+      color: var(--surface);
+    }
+    .plan-price {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .plan-unit { font-size: 10.5px; font-weight: 500; color: var(--muted); }
 
-    /* FAQ Accordion */
-    .faq-list { display: flex; flex-direction: column; }
+    .matrix-table .grp-row td {
+      padding: 8px 16px;
+      background: var(--subtle);
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .matrix-table tbody td {
+      padding: 11px 16px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+    .matrix-table tbody td.feat-name {
+      text-align: left;
+      font-weight: 550;
+      color: var(--ink);
+    }
+    .matrix-table th.is-rec,
+    .matrix-table td.is-rec {
+      background: var(--accent-soft);
+    }
+    .matrix-table tbody tr:last-child td { border-bottom: 0; }
+    .matrix-table tbody tr[hidden] { display: none; }
+    .ico-ok { color: var(--ok); display: inline-flex; align-items: center; justify-content: center; }
+    .ico-no { color: var(--muted); font-family: var(--font-mono); }
+
+    .matrix-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    /* FAQ panel */
+    .faq-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+    }
+    .faq-search {
+      height: 32px;
+      flex: 1 1 220px;
+      max-width: 360px;
+      min-width: 0;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+    .faq-search::placeholder { color: var(--muted); }
+    .faq-list { padding: 4px 18px 14px; }
     .faq-item { border-bottom: 1px solid var(--border); }
-    .faq-item:last-child { border-bottom: none; }
-
+    .faq-item:last-child { border-bottom: 0; }
+    .faq-item[hidden] { display: none; }
     .faq-q.card-btn {
-      width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 15px 18px; border: none; background: transparent; color: var(--ink);
-      font-family: inherit; font-size: 13.5px; font-weight: 650; text-align: left; cursor: pointer;
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      padding: 14px 2px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
     }
-    .faq-q.card-btn:hover { background: var(--hover); }
-    .faq-plus { font-family: var(--font-mono); font-size: 16px; color: var(--muted); flex-shrink: 0; transition: transform 180ms ease, color 180ms ease; }
-    .faq-item.open .faq-plus { transform: rotate(45deg); color: var(--accent); }
+    .faq-q.card-btn:hover { color: var(--accent); }
+    .faq-chev {
+      flex-shrink: 0;
+      color: var(--muted);
+      transition: transform 180ms var(--ease);
+    }
+    .faq-q[aria-expanded="true"] .faq-chev { transform: rotate(180deg); color: var(--ink); }
+    .faq-a {
+      padding: 0 2px 14px;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--ink-2);
+      max-width: 72ch;
+    }
+    .faq-a[hidden] { display: none; }
+    .faq-empty {
+      padding: 28px 18px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .faq-empty[hidden] { display: none; }
 
-    .faq-a { display: none; padding: 0 18px 16px; font-size: 13px; line-height: 1.6; color: var(--ink-2); }
-    .faq-item.open .faq-a { display: block; }
-
-    .hint { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+    @media (max-width: 640px) {
+      .bar-head, .faq-toolbar, .matrix-foot { padding: 10px 14px; }
+      .faq-list { padding: 2px 14px 12px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .faq-chev { transition: none !important; }
+    }
   </style>
   <script>
     (function () {
@@ -154,128 +367,273 @@
 </head>
 <body>
   <main class="stage">
-    <section class="cmp-card">
-      <header class="cmp-head">
-        <div class="seg" id="cmpSeg">
-          <button type="button" class="seg-btn active" data-tab="matrix">功能对比</button>
-          <button type="button" class="seg-btn" data-tab="faq">常见问题</button>
+    <section class="matrix-shell">
+      <header class="bar-head">
+        <div class="tab-seg" role="tablist" aria-label="视图切换">
+          <button type="button" class="tab-btn" role="tab" id="tabMatrix" aria-controls="panelMatrix" aria-selected="true" data-tab="matrix">功能对比</button>
+          <button type="button" class="tab-btn" role="tab" id="tabFaq" aria-controls="panelFaq" aria-selected="false" data-tab="faq">常见问题</button>
         </div>
-        <button type="button" class="diff-btn" id="diffBtn">仅看差异</button>
+        <div class="bar-tools" id="matrixTools">
+          <div class="bill-seg" role="group" aria-label="计费周期">
+            <button type="button" class="bill-btn active" id="billAnnual" data-bill="annual">年付<span class="save-tag">-20%</span></button>
+            <button type="button" class="bill-btn" id="billMonthly" data-bill="monthly">月付</button>
+          </div>
+          <button type="button" class="pill-toggle" id="diffToggle" aria-pressed="false">仅看差异</button>
+        </div>
       </header>
 
-      <div class="panel active" id="panelMatrix">
-        <div class="tbl-wrap">
-          <table>
+      <div class="panel" id="panelMatrix" role="tabpanel" aria-labelledby="tabMatrix">
+        <div class="table-wrap">
+          <table class="matrix-table">
             <thead>
               <tr>
-                <th>核心能力项</th>
-                <th>基础版</th>
-                <th class="is-pro">专业版<span class="pro-tag">PRO</span></th>
-                <th>企业版</th>
+                <th class="feat-col">能力与配额</th>
+                <th>
+                  <div class="plan-head">
+                    <span class="plan-name-row">基础版</span>
+                    <span class="plan-price">¥0</span>
+                    <span class="plan-unit">免费使用</span>
+                  </div>
+                </th>
+                <th class="is-rec">
+                  <div class="plan-head">
+                    <span class="plan-name-row">专业版<span class="plan-tag">PRO</span></span>
+                    <span class="plan-price" id="proPrice">¥239</span>
+                    <span class="plan-unit" id="proUnit">每席位 / 月（年付）</span>
+                  </div>
+                </th>
+                <th>
+                  <div class="plan-head">
+                    <span class="plan-name-row">企业版</span>
+                    <span class="plan-price">定制</span>
+                    <span class="plan-unit">按年度合同</span>
+                  </div>
+                </th>
               </tr>
             </thead>
-            <tbody>
-              <tr class="is-same">
-                <td>明暗双主题与 W3C 令牌</td>
-                <td><span class="chk">✓</span></td>
-                <td class="is-pro"><span class="chk">✓</span></td>
-                <td><span class="chk">✓</span></td>
+            <tbody id="matrixBody">
+              <tr class="grp-row" data-group="true"><td colspan="4">基础架构</td></tr>
+              <tr data-diff="false">
+                <td class="feat-name">明暗双主题与 DTCG 令牌</td>
+                <td><span class="ico-ok" aria-label="支持"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+                <td class="is-rec"><span class="ico-ok" aria-label="支持"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+                <td><span class="ico-ok" aria-label="支持"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span></td>
               </tr>
-              <tr>
-                <td>月度 API 调用配额</td>
-                <td><span class="val-mono">100K</span></td>
-                <td class="is-pro"><span class="val-mono">2M</span></td>
-                <td><span class="val-mono">不限量</span></td>
+              <tr data-diff="true">
+                <td class="feat-name">月度 API 调用配额</td>
+                <td>100K</td>
+                <td class="is-rec">2M</td>
+                <td>不限量</td>
               </tr>
-              <tr>
-                <td>团队席位上限</td>
-                <td><span class="val-mono">5</span></td>
-                <td class="is-pro"><span class="val-mono">50</span></td>
-                <td><span class="val-mono">不限量</span></td>
+              <tr data-diff="true">
+                <td class="feat-name">团队成员席位上限</td>
+                <td>5</td>
+                <td class="is-rec">50</td>
+                <td>不限量</td>
               </tr>
-              <tr>
-                <td>SSO 与 Passkey 登录</td>
-                <td><span class="dash">—</span></td>
-                <td class="is-pro"><span class="chk">✓</span></td>
-                <td><span class="chk">✓</span></td>
+              <tr class="grp-row" data-group="true"><td colspan="4">安全与合规</td></tr>
+              <tr data-diff="true">
+                <td class="feat-name">SAML SSO 与 Passkey 登录</td>
+                <td><span class="ico-no" aria-label="不支持">—</span></td>
+                <td class="is-rec"><span class="ico-ok" aria-label="支持"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+                <td><span class="ico-ok" aria-label="支持"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span></td>
               </tr>
-              <tr>
-                <td>审计日志留存周期</td>
-                <td><span class="val-mono">7 天</span></td>
-                <td class="is-pro"><span class="val-mono">90 天</span></td>
-                <td><span class="val-mono">365 天</span></td>
+              <tr data-diff="true">
+                <td class="feat-name">操作审计日志留存周期</td>
+                <td>7 天</td>
+                <td class="is-rec">90 天</td>
+                <td>365 天</td>
               </tr>
-              <tr>
-                <td>私有化部署与专属 SLA</td>
-                <td><span class="dash">—</span></td>
-                <td class="is-pro"><span class="dash">—</span></td>
-                <td><span class="chk">✓</span></td>
+              <tr class="grp-row" data-group="true"><td colspan="4">交付与支持</td></tr>
+              <tr data-diff="true">
+                <td class="feat-name">私有化部署与专属 SLA</td>
+                <td><span class="ico-no" aria-label="不支持">—</span></td>
+                <td class="is-rec"><span class="ico-no" aria-label="不支持">—</span></td>
+                <td><span class="ico-ok" aria-label="支持"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+              </tr>
+              <tr data-diff="true">
+                <td class="feat-name">增值税专票与对公结算</td>
+                <td><span class="ico-no" aria-label="不支持">—</span></td>
+                <td class="is-rec"><span class="ico-ok" aria-label="支持"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span></td>
+                <td><span class="ico-ok" aria-label="支持"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg></span></td>
               </tr>
             </tbody>
           </table>
         </div>
+        <footer class="matrix-foot">
+          <span id="rowCountText">当前显示 7 / 7 项能力</span>
+          <span>价格均不含 6% 增值税</span>
+        </footer>
       </div>
 
-      <div class="panel" id="panelFaq">
+      <div class="panel" id="panelFaq" role="tabpanel" aria-labelledby="tabFaq" hidden>
+        <div class="faq-toolbar">
+          <input type="search" class="faq-search" id="faqSearch" placeholder="搜索常见问题…" aria-label="搜索常见问题" />
+          <button type="button" class="pill-toggle" id="expandAllBtn">全部展开</button>
+        </div>
         <div class="faq-list" id="faqList">
-          <div class="faq-item open">
-            <button type="button" class="faq-q card-btn" aria-expanded="true">
-              <span>是否支持按月灵活升级或降级方案？</span>
-              <span class="faq-plus" aria-hidden="true">+</span>
+          <div class="faq-item">
+            <button type="button" class="faq-q card-btn" id="faqQ1" aria-expanded="true" aria-controls="faqA1">
+              <span>中途升级套餐如何结算差价？</span>
+              <svg class="faq-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
-            <div class="faq-a">支持。升级将在确认后立即生效并按剩余天数自动折算差价；降级将在当前计费周期结束时平滑切换，历史数据完整保留。</div>
+            <div class="faq-a" id="faqA1" role="region" aria-labelledby="faqQ1">系统按当期剩余天数自动折算原套餐未用金额，直接抵扣新套餐首期费用，结算单明细透明可核验。</div>
           </div>
           <div class="faq-item">
-            <button type="button" class="faq-q card-btn" aria-expanded="false">
-              <span>企业版私有化部署需要哪些基础设施条件？</span>
-              <span class="faq-plus" aria-hidden="true">+</span>
+            <button type="button" class="faq-q card-btn" id="faqQ2" aria-expanded="false" aria-controls="faqA2">
+              <span>是否支持私有化部署和离线内网环境？</span>
+              <svg class="faq-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
-            <div class="faq-a">只需标准的 Kubernetes 1.26+ 集群与只读镜像仓权限，支持离线内网环境部署并提供完整的自动化健康巡检清单。</div>
+            <div class="faq-a" id="faqA2" role="region" aria-labelledby="faqQ2" hidden>企业版支持离线 Docker 镜像交付与完全内网运行，组件和令牌均无外部 CDN 依赖。</div>
           </div>
           <div class="faq-item">
-            <button type="button" class="faq-q card-btn" aria-expanded="false">
-              <span>是否提供正规增值税专用发票与对公转账？</span>
-              <span class="faq-plus" aria-hidden="true">+</span>
+            <button type="button" class="faq-q card-btn" id="faqQ3" aria-expanded="false" aria-controls="faqA3">
+              <span>如何开具企业增值税专用发票？</span>
+              <svg class="faq-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
             </button>
-            <div class="faq-a">专业版年付及企业版均支持对公银行转账与增值税专用发票，财务核销完成后 2 个工作日内自动开具电子发票。</div>
+            <div class="faq-a" id="faqA3" role="region" aria-labelledby="faqQ3" hidden>在账单中心填写税号、开户行与对公账号后，可自助申请电子专票，通常在 2 个工作日内推送至财务邮箱。</div>
           </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q card-btn" id="faqQ4" aria-expanded="false" aria-controls="faqA4">
+              <span>超过席位上限后是否会阻断已有成员？</span>
+              <svg class="faq-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-a" id="faqA4" role="region" aria-labelledby="faqQ4" hidden>不会阻断已有成员登录，仅在邀请新成员时提示扩容，管理员可随时按需增购席位。</div>
+          </div>
+          <div class="faq-item">
+            <button type="button" class="faq-q card-btn" id="faqQ5" aria-expanded="false" aria-controls="faqA5">
+              <span>源码导出的组件是否受供应商锁定？</span>
+              <svg class="faq-chev" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="faq-a" id="faqA5" role="region" aria-labelledby="faqQ5" hidden>完全没有锁定。导出的 HTML/CSS/JS 与令牌文件遵循 MIT 协议，归属团队自有仓库长期维护。</div>
+          </div>
+        </div>
+        <div class="faq-empty" id="faqEmpty" hidden>
+          <span>未找到匹配的常见问题</span>
+          <button type="button" class="pill-toggle" id="faqResetBtn">清空搜索</button>
         </div>
       </div>
     </section>
-    <p class="hint">点击「仅看差异」过滤完全相同的能力行，或切换至「常见问题」体验无障碍手风琴展开/收起</p>
   </main>
 
   <script>
     (function () {
-      var tabBtns = Array.from(document.querySelectorAll('#cmpSeg .seg-btn'));
+      var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab-btn'));
       var panelMatrix = document.getElementById('panelMatrix');
       var panelFaq = document.getElementById('panelFaq');
-      var diffBtn = document.getElementById('diffBtn');
-      var sameRows = Array.from(document.querySelectorAll('tr.is-same'));
-      var faqItems = Array.from(document.querySelectorAll('.faq-item'));
+      var matrixTools = document.getElementById('matrixTools');
 
-      tabBtns.forEach(function (b) {
-        b.addEventListener('click', function () {
-          var isMatrix = b.dataset.tab === 'matrix';
-          tabBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
-          panelMatrix.classList.toggle('active', isMatrix);
-          panelFaq.classList.toggle('active', !isMatrix);
-          diffBtn.hidden = !isMatrix;
+      function switchTab(name, focusIt) {
+        tabs.forEach(function (t) {
+          var on = t.getAttribute('data-tab') === name;
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+          t.tabIndex = on ? 0 : -1;
+          if (on && focusIt) t.focus();
+        });
+        panelMatrix.hidden = name !== 'matrix';
+        panelFaq.hidden = name !== 'faq';
+        matrixTools.hidden = name !== 'matrix';
+      }
+
+      tabs.forEach(function (t, i) {
+        t.addEventListener('click', function () { switchTab(t.getAttribute('data-tab'), false); });
+        t.addEventListener('keydown', function (e) {
+          if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+            e.preventDefault();
+            var next = e.key === 'ArrowRight' ? (i + 1) % tabs.length : (i - 1 + tabs.length) % tabs.length;
+            switchTab(tabs[next].getAttribute('data-tab'), true);
+          }
         });
       });
 
-      diffBtn.addEventListener('click', function () {
-        var on = diffBtn.classList.toggle('active');
-        sameRows.forEach(function (r) { r.classList.toggle('hide-same', on); });
+      var billAnnual = document.getElementById('billAnnual');
+      var billMonthly = document.getElementById('billMonthly');
+      var proPrice = document.getElementById('proPrice');
+      var proUnit = document.getElementById('proUnit');
+      [billAnnual, billMonthly].forEach(function (b) {
+        b.addEventListener('click', function () {
+          var annual = b.getAttribute('data-bill') === 'annual';
+          billAnnual.classList.toggle('active', annual);
+          billMonthly.classList.toggle('active', !annual);
+          proPrice.textContent = annual ? '¥239' : '¥299';
+          proUnit.textContent = annual ? '每席位 / 月（年付）' : '每席位 / 月（按月付）';
+        });
       });
+
+      var diffToggle = document.getElementById('diffToggle');
+      var rowCountText = document.getElementById('rowCountText');
+      var featRows = Array.prototype.slice.call(document.querySelectorAll('#matrixBody tr[data-diff]'));
+      var diffOnly = false;
+      function updateMatrixCount() {
+        var shown = 0;
+        featRows.forEach(function (tr) {
+          var hide = diffOnly && tr.getAttribute('data-diff') === 'false';
+          tr.hidden = hide;
+          if (!hide) shown++;
+        });
+        rowCountText.textContent = '当前显示 ' + shown + ' / ' + featRows.length + ' 项能力';
+      }
+      diffToggle.addEventListener('click', function () {
+        diffOnly = !diffOnly;
+        diffToggle.classList.toggle('active', diffOnly);
+        diffToggle.setAttribute('aria-pressed', diffOnly ? 'true' : 'false');
+        updateMatrixCount();
+      });
+
+      var faqItems = Array.prototype.slice.call(document.querySelectorAll('.faq-item'));
+      var faqSearch = document.getElementById('faqSearch');
+      var faqEmpty = document.getElementById('faqEmpty');
+      var expandAllBtn = document.getElementById('expandAllBtn');
+      var faqResetBtn = document.getElementById('faqResetBtn');
 
       faqItems.forEach(function (item) {
-        var btn = item.querySelector('.faq-q');
-        btn.addEventListener('click', function () {
-          var willOpen = !item.classList.contains('open');
-          item.classList.toggle('open', willOpen);
-          btn.setAttribute('aria-expanded', String(willOpen));
+        var q = item.querySelector('.faq-q');
+        var a = item.querySelector('.faq-a');
+        q.addEventListener('click', function () {
+          var expanded = q.getAttribute('aria-expanded') === 'true';
+          q.setAttribute('aria-expanded', expanded ? 'false' : 'true');
+          a.hidden = expanded;
+          syncExpandLabel();
         });
+      });
+
+      function syncExpandLabel() {
+        var vis = faqItems.filter(function (it) { return !it.hidden; });
+        var allOpen = vis.length > 0 && vis.every(function (it) {
+          return it.querySelector('.faq-q').getAttribute('aria-expanded') === 'true';
+        });
+        expandAllBtn.textContent = allOpen ? '全部收起' : '全部展开';
+      }
+
+      expandAllBtn.addEventListener('click', function () {
+        var vis = faqItems.filter(function (it) { return !it.hidden; });
+        var allOpen = vis.every(function (it) {
+          return it.querySelector('.faq-q').getAttribute('aria-expanded') === 'true';
+        });
+        vis.forEach(function (it) {
+          it.querySelector('.faq-q').setAttribute('aria-expanded', allOpen ? 'false' : 'true');
+          it.querySelector('.faq-a').hidden = allOpen;
+        });
+        syncExpandLabel();
+      });
+
+      function applyFaqFilter() {
+        var kw = faqSearch.value.trim().toLowerCase();
+        var shown = 0;
+        faqItems.forEach(function (it) {
+          var txt = it.textContent.toLowerCase();
+          var hit = !kw || txt.indexOf(kw) >= 0;
+          it.hidden = !hit;
+          if (hit) shown++;
+        });
+        faqEmpty.hidden = shown > 0;
+        syncExpandLabel();
+      }
+      faqSearch.addEventListener('input', applyFaqFilter);
+      faqResetBtn.addEventListener('click', function () {
+        faqSearch.value = '';
+        applyFaqFilter();
+        faqSearch.focus();
       });
     })();
   </script>

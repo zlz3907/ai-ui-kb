@@ -18,62 +18,76 @@
     "themeSupport": "dual",
     "aesthetic": "swiss-editorial",
     "scenarios": ["ERP 财务结算单与对账单打印", "B2B 企业报价单 PDF 导出预览", "合同附件与电子回执标准化纸面排版"],
-    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
-    "interactions": ["结算单与报价单双模板实时切换", "电子签章显隐切换与 85% / 100% 缩放预览", "内置真实 @media print 样式一键直连系统打印", "等宽金额列右对齐与税额自动汇总"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["结算单与报价单双模板实时切换，支持 CNY / USD 币种切换", "支持 6% / 13% / 免税三档税率切换并自动重算税额合计", "明细行支持实时数量步进、新增自定义条目与移除重算", "电子签章显隐切换、88% 缩放预览与真实 @media print 样式"],
     "bestFor": "需要生成可打印 PDF、纸质财务单据或客户正式报价单的企业 ERP、CRM 与计费系统",
     "avoidWhen": "仅面向手机竖屏阅读的轻量化消费账单卡（建议改用 CM-6）",
-    "pairsWith": ["CM-6", "ST-13", "DV-25"],
-    "reusableParts": ["打印预览工具栏（.print-bar）", "瑞士排版 A4 纸面单据壳层（.a4-sheet）", "内联 SVG 电子公章与 @media print 规则"]
+    "pairsWith": ["CM-6", "CM-3", "NV-13"],
+    "reusableParts": ["多功能打印预览工具栏 (.print-bar)", "瑞士排版 A4 纸面单据壳层 (.a4-sheet)", "流式电子签章与 @media print 规则"]
   }
   -->
   <style>
     :root {
       --bg: var(--kb-bg, #f3f5f8);
       --surface: var(--kb-card, #ffffff);
-      --paper: #fffdf9;
-      --paper-ink: #111827;
-      --paper-muted: #5b6472;
-      --paper-border: rgba(15, 23, 42, 0.14);
-      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --subtle: var(--kb-card-subtle, #eef1f5);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.05));
       --ink: var(--kb-text, #0f172a);
       --ink-2: var(--kb-text-secondary, #334155);
       --muted: var(--kb-text-muted, #64748b);
       --border: var(--kb-border, rgba(15, 23, 42, 0.09));
-      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.17));
       --accent: var(--kb-accent, #4f46e5);
-      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.05));
-      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.2), 0 1px 3px rgba(15, 23, 42, 0.06));
+      --paper: #fdfcfa;
+      --paper-ink: #111827;
+      --paper-muted: #52525b;
+      --paper-border: rgba(17, 24, 39, 0.12);
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.15), 0 1px 2px rgba(15, 23, 42, 0.04));
       --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
       --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
     }
 
     html[data-theme="dark"] {
       --bg: var(--kb-bg, #090b10);
-      --surface: var(--kb-card, #121620);
-      --paper: #171c28;
-      --paper-ink: #f3f4f6;
-      --paper-muted: #94a3b8;
-      --paper-border: rgba(255, 255, 255, 0.14);
-      --subtle: var(--kb-card-subtle, #1a2130);
-      --ink: var(--kb-text, #f3f4f6);
-      --ink-2: var(--kb-text-secondary, #b4bccb);
-      --muted: var(--kb-text-muted, #7c8599);
-      --border: var(--kb-border, rgba(255, 255, 255, 0.10));
-      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #0c1017);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.06));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.17));
       --accent: var(--kb-accent, #818cf8);
-      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.06));
-      --shadow: var(--kb-shadow-lg, 0 26px 56px -20px rgba(0, 0, 0, 0.8));
+      --paper: #161b25;
+      --paper-ink: #f1f5f9;
+      --paper-muted: #94a3b8;
+      --paper-border: rgba(255, 255, 255, 0.12);
+      --shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body { min-height: 100vh; min-height: 100dvh; background: var(--bg); color: var(--ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
-    body { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; padding: 20px 14px; }
-    html.is-embed body { padding: 12px; }
-    html.is-phone body { padding: 10px 8px; place-items: start center; }
-    html.is-embed .hint { display: none; }
-    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 16px;
+    }
+    html.is-embed body { padding: 14px; }
+    html.is-phone body { padding: 10px 8px; }
 
-    .stage { width: 100%; min-width: 0; max-width: 880px; }
+    :where(button):focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .stage { width: 100%; max-width: 980px; min-width: 0; }
 
     .preview-shell {
       background: var(--surface);
@@ -81,76 +95,164 @@
       border-radius: 16px;
       box-shadow: var(--shadow);
       overflow: hidden;
+      min-width: 0;
     }
 
     .print-bar {
-      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
-      gap: 8px; padding: 11px 16px; border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      flex-wrap: wrap;
     }
+    .bar-left, .bar-tools { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .seg {
-      display: inline-flex; padding: 3px; border-radius: 8px; background: var(--subtle);
-      border: 1px solid var(--border); gap: 2px; flex-shrink: 0;
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 7px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
     }
     .seg-btn {
-      height: 26px; padding: 0 10px; border: none; border-radius: 6px; background: transparent;
-      color: var(--ink-2); font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
-      white-space: nowrap; flex-shrink: 0;
+      height: 26px;
+      padding: 0 9px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
     .seg-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
 
-    .bar-tools { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; flex-shrink: 0; }
     .btn {
-      height: 30px; padding: 0 11px; border-radius: 8px; border: 1px solid var(--border-strong);
-      background: var(--surface); color: var(--ink-2); font-family: inherit; font-size: 12px; font-weight: 600;
-      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
     }
     .btn:hover { background: var(--hover); color: var(--ink); }
-    .btn.primary { background: var(--ink); color: var(--surface); border-color: transparent; }
+    .btn.primary { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+    .btn.primary:hover { opacity: 0.9; background: var(--ink); }
 
     .paper-well {
       background: var(--subtle);
-      padding: 20px 16px;
+      padding: 22px 18px;
       display: grid;
-      place-items: center;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
       overflow-x: auto;
+      min-width: 0;
     }
 
     .a4-sheet {
-      position: relative;
       width: 100%;
-      max-width: 720px;
+      max-width: 760px;
+      min-width: 0;
       background: var(--paper);
       color: var(--paper-ink);
       border: 1px solid var(--paper-border);
       border-radius: 8px;
       padding: 28px 32px;
-      box-shadow: 0 12px 28px -16px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 14px 30px -18px rgba(15, 23, 42, 0.25);
       transform-origin: top center;
       transition: transform 200ms ease;
     }
-    .a4-sheet.scaled { transform: scale(0.88); margin-bottom: -46px; }
+    .a4-sheet.scaled { transform: scale(0.88); margin-bottom: -48px; }
 
-    .doc-top { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; padding-bottom: 16px; border-bottom: 2px solid var(--paper-ink); }
-    .doc-brand { font-size: 13px; font-weight: 800; letter-spacing: 0.06em; font-family: var(--font-mono); }
-    .doc-title { margin-top: 4px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
-    .doc-meta { text-align: right; font-family: var(--font-mono); font-size: 11.5px; color: var(--paper-muted); line-height: 1.6; }
+    .doc-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding-bottom: 14px;
+      border-bottom: 2px solid var(--paper-ink);
+    }
+    .doc-brand { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; font-family: var(--font-mono); color: var(--paper-muted); }
+    .doc-title { margin-top: 4px; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .doc-meta { text-align: right; font-family: var(--font-mono); font-size: 11.5px; color: var(--paper-muted); line-height: 1.65; }
 
-    .party-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--paper-border); font-size: 12px; }
-    .party-lbl { font-size: 10.5px; font-weight: 700; color: var(--paper-muted); letter-spacing: 0.04em; margin-bottom: 3px; }
+    .party-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--paper-border);
+      font-size: 12px;
+    }
+    .party-lbl { font-size: 10px; font-weight: 700; color: var(--paper-muted); letter-spacing: 0.05em; margin-bottom: 3px; }
     .party-name { font-weight: 700; color: var(--paper-ink); }
-    .party-addr { margin-top: 2px; color: var(--paper-muted); line-height: 1.4; }
+    .party-addr { margin-top: 2px; color: var(--paper-muted); line-height: 1.45; }
 
-    .table-wrap { overflow-x: auto; margin-top: 14px; }
-    table { width: 100%; min-width: 440px; border-collapse: collapse; font-size: 12px; }
-    th { text-align: left; padding: 8px 6px; border-bottom: 1.5px solid var(--paper-ink); font-size: 11px; color: var(--paper-muted); font-weight: 700; }
-    th.num, td.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-    td { padding: 10px 6px; border-bottom: 1px solid var(--paper-border); }
+    .table-wrap { width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; margin-top: 14px; }
+    table { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 12px; }
+    th {
+      text-align: left;
+      padding: 8px 6px;
+      border-bottom: 1.5px solid var(--paper-ink);
+      font-size: 10.5px;
+      color: var(--paper-muted);
+      font-weight: 700;
+    }
+    th.num, td.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    td { padding: 9px 6px; border-bottom: 1px solid var(--paper-border); vertical-align: middle; }
 
-    .sum-wrap { display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 16px; margin-top: 18px; }
-    .sum-box { width: 240px; max-width: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 12px; margin-left: auto; }
-    .sum-line { display: flex; justify-content: space-between; gap: 12px; color: var(--paper-muted); font-variant-numeric: tabular-nums; }
-    .sum-line.total { padding-top: 8px; border-top: 1.5px solid var(--paper-ink); font-size: 15px; font-weight: 800; color: var(--paper-ink); }
+    .qty-ctrl { display: inline-flex; align-items: center; gap: 4px; }
+    .qty-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 4px;
+      border: 1px solid var(--paper-border);
+      background: transparent;
+      color: var(--paper-ink);
+      font-size: 12px;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .qty-btn:hover { background: var(--hover); }
+    .qty-num { min-width: 24px; text-align: center; font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+    .rm-row {
+      margin-left: 6px;
+      border: 0;
+      background: transparent;
+      color: var(--paper-muted);
+      cursor: pointer;
+      font-size: 13px;
+      line-height: 1;
+    }
+    .rm-row:hover { color: #dc2626; }
 
+    .sum-wrap {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 18px;
+    }
     .stamp-svg {
       width: 82px;
       height: 82px;
@@ -161,21 +263,25 @@
     }
     .stamp-svg[hidden] { display: none; }
 
-    .hint { margin-top: 12px; text-align: center; font-size: 12px; color: var(--muted); }
+    .sum-box { width: 256px; max-width: 100%; display: flex; flex-direction: column; gap: 6px; font-size: 12px; margin-left: auto; }
+    .sum-line { display: flex; justify-content: space-between; gap: 12px; color: var(--paper-muted); font-variant-numeric: tabular-nums; }
+    .sum-line.total { padding-top: 8px; border-top: 1.5px solid var(--paper-ink); font-size: 15px; font-weight: 700; color: var(--paper-ink); }
 
     @media (max-width: 560px) {
-      .a4-sheet { padding: 18px 16px; }
+      .a4-sheet { padding: 18px 14px; }
       .party-grid { grid-template-columns: minmax(0, 1fr); }
       .doc-meta { text-align: left; }
       .stamp-svg { width: 66px; height: 66px; }
     }
-
+    @media (prefers-reduced-motion: reduce) {
+      .a4-sheet { transition: none !important; }
+    }
     @media print {
-      body { background: #ffffff; padding: 0; }
-      .print-bar, .hint { display: none !important; }
+      body { background: #ffffff; padding: 0; display: block; }
+      .print-bar, .qty-btn, .rm-row { display: none !important; }
       .preview-shell { border: none; box-shadow: none; }
       .paper-well { background: #ffffff; padding: 0; }
-      .a4-sheet { border: none; box-shadow: none; max-width: none; transform: none !important; background: #ffffff; color: #111827; }
+      .a4-sheet { border: none; box-shadow: none; max-width: none; transform: none !important; margin: 0 !important; background: #ffffff; color: #111827; }
     }
   </style>
   <script>
@@ -193,43 +299,55 @@
 </head>
 <body>
   <main class="stage">
-    <div class="preview-shell">
-      <div class="print-bar">
-        <div class="seg" id="docSeg">
-          <button type="button" class="seg-btn active" data-doc="invoice">结算单</button>
-          <button type="button" class="seg-btn" data-doc="quote">报价单</button>
+    <section class="preview-shell">
+      <header class="print-bar">
+        <div class="bar-left">
+          <div class="seg" role="group" aria-label="单据类型">
+            <button type="button" class="seg-btn active" data-doc="invoice">结算单</button>
+            <button type="button" class="seg-btn" data-doc="quote">报价单</button>
+          </div>
+          <div class="seg" role="group" aria-label="币种切换">
+            <button type="button" class="seg-btn active" data-cur="CNY">CNY</button>
+            <button type="button" class="seg-btn" data-cur="USD">USD</button>
+          </div>
+          <div class="seg" role="group" aria-label="税率切换">
+            <button type="button" class="seg-btn active" data-tax="0.06">6%</button>
+            <button type="button" class="seg-btn" data-tax="0.13">13%</button>
+            <button type="button" class="seg-btn" data-tax="0">免税</button>
+          </div>
         </div>
         <div class="bar-tools">
+          <button type="button" class="btn" id="addRowBtn">+ 明细行</button>
           <button type="button" class="btn" id="stampBtn">隐藏签章</button>
           <button type="button" class="btn" id="scaleBtn">88% 预览</button>
           <button type="button" class="btn primary" id="printBtn">打印单据</button>
         </div>
-      </div>
+      </header>
 
       <div class="paper-well">
         <article class="a4-sheet" id="a4Sheet">
           <div class="doc-top">
             <div>
-              <div class="doc-brand">LUMINA CLOUD · A4</div>
+              <div class="doc-brand">YUNFAN DATA · A4</div>
               <h1 class="doc-title" id="docTitle">企业云服务结算单</h1>
             </div>
             <div class="doc-meta">
               <div id="docNo">INV-2026-1208</div>
               <div>2026-12-24</div>
-              <div>CNY (¥)</div>
+              <div id="docCurLbl">CNY (¥)</div>
             </div>
           </div>
 
           <div class="party-grid">
             <div>
               <div class="party-lbl">开票方</div>
-              <div class="party-name">Lumina Cloud 科技有限公司</div>
+              <div class="party-name">云帆数科有限公司</div>
               <div class="party-addr">上海市浦东新区张江高科技园区 88 号</div>
             </div>
             <div>
               <div class="party-lbl">客户方</div>
-              <div class="party-name">星曜智能科技有限公司</div>
-              <div class="party-addr">北京市朝阳区望京科创中心 B 座 12 层</div>
+              <div class="party-name">华东精工制造有限公司</div>
+              <div class="party-addr">苏州市工业园区星湖街 218 号 A 座</div>
             </div>
           </div>
 
@@ -251,103 +369,138 @@
             <svg class="stamp-svg" id="stampSvg" viewBox="0 0 100 100" aria-hidden="true">
               <circle cx="50" cy="50" r="44" fill="none" stroke="#dc2626" stroke-width="3.2"/>
               <circle cx="50" cy="50" r="37" fill="none" stroke="#dc2626" stroke-width="1"/>
-              <text x="50" y="45" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="800" font-family="monospace">LUMINA</text>
+              <text x="50" y="45" text-anchor="middle" fill="#dc2626" font-size="11" font-weight="800" font-family="monospace">YUNFAN</text>
               <text x="50" y="61" text-anchor="middle" fill="#dc2626" font-size="9" font-weight="700" font-family="monospace">VERIFIED</text>
             </svg>
             <div class="sum-box">
               <div class="sum-line"><span>小计</span><span id="subVal">¥100,000.00</span></div>
-              <div class="sum-line"><span>增值税 (6%)</span><span id="taxVal">¥6,000.00</span></div>
+              <div class="sum-line"><span id="taxLbl">增值税 (6%)</span><span id="taxVal">¥6,000.00</span></div>
               <div class="sum-line total"><span>应付合计</span><span id="totVal">¥106,000.00</span></div>
             </div>
           </div>
         </article>
       </div>
-    </div>
-    <p class="hint">切换「结算单 / 报价单」、显隐电子签章或调整预览比例，点击「打印单据」直接调用浏览器打印排版</p>
+    </section>
   </main>
 
   <script>
     (function () {
       var DOCS = {
         invoice: {
-          title: '企业云服务结算单',
-          no: 'INV-2026-1208',
+          title: '企业云服务结算单', no: 'INV-2026-1208',
           rows: [
             { name: '企业版协作席位（年度）', qty: 100, unit: 600 },
             { name: '边缘推理算力包（10M Token）', qty: 20, unit: 1500 },
-            { name: 'SLA 99.98% 专属保障服务', qty: 1, unit: 10000 }
+            { name: 'SLA 专属保障服务', qty: 1, unit: 10000 }
           ]
         },
         quote: {
-          title: '年度系统扩容报价单',
-          no: 'QT-2026-0419',
+          title: '年度系统扩容报价单', no: 'QT-2026-0419',
           rows: [
-            { name: '企业版席位扩容（年度）', qty: 150, unit: 580 },
-            { name: '私有化集群部署实施', qty: 1, unit: 28000 },
-            { name: '季度架构健康巡检', qty: 4, unit: 3500 }
+            { name: '私有化集群部署节点', qty: 4, unit: 18000 },
+            { name: '安全审计与 SSO 插件', qty: 1, unit: 12000 },
+            { name: '实施交付与运维培训', qty: 1, unit: 16000 }
           ]
         }
       };
 
-      var curDoc = 'invoice';
-      var showStamp = true;
-      var scaled = false;
+      var state = { doc: 'invoice', cur: 'CNY', tax: 0.06, stamp: true, scaled: false, extraIdx: 1 };
+      var rowsMap = {
+        invoice: DOCS.invoice.rows.map(function (r) { return Object.assign({}, r); }),
+        quote: DOCS.quote.rows.map(function (r) { return Object.assign({}, r); })
+      };
 
-      var docTitle = document.getElementById('docTitle');
-      var docNo = document.getElementById('docNo');
-      var docRows = document.getElementById('docRows');
-      var subVal = document.getElementById('subVal');
-      var taxVal = document.getElementById('taxVal');
-      var totVal = document.getElementById('totVal');
-      var stampSvg = document.getElementById('stampSvg');
-      var stampBtn = document.getElementById('stampBtn');
-      var scaleBtn = document.getElementById('scaleBtn');
-      var a4Sheet = document.getElementById('a4Sheet');
-      var docBtns = Array.from(document.querySelectorAll('#docSeg .seg-btn'));
-
-      function fmt(n) {
-        return '¥' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      function fmtMoney(cnyAmt) {
+        var isUsd = state.cur === 'USD';
+        var val = isUsd ? cnyAmt / 7.2 : cnyAmt;
+        return (isUsd ? '$' : '¥') + val.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       }
 
       function render() {
-        var d = DOCS[curDoc];
-        docTitle.textContent = d.title;
-        docNo.textContent = d.no;
+        var meta = DOCS[state.doc];
+        var rows = rowsMap[state.doc];
+        document.getElementById('docTitle').textContent = meta.title;
+        document.getElementById('docNo').textContent = meta.no;
+        document.getElementById('docCurLbl').textContent = state.cur === 'USD' ? 'USD ($)' : 'CNY (¥)';
+
         var sub = 0;
-        docRows.innerHTML = d.rows.map(function (r) {
+        var html = rows.map(function (r, idx) {
           var amt = r.qty * r.unit;
           sub += amt;
-          return '<tr><td>' + r.name + '</td><td class="num">' + r.qty + '</td><td class="num">' + fmt(r.unit) + '</td><td class="num">' + fmt(amt) + '</td></tr>';
+          return '<tr>' +
+            '<td>' + r.name + (r.custom ? '<button type="button" class="rm-row" data-rm="' + idx + '" aria-label="移除明细">×</button>' : '') + '</td>' +
+            '<td class="num"><span class="qty-ctrl">' +
+              '<button type="button" class="qty-btn" data-delta="-1" data-idx="' + idx + '" aria-label="减少数量">−</button>' +
+              '<span class="qty-num">' + r.qty + '</span>' +
+              '<button type="button" class="qty-btn" data-delta="1" data-idx="' + idx + '" aria-label="增加数量">+</button>' +
+            '</span></td>' +
+            '<td class="num">' + fmtMoney(r.unit) + '</td>' +
+            '<td class="num">' + fmtMoney(amt) + '</td>' +
+          '</tr>';
         }).join('');
-        var tax = sub * 0.06;
-        subVal.textContent = fmt(sub);
-        taxVal.textContent = fmt(tax);
-        totVal.textContent = fmt(sub + tax);
+        var tbody = document.getElementById('docRows');
+        tbody.innerHTML = html;
+
+        tbody.querySelectorAll('.qty-btn').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var i = Number(b.getAttribute('data-idx'));
+            var d = Number(b.getAttribute('data-delta'));
+            rows[i].qty = Math.max(1, rows[i].qty + d);
+            render();
+          });
+        });
+        tbody.querySelectorAll('.rm-row').forEach(function (b) {
+          b.addEventListener('click', function () {
+            rows.splice(Number(b.getAttribute('data-rm')), 1);
+            render();
+          });
+        });
+
+        var taxAmt = sub * state.tax;
+        document.getElementById('subVal').textContent = fmtMoney(sub);
+        document.getElementById('taxLbl').textContent = state.tax === 0 ? '免税' : '增值税 (' + Math.round(state.tax * 100) + '%)';
+        document.getElementById('taxVal').textContent = fmtMoney(taxAmt);
+        document.getElementById('totVal').textContent = fmtMoney(sub + taxAmt);
       }
 
-      docBtns.forEach(function (b) {
+      document.querySelectorAll('[data-doc]').forEach(function (b) {
         b.addEventListener('click', function () {
-          curDoc = b.dataset.doc;
-          docBtns.forEach(function (x) { x.classList.toggle('active', x === b); });
+          state.doc = b.getAttribute('data-doc');
+          document.querySelectorAll('[data-doc]').forEach(function (x) { x.classList.toggle('active', x === b); });
           render();
         });
       });
-
+      document.querySelectorAll('[data-cur]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.cur = b.getAttribute('data-cur');
+          document.querySelectorAll('[data-cur]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          render();
+        });
+      });
+      document.querySelectorAll('[data-tax]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.tax = Number(b.getAttribute('data-tax'));
+          document.querySelectorAll('[data-tax]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          render();
+        });
+      });
+      document.getElementById('addRowBtn').addEventListener('click', function () {
+        rowsMap[state.doc].push({ name: '技术支持加购包 #' + (state.extraIdx++), qty: 1, unit: 4000, custom: true });
+        render();
+      });
+      var stampBtn = document.getElementById('stampBtn');
       stampBtn.addEventListener('click', function () {
-        showStamp = !showStamp;
-        stampSvg.hidden = !showStamp;
-        stampBtn.textContent = showStamp ? '隐藏签章' : '显示签章';
+        state.stamp = !state.stamp;
+        document.getElementById('stampSvg').hidden = !state.stamp;
+        stampBtn.textContent = state.stamp ? '隐藏签章' : '显示签章';
       });
-
+      var scaleBtn = document.getElementById('scaleBtn');
       scaleBtn.addEventListener('click', function () {
-        scaled = !scaled;
-        a4Sheet.classList.toggle('scaled', scaled);
-        scaleBtn.textContent = scaled ? '100% 预览' : '88% 预览';
+        state.scaled = !state.scaled;
+        document.getElementById('a4Sheet').classList.toggle('scaled', state.scaled);
+        scaleBtn.textContent = state.scaled ? '100% 预览' : '88% 预览';
       });
-
-      document.getElementById('printBtn').addEventListener('click', function () {
-        window.print();
-      });
+      document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
 
       render();
     })();
