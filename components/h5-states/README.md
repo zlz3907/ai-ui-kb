@@ -1,19 +1,22 @@
-# 系统状态、鉴权与企业后台原语（`components/h5-states/`）
+# 系统态与管理原语组件库（`components/h5-states/` · 14 套）
 
-覆盖企业级 SaaS、开放平台与本地优先应用的 13 套高质感系统态、无密码鉴权与管理原语。全套零外部依赖，内置 Light / Dark 双主题与 320px 零溢出适配。
+本目录收录 **14 套零依赖单文件 States, Auth & Admin 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
-| 编号 | 文件名 | 组件名称 | 适用场景 | 核心交互特征 |
-| --- | --- | --- | --- | --- |
-| **ST-1** | `01-empty-search-states.html` | **高质感空态与零结果引导套件（Empty States）** | 零结果搜索、首次空项目、无权限边界 | 三态极简几何 SVG 插画切换 + 主次 CTA 即时反馈 |
-| **ST-2** | `02-editorial-error-pages.html` | **编辑风 403 / 404 / 500 异常拦截页** | 权限拦截、路由缺失、上游异常页 | 超大等宽状态码 + 可复制诊断 Request ID + 模拟重试探针 |
-| **ST-3** | `03-skeleton-loader-pack.html` | **多版式微光骨架屏与实数据平滑切换** | BI 首屏、表格与动态流异步加载 | 骨架 ↔ 真实数据零 CLS 淡入切换 + `prefers-reduced-motion` 保护 |
-| **ST-4** | `04-passkey-sso-auth-card.html` | **极简企业 SSO / Passkey 无密码登录卡** | B 端无密码门户、企微 SSO 入口 | Passkey 生物识别两步态 + 企微 SSO + Magic Link 倒计时闭环 |
-| **ST-5** | `05-audit-trail-activity-feed.html` | **操作审计日志与时间轴动态流（Audit Trail）** | 安全合规中心、权限/部署追溯 | 分类过滤 + `旧值 → 新值` Diff 胶囊 + 可展开复制 JSON 载荷 |
-| **ST-6** | `06-rbac-permission-matrix.html` | **RBAC 角色权限矩阵勾选表** | 企业角色权限编排与安全策略 | 4 角色页签 + 矩阵复选实时追踪未保存改动项 + 一键保存/还原 |
-| **ST-7** | `07-api-key-secret-manager.html` | **API 密钥脱敏管理与轮换列表** | 开发者平台、AI 网关凭证管理 | `sk_live_••••9a4f` 脱敏显隐 + 复制 + 内联签发 + 吊销/恢复 |
-| **ST-8** | `08-webhook-delivery-inspector.html` | **Webhook 投递记录与一键重放检视器** | 支付/事件回调排障控制台 | HTTP `200/500/429` 列表 + Request/Response JSON 检视 + 一键重放转绿 |
-| **ST-9** | `09-usage-quota-billing-meter.html` | **资源配额与超额计费水位仪表卡** | 按量计费账单、GPU/API 水位监控 | 4 维进度条 + 80% 预警线 + 模拟 2× 扩容与峰值超额测算 |
-| **ST-10** | `10-onboarding-setup-checklist.html` | **新项目接入进度引导清单卡** | 新租户冷启动与 SDK 快速接入 | 环形 SVG 进度仪表 + 折叠引导步骤 + 全达成上线就绪横幅 |
-| **ST-11** | `11-avatar-stack-presence-bar.html` | **头像叠层与在线状态指示器组** | 多人实时协同顶栏、值班名录 | 负边距头像叠层 + `+4` 溢出展开 + 三态在线圆点与职能筛选 |
-| **ST-12** | `12-offline-sync-status-pill.html` | **离线重连与本地草稿同步状态胶囊** | 弱网外勤表单、Local-First 应用 | 四态同步胶囊模拟 + 本地队列明细 + 手动重连与冲突一键合并 |
-| **ST-13** | `13-detail-header-description-list.html` | **详情页信息概览头与描述列表** | ERP 合同/订单、CRM 大客档案 | 可复制单据编号 + 关键汇总条 + 子页签 + 3/2/1 列描述列表 + 状态推进 |
+> 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
+
+| 编号 | 文件名 | 组件名称 | 视觉流派 | 主题支持 | 适用场景 | 关键交互 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **ST-1** | `01-empty-search-states.html` | **高质感空态与零结果引导套件（Empty States）**<br>Editorial Empty States Kit | `linear-minimal` | 明暗双态 | 搜索与筛选零结果引导、新租户首次进入空项目列表、无权限模块的优雅拦截与申请入口 | 无搜索结果 / 暂无项目 / 权限待开通三态一键切换、定制极简几何 SVG 线框插画随主题自适应 |
+| **ST-2** | `02-editorial-error-pages.html` | **编辑风 403 / 404 / 500 异常拦截页**<br>Editorial Error Pages | `swiss-editorial` | 明暗双态 | HTTP 403 越权拦截页、404 路由缺失兜底页、500 服务异常诊断与故障上报页 | 403 / 404 / 500 三态编辑风排版切换、超大等宽状态码与可复制诊断 Request ID |
+| **ST-3** | `03-skeleton-loader-pack.html` | **多版式微光骨架屏与实数据平滑切换**<br>Shimmer Skeleton Loader Pack | `linear-minimal` | 明暗双态 | BI 仪表盘首屏渐进加载、高密度表格与动态流骨架占位、减少布局偏移（CLS = 0）的异步视图 | 骨架加载态与真实数据一键平滑淡入切换、模拟 1.1s 真实异步加载过程 |
+| **ST-4** | `04-passkey-sso-auth-card.html` | **极简企业 SSO / Passkey 无密码登录卡**<br>Enterprise SSO & Passkey Auth Card | `linear-minimal` | 明暗双态 | B 端 SaaS 无密码登录门户、企业微信 SSO 与 SAML 统一身份入口、WebAuthn Passkey 生物识别认证 | Passkey 生物识别两步模拟鉴权与登录成功态、企业微信 SSO 一键握手反馈 |
+| **ST-5** | `05-audit-trail-activity-feed.html` | **操作审计日志与时间轴动态流（Audit Trail）**<br>Audit Trail Activity Feed | `linear-minimal` | 明暗双态 | 企业安全与 SOC2 合规审计中心、权限/密钥变更可追溯日志流、生产发布与配置回滚历史记录 | 按操作分类胶囊与关键词实时筛选日志、旧值 → 新值变更 Diff 胶囊直观对比 |
+| **ST-6** | `06-rbac-permission-matrix.html` | **RBAC 角色权限矩阵勾选表**<br>RBAC Permission Matrix | `linear-minimal` | 明暗双态 | 企业多角色细粒度权限配置、SaaS 工作区安全策略管理、资源 × 操作（CRUD + 审批）矩阵勾选 | 4 种企业角色页签即时切换、点击矩阵复选框实时计算未保存变更项数 |
+| **ST-7** | `07-api-key-secret-manager.html` | **API 密钥脱敏管理与轮换列表**<br>API Key & Secret Manager | `linear-minimal` | 明暗双态 | 大模型与云服务开发者控制台、OpenAPI 凭证脱敏查看与轮换、多作用域 Token 生命周期吊销管理 | 默认脱敏 sk_live_••••9a4f 支持单项显隐切换、一键复制完整明文密钥反馈 |
+| **ST-8** | `08-webhook-delivery-inspector.html` | **Webhook 投递记录与一键重放检视器**<br>Webhook Delivery Inspector | `linear-minimal` | 明暗双态 | 支付/订单事件 Webhook 回调排障、开发者平台 HTTP 投递日志检视、失败回调一键重放恢复工具 | HTTP 200 / 500 / 429 投递列表与耗时胶囊、点击记录实时切换 Request / Response JSON 检视 |
+| **ST-9** | `09-usage-quota-billing-meter.html` | **资源配额与超额计费水位仪表卡**<br>Usage Quota & Billing Meter | `linear-minimal` | 明暗双态 | SaaS 订阅账单与配额监控页、AI Token 与 GPU 算力消耗水位卡、多维度超额计费预警面板 | 4 项核心资源配额进度条与 80% 预警刻度线、模拟增购扩容包即时回落水位与清零超额预估 |
+| **ST-10** | `10-onboarding-setup-checklist.html` | **新项目接入进度引导清单卡**<br>Onboarding Setup Checklist | `linear-minimal` | 明暗双态 | 新租户冷启动引导清单、开发者 SDK 快速接入步骤卡、企业项目上线前 Checklists | 环形 SVG 完成度仪表动态平滑追踪进度、可折叠步骤说明与一键完成切换 |
+| **ST-11** | `11-avatar-stack-presence-bar.html` | **头像叠层与在线状态指示器组**<br>Avatar Stack & Presence Bar | `linear-minimal` | 明暗双态 | 多人协同文档与画布顶栏、研发值班与在线协作者名录、企业工单参与人叠层预览 | 交错叠层单字徽标头像与 +4 溢出弹出触发、绿/琥珀/灰三态在线状态指示圆点 |
+| **ST-12** | `12-offline-sync-status-pill.html` | **离线重连与本地草稿同步状态胶囊**<br>Offline Sync Status Pill | `linear-minimal` | 明暗双态 | 弱网移动端表单本地草稿保活、本地优先（Local-First）协作应用顶栏、离线队列断网重连与冲突解决面板 | 已同步 / 同步中 / 离线暂存 (3条) / 冲突待合并四态模拟切换、实时本地暂存队列明细检视 |
+| **ST-13** | `13-detail-header-description-list.html` | **详情页信息概览头与描述列表**<br>Detail Page Header & Description List | `linear-minimal` | 明暗双态 | ERP 合同/订单/工单标准详情页、CRM 大客档案与商机概览页、云资源实例与财务单据属性检视 | 一键复制单据编号并实时反馈已复制状态、页头内嵌子页签即时切换基本信息、结算条款与关联单据 |
+| **ST-14** | `14-notification-preferences-matrix.html` | **多渠道通知偏好与订阅矩阵**<br>Notification Preferences & Channel Matrix | `linear-minimal` | 明暗双态 | SaaS 账户设置页多渠道通知订阅矩阵、企业审批与运维 P0 告警推送策略配置、免打扰时段与摘要汇总频率管控面板 | 每项事件与渠道组合支持无障碍 switch 开关并实时统计开启项、点击列头渠道名称可批量全开或关闭该渠道所有通知 |

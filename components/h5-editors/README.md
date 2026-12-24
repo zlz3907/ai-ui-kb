@@ -1,23 +1,21 @@
-# 编辑器与工作台组件库（`components/h5-editors/`）
+# 编辑器与代码画布组件库（`components/h5-editors/` · 13 套）
 
-面向开发者工具、低代码配置平台、协同文档、BI 查询与数据导入场景的 12 款零依赖单文件交互组件（`ED-1` ~ `ED-12`），全部原生支持 Light / Dark 双主题与 320px 移动端自适应。
+本目录收录 **13 套零依赖单文件 Editors & Code Canvas 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
-| 编号 | 文件名 | 组件名称 | 适用场景 | 关键交互 |
-| --- | --- | --- | --- | --- |
-| **ED-1** | `01-markdown-split-editor.html` | **Markdown 实时分栏编辑器** | 技术文档、Release Note、工单描述 | 工具栏插入语法、编辑/分栏/预览三态切换、安全实时渲染、词数与阅读时间统计 |
-| **ED-2** | `02-code-block-tabs-diff.html` | **多语言代码块与 Diff 切换器** | 开发者文档 SDK 示例、版本迁移对比 | TS/Python/cURL 切换、行号与焦点行高亮、Normal/Diff 切换、换行与形变复制 |
-| **ED-3** | `03-json-tree-inspector.html` | **JSON 折叠树检视与路径复制器** | Webhook 调试、API 响应检视 | 节点逐层折叠展开、关键词实时检索高亮、全部展开/折叠、点击复制 JSONPath |
-| **ED-4** | `04-sql-query-workbench.html` | **轻量 SQL 查询工作台** | BI 自助取数、AI Text-to-SQL 验证 | 预设查询模板、点击 Schema 字段插入、运行模拟毫秒耗时、结果集排序与 CSV 复制 |
-| **ED-5** | `05-formula-variable-builder.html` | **公式与变量表达式编排器** | SaaS 指标计算、计费与佣金规则 | 点击变量与运算符胶囊组装、无 eval 安全实时求值、沙盒变量实时调参重算 |
-| **ED-6** | `06-workflow-node-canvas.html` | **极简自动化节点流画布** | Webhook 自动化、Agent 管线编排 | SVG 三次贝塞尔连线、点击节点属性检查器编辑、模拟运行脉冲动画与耗时追踪 |
-| **ED-7** | `07-inline-comment-thread.html` | **文档行内批注与解决流** | PRD 协同评审、合同条款审校 | 文档高亮锚点切换线程、表情回应计数、发表新回复、已解决/重新打开状态闭环 |
-| **ED-8** | `08-csv-paste-column-mapper.html` | **CSV 粘贴解析与列映射导入器** | CRM 名单导入、席位批量录入 | CSV 实时解析、每列目标字段下拉映射、邮箱/数值行级异常高亮、一键修复与导入 |
-| **ED-9** | `09-email-block-composer.html` | **邮件与通知块级编排器** | 事务邮件模板、用量预警推送 | Hero/Text/Metric/CTA 块排序与显隐、`{{变量}}` 实时插值、Desktop/Mobile 预览 |
-| **ED-10** | `10-regex-live-tester.html` | **正则表达式实时匹配实验室** | 日志提取规则、表单校验调试 | 正则与 `g`/`i`/`m` 标志位切换、Email/IPv4/OrderID 预设、行内高亮与捕获组列表 |
-| **ED-11** | `11-block-slash-editor.html` | **块级文档斜杠编辑器** | 团队知识库、SOP 与会议纪要 | 斜杠菜单转换 H2/正文/Callout/待办/代码、块增删排序、待办进度与 JSON 大纲 |
-| **ED-12** | `12-schema-field-designer.html` | **数据模型字段设计器** | CMS 建模、AI JSON Schema 约束 | 增删字段与五类数据类型、Required/Unique 开关、实时生成标准 JSON Schema 并复制 |
+> 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
-## 编辑器与工作台设计守则
-1. **等宽数字与源码可读性**：行号、耗时、字节数、匹配索引与公式结果统一使用 `font-variant-numeric: tabular-nums` 搭配系统等宽字体栈，消除跳动感。
-2. **安全优先的无副作用预览**：Markdown 渲染先转义 HTML 再解析安全子集；公式求值采用纯递归下降解析器，彻底杜绝 `eval()` 与 XSS 注入风险。
-3. **窄屏零横向溢出**：代码视口、SQL 结果表、CSV 映射表与节点画布一律包裹在 `overflow-x: auto; max-width: 100%` 独立滚动容器内，工具栏按钮保持 `white-space: nowrap; flex-shrink: 0` 防止竖向折行。
+| 编号 | 文件名 | 组件名称 | 视觉流派 | 主题支持 | 适用场景 | 关键交互 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **ED-1** | `01-markdown-split-editor.html` | **Markdown 实时分栏编辑器**<br>Markdown Split Editor | `linear-minimal` | 明暗双态 | 技术文档与 Wiki 编写、变更日志与公告发布、客服工单与 PR 描述编辑 | 工具栏选区包裹/插入语法、编辑/分栏/预览三态视图切换 |
+| **ED-2** | `02-code-block-tabs-diff.html` | **多语言代码块与 Diff 切换器**<br>Code Block Tabs & Diff | `stripe-fintech` | 明暗双态 | API 开发者文档多语言示例、版本迁移 Diff 对比、AI 生成代码审查卡片 | TS/Python/cURL 语言切换、Normal 与 Diff 视图切换 |
+| **ED-3** | `03-json-tree-inspector.html` | **JSON 折叠树检视与路径复制器**<br>JSON Tree Inspector | `linear-minimal` | 明暗双态 | API 响应结构调试、Webhook 负载检查、工作流节点字段路径提取 | 嵌套节点逐层折叠展开、关键词实时检索高亮键与值 |
+| **ED-4** | `04-sql-query-workbench.html` | **轻量 SQL 查询工作台**<br>SQL Query Workbench | `linear-minimal` | 明暗双态 | BI 自助 SQL 查询、AI 生成 SQL 一键运行验证、运营数据报表抽检 | 预设查询模板切换、点击 Schema 字段芯片插入光标位置 |
+| **ED-5** | `05-formula-variable-builder.html` | **公式与变量表达式编排器**<br>Formula & Variable Builder | `swiss-editorial` | 明暗双态 | SaaS 经营指标公式定义、电商/金融费率规则引擎、低代码计算字段配置 | 点击变量与运算符胶囊组装公式、预设业务公式一键切换 |
+| **ED-6** | `06-workflow-node-canvas.html` | **极简自动化节点流画布**<br>Workflow Node Canvas | `linear-minimal` | 明暗双态 | 自动化工作流编排、Webhook 过滤与告警配置、AI Agent 串行步骤调试 | 点击节点选中并在检查器编辑属性、SVG 三次贝塞尔曲线连接 |
+| **ED-7** | `07-inline-comment-thread.html` | **文档行内批注与解决流**<br>Inline Comment Thread | `swiss-editorial` | 明暗双态 | 产品需求文档协同评审、法务合同逐句批注、博客/稿件审校工作流 | 点击文档高亮锚点切换对应批注线程、表情回应胶囊点击计数 |
+| **ED-8** | `08-csv-paste-column-mapper.html` | **CSV 粘贴解析与列映射导入器**<br>CSV Paste & Column Mapper | `stripe-fintech` | 明暗双态 | CRM 客户 CSV 粘贴导入、企业席位批量导入校验、运营活动白名单录入 | 实时解析粘贴的 CSV 文本、每列目标字段下拉映射与重复告警 |
+| **ED-9** | `09-email-block-composer.html` | **邮件与通知块级编排器**<br>Email Block Composer | `linear-minimal` | 明暗双态 | SaaS 事务邮件模板配置、用量预警与账单通知编排、多端邮件预览与变量测试 | Hero/Text/Metric/CTA 块上下排序与显隐开关、实时编辑块内容 |
+| **ED-10** | `10-regex-live-tester.html` | **正则表达式实时匹配实验室**<br>Regex Live Tester | `linear-minimal` | 明暗双态 | 表单校验正则在线调试、日志采集捕获组提取、数据安全脱敏规则验证 | 实时编辑正则与 g/i/m 标志开关、Email/IPv4/OrderID 预设一键切换 |
+| **ED-11** | `11-block-slash-editor.html` | **块级文档斜杠编辑器**<br>Block Slash Editor | `linear-minimal` | 明暗双态 | 团队知识库与 Wiki 编辑、项目周报与会议纪要、任务待办与技术备忘录 | 输入 / 或点击块菜单切换 H2/正文/Callout/待办/代码块、新增、删除、上下移动文档块 |
+| **ED-12** | `12-schema-field-designer.html` | **数据模型字段设计器**<br>Schema Field Designer | `linear-minimal` | 明暗双态 | Headless CMS 模型字段定义、AI JSON Schema 输出约束设计、低代码表单数据结构建模 | 增删数据字段并配置 string/number/boolean/enum/date 类型、Required 与 Unique 约束胶囊切换 |
+| **ED-13** | `13-rest-api-playground-inspector.html` | **API 请求调试与响应检视器**<br>REST API Playground & Inspector | `linear-minimal` | 明暗双态 | 开发者文档与开放平台在线 API 调试台、SaaS Webhook / REST 接口联调工作台、企业内网接口状态、响应头与耗时排查面板 | 切换 3 组真实接口预设与 GET/POST/PUT/DELETE 方法色标、勾选启用或禁用 Query Params 与 Headers 参数行并同步 URL |

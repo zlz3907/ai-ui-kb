@@ -632,7 +632,83 @@ llmsLines.push(
 
 fs.writeFileSync(path.join(ROOT, 'llms.txt'), llmsLines.join('\n'), 'utf8');
 
-console.log(`✓ Synced registry.json & llms.txt (v${PKG_VERSION}): ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates) with 5-dim taxonomy`);
+function escapeMdCell(v) {
+  return String(v || '')
+    .replace(/\r?\n/g, ' ')
+    .replace(/\|/g, '\\|')
+    .trim();
+}
+
+function formatThemeSupport(themeSupport) {
+  if (themeSupport === 'dark-only') return '暗色专属';
+  if (themeSupport === 'light-only') return '浅色专属';
+  return '明暗双态';
+}
+
+function syncDirectoryReadmes(categories, templates) {
+  const escList = (arr, limit = 2) => escapeMdCell((Array.isArray(arr) ? arr : []).slice(0, limit).join('、') || '—');
+
+  for (const cat of categories) {
+    const guideRel = cat.guidePath || `components/${cat.id}/README.md`;
+    const catDir = path.posix.dirname(guideRel);
+    const readmePath = path.join(ROOT, guideRel);
+    const lines = [
+      `# ${cat.label}组件库（\`${catDir}/\` · ${cat.items.length} 套）`,
+      '',
+      `本目录收录 **${cat.items.length} 套零依赖单文件 ${cat.en} 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 \`?theme=dark\` 与 \`postMessage\` 明暗双态（标记「暗色专属」除外）、\`?embed=1\` 紧凑嵌入与 \`?phone=1\` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。`,
+      '',
+      '> 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。',
+      '',
+      '| 编号 | 文件名 | 组件名称 | 视觉流派 | 主题支持 | 适用场景 | 关键交互 |',
+      '| --- | --- | --- | --- | --- | --- | --- |',
+    ];
+    for (const it of cat.items) {
+      const fileName = path.basename(it.file);
+      lines.push(
+        `| **${escapeMdCell(it.num)}** | \`${fileName}\` | **${escapeMdCell(it.name)}**<br>${escapeMdCell(it.en)} | \`${escapeMdCell(it.aesthetic)}\` | ${formatThemeSupport(it.themeSupport)} | ${escList(it.scenarios, 3)} | ${escList(it.interactions, 2)} |`
+      );
+    }
+    if (cat.id === 'h5-cards') {
+      lines.push(
+        '',
+        '---',
+        '',
+        '## 与 Design Tokens 的映射关系',
+        '',
+        '每套卡片虽为单文件零依赖实现，但其配色、圆角、阴影与动效曲线均与 [`../../tokens/tokens.css`](../../tokens/tokens.css) 保持同源：',
+        '- 语义表面与排版：`--kb-bg` / `--kb-card` / `--kb-text` / `--kb-border` / `--kb-font-sans` / `--kb-font-serif`',
+        '- 毛玻璃：`--kb-glass-surface` / `--kb-glass-filter` / `--kb-shadow-glass`',
+        '- 轻陶瓷 / 曜石黑金 / 新粗野：使用独立 `skin.*` 主题变量与同心圆角阶梯',
+      );
+    }
+    lines.push('');
+    fs.writeFileSync(readmePath, lines.join('\n'), 'utf8');
+  }
+
+  const tplReadmePath = path.join(ROOT, 'templates/README.md');
+  const tplLines = [
+    `# 旗舰整页业务模板（\`templates/\` · ${templates.length} 套）`,
+    '',
+    `${templates.length} 套具备高视觉辨识度、零 AI 塑料味的真实业务整页样板，全部通过无头 Chrome 明暗双态、WCAG 2.1 AA 焦点/动效/无障碍与 320px/373px 窄屏零溢出质检。`,
+    '',
+    '> 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。',
+    '',
+    '| 编号 | 文件名 | 模板名称 | 视觉流派 | 主题支持 | 适用场景 |',
+    '| --- | --- | --- | --- | --- | --- |',
+  ];
+  for (const it of templates) {
+    const fileName = path.basename(it.file);
+    tplLines.push(
+      `| **${escapeMdCell(it.num)}** | \`${fileName}\` | **${escapeMdCell(it.name)}**<br>${escapeMdCell(it.en)} | \`${escapeMdCell(it.aesthetic)}\` | ${formatThemeSupport(it.themeSupport)} | ${escList(it.scenarios, 3)} |`
+    );
+  }
+  tplLines.push('');
+  fs.writeFileSync(tplReadmePath, tplLines.join('\n'), 'utf8');
+}
+
+syncDirectoryReadmes(newCategories, tplItems);
+
+console.log(`✓ Synced registry.json, llms.txt & ${newCategories.length + 1} directory READMEs (v${PKG_VERSION}): ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates) with 5-dim taxonomy`);
 console.log(`  latestUpdatedAt: ${latestUpdatedAt} (${latestBatchCount} NEW)`);
 for (const c of newCategories) {
   console.log(`  - ${c.label.padEnd(10)} (${c.id.padEnd(13)}): ${c.items.length}`);

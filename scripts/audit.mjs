@@ -375,6 +375,38 @@ if (craftErrors.length) {
   throw new Error(`Boutique craft & WCAG 2.4.7 gate failures:\n  - ${craftErrors.slice(0, 20).join('\n  - ')}`);
 }
 console.log(`✓ Boutique craft & WCAG 2.4.7 gates passed (all ${regItems.length} demos: 0 cliché brands, 0 chrome emojis, 0 personal names, 0 generic copy, 0 outline:none, 0 dead dark selectors, 100% :focus-visible, reduced-motion & ARIA)`);
+
+// Directory README sync gate: ensure every category README and templates/README.md lists all .html demos accurately
+{
+  const readmeErrors = [];
+  const compCats = registry.architecture.find((x) => x.id === 'components')?.categories || [];
+  const tplLayer = registry.architecture.find((x) => x.id === 'templates');
+  const groups = [
+    ...compCats.filter((c) => c.status === 'ready').map((c) => ({ label: c.id, guidePath: c.guidePath || `components/${c.id}/README.md`, items: c.items || [] })),
+    { label: 'templates', guidePath: 'templates/README.md', items: tplLayer?.items || [] },
+  ];
+  for (const g of groups) {
+    const abs = path.join(ROOT, g.guidePath);
+    if (!fs.existsSync(abs)) {
+      readmeErrors.push(`${g.guidePath}: missing README.md`);
+      continue;
+    }
+    const md = fs.readFileSync(abs, 'utf8');
+    const htmlRefs = [...new Set([...md.matchAll(/`([a-z0-9._-]+\.html)`/gi)].map((m) => m[1]))];
+    const expected = g.items.map((it) => path.basename(it.file));
+    for (const f of expected) {
+      if (!htmlRefs.includes(f)) readmeErrors.push(`${g.guidePath}: missing entry \`${f}\``);
+    }
+    if (htmlRefs.length !== expected.length) {
+      readmeErrors.push(`${g.guidePath}: HTML entry count mismatch (${htmlRefs.length} listed vs ${expected.length} actual)`);
+    }
+  }
+  if (readmeErrors.length) {
+    throw new Error(`Directory README sync gate failed (run \`npm run sync\`):\n  - ${readmeErrors.slice(0, 20).join('\n  - ')}`);
+  }
+  console.log(`✓ Directory README sync gate passed (${groups.length} READMEs match all ${regItems.length} demos)`);
+}
+
 console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy + ${nonSourceLocales.length} locale metadata pack(s) verified`);
 
 // 5. Real Headless Chrome Multi-Viewport Visual Overflow, Wrap & Dark-Mode Audit

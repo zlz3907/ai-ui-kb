@@ -1,16 +1,23 @@
-# H5 手势与弹层组件库（`components/h5-overlays/`）
+# 手势弹层与反馈组件库（`components/h5-overlays/` · 15 套）
 
-涵盖移动端 H5 手势弹层与中后台标准模态弹窗（共 14 套），全部采用零依赖原生实现，内置安全区预留、无障碍焦点与毛玻璃跨端兜底。
+本目录收录 **15 套零依赖单文件 Overlays & Feedback 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
-| 编号 | 文件名 | 组件名称 | 适用场景 | 关键交互 |
-| --- | --- | --- | --- | --- |
-| **OV-01** | `01-draggable-bottom-sheet.html` | **跟手拖拽阻尼底部抽屉** | 规格选择、筛选面板、评论区 | Pointer 跟手拖拽、上拉阻尼橡皮筋、下拉超 90px 关闭 |
-| **OV-02** | `02-glass-action-sheet.html` | **毛玻璃动作面板** | 分享、管理菜单、危险操作拦截 | 分组磨砂面板、危险项高亮、Safari `@supports` 兜底 |
-| **OV-03** | `03-dynamic-island-toast.html` | **灵动岛式胶囊通知** | 异步保存、AI 完成、弱网提示 | 顶部胶囊弹簧形变、多状态切换、3 秒自动回缩 |
-| **OV-13** | `13-form-confirm-dialog-suite.html` | **标准表单弹窗与高危二次确认框** | 中后台新建/编辑、删除确认、发布确认 | 表单校验与提交态 + 影响清单高危警告框 + 轻量动作确认框 + Esc/遮罩关闭 |
-| **OV-14** | `14-image-gallery-lightbox.html` | **图片灯箱与画廊预览器（Lightbox）** | 设计稿附件预览、监控截图画廊、凭证查看 | 50%–200% 缩放、90° 旋转、键盘翻页与底部缩略图联动轨道 |
+> 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
-## 移动端弹层工程底线
-1. **底部安全区**：所有贴底弹层必须预留 `padding-bottom: calc(18px + env(safe-area-inset-bottom))`。
-2. **防滚动穿透**：在真实全屏 H5 页面中使用抽屉时，打开态应给底层滚动容器设置 `overscroll-behavior: contain` 或锁定背景滚动。
-3. **语义化关闭通道**：除手势下滑外，始终保留遮罩点击关闭与显式取消/关闭按钮，兼顾无障碍用户。
+| 编号 | 文件名 | 组件名称 | 视觉流派 | 主题支持 | 适用场景 | 关键交互 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **OV-1** | `01-draggable-bottom-sheet.html` | **跟手拖拽阻尼底部抽屉**<br>Draggable Bottom Sheet | `apple-bento` | 明暗双态 | 规格选择、筛选抽屉、评论面板 | Pointer 跟手拖拽、上拉阻尼橡皮筋 |
+| **OV-2** | `02-glass-action-sheet.html` | **毛玻璃动作面板**<br>Glass ActionSheet | `spatial-glass` | 明暗双态 | 分享操作菜单、文件管理操作、删除确认二次拦截 | Apple HIG 分组磨砂动作面板、明暗双态折射材质与 @supports 兜底 |
+| **OV-3** | `03-dynamic-island-toast.html` | **灵动岛式胶囊通知**<br>Dynamic Island Capsule Toast | `linear-minimal` | 明暗双态 | 异步保存反馈、AI 完成通知、弱网降级提示 | 顶部胶囊弹性形变、加载/成功/AI/警告四态切换 |
+| **OV-4** | `04-context-popover-dialog.html` | **玻璃右键菜单、Popover 与弹簧确认框**<br>Context Menu, Popover & Dialog | `linear-minimal` | 明暗双态 | ERP 表格右键快捷菜单、BI 指标口径解释 Popover、高质感居中弹簧确认弹窗 | 右键/按钮呼出防边界溢出玻璃菜单、指标公式解释 Popover |
+| **OV-5** | `05-stacked-sonner-toasts.html` | **Sonner 风格可堆叠展开通知栈**<br>Stacked Sonner Toasts | `linear-minimal` | 明暗双态 | 连续操作非阻断式通知反馈、删除/归档带撤销动作的轻量 Toast 栈、多任务后台完成状态依次入栈 | 点击不同状态按钮实时压入新通知卡片、悬停或点击堆叠区平滑扇形展开全部通知 |
+| **OV-6** | `06-spotlight-onboarding-tour.html` | **聚光灯新手指引浮层（Onboarding Coachmark）**<br>Spotlight Onboarding Coachmark Tour | `linear-minimal` | 明暗双态 | 新功能上线分步聚光灯引导、复杂 BI/ERP 首次登录核心入口教学、AI 助手能力发现 Coachmark | 三步聚光灯平滑切换高亮目标区域并压暗其余画布、支持上一步/下一步/跳过与圆点直达跳转 |
+| **OV-7** | `07-slide-over-inspector-drawer.html` | **右侧无刷新详情检查抽屉（Slide-Over Inspector）**<br>Slide-Over Inspector Drawer | `linear-minimal` | 明暗双态 | ERP/CRM 列表行点击滑出右侧详情检查器、工单与合同快速审批不离开主列表上下文、多标签属性与操作日志无刷新查阅 | 点击任意单据行平滑滑出右侧检查抽屉、抽屉内切换概览/属性/记录三标签并执行快速审批 |
+| **OV-8** | `08-keyboard-shortcuts-modal.html` | **快捷键速查面板弹窗（Shortcuts Cheat-Sheet）**<br>Keyboard Shortcuts Cheat-Sheet Modal | `linear-minimal` | 明暗双态 | 效率工具按 ? 呼出的快捷键速查弹窗、IDE/Linear 风格键盘优先工作台帮助面板、多分组指令实时搜索检索卡 | 实时输入关键词过滤分组快捷键列表、点击或按下键盘快捷键高亮对应实体键帽 |
+| **OV-9** | `09-notification-center-popover.html` | **消息通知中心铃铛浮层（Inbox Popover）**<br>Notification Center Inbox Popover | `linear-minimal` | 明暗双态 | SaaS 顶栏铃铛红点通知中心浮层、审批提醒与 @提及 分组收件箱、企微/协作工具未读消息一键清零与归档 | 点击顶栏铃铛展开/收起通知浮层并同步未读角标、切换全部/未读/@我标签筛选消息流 |
+| **OV-10** | `10-hover-entity-preview-card.html` | **人名与单据实体悬停预览卡（Hover Card）**<br>Hover Entity Preview Card | `swiss-editorial` | 明暗双态 | 文档或审批流中 @人名 悬停名片预览、工单号/合同号内联胶囊无跳转详情卡、多实体（人员/合同/仓库）零打断快捷查验 | 悬停或点击正文中的人员/合同/仓库胶囊切换富信息预览卡、预览卡内置一键复制编号或发起联系快捷动作 |
+| **OV-11** | `11-announcement-status-banners.html` | **系统公告、灰度维护与弱网横幅套件**<br>System Announcement & Status Banners | `linear-minimal` | 明暗双态 | SaaS 顶栏发版公告与灰度能力推介、计划停机维护实时倒计时预警横幅、弱网断联降级提示与自动重连状态条 | 实时跳动的维护倒计时与单条关闭控制、点击弱网横幅立即重试模拟重连并平滑切换为已恢复态 |
+| **OV-12** | `12-floating-bulk-action-bar.html` | **多选底部悬浮批量操作浮条（Bulk Action Pill）**<br>Floating Bulk Action Pill Bar | `linear-minimal` | 明暗双态 | ERP/CRM 多选列表底部黑曜石批量操作浮条、审批单批量导出、指派与归档流转、选中即弹性浮起、清空即收起的零干扰工作台 | 勾选列表项或全选实时唤起底部黑曜石操作浮条、执行批量导出/指派/归档并即时反馈结果 |
+| **OV-13** | `13-form-confirm-dialog-suite.html` | **标准表单弹窗与高危二次确认框**<br>Form Modal & Destructive Confirm Dialog | `linear-minimal` | 明暗双态 | 中后台新建/编辑实体的标准表单弹窗、删除项目、吊销密钥等高危操作二次确认、发布上线、权限变更等不可逆动作轻量确认框 | 三种高频企业级弹窗模式一键切换与唤起演示、表单弹窗内置必填校验、环境切换与异步提交加载态 |
+| **OV-14** | `14-image-gallery-lightbox.html` | **图片灯箱与画廊预览器（Lightbox）**<br>Image Gallery & Lightbox Viewer | `linear-minimal` | 明暗双态 | 设计稿与工程架构图附件预览、监控曲线与故障凭证画廊查看、移动端与文档插图灯箱审阅 | 支持缩放（50%–250%）、双击放大、放大后拖拽平移与一键适配复位、支持左右 90° 旋转、水平翻转、透明棋盘格背景与 EXIF 信息栏展开 |
+| **OV-15** | `15-global-search-spotlight-modal.html` | **全局跨模块搜索与最近访问浮层**<br>Global Search & Recent Entities Spotlight | `linear-minimal` | 明暗双态 | 企业中台跨单据/文档/成员全局检索、SaaS 工作台顶部搜索框展开浮层、无鼠标键盘流 ↑/↓/Enter 快速跳转与最近访问 | 实时关键字过滤并高亮命中片段，支持清空与空态重置、5 组作用域页签（全部/单据/文档/成员/快捷操作）联动过滤与计数 |

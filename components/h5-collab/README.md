@@ -1,23 +1,21 @@
-# 协同与项目管理组件库（`components/h5-collab/`）
+# 协同办公与看板组件库（`components/h5-collab/` · 13 套）
 
-面向敏捷研发协同、移动 OA 审批、排期容量规划与产品路线图场景的 12 个零依赖、双主题（Light / Dark）单文件交互组件（`CL-1` – `CL-12`），全量兼容 320px/373px 窄屏零横向溢出与 `tabular-nums` 精密排版规范。
+本目录收录 **13 套零依赖单文件 Collab & Workflows 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
-| 编号 | 文件名 | 组件名称 | 适用场景 | 关键交互 |
-| --- | --- | --- | --- | --- |
-| **CL-1** | `01-compact-kanban-board.html` | **紧凑型敏捷看板泳道** | 敏捷迭代看板、企微任务流转 | 优先级筛选、点击卡片左右箭头跨泳道流转、内联新建任务 |
-| **CL-2** | `02-weekly-schedule-calendar.html` | **团队周日程排班与冲突视图** | 团队排班、会议冲突检测 | 成员筛选、重叠冲突预警徽章、点击查看详情并一键错峰顺延 |
-| **CL-3** | `03-team-chat-thread-widget.html` | **实时协同讨论串与已读回执** | 工单讨论、设计评审沟通 | 引用回复、Emoji 表态切换、发送新消息实时演进已读回执 |
-| **CL-4** | `04-meeting-action-extractor.html` | **会议纪要与待办行动项拆解卡** | AI 会议纪要、例会待办闭环 | 勾选推进完成进度条、点击责任人改派、新增待办与复制 Markdown |
-| **CL-5** | `05-okr-alignment-tree.html` | **OKR 目标与关键结果置信度树** | 季度 OKR 复盘、目标进度推演 | 折叠展开树、拖动 KR 滑块加权重算父级百分比与置信度胶囊 |
-| **CL-6** | `06-team-decision-poll-card.html` | **团队投票决策卡** | 技术选型快投、群聊民主表决 | 动态占比条、单选/多选模式切换、锁定投票定稿与重置 |
-| **CL-7** | `07-approval-inbox-queue.html` | **审批待办队列收件箱** | 预算采购审批、高管待办清零 | 审批意见录入、同意/驳回自动推进下一项、一键 Undo 撤销 |
-| **CL-8** | `08-shared-asset-vault.html` | **团队文件资产库** | 项目交付物管理、权限控制 | 网格/列表视图切换、类型筛选与搜索、点击权限胶囊循环切换 |
-| **CL-9** | `09-issue-triage-quick-row.html` | **Linear 风格工单快速分诊行** | 缺陷收件箱分诊、高密度派单 | 点击 P0–P3/状态/经办人即时循环更新、计数筛选与 Toast 反馈 |
-| **CL-10** | `10-daily-standup-checkin.html` | **异步站会打卡流** | 远程团队异步站会、风险早报 | 仅看阻塞开关、昨日/今日/阻塞三段式卡片、快速提交今日打卡 |
-| **CL-11** | `11-capacity-workload-matrix.html` | **成员排期负荷率矩阵** | 迭代容量规划、超载预警 | 绿/琥珀/红热力负荷矩阵、点击单元格 ±10% 微调并重算团队均值 |
-| **CL-12** | `12-feature-upvote-roadmap.html` | **需求池投票与路线图状态板** | SaaS 公开路线图、用户需求池 | 点赞投票实时重排、规划/开发/发布状态筛选、内联提交新需求 |
+> 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
-## 协同场景设计守则
-1. **高频操作零弹窗**：跨泳道流转、优先级/权限循环切换、负荷 ±10% 微调优先采用原地单次点击完成，避免冗余确认弹窗打断节奏。
-2. **关键数字等宽对齐**：票数、金额、工单号、百分比、排期周次统一启用 `font-variant-numeric: tabular-nums`，确保实时重算时视觉不抖动。
-3. **窄屏零溢出错峰**：宽矩阵与周日程表严格包裹在 `overflow-x: auto` 局部滚动容器内，所有按钮/胶囊保持 `white-space: nowrap; flex-shrink: 0`。
+| 编号 | 文件名 | 组件名称 | 视觉流派 | 主题支持 | 适用场景 | 关键交互 |
+| --- | --- | --- | --- | --- | --- | --- |
+| **CL-1** | `01-compact-kanban-board.html` | **紧凑型敏捷看板泳道**<br>Compact Kanban Board | `linear-minimal` | 明暗双态 | 敏捷迭代看板、研发任务流转、企微/移动端项目跟踪 | 优先级胶囊筛选、点击卡片左右箭头跨泳道流转 |
+| **CL-2** | `02-weekly-schedule-calendar.html` | **团队周日程排班与冲突视图**<br>Weekly Schedule & Conflict Grid | `swiss-editorial` | 明暗双态 | 团队周日程、会议冲突检测、排班与评审预约 | 成员胶囊筛选、冲突角标高亮识别 |
+| **CL-3** | `03-team-chat-thread-widget.html` | **实时协同讨论串与已读回执**<br>Team Chat Thread & Read Receipts | `linear-minimal` | 明暗双态 | 工单讨论串、设计评审评论、审批协同沟通 | 点击消息引用回复、Emoji 表态胶囊增减切换 |
+| **CL-4** | `04-meeting-action-extractor.html` | **会议纪要与待办行动项拆解卡**<br>Meeting Action Extractor | `stripe-fintech` | 明暗双态 | AI 会议总结、周会行动项追踪、跨部门评审纪要 | 勾选完成实时推进进度条、点击责任人胶囊循环改派 |
+| **CL-5** | `05-okr-alignment-tree.html` | **OKR 目标与关键结果置信度树**<br>OKR Alignment & Confidence Tree | `apple-bento` | 明暗双态 | 季度 OKR 复盘、目标加权进度追踪、管理层周报对齐 | 折叠/展开 Objective 目标树、拖动 KR 滑块实时加权计算父级百分比 |
+| **CL-6** | `06-team-decision-poll-card.html` | **团队投票决策卡**<br>Team Decision Poll Card | `fey-dark-terminal` | 明暗双态 | 技术方案投票、群聊快速决策、迭代需求表决 | 点击选项平滑渲染占比条、单选/多选模式实时切换 |
+| **CL-7** | `07-approval-inbox-queue.html` | **审批待办队列收件箱**<br>Approval Inbox Queue | `stripe-fintech` | 明暗双态 | 移动 OA 审批、预算与采购放行、高管待办清零收件箱 | 输入可选审批意见并同意/驳回、处理后自动流转下一条待办 |
+| **CL-8** | `08-shared-asset-vault.html` | **团队文件资产库**<br>Shared Asset Vault | `apple-bento` | 明暗双态 | 项目文件资产库、设计规范与文档分享、文件权限快捷切换 | 网格/列表视图切换、文件类型筛选与实时关键词搜索 |
+| **CL-9** | `09-issue-triage-quick-row.html` | **Linear 风格工单快速分诊行**<br>Issue Triage Quick Row | `linear-minimal` | 明暗双态 | 缺陷分诊收件箱、工单定级派单、高密度研发任务列表 | 点击优先级 P0-P3 即时循环切换、点击状态或经办人直接改派 |
+| **CL-10** | `10-daily-standup-checkin.html` | **异步站会打卡流**<br>Daily Standup Check-in Feed | `swiss-editorial` | 明暗双态 | 远程团队异步站会、每日进度打卡、阻塞风险速览 | 开启/关闭仅看阻塞项开关、展开快速提交本人昨日/今日/阻塞打卡 |
+| **CL-11** | `11-capacity-workload-matrix.html` | **成员排期负荷率矩阵**<br>Capacity & Workload Matrix | `fey-dark-terminal` | 明暗双态 | 迭代人力排期、团队负荷预警、资源分配平衡 | 绿/琥珀/红三阶热力负荷着装、点击任意成员-周次单元格进行 ±10% 负荷微调 |
+| **CL-12** | `12-feature-upvote-roadmap.html` | **需求池投票与路线图状态板**<br>Feature Upvote & Roadmap Board | `linear-minimal` | 明暗双态 | SaaS 公开路线图、用户需求池投票、产品迭代透明度公示 | 点击投票按钮即时增减并按票数实时重排、按规划中/开发中/已发布状态筛选 |
+| **CL-13** | `13-doc-version-history-drawer.html` | **文档版本历史与快照对比**<br>Document Version History & Snapshot Restore | `swiss-editorial` | 明暗双态 | 知识库 / Wiki 文档多版本快照回溯、技术规范与合同条款修订高亮对比、团队协作文档一键恢复与撤销保护 | 点击或使用上下方向键切换 5 个历史快照，实时刷新左侧正文、切换「高亮修订 / 纯净预览」查看行内新增与删改标记 |
