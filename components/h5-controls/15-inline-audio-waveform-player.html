@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CT-15 · 精密音频波形与纪要联动播放条 — Precision Audio Waveform &amp; Transcript Bar | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ct-15-inline-audio-waveform-player",
+    "num": "CT-15",
+    "category": "h5-controls",
+    "name": "精密音频波形与纪要联动播放条",
+    "en": "Precision Audio Waveform & Transcript Bar",
+    "layout": "wide",
+    "stageBg": "#eef0f3",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "braun-industrial",
+    "scenarios": ["会议录音回放与纪要时间戳联动", "AI 语音质检与客服工单音频定位", "播客/培训课程精密波形进度条控件"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-focus-ring","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["播放/暂停按钮推进时间轴与波形染色进度（纯本地模拟播放）", "点击 36 根任意波形柱或 ±10s 按钮即时跳转播放位置", "点击倍速按钮在 1.0× / 1.25× / 1.5× / 2.0× 间循环切换", "点击章节书签联动高亮并更新对应会议纪要摘要"],
+    "bestFor": "需要结合音频波形定位、倍速调节与文字纪要锚点的桌面与 H5 场景",
+    "avoidWhen": "微信聊天短语音气泡消息（建议改用 MB-5）",
+    "pairsWith": ["MB-5", "CL-4", "CT-5"],
+    "reusableParts": ["36 柱可交互波形进度条 (.wave-bar)", "德系工业倍速与步进控制组 (.deck-ctrls)", "章节锚点纪要联动框 (.cue-box)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef0f3);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f5f7);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.05));
+      --ink: var(--kb-text, #111317);
+      --ink-2: var(--kb-text-secondary, #3f444e);
+      --muted: var(--kb-text-muted, #626976);
+      --border: var(--kb-border, rgba(17, 19, 23, 0.11));
+      --border-strong: var(--kb-border-strong, rgba(17, 19, 23, 0.20));
+      --braun: #ea580c;
+      --braun-soft: rgba(234, 88, 12, 0.12);
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #12151c);
+      --subtle: var(--kb-card-subtle, #191d26);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.06));
+      --ink: var(--kb-text, #f3f4f6);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.10));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --braun: #fb923c;
+      --braun-soft: rgba(251, 146, 60, 0.16);
+      --focus: var(--kb-focus-ring, #818cf8);
+      --shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 16px;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 820px; min-width: 0; }
+
+    .deck {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      min-width: 0;
+    }
+
+    .deck-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .rec-info { min-width: 0; }
+    .rec-tag { font-family: var(--font-mono); font-size: 10px; font-weight: 700; letter-spacing: 0.08em; color: var(--braun); }
+    h1 { margin-top: 2px; font-size: 15.5px; font-weight: 700; letter-spacing: -0.02em; }
+
+    .deck-ctrls { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .mini-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .mini-btn:hover { background: var(--hover); color: var(--ink); }
+    .mini-btn.speed { color: var(--braun); border-color: var(--braun); background: var(--braun-soft); }
+
+    .player-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .play-btn {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 0;
+      background: var(--ink);
+      color: var(--surface);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .play-btn:hover { opacity: 0.9; }
+
+    .wave-bar {
+      flex: 1 1 auto;
+      min-width: 0;
+      height: 44px;
+      display: grid;
+      grid-template-columns: repeat(36, minmax(0, 1fr));
+      align-items: center;
+      gap: 3px;
+    }
+    .w-stick {
+      height: var(--h, 40%);
+      min-height: 6px;
+      border: 0;
+      border-radius: 999px;
+      background: var(--border-strong);
+      cursor: pointer;
+      padding: 0;
+      transition: background 120ms ease;
+    }
+    .w-stick.played { background: var(--braun); }
+    .w-stick:hover { opacity: 0.8; }
+
+    .timecode {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .cue-strip { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .cue-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .cue-btn.active { background: var(--braun-soft); border-color: var(--braun); color: var(--braun); }
+
+    .cue-box {
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border-left: 3px solid var(--braun);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      line-height: 1.6;
+      color: var(--ink-2);
+    }
+    .cue-speaker { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--ink); margin-right: 8px; }
+
+    @media (max-width: 600px) {
+      .deck { padding: 14px; }
+      .player-row { flex-wrap: wrap; }
+      .wave-bar { order: 3; width: 100%; flex-basis: 100%; gap: 2px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="deck" aria-label="音频波形与纪要联动播放器">
+      <header class="deck-top">
+        <div class="rec-info">
+          <div class="rec-tag">REC-2026-1225 · 48kHz</div>
+          <h1>Q4 供应链结算复盘录音</h1>
+        </div>
+        <div class="deck-ctrls">
+          <button type="button" class="mini-btn" id="backBtn" aria-label="后退 10 秒">-10s</button>
+          <button type="button" class="mini-btn" id="fwdBtn" aria-label="快进 10 秒">+10s</button>
+          <button type="button" class="mini-btn speed" id="speedBtn" aria-label="切换倍速">1.0×</button>
+        </div>
+      </header>
+
+      <div class="player-row">
+        <button type="button" class="play-btn" id="playBtn" aria-label="播放">
+          <svg id="playIco" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+        </button>
+        <div class="wave-bar" id="waveBar" role="group" aria-label="音频波形进度条"></div>
+        <span class="timecode" id="timecode" aria-live="off">00:28 / 01:42</span>
+      </div>
+
+      <div class="cue-strip" role="group" aria-label="章节锚点">
+        <button type="button" class="cue-btn active" data-t="0">00:00 开场摘要</button>
+        <button type="button" class="cue-btn" data-t="34">00:34 预算决议</button>
+        <button type="button" class="cue-btn" data-t="68">01:08 行动项</button>
+      </div>
+
+      <div class="cue-box" id="cueBox" aria-live="polite">
+        <span class="cue-speaker" id="cueSpeaker">苏晚 · 00:00</span>
+        <span id="cueText">本周重点核对华东大区 12 月结算回款率，目前已完成 91% 订单勾稽，剩余 3 笔待客户财务确认税号。</span>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var HEIGHTS = [24,42,58,36,74,88,62,46,32,66,92,78,54,40,68,82,96,70,48,38,60,84,72,50,34,62,76,90,64,44,30,52,70,46,32,20];
+      var CUES = [
+        { t: 0, sp: '苏晚 · 00:00', txt: '本周重点核对华东大区 12 月结算回款率，目前已完成 91% 订单勾稽，剩余 3 笔待客户财务确认税号。' },
+        { t: 34, sp: '林知行 · 00:34', txt: '建议将幂等键有效期统一延长至 24 小时，并增加按明细行 6% / 13% 混开自动拆票逻辑。' },
+        { t: 68, sp: '陈默 · 01:08', txt: '下周二前完成生产压测与灰度发布，同步更新 API 限流告警阈值至每分钟 120 次。' }
+      ];
+      var SPEEDS = [1, 1.25, 1.5, 2];
+      var DURATION = 102;
+      var curTime = 28;
+      var playing = false;
+      var spIdx = 0;
+      var timer = null;
+
+      var waveBar = document.getElementById('waveBar');
+      var timecode = document.getElementById('timecode');
+      var playIco = document.getElementById('playIco');
+      var playBtn = document.getElementById('playBtn');
+      var speedBtn = document.getElementById('speedBtn');
+      var cueSpeaker = document.getElementById('cueSpeaker');
+      var cueText = document.getElementById('cueText');
+
+      function fmt(sec) {
+        var s = Math.max(0, Math.min(DURATION, Math.round(sec)));
+        var m = Math.floor(s / 60), r = s % 60;
+        return (m < 10 ? '0' : '') + m + ':' + (r < 10 ? '0' : '') + r;
+      }
+
+      waveBar.innerHTML = HEIGHTS.map(function (h, i) {
+        return '<button type="button" class="w-stick" data-i="' + i + '" style="--h:' + h + '%" aria-label="' + fmt((i / 36) * DURATION) + '"></button>';
+      }).join('');
+      var sticks = Array.prototype.slice.call(waveBar.querySelectorAll('.w-stick'));
+
+      function render() {
+        var playedIdx = Math.floor((curTime / DURATION) * sticks.length);
+        sticks.forEach(function (el, i) { el.classList.toggle('played', i <= playedIdx); });
+        timecode.textContent = fmt(curTime) + ' / ' + fmt(DURATION);
+        playIco.innerHTML = playing
+          ? '<rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>'
+          : '<polygon points="6 4 20 12 6 20 6 4"/>';
+        playBtn.setAttribute('aria-label', playing ? '暂停' : '播放');
+
+        var activeCue = CUES[0];
+        for (var i = 0; i < CUES.length; i++) if (curTime >= CUES[i].t) activeCue = CUES[i];
+        cueSpeaker.textContent = activeCue.sp;
+        cueText.textContent = activeCue.txt;
+        document.querySelectorAll('.cue-btn').forEach(function (b) {
+          b.classList.toggle('active', Number(b.dataset.t) === activeCue.t);
+        });
+      }
+
+      function stop() {
+        playing = false;
+        if (timer) { clearInterval(timer); timer = null; }
+      }
+
+      playBtn.addEventListener('click', function () {
+        if (playing) {
+          stop();
+        } else {
+          playing = true;
+          timer = setInterval(function () {
+            curTime += 0.5 * SPEEDS[spIdx];
+            if (curTime >= DURATION) { curTime = 0; stop(); }
+            render();
+          }, 500);
+        }
+        render();
+      });
+
+      waveBar.addEventListener('click', function (e) {
+        var b = e.target.closest('.w-stick');
+        if (!b) return;
+        curTime = ((Number(b.dataset.i) + 1) / sticks.length) * DURATION;
+        render();
+      });
+
+      document.getElementById('backBtn').addEventListener('click', function () {
+        curTime = Math.max(0, curTime - 10);
+        render();
+      });
+      document.getElementById('fwdBtn').addEventListener('click', function () {
+        curTime = Math.min(DURATION, curTime + 10);
+        render();
+      });
+      speedBtn.addEventListener('click', function () {
+        spIdx = (spIdx + 1) % SPEEDS.length;
+        speedBtn.textContent = SPEEDS[spIdx].toFixed(SPEEDS[spIdx] === 1 || SPEEDS[spIdx] === 2 ? 1 : 2) + '×';
+      });
+      document.querySelectorAll('.cue-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          curTime = Number(b.dataset.t);
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
