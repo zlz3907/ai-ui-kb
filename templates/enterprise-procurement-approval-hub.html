@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-18 · 企业采购审批与预算控制中台 — Enterprise Procurement &amp; Spend Approval Hub | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-18-enterprise-procurement-approval-hub",
+    "num": "TPL-18",
+    "category": "templates",
+    "name": "企业采购审批与预算控制中台",
+    "en": "Enterprise Procurement & Spend Approval Hub",
+    "layout": "wide",
+    "stageBg": "#f6f7f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-fintech",
+    "scenarios": ["B2B 企业采购申请队列与预算红线预警审批", "审批前后部门预算占用率可视化对比与多级签核链", "比价明细核验与一键批准/驳回实时重算待办金额"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-sm","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["顶部按待审批 / 已通过 / 已驳回 / 全部筛选采购单并搜索供应商", "点选左侧采购单联动右侧预算影响进度条、比价明细与多级审批链", "填写审批意见并执行「批准并流转 / 驳回退回」实时刷新顶部待批金额与审批节点", "支持点击「批量批准预算内」快速清空低风险待办"],
+    "bestFor": "Ramp / Brex / 企微 OA 风格的采购审批流、费用控制与预算执行中台",
+    "avoidWhen": "单笔 C 端收银支付页（建议改用 CM-3）",
+    "pairsWith": ["TPL-10", "CL-7", "NV-6", "CM-16"],
+    "reusableParts": ["预算执行 KPI 遥测条 (.kpi-grid)", "带超预算标识的审批队列 (.queue-pane)", "审批前后预算占用对比条与多级签核链 (.dossier-pane)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f6f7f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+      --shadow-lg: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.16));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.45));
+      --shadow-lg: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      justify-items: center;
+      padding: 18px 16px 24px;
+    }
+
+    html.is-embed body { padding: 10px 12px 14px; }
+    html.is-phone body { padding: 10px 8px 16px; }
+
+    :where(button, input, [role="tab"]):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .app { width: 100%; max-width: 1240px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+      padding: 11px 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--ink);
+      color: var(--surface);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .brand-title { font-size: 14.5px; font-weight: 700; letter-spacing: -0.015em; color: var(--ink); }
+
+    .nav-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tabs { display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--subtle); border: 1px solid var(--border); flex-wrap: wrap; }
+    .tab-btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+
+    .btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 650;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn:hover { background: var(--hover); }
+    .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+    .btn.danger { background: var(--err-bg); border-color: transparent; color: var(--err-fg); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+    .kpi-k { font-size: 11.5px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-v { font-family: var(--font-mono); font-size: 21px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); letter-spacing: -0.02em; }
+    .kpi-v.warn { color: var(--warn-fg); }
+    .kpi-v.err { color: var(--err-fg); }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 360px) minmax(0, 1.35fr);
+      gap: 12px;
+      align-items: stretch;
+      min-width: 0;
+    }
+
+    .pane {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .pane-head {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .pane-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .mono-meta { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .search-box { padding: 9px 12px; border-bottom: 1px solid var(--border); background: var(--subtle); }
+    .inp {
+      width: 100%;
+      height: 30px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+    }
+    .inp::placeholder { color: var(--muted); }
+
+    .queue-list { padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+    .pr-item {
+      width: 100%;
+      text-align: left;
+      font-family: inherit;
+      padding: 10px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .pr-item:hover { background: var(--hover); border-color: var(--border-strong); }
+    .pr-item.active { background: var(--accent-soft); border-color: var(--accent); }
+    .pr-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .pr-id { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted); }
+    .pr-title { font-size: 12.5px; font-weight: 650; color: var(--ink); line-height: 1.35; overflow-wrap: anywhere; }
+    .pr-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11.5px; color: var(--muted); }
+    .pr-amt { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      height: 20px;
+      padding: 0 7px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill.pending { background: var(--warn-bg); color: var(--warn-fg); }
+    .pill.approved { background: var(--ok-bg); color: var(--ok-fg); }
+    .pill.rejected { background: var(--err-bg); color: var(--err-fg); }
+    .pill.over { background: var(--err-bg); color: var(--err-fg); }
+
+    .dossier-body { padding: 14px 16px; display: flex; flex-direction: column; gap: 13px; flex: 1 1 auto; }
+    .d-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .d-title { font-size: 16px; font-weight: 750; color: var(--ink); letter-spacing: -0.015em; margin-top: 3px; }
+    .d-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .d-amt { font-family: var(--font-mono); font-size: 22px; font-weight: 750; font-variant-numeric: tabular-nums; color: var(--ink); white-space: nowrap; }
+
+    .budget-card {
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      padding: 11px 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .b-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; flex-wrap: wrap; }
+    .b-label { font-weight: 650; color: var(--ink); }
+    .b-pct { font-family: var(--font-mono); font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+    .b-track { position: relative; height: 9px; border-radius: 999px; background: var(--border); overflow: hidden; display: flex; }
+    .b-used { height: 100%; background: var(--accent); }
+    .b-add { height: 100%; background: var(--ok-fg); }
+    .b-add.over { background: var(--err-fg); }
+
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 9px; }
+    .line-table { width: 100%; border-collapse: collapse; min-width: 480px; font-size: 12px; }
+    .line-table th {
+      text-align: left;
+      padding: 8px 11px;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--muted);
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .line-table th.num, .line-table td.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .line-table td { padding: 9px 11px; border-bottom: 1px solid var(--border); color: var(--ink-2); }
+    .line-table tr:last-child td { border-bottom: 0; }
+
+    .chain-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 7px; }
+    .step-box {
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .step-box.done { border-color: var(--ok-fg); background: var(--ok-bg); }
+    .step-box.cur { border-color: var(--accent); background: var(--accent-soft); }
+    .step-role { font-size: 11px; font-weight: 700; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .step-stat { font-size: 10.5px; color: var(--muted); }
+    .step-box.done .step-stat { color: var(--ok-fg); font-weight: 600; }
+    .step-box.cur .step-stat { color: var(--accent); font-weight: 600; }
+
+    .decision-bar {
+      margin-top: auto;
+      padding: 11px 16px 13px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .decision-bar .inp { flex: 1 1 220px; }
+    .toast-note { width: 100%; font-size: 11.5px; color: var(--muted); }
+    .empty { padding: 24px 12px; text-align: center; font-size: 12px; color: var(--muted); }
+
+    @media (max-width: 960px) {
+      .split-grid { grid-template-columns: minmax(0, 1fr); }
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      body { padding: 10px 10px 18px; }
+      .chain-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 15l2 2 4-4"/></svg>
+        </span>
+        <h1 class="brand-title">采购审批与预算控制中台</h1>
+      </div>
+      <div class="nav-actions">
+        <div class="tabs" role="tablist" aria-label="审批状态筛选">
+          <button type="button" role="tab" class="tab-btn" data-filter="pending" aria-selected="true">待审批</button>
+          <button type="button" role="tab" class="tab-btn" data-filter="approved" aria-selected="false">已通过</button>
+          <button type="button" role="tab" class="tab-btn" data-filter="rejected" aria-selected="false">已驳回</button>
+          <button type="button" role="tab" class="tab-btn" data-filter="all" aria-selected="false">全部</button>
+        </div>
+        <button type="button" class="btn primary" id="batchBtn">批量批准预算内</button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="预算审批核心指标">
+      <article class="kpi-card">
+        <span class="kpi-k">待审批总额</span>
+        <span class="kpi-v" id="kpiPendingAmt">¥610,500</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-k">本月预算占用</span>
+        <span class="kpi-v warn" id="kpiUsedPct">74.2%</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-k">平均审批耗时</span>
+        <span class="kpi-v">3.4h</span>
+      </article>
+      <article class="kpi-card">
+        <span class="kpi-k">超预算预警项</span>
+        <span class="kpi-v err" id="kpiOverCount">1 笔</span>
+      </article>
+    </section>
+
+    <section class="split-grid" aria-label="采购审批队列与详情">
+      <aside class="pane">
+        <div class="pane-head">
+          <h2 class="pane-title">审批队列</h2>
+          <span class="mono-meta" id="prCount">4 单</span>
+        </div>
+        <div class="search-box">
+          <input type="search" class="inp" id="searchInput" placeholder="搜索单号、供应商或部门..." aria-label="搜索采购单" />
+        </div>
+        <div class="queue-list" id="queueList"></div>
+      </aside>
+
+      <section class="pane">
+        <div class="dossier-body">
+          <div class="d-head">
+            <div style="min-width:0;">
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <span class="pr-id" id="dId">PR-2026-318</span>
+                <span class="pill pending" id="dBadge">待审批</span>
+              </div>
+              <h2 class="d-title" id="dTitle">GPU 推理集群 Q1 扩容算力包</h2>
+              <p class="d-sub" id="dSub">华东云计算 · 研发基础架构部 · 申请人：林知行</p>
+            </div>
+            <div class="d-amt" id="dAmt">¥286,000</div>
+          </div>
+
+          <div class="budget-card">
+            <div class="b-top">
+              <span class="b-label" id="bLabel">部门预算影响（研发基础架构）</span>
+              <span class="b-pct" id="bPct">78% → 106%</span>
+            </div>
+            <div class="b-track">
+              <div class="b-used" id="bUsed" style="width:78%"></div>
+              <div class="b-add over" id="bAdd" style="width:22%"></div>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="line-table">
+              <thead>
+                <tr>
+                  <th>采购明细</th>
+                  <th class="num">数量</th>
+                  <th class="num">单价</th>
+                  <th class="num">小计</th>
+                  <th class="num">历史比价</th>
+                </tr>
+              </thead>
+              <tbody id="lineBody"></tbody>
+            </table>
+          </div>
+
+          <div class="chain-grid" id="chainGrid"></div>
+        </div>
+
+        <footer class="decision-bar">
+          <input type="text" class="inp" id="noteInp" placeholder="填写审批意见或驳回理由..." aria-label="审批意见" />
+          <button type="button" class="btn danger" id="rejectBtn">驳回退回</button>
+          <button type="button" class="btn primary" id="approveBtn">批准并流转</button>
+          <p class="toast-note" id="toastNote" aria-live="polite">预算内低风险单据支持顶部一键批量批准</p>
+        </footer>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var STATUS_LABEL = { pending: '待审批', approved: '已通过', rejected: '已驳回' };
+      var ITEMS = [
+        {
+          id: 'PR-2026-318', title: 'GPU 推理集群 Q1 扩容算力包', vendor: '华东云计算', dept: '研发基础架构', owner: '林知行',
+          amt: 286000, status: 'pending', over: true, usedPct: 78, addPct: 28,
+          lines: [
+            ['A100 节点包月算力', '2', '¥118,000', '¥236,000', '-3.8%'],
+            ['高速 NVMe 共享存储 (20TB)', '1', '¥50,000', '¥50,000', '+1.2%']
+          ],
+          steps: [['申请人提交', '已提交', 'done'], ['部门总监', '已批准', 'done'], ['财务复核', '待审批', 'cur'], ['CFO 终审', '待流转', '']]
+        },
+        {
+          id: 'PR-2026-315', title: '实验室示波器与校准探头', vendor: '苏州精密仪器', dept: '硬件测试组', owner: '陈默',
+          amt: 94500, status: 'pending', over: false, usedPct: 52, addPct: 16,
+          lines: [
+            ['四通道数字示波器', '1', '¥78,000', '¥78,000', '-5.4%'],
+            ['高压差分校准探头组', '3', '¥5,500', '¥16,500', '-1.0%']
+          ],
+          steps: [['申请人提交', '已提交', 'done'], ['部门总监', '已批准', 'done'], ['财务复核', '待审批', 'cur'], ['CFO 终审', '免签', '']]
+        },
+        {
+          id: 'PR-2026-312', title: '华东仓年度冷链干线框架', vendor: '顺丰企业专线', dept: '供应链运营', owner: '苏晚',
+          amt: 168000, status: 'pending', over: false, usedPct: 44, addPct: 21,
+          lines: [
+            ['冷链恒温干线运输配额', '12', '¥14,000', '¥168,000', '-6.1%']
+          ],
+          steps: [['申请人提交', '已提交', 'done'], ['部门总监', '已批准', 'done'], ['财务复核', '待审批', 'cur'], ['CFO 终审', '待流转', '']]
+        },
+        {
+          id: 'PR-2026-309', title: 'ISO 27001 外部渗透审计', vendor: '启明数据咨询', dept: '安全合规部', owner: '周予',
+          amt: 62000, status: 'pending', over: false, usedPct: 61, addPct: 11,
+          lines: [
+            ['年度外部黑盒渗透测试', '1', '¥42,000', '¥42,000', '0.0%'],
+            ['合规整改复测报告', '1', '¥20,000', '¥20,000', '-2.5%']
+          ],
+          steps: [['申请人提交', '已提交', 'done'], ['部门总监', '已批准', 'done'], ['财务复核', '待审批', 'cur'], ['CFO 终审', '免签', '']]
+        },
+        {
+          id: 'PR-2026-304', title: '总部办公网万兆核心交换机', vendor: '锐捷网络设备', dept: 'IT 基础运维', owner: '林知行',
+          amt: 112000, status: 'approved', over: false, usedPct: 58, addPct: 14,
+          lines: [
+            ['万兆汇聚核心交换机', '2', '¥56,000', '¥112,000', '-4.6%']
+          ],
+          steps: [['申请人提交', '已提交', 'done'], ['部门总监', '已批准', 'done'], ['财务复核', '已批准', 'done'], ['CFO 终审', '已归档', 'done']]
+        }
+      ];
+
+      var state = { filter: 'pending', q: '', selId: 'PR-2026-318' };
+
+      function fmt(n) { return '¥' + n.toLocaleString(); }
+
+      function visible() {
+        var q = state.q.trim().toLowerCase();
+        return ITEMS.filter(function (it) {
+          if (state.filter !== 'all' && it.status !== state.filter) return false;
+          if (q && (it.id + ' ' + it.title + ' ' + it.vendor + ' ' + it.dept).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+      }
+
+      function renderKpis() {
+        var pend = ITEMS.filter(function (x) { return x.status === 'pending'; });
+        var sum = pend.reduce(function (s, x) { return s + x.amt; }, 0);
+        var over = pend.filter(function (x) { return x.over; }).length;
+        document.getElementById('kpiPendingAmt').textContent = fmt(sum);
+        document.getElementById('kpiOverCount').textContent = over + ' 笔';
+      }
+
+      function renderQueue() {
+        var list = visible();
+        document.getElementById('prCount').textContent = list.length + ' 单';
+        var el = document.getElementById('queueList');
+        if (!list.length) {
+          el.innerHTML = '<div class="empty">当前筛选暂无采购单</div>';
+          return;
+        }
+        if (!list.some(function (x) { return x.id === state.selId; })) state.selId = list[0].id;
+        el.innerHTML = list.map(function (it) {
+          var badge = it.status === 'pending' && it.over
+            ? '<span class="pill over">超预算</span>'
+            : '<span class="pill ' + it.status + '">' + STATUS_LABEL[it.status] + '</span>';
+          return '<button type="button" class="pr-item kb-card-btn' + (it.id === state.selId ? ' active' : '') + '" data-id="' + it.id + '">' +
+            '<div class="pr-top"><span class="pr-id">' + it.id + '</span>' + badge + '</div>' +
+            '<div class="pr-title">' + it.title + '</div>' +
+            '<div class="pr-foot"><span>' + it.vendor + '</span><span class="pr-amt">' + fmt(it.amt) + '</span></div>' +
+          '</button>';
+        }).join('');
+        el.querySelectorAll('.pr-item').forEach(function (b) {
+          b.addEventListener('click', function () {
+            state.selId = b.getAttribute('data-id');
+            renderQueue();
+            renderDetail();
+          });
+        });
+      }
+
+      function renderDetail() {
+        var it = ITEMS.find(function (x) { return x.id === state.selId; }) || ITEMS[0];
+        if (!it) return;
+        document.getElementById('dId').textContent = it.id;
+        var badge = document.getElementById('dBadge');
+        badge.className = 'pill ' + it.status;
+        badge.textContent = STATUS_LABEL[it.status];
+        document.getElementById('dTitle').textContent = it.title;
+        document.getElementById('dSub').textContent = it.vendor + ' · ' + it.dept + ' · ' + it.owner;
+        document.getElementById('dAmt').textContent = fmt(it.amt);
+        document.getElementById('bLabel').textContent = '部门预算影响（' + it.dept + '）';
+        var afterPct = it.usedPct + it.addPct;
+        document.getElementById('bPct').textContent = it.usedPct + '% → ' + afterPct + '%';
+        document.getElementById('bUsed').style.width = Math.min(100, it.usedPct) + '%';
+        var bAdd = document.getElementById('bAdd');
+        bAdd.className = 'b-add' + (it.over ? ' over' : '');
+        bAdd.style.width = Math.max(0, Math.min(100 - it.usedPct, it.addPct)) + '%';
+
+        document.getElementById('lineBody').innerHTML = it.lines.map(function (ln) {
+          return '<tr><td>' + ln[0] + '</td><td class="num">' + ln[1] + '</td><td class="num">' + ln[2] + '</td><td class="num">' + ln[3] + '</td><td class="num">' + ln[4] + '</td></tr>';
+        }).join('');
+
+        document.getElementById('chainGrid').innerHTML = it.steps.map(function (st) {
+          return '<div class="step-box' + (st[2] ? ' ' + st[2] : '') + '"><span class="step-role">' + st[0] + '</span><span class="step-stat">' + st[1] + '</span></div>';
+        }).join('');
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.filter = b.getAttribute('data-filter');
+          document.querySelectorAll('.tab-btn').forEach(function (x) {
+            x.setAttribute('aria-selected', x === b ? 'true' : 'false');
+          });
+          renderQueue();
+          renderDetail();
+        });
+      });
+      document.getElementById('searchInput').addEventListener('input', function (e) {
+        state.q = e.target.value;
+        renderQueue();
+        renderDetail();
+      });
+      document.getElementById('approveBtn').addEventListener('click', function () {
+        var it = ITEMS.find(function (x) { return x.id === state.selId; });
+        if (!it) return;
+        it.status = 'approved';
+        it.steps[2] = ['财务复核', '已批准', 'done'];
+        it.steps[3] = ['CFO 终审', '已归档', 'done'];
+        document.getElementById('noteInp').value = '';
+        document.getElementById('toastNote').textContent = '已批准采购单 ' + it.id;
+        renderKpis();
+        renderQueue();
+        renderDetail();
+      });
+      document.getElementById('rejectBtn').addEventListener('click', function () {
+        var it = ITEMS.find(function (x) { return x.id === state.selId; });
+        if (!it) return;
+        it.status = 'rejected';
+        it.steps[2] = ['财务复核', '已驳回', ''];
+        document.getElementById('noteInp').value = '';
+        document.getElementById('toastNote').textContent = '已驳回退回采购单 ' + it.id;
+        renderKpis();
+        renderQueue();
+        renderDetail();
+      });
+      document.getElementById('batchBtn').addEventListener('click', function () {
+        var count = 0;
+        ITEMS.forEach(function (it) {
+          if (it.status === 'pending' && !it.over) {
+            it.status = 'approved';
+            it.steps[2] = ['财务复核', '已批准', 'done'];
+            it.steps[3] = ['CFO 终审', '已归档', 'done'];
+            count++;
+          }
+        });
+        document.getElementById('toastNote').textContent = '已批量批准预算内单据：' + count;
+        renderKpis();
+        renderQueue();
+        renderDetail();
+      });
+
+      renderKpis();
+      renderQueue();
+      renderDetail();
+    })();
+  </script>
+  <script src="../i18n/demo-i18n.js"></script>
+</body>
+</html>

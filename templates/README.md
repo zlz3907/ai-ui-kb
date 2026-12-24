@@ -1,6 +1,6 @@
-# 旗舰整页业务模板（`templates/` · 17 套）
+# 旗舰整页业务模板（`templates/` · 18 套）
 
-17 套具备高视觉辨识度、零 AI 塑料味的真实业务整页样板，全部通过无头 Chrome 明暗双态、WCAG 2.1 AA 焦点/动效/无障碍与 320px/373px 窄屏零溢出质检。
+18 套具备高视觉辨识度、零 AI 塑料味的真实业务整页样板，全部通过无头 Chrome 明暗双态、WCAG 2.1 AA 焦点/动效/无障碍与 320px/373px 窄屏零溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -23,3 +23,4 @@
 | **TPL-15** | `erp-power-grid-workbench.html` | **可配置渐进式 ERP 单据与筛选工作台（三档筛选引擎 + 12 模块全覆盖）**<br>Configurable Progressive ERP Power Grid & Schema-Driven Filter Workbench | `linear-minimal` | 明暗双态 | 同一套 ERP 工作台按配置在「极简（关键词+状态）」「常用（分店多选+日期口径切换）」「完整（对象按ID+三态+0值比较+复合弹窗）」三档间切换、筛选栏、列头过滤、FM-23 高级条件与业务外挂弹窗共用同一已生效条件条，且列设置完全独立于筛选状态、左右双向固定列 + 多层分组表头 (GridBand) + 逐格查档校验录入 + 跨列毛利率公式汇总 + 主从联动 + 导出打印 |
 | **TPL-16** | `ai-agent-ops-eval-console.html` | **AI Agent 编排评测与链路追踪中台**<br>AI Agent Ops, Traces & Eval Console | `linear-minimal` | 明暗双态 | 多 Agent 生产链路 Span 瀑布流追踪与延迟定位、Prompt / 模型版本回归评测矩阵与一键发布基线、AI 护栏策略命中监控与人工复核标注闭环 |
 | **TPL-17** | `customer-support-sla-inbox.html` | **企业客服工单收件箱与 SLA 响应台**<br>Customer Support Inbox & SLA Desk | `linear-minimal` | 明暗双态 | B2B SaaS 三栏客服工单收件箱与 SLA 倒计时盯盘、对外回复与内部协作备注双态编辑器及 AI 草稿填充、右侧客户 ARR 档案、优先级流转与一键升级研发宏动作 |
+| **TPL-18** | `enterprise-procurement-approval-hub.html` | **企业采购审批与预算控制中台**<br>Enterprise Procurement & Spend Approval Hub | `stripe-fintech` | 明暗双态 | B2B 企业采购申请队列与预算红线预警审批、审批前后部门预算占用率可视化对比与多级签核链、比价明细核验与一键批准/驳回实时重算待办金额 |
