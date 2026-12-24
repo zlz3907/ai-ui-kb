@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CM-17 · 算力点数充值与自动续充卡 — Credits Top-Up &amp; Auto-Recharge Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cm-17-credit-topup-auto-recharge-card",
+    "num": "CM-17",
+    "category": "h5-commerce",
+    "name": "算力点数充值与自动续充卡",
+    "en": "Credits Top-Up & Auto-Recharge Card",
+    "layout": "wide",
+    "stageBg": "#eef1f5",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-fintech",
+    "scenarios": ["AI API 平台与云厂商的 Token 算力额度预充值", "SaaS 短信、存储或流水线分钟数的自动补量策略", "企业账户余额预警阈值与月度封顶控费设置"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["在 4 档算力充值包间切换并实时刷新底部确认金额按钮", "开关自动续充规则并在三档触发阈值间点选", "点击月度封顶额度标签调整风控上限", "提交充值后即时增加当前账户余额并提示到账"],
+    "bestFor": "需要兼顾一次性预充值与自动补量控费规则的用量型计费模块",
+    "avoidWhen": "按固定席位包月订阅且无预存余额场景（建议改用 CM-1）",
+    "pairsWith": ["CM-15", "ST-09", "CM-07"],
+    "reusableParts": ["余额与预计可用天数概览 (.balance-bar)", "4 档点数充值选择卡 (.pack-grid)", "自动续充阈值与月度封顶区 (.auto-box)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef1f5);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.15), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .card {
+      width: 100%;
+      max-width: 600px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .balance-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .bal-left { min-width: 0; }
+    .bal-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .bal-value {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .bal-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .card-body { padding: 16px 20px 18px; display: grid; gap: 16px; }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .section-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    .section-hint {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .pack-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .kb-card-btn {
+      appearance: none;
+      text-align: left;
+      width: 100%;
+      min-width: 0;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      cursor: pointer;
+      display: grid;
+      gap: 4px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .kb-card-btn:hover { border-color: var(--border-strong); background: var(--hover); }
+    .kb-card-btn[aria-checked="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+    }
+    .pack-price {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .pack-pts {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .pack-bonus {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--ok-fg);
+      white-space: nowrap;
+    }
+
+    .auto-box {
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      display: grid;
+      gap: 12px;
+    }
+    .auto-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .auto-copy { min-width: 0; }
+    .auto-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .auto-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .switch {
+      appearance: none;
+      position: relative;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 150ms ease, background 150ms ease;
+    }
+    .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+    .switch[aria-checked="true"]::after { transform: translateX(16px); background: #ffffff; }
+    html[data-theme="dark"] .switch[aria-checked="true"]::after { background: #090b10; }
+
+    .rule-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      transition: opacity 150ms ease;
+    }
+    .rule-grid[data-disabled="true"] { opacity: 0.48; pointer-events: none; }
+    .rule-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .opt-pill {
+      appearance: none;
+      height: 29px;
+      padding: 0 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .opt-pill[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+    }
+    .foot-note {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .foot-note[data-ok="true"] { color: var(--ok-fg); font-weight: 600; }
+
+    .cta-btn {
+      appearance: none;
+      height: 38px;
+      padding: 0 16px;
+      border-radius: 9px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      transition: opacity 140ms ease;
+    }
+    html[data-theme="dark"] .cta-btn { color: #090b10; }
+    .cta-btn:hover { opacity: 0.92; }
+
+    @media (max-width: 560px) {
+      .pack-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .rule-grid { grid-template-columns: minmax(0, 1fr); }
+      .card-foot { flex-wrap: wrap; }
+      .cta-btn { width: 100%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card" aria-label="算力点数充值与自动续充设置">
+    <header class="balance-bar">
+      <div class="bal-left">
+        <div class="bal-label">当前算力余额</div>
+        <div class="bal-value" id="balanceVal">¥420.00</div>
+      </div>
+      <div class="bal-badge" id="daysBadge">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8Z"/></svg>
+        <span id="daysText">约可用 14 天</span>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <section aria-label="选择充值金额">
+        <div class="section-head">
+          <div class="section-title">单次充值包</div>
+          <div class="section-hint">支持对公转账与企业卡</div>
+        </div>
+        <div class="pack-grid" role="radiogroup" aria-label="算力充值金额档位">
+          <button type="button" class="kb-card-btn" role="radio" data-amount="100" aria-checked="false">
+            <span class="pack-price">¥100</span>
+            <span class="pack-pts">100 万点</span>
+            <span class="pack-bonus">标准价</span>
+          </button>
+          <button type="button" class="kb-card-btn" role="radio" data-amount="300" aria-checked="true">
+            <span class="pack-price">¥300</span>
+            <span class="pack-pts">315 万点</span>
+            <span class="pack-bonus">赠 5%</span>
+          </button>
+          <button type="button" class="kb-card-btn" role="radio" data-amount="800" aria-checked="false">
+            <span class="pack-price">¥800</span>
+            <span class="pack-pts">880 万点</span>
+            <span class="pack-bonus">赠 10%</span>
+          </button>
+          <button type="button" class="kb-card-btn" role="radio" data-amount="2000" aria-checked="false">
+            <span class="pack-price">¥2,000</span>
+            <span class="pack-pts">2,300 万点</span>
+            <span class="pack-bonus">赠 15%</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="auto-box" aria-label="自动续充策略">
+        <div class="auto-head">
+          <div class="auto-copy">
+            <div class="auto-title">自动续充防断流</div>
+            <div class="auto-sub">余额低于阈值时自动扣款补充所选充值包</div>
+          </div>
+          <button type="button" class="switch" role="switch" id="autoSwitch" aria-checked="true" aria-label="开启自动续充防断流"></button>
+        </div>
+
+        <div class="rule-grid" id="ruleGrid" data-disabled="false">
+          <div>
+            <div class="rule-label">触发阈值</div>
+            <div class="pill-row" role="group" aria-label="选择自动续充触发阈值">
+              <button type="button" class="opt-pill" data-threshold="50" aria-pressed="false">¥50</button>
+              <button type="button" class="opt-pill" data-threshold="100" aria-pressed="true">¥100</button>
+              <button type="button" class="opt-pill" data-threshold="200" aria-pressed="false">¥200</button>
+            </div>
+          </div>
+          <div>
+            <div class="rule-label">月度扣款封顶</div>
+            <div class="pill-row" role="group" aria-label="选择月度自动续充封顶金额">
+              <button type="button" class="opt-pill" data-cap="1000" aria-pressed="false">¥1,000</button>
+              <button type="button" class="opt-pill" data-cap="3000" aria-pressed="true">¥3,000</button>
+              <button type="button" class="opt-pill" data-cap="5000" aria-pressed="false">¥5,000</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <footer class="card-foot">
+      <div class="foot-note" id="footNote" role="status" aria-live="polite">尾号 4821 · 增值税专票月结</div>
+      <button type="button" class="cta-btn" id="confirmBtn">确认充值 ¥300</button>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      let balance = 420;
+      let amount = 300;
+      let autoOn = true;
+      let threshold = 100;
+      let cap = 3000;
+
+      const balanceVal = document.getElementById('balanceVal');
+      const daysText = document.getElementById('daysText');
+      const autoSwitch = document.getElementById('autoSwitch');
+      const ruleGrid = document.getElementById('ruleGrid');
+      const footNote = document.getElementById('footNote');
+      const confirmBtn = document.getElementById('confirmBtn');
+      const packBtns = Array.from(document.querySelectorAll('.kb-card-btn[data-amount]'));
+      const thrBtns = Array.from(document.querySelectorAll('.opt-pill[data-threshold]'));
+      const capBtns = Array.from(document.querySelectorAll('.opt-pill[data-cap]'));
+
+      function fmtMoney(n) {
+        return `¥${n.toLocaleString('en-US')}`;
+      }
+
+      function render() {
+        balanceVal.textContent = `¥${balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        const estDays = Math.max(1, Math.round(balance / 30));
+        daysText.textContent = `约可用 ${estDays} 天`;
+        packBtns.forEach((b) => b.setAttribute('aria-checked', String(Number(b.dataset.amount) === amount)));
+        thrBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.threshold) === threshold)));
+        capBtns.forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.cap) === cap)));
+        autoSwitch.setAttribute('aria-checked', String(autoOn));
+        ruleGrid.dataset.disabled = String(!autoOn);
+        confirmBtn.textContent = `确认充值 ${fmtMoney(amount)}`;
+      }
+
+      packBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          amount = Number(b.dataset.amount);
+          footNote.dataset.ok = 'false';
+          footNote.textContent = '尾号 4821 · 增值税专票月结';
+          render();
+        });
+      });
+
+      autoSwitch.addEventListener('click', () => {
+        autoOn = !autoOn;
+        footNote.dataset.ok = 'true';
+        footNote.textContent = autoOn ? '已开启自动续充策略' : '已暂停自动续充';
+        render();
+      });
+
+      thrBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          threshold = Number(b.dataset.threshold);
+          footNote.dataset.ok = 'false';
+          footNote.textContent = `低于 ¥${threshold} 自动触发`;
+          render();
+        });
+      });
+
+      capBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          cap = Number(b.dataset.cap);
+          footNote.dataset.ok = 'false';
+          footNote.textContent = `月度封顶 ${fmtMoney(cap)}`;
+          render();
+        });
+      });
+
+      confirmBtn.addEventListener('click', () => {
+        balance += amount;
+        footNote.dataset.ok = 'true';
+        footNote.textContent = `充值成功，已增加 ${fmtMoney(amount)}`;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

@@ -9,7 +9,7 @@
 
 [中文文档](./README.md) · [Browse demos](https://zlz3907.github.io/ai-ui-kb/?lang=en#overview) · [Agent Skill](./skills/ai-ui-kb/SKILL.md) · [llms.txt](./llms.txt) · [Brand guidelines](./TRADEMARKS.md)
 
-**Give your coding agent a working example and a test it can run.** Pick from 243 component demos and 20 full-page templates. Inspect the HTML or adapt the logic to your existing app.
+**Give your coding agent a working example and a test it can run.** Pick from 247 component demos and 20 full-page templates. Inspect the HTML or adapt the logic to your existing app.
 
 ### Try it in your browser — find four out-of-stock items
 
@@ -26,7 +26,7 @@ Copy this prompt into a coding agent with GitHub access
 ---
 
 ## Key Highlights
-- **263 running examples** across 13 component categories and 20 full-page templates. Most support light and dark themes. Some dashboards use a fixed dark theme.
+- **267 running examples** across 13 component categories and 20 full-page templates. Most support light and dark themes. Some dashboards use a fixed dark theme.
 - **5-Dimension Controlled Taxonomy**: Every demo in [`registry.json`](./registry.json) is tagged by **`industries` (8)** × **`audiences` (5)** × **`platforms` (4)** × **`density` (3)** × **`aesthetics` (8)**, plus `bestFor`, `avoidWhen`, `pairsWith`, and `reusableParts`.
 - **DevExpress-Grade Modern ERP Suite**: High-density enterprise benchmarks including **`TPL-15`** (ERP Power Grid Workbench), **`DV-25`** (N-level drag-to-group, cell merge, inline edit & dynamic `SUM/AVG/COUNT/MAX/MIN` summary grid), **`DV-26`** (compact accounting/category tree), and **`FM-23`** (16-operator recursive tree Filter Editor).
 - **W3C DTCG 2025.10 Tokens + Headless Ecosystem Standards**: Strict [W3C DTCG 2025.10](https://www.designtokens.org/tr/2025.10/format/) 3-tier `--kb-*` tokens ([`tokens/design-tokens.json`](./tokens/design-tokens.json) compiled via `npm run tokens` into [`tokens/tokens.css`](./tokens/tokens.css)) paired with curated headless engine standards (`TanStack Table v8`, `vxe-table v4`, `AG Grid Enterprise`, `Reka UI / Radix`, `Zod`, `Tabler / Lucide / Phosphor Icons`).
@@ -34,7 +34,7 @@ Copy this prompt into a coding agent with GitHub access
 
 ---
 
-## Catalog Overview (263 Demos)
+## Catalog Overview (267 Demos)
 
 | Prefix | Category | Count | Signature Benchmarks |
 | :---: | --- | ---: | --- |
@@ -45,12 +45,12 @@ Copy this prompt into a coding agent with GitHub access
 | **`CD`** | **Visual Style Cards** (`components/h5-cards/`) | **17** | Glassmorphism, Editorial Magazine, Soft Bento, Tactile Ceramic, Ticket Stub, Obsidian Gold VIP, Neo-Brutalist, Pricing Switcher, KPI Spark Strip, Virtual Card, Changelog, SaaS Landing Hero (`CD-15`), Comparison & FAQ (`CD-16`), Executive OKR Card (`CD-17`) |
 | **`NV`** | **Navigation & Layout** (`components/h5-navigation/`) | **17** | Floating Safe Dock, Scroll-Reveal Header, Capsule TabBar, Linear Collapsible Rail, Overflow Breadcrumbs, Approval Stepper, Resizable Split Pane, Multi-Tab Bar (`NV-13`), Settings Shell (`NV-14`), Mega Menu (`NV-15`), Docs Reader (`NV-16`), Context View Header (`NV-17`) |
 | **`ST`** | **States, Auth & Admin** (`components/h5-states/`) | **17** | Empty States, Editorial 403/404/500, Skeleton Pack, Passkey/SSO Auth, Audit Trail Feed, RBAC Matrix, API Key Vault, Webhook Inspector, Detail Header (`ST-13`), Notification Matrix (`ST-14`), Service Status Page (`ST-15`), Active Sessions & Devices (`ST-16`), Feature Flags Console (`ST-17`) |
-| **`CM`** | **Commerce & Billing** (`components/h5-commerce/`) | **16** | Seat Pricing Calculator, Proration Diff, Stripe Checkout, Fulfillment Tracker, Multi-Currency FX Wallet, Swiss Tax Invoice, Tiered Rate Card, Refund Resolver, A4 Invoice (`CM-13`), SKU Matrix (`CM-14`), Billing History (`CM-15`), Quote Sign-Off (`CM-16`) |
-| **`CT`** | **Buttons & Controls** (`components/h5-controls/`) | **16** | Shimmer/Morph CTA, Hold-to-Confirm & Split Button, Dual-Range Histogram Slider, Braun Rotary Dial, Speed Dial FAB, Shortcut Keycap Bar, NPS Bar, Destructive Typed Confirm, Inline Audio Waveform Player (`CT-15`), Appearance & Density Panel (`CT-16`) |
-| **`OV`** | **Overlays & Feedback** (`components/h5-overlays/`) | **16** | Draggable Bottom Sheet, Dual-Theme Glass Action Sheet, Dynamic Island Toast, Context Menu, Sonner Stacked Toasts, Spotlight Onboarding Tour, Inspector Drawer, Notification Center, Form & Confirm Modal (`OV-13`), Lightbox (`OV-14`), Global Spotlight (`OV-15`), Batch Export Progress Modal (`OV-16`) |
+| **`CM`** | **Commerce & Billing** (`components/h5-commerce/`) | **17** | Seat Pricing Calculator, Proration Diff, Stripe Checkout, Fulfillment Tracker, Multi-Currency FX Wallet, Swiss Tax Invoice, Tiered Rate Card, Refund Resolver, A4 Invoice (`CM-13`), SKU Matrix (`CM-14`), Billing History (`CM-15`), Quote Sign-Off (`CM-16`), Credits Top-Up & Auto-Recharge (`CM-17`) |
+| **`CT`** | **Buttons & Controls** (`components/h5-controls/`) | **17** | Shimmer/Morph CTA, Hold-to-Confirm & Split Button, Dual-Range Histogram Slider, Braun Rotary Dial, Speed Dial FAB, Shortcut Keycap Bar, NPS Bar, Destructive Typed Confirm, Inline Audio Waveform Player (`CT-15`), Appearance & Density Panel (`CT-16`), Canvas Zoom & Tool Dock (`CT-17`) |
+| **`OV`** | **Overlays & Feedback** (`components/h5-overlays/`) | **17** | Draggable Bottom Sheet, Dual-Theme Glass Action Sheet, Dynamic Island Toast, Context Menu, Sonner Stacked Toasts, Spotlight Onboarding Tour, Inspector Drawer, Notification Center, Form & Confirm Modal (`OV-13`), Lightbox (`OV-14`), Global Spotlight (`OV-15`), Batch Export Progress Modal (`OV-16`), Share & Link Permissions (`OV-17`) |
 | **`MB`** | **Mobile H5 Native** (`components/h5-mobile/`) | **16** | Swipeable Card Deck, iOS Action Sheet, A–Z Indexed Contacts, Floating Dock TabBar, Voice Waveform Bubble, 6-Digit PIN Keypad, Filter Drawer, Wheel Picker (`MB-11`), Approval Sign-Off (`MB-12`), Photo Grid Uploader (`MB-13`), Field Check-In (`MB-14`), Live Delivery Tracker (`MB-15`), Expense Receipt Card (`MB-16`) |
 | **`ED`** | **Editors & Code Canvas** (`components/h5-editors/`) | **16** | Markdown Split Editor, Code Block Tabs/Diff, JSON Tree Inspector, SQL Workbench, Formula Builder, Workflow Node Canvas, Inline Comments, CSV Column Mapper, Regex Tester, Slash Block Editor, JSON Schema, REST API Playground (`ED-13`), Env & Secrets Editor (`ED-14`), Cron Expression Builder (`ED-15`), Webhook Signature Tester (`ED-16`) |
-| **`CL`** | **Collab & Workflows** (`components/h5-collab/`) | **16** | Compact Kanban Board, Weekly Schedule, Chat Thread, Meeting Action Extractor, OKR Tree, Team Poll, Approval Inbox, Asset Vault, Issue Triage, Standup, Workload Matrix, Upvote Roadmap, Doc Version History (`CL-13`), On-Call Rotation (`CL-14`), Release Notes Publisher (`CL-15`), Meeting Time-Slot Poll (`CL-16`) |
+| **`CL`** | **Collab & Workflows** (`components/h5-collab/`) | **17** | Compact Kanban Board, Weekly Schedule, Chat Thread, Meeting Action Extractor, OKR Tree, Team Poll, Approval Inbox, Asset Vault, Issue Triage, Standup, Workload Matrix, Upvote Roadmap, Doc Version History (`CL-13`), On-Call Rotation (`CL-14`), Release Notes Publisher (`CL-15`), Meeting Time-Slot Poll (`CL-16`), Launch Readiness Checklist (`CL-17`) |
 | **`TPL`** | **Flagship Full-Page Blueprints** (`templates/`) | **20** | Fey Financial Terminal (`TPL-1`), Braun × TE Industrial Cockpit (`TPL-2`), Swiss Editorial BI Sandbox (`TPL-3`), Apple Spatial Bento (`TPL-4`), Linear Sprint (`TPL-5`), Stripe Billing (`TPL-6`), Vercel Observability (`TPL-7`), Attio CRM (`TPL-8`), SRE War Room (`TPL-9`), Mercury Treasury (`TPL-10`), Notion Wiki (`TPL-11`), Grafana Explorer (`TPL-12`), PostHog Analytics (`TPL-13`), Raycast AI Hub (`TPL-14`), Modern ERP Power Grid Workbench (`TPL-15`), AI Agent Ops & Eval Console (`TPL-16`), Customer Support Inbox & SLA Desk (`TPL-17`), Enterprise Procurement & Spend Approval Hub (`TPL-18`), Enterprise IAM, SSO & Compliance Center (`TPL-19`), Recruiting Pipeline & Interview Scorecard Desk (`TPL-20`) |
 
 ---

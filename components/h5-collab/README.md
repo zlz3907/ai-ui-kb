@@ -1,6 +1,6 @@
-# 协同办公与看板组件库（`components/h5-collab/` · 16 套）
+# 协同办公与看板组件库（`components/h5-collab/` · 17 套）
 
-本目录收录 **16 套零依赖单文件 Collab & Workflows 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **17 套零依赖单文件 Collab & Workflows 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -22,3 +22,4 @@
 | **CL-14** | `14-oncall-rotation-escalation-schedule.html` | **团队值班轮换与告警升级排班表**<br>On-Call Rotation & Escalation Schedule | `linear-minimal` | 明暗双态 | SRE 与平台研发团队周值班轮换排班、临时换班与紧急测试寻呼演练、多级告警未响应自动升级策略展示 | 点击「临时换班」一键互换今日主值班与备班人员、点击排班表任意日期槽位轮换当班负责人 |
 | **CL-15** | `15-release-notes-changelog-publisher.html` | **版本更新日志与发布卡片**<br>Release Notes & Changelog Publisher | `linear-minimal` | 明暗双态 | SaaS 产品版本更新日志与客户公告发布、研发团队 Sprint 发版说明整理与归档、面向外部订阅者的 Markdown 变更记录推送 | 左侧版本时间线切换 v2.8.0 / v2.7.4 / v2.7.0、按全部 / 新增 / 优化 / 修复标签筛选变更条目 |
 | **CL-16** | `16-meeting-rsvp-time-slot-poll.html` | **多人会议时间投票与时段锁定卡**<br>Meeting Time-Slot Poll & Lock Card | `linear-minimal` | 明暗双态 | 跨部门评审会候选时间投票与最佳时段推荐、协同办公日程冲突协调与最终会议锁定、项目周会全员 RSVP 出勤率矩阵 | 点击「你的投票」行内任意时段在可行 / 待定 / 不可行间循环切换、实时重算每列参会得分并自动高亮推荐最佳时段 |
+| **CL-17** | `17-milestone-launch-readiness-checklist.html` | **发布就绪度与跨团队签核清单**<br>Launch Readiness & Sign-Off Checklist | `linear-minimal` | 明暗双态 | 大版本上线前的研发、测试、安全与合规联合签核门禁、产品 Go/No-Go 评审会实时追踪各职能完成度、灰度放量前的回滚预案、监控告警与文档验收 | 点击任一检查项在待签核与已签核状态间切换并实时更新进度条、在全部、待签核与已签核三组筛选标签间快速定位阻塞项 |
