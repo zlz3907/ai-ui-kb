@@ -1,12 +1,12 @@
 /**
- * ai-ui-kb Zero-Dependency Bilingual Presentation Engine for All 212 Demos (zh / en)
+ * ai-ui-kb Zero-Dependency Multi-Locale Presentation Engine for All Demos (8 Locales)
  *
  * Features:
  * - Zero interference with native demo JS logic/state machines
  * - Works both standalone (?lang=en / localStorage['ai-ui-kb-lang']) and embedded in index.html iframes
  * - Live zero-reload switching via postMessage({ type: 'ai-ui-kb-lang', lang })
  * - 3-tier translation: Exact hash -> Auto numeric template -> Delimiter/phrase fallback
- * - Instant lossless Chinese restoration via WeakMap when toggling EN -> ZH
+ * - Instant lossless Chinese restoration via WeakMap when toggling back to ZH
  * - 0 KB fetch overhead in default Chinese mode
  */
 (function (global) {
