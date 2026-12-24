@@ -173,26 +173,43 @@ const chrome = spawn(chromeBin, [
   '--headless=new',
   '--disable-gpu',
   '--no-sandbox',
+  '--no-first-run',
+  '--no-default-browser-check',
   `--user-data-dir=${profileDir}`,
   `--remote-debugging-port=${cdpPort}`,
   '--window-size=1280,800',
   'about:blank'
-], { stdio: 'ignore' });
+], { stdio: ['ignore', 'ignore', 'pipe'] });
+
+let stderrBuf = '';
+let chromeExited = false;
+let devtoolsReady = false;
+chrome.stderr.on('data', (chunk) => {
+  const txt = String(chunk);
+  if (stderrBuf.length < 4096) stderrBuf += txt;
+  if (/DevTools listening on ws:\/\//.test(txt)) devtoolsReady = true;
+});
+chrome.on('exit', () => { chromeExited = true; });
 
 const WORKERS = Math.min(6, tasks.length);
 const clients = [];
 
 try {
-  // Wait for CDP endpoint
+  // Wait for CDP endpoint (stderr signal + fallback polling)
   let ready = false;
-  for (let i = 0; i < 50; i++) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
-      if (res.ok) { ready = true; break; }
-    } catch {}
-    await new Promise((r) => setTimeout(r, 120));
+  for (let i = 0; i < 60; i++) {
+    if (chromeExited) break;
+    if (devtoolsReady || i % 2 === 1) {
+      try {
+        const res = await fetch(`http://127.0.0.1:${cdpPort}/json/list`);
+        if (res.ok) { ready = true; break; }
+      } catch {}
+    }
+    await new Promise((r) => setTimeout(r, 250));
   }
-  if (!ready) throw new Error('Chrome CDP failed to start');
+  if (!ready) {
+    throw new Error(`Chrome CDP failed to start${stderrBuf ? `:\n${stderrBuf.trim()}` : ''}`);
+  }
 
   const initialTabs = await (await fetch(`http://127.0.0.1:${cdpPort}/json/list`)).json();
   const wsUrls = initialTabs.filter((t) => t.type === 'page' && t.webSocketDebuggerUrl).map((t) => t.webSocketDebuggerUrl);

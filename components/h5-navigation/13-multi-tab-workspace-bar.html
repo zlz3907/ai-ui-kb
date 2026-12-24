@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>NV-13 · 多页签工作台标签栏 — Multi-Tab Workspace Bar | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "nv-13-multi-tab-workspace-bar",
+    "num": "NV-13",
+    "category": "h5-navigation",
+    "name": "多页签工作台标签栏（Multi-Tab Workspace）",
+    "en": "Multi-Tab Workspace Bar",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["ERP / 中后台多开页面工作台", "财务与订单多单据并行核对", "高密度 B 端运营控制台"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-surface-hover","--kb-shadow-sm","--kb-shadow-lg","--kb-font-sans","--kb-font-mono","--kb-ease-spring-snappy"],
+    "interactions": ["固定首页签与可关闭多页签自由切换及新建", "未保存编辑态圆点标记与单据刷新动画", "右键与动作菜单支持固定、关闭当前/其他/右侧/全部", "溢出页签快捷下拉检索与一键复位默认工作区"],
+    "bestFor": "需要同时打开多个列表、详情与表单并频繁来回核对的 ERP、CRM 与企业中后台系统",
+    "avoidWhen": "单任务线性流程或页面层级少于 3 层的轻量展示型站点",
+    "pairsWith": ["NV-4", "DV-25", "OV-13"],
+    "reusableParts": ["固定/可关闭多页签轨道（.tab-strip）", "右键与点击式页签上下文菜单（.tab-menu）", "页签溢出汇总下拉器与未保存红点标记"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --strip-bg: #eef1f6;
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.10));
+      --ok: var(--kb-status-success-fg, #059669);
+      --ok-soft: var(--kb-status-success-soft, rgba(5, 150, 105, 0.11));
+      --warn: var(--kb-status-warning-fg, #d97706);
+      --warn-soft: var(--kb-status-warning-soft, rgba(217, 119, 6, 0.12));
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.05));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.06));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.16), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+      --ease: var(--kb-ease-spring-snappy, cubic-bezier(0.22, 1, 0.36, 1));
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #121620);
+      --strip-bg: #0c1017;
+      --subtle: var(--kb-card-subtle, #181e2c);
+      --ink: var(--kb-text, #f3f4f6);
+      --ink-2: var(--kb-text-secondary, #b4bccb);
+      --muted: var(--kb-text-muted, #7c8599);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --ok: var(--kb-status-success-fg, #34d399);
+      --ok-soft: var(--kb-status-success-soft, rgba(52, 211, 153, 0.14));
+      --warn: var(--kb-status-warning-fg, #fbbf24);
+      --warn-soft: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.06));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.45));
+      --shadow: var(--kb-shadow-lg, 0 24px 56px -24px rgba(0, 0, 0, 0.72));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 960px;
+      position: relative;
+    }
+
+    .ws-shell {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-height: 440px;
+    }
+
+    /* Multi-Tab Chrome Strip */
+    .tabbar {
+      display: flex;
+      align-items: flex-end;
+      gap: 6px;
+      padding: 8px 10px 0;
+      background: var(--strip-bg);
+      border-bottom: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .tab-track {
+      flex: 1 1 0%;
+      min-width: 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 4px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      padding-bottom: 0;
+    }
+    .tab-track::-webkit-scrollbar { display: none; }
+
+    .ws-tab {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 36px;
+      padding: 0 10px 0 12px;
+      border: 1px solid transparent;
+      border-bottom: none;
+      border-radius: 9px 9px 0 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 550;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-bottom: -1px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+
+    .ws-tab.is-pinned {
+      padding-right: 12px;
+    }
+
+    .ws-tab:hover {
+      background: var(--hover);
+      color: var(--ink);
+    }
+
+    .ws-tab.active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 650;
+      border-color: var(--border);
+      border-bottom: 1px solid var(--surface);
+      box-shadow: 0 -1px 0 rgba(15, 23, 42, 0.02);
+      z-index: 2;
+    }
+
+    .ws-tab.active::before {
+      content: "";
+      position: absolute;
+      left: 10px;
+      right: 10px;
+      top: 0;
+      height: 2px;
+      border-radius: 0 0 2px 2px;
+      background: var(--accent);
+    }
+
+    .tab-pin-ico {
+      width: 12px;
+      height: 12px;
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+    .ws-tab.active .tab-pin-ico { color: var(--accent); }
+
+    .tab-title {
+      white-space: nowrap;
+    }
+
+    .tab-dirty-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--warn);
+      flex-shrink: 0;
+    }
+
+    .tab-close {
+      display: inline-grid;
+      place-items: center;
+      width: 18px;
+      height: 18px;
+      border-radius: 5px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1;
+      flex-shrink: 0;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .tab-close:hover {
+      background: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .tabbar-tools {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+      background: var(--hover);
+    }
+
+    /* Workspace Header */
+    .pane-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .pane-head-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1 1 180px;
+    }
+
+    .route-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .pane-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+
+    .dirty-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--warn-soft);
+      color: var(--warn);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .dirty-pill[hidden] { display: none; }
+
+    .pane-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .pill-btn {
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .pill-btn:hover {
+      background: var(--hover);
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+
+    .pill-btn.primary {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: transparent;
+    }
+
+    .pill-btn.primary:hover { opacity: 0.9; }
+
+    /* Workspace Body */
+    .pane-body {
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      flex: 1;
+      min-width: 0;
+      transition: opacity 180ms ease;
+    }
+
+    .pane-body.is-refreshing {
+      opacity: 0.45;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .kpi-card {
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      min-width: 0;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--muted);
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-val {
+      margin-top: 5px;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+
+    .kpi-sub {
+      margin-top: 2px;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-variant-numeric: tabular-nums;
+      color: var(--ok);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .record-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+
+    .record-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .record-row:last-child { border-bottom: none; }
+    .record-row:hover { background: var(--hover); }
+
+    .rec-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .rec-code {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .rec-text {
+      color: var(--ink);
+      font-weight: 500;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .rec-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--subtle);
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .rec-badge.ok { background: var(--ok-soft); color: var(--ok); }
+    .rec-badge.warn { background: var(--warn-soft); color: var(--warn); }
+    .rec-badge.info { background: var(--accent-soft); color: var(--accent); }
+
+    /* Context & Reopen Menus */
+    .tab-menu {
+      position: absolute;
+      top: 46px;
+      right: 10px;
+      z-index: 40;
+      min-width: 176px;
+      padding: 5px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tab-menu[hidden] { display: none; }
+
+    .menu-head {
+      padding: 5px 8px 4px;
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+
+    .menu-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 9px;
+      border: none;
+      border-radius: 7px;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 120ms ease, color 120ms ease;
+    }
+
+    .menu-item:hover:not(:disabled) {
+      background: var(--hover);
+      color: var(--ink);
+    }
+
+    .menu-item:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .menu-item.danger:hover:not(:disabled) {
+      color: #dc2626;
+      background: rgba(220, 38, 38, 0.08);
+    }
+
+    .menu-sep {
+      height: 1px;
+      background: var(--border);
+      margin: 2px 4px;
+    }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 560px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+      .pane-head { padding: 12px 14px; }
+      .pane-body { padding: 14px; }
+      .rec-code { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .ws-tab, .pane-body, .pill-btn, .tool-btn { transition: none !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <div class="ws-shell" id="wsShell">
+      <div class="tabbar">
+        <div class="tab-track" id="tabTrack" role="tablist" aria-label="已打开工作台页签"></div>
+        <div class="tabbar-tools">
+          <button type="button" class="tool-btn" id="addTabBtn" aria-label="新建或恢复页签" title="新建或恢复页签" aria-haspopup="menu" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+          </button>
+          <button type="button" class="tool-btn" id="tabActionsBtn" aria-label="页签批量操作" title="页签批量操作" aria-haspopup="menu" aria-expanded="false">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="5" cy="12" r="1.4" fill="currentColor"></circle>
+              <circle cx="12" cy="12" r="1.4" fill="currentColor"></circle>
+              <circle cx="19" cy="12" r="1.4" fill="currentColor"></circle>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Add / Reopen Tab Menu -->
+      <div class="tab-menu" id="addTabMenu" role="menu" hidden>
+        <div class="menu-head">新建或恢复视图</div>
+        <div id="addTabList"></div>
+      </div>
+
+      <!-- Context / Bulk Tab Menu -->
+      <div class="tab-menu" id="tabContextMenu" role="menu" hidden>
+        <button type="button" class="menu-item" id="ctxRefreshBtn">刷新当前页</button>
+        <button type="button" class="menu-item" id="ctxPinBtn">固定页签</button>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-item" id="ctxCloseCurBtn">关闭当前</button>
+        <button type="button" class="menu-item" id="ctxCloseOthersBtn">关闭其他</button>
+        <button type="button" class="menu-item" id="ctxCloseRightBtn">关闭右侧</button>
+        <div class="menu-sep"></div>
+        <button type="button" class="menu-item danger" id="ctxResetBtn">恢复默认页签</button>
+      </div>
+
+      <header class="pane-head">
+        <div class="pane-head-left">
+          <span class="route-badge" id="routeBadge">/home</span>
+          <h1 class="pane-title" id="paneTitle">工作台总览</h1>
+          <span class="dirty-pill" id="dirtyPill" hidden>未保存</span>
+        </div>
+        <div class="pane-actions">
+          <button type="button" class="pill-btn" id="toggleDirtyBtn">模拟编辑</button>
+          <button type="button" class="pill-btn primary" id="refreshPaneBtn">刷新视图</button>
+        </div>
+      </header>
+
+      <section class="pane-body" id="paneBody" aria-live="polite"></section>
+    </div>
+
+    <p class="hint">点击页签切换、右键或点「⋯」批量关闭/固定，橙点标识未保存编辑态，支持「+」恢复已关闭视图</p>
+  </main>
+
+  <script>
+    (function () {
+      var CATALOG = {
+        home: {
+          title: '工作台总览',
+          path: '/home',
+          kpis: [
+            { label: '待处理单据', val: '18', sub: '含 3 条加急' },
+            { label: '本月回款率', val: '94.2%', sub: '+3.1% 环比' },
+            { label: '活跃协同页', val: '4', sub: '支持并排核对' }
+          ],
+          rows: [
+            { code: 'ORD-2409', text: '华东制造二期年度框架合同待终审', badge: '加急', tone: 'warn' },
+            { code: 'FIN-1182', text: '12 月客户对账单已自动完成 98% 勾稽', badge: '已就绪', tone: 'ok' },
+            { code: 'CRM-5031', text: '新增 6 条重点商机已分配至区域总监', badge: '进行中', tone: 'info' }
+          ]
+        },
+        orders: {
+          title: '订单台账',
+          path: '/orders',
+          kpis: [
+            { label: '今日新签', val: '42', sub: '金额 ¥684K' },
+            { label: '待出库', val: '11', sub: '准时率 99%' },
+            { label: '异常拦截', val: '1', sub: '风控核验中' }
+          ],
+          rows: [
+            { code: 'SO-88412', text: '星曜智能 · 企业版 120 席位续费单', badge: '已确认', tone: 'ok' },
+            { code: 'SO-88411', text: '远景能源 · 边缘网关定制批次采购', badge: '待发货', tone: 'info' },
+            { code: 'SO-88408', text: '青川医疗 · 医疗合规插件增量增购', badge: '核价中', tone: 'warn' }
+          ]
+        },
+        customers: {
+          title: '客户档案',
+          path: '/customers',
+          kpis: [
+            { label: '活跃大客', val: '128', sub: '留存 96.4%' },
+            { label: '本月续约', val: '14', sub: '11 家已签' },
+            { label: '健康度预警', val: '2', sub: '待回访跟进' }
+          ],
+          rows: [
+            { code: 'CUS-310', text: '北辰物流集团 · 华北核心战略客户', badge: '健康', tone: 'ok' },
+            { code: 'CUS-298', text: '华信数科 · Q1 续费方案已提交法务', badge: '跟进中', tone: 'info' },
+            { code: 'CUS-244', text: '江淮智造 · 近 14 日调用量下滑 22%', badge: '预警', tone: 'warn' }
+          ]
+        },
+        reconcile: {
+          title: '财务对账',
+          path: '/finance/reconcile',
+          kpis: [
+            { label: '待勾稽金额', val: '¥128K', sub: '3 笔尾差' },
+            { label: '已核销笔数', val: '316', sub: '自动匹配 94%' },
+            { label: '会计期间', val: '2026-12', sub: '关账倒计时 5 天' }
+          ],
+          rows: [
+            { code: 'REC-709', text: '招行基本户 · 尾差 ¥12.40 待手动调整', badge: '未保存', tone: 'warn' },
+            { code: 'REC-705', text: '微信企业付款批次回执校验完成', badge: '已平衡', tone: 'ok' },
+            { code: 'REC-701', text: '跨境美元结算单汇率差异自动归集', badge: '复核中', tone: 'info' }
+          ]
+        },
+        approvals: {
+          title: '审批中心',
+          path: '/approvals',
+          kpis: [
+            { label: '待我审批', val: '5', sub: '平均耗时 26m' },
+            { label: '已办结', val: '89', sub: '本周累计' },
+            { label: '超时提醒', val: '0', sub: 'SLA 100%' }
+          ],
+          rows: [
+            { code: 'APR-441', text: '苏清河 提交 Q1 GPU 算力扩容预算申请', badge: '待签核', tone: 'warn' },
+            { code: 'APR-438', text: '林知遥 申请开通生产数据库只读审计权限', badge: '已通过', tone: 'ok' },
+            { code: 'APR-435', text: '陈致远 提交边缘节点灰度变更审批单', badge: '流转中', tone: 'info' }
+          ]
+        },
+        procurement: {
+          title: '采购单据',
+          path: '/procurement',
+          kpis: [
+            { label: '在途采购', val: '9', sub: '预计 3 日到货' },
+            { label: '合格率', val: '99.2%', sub: 'Q4 均值' },
+            { label: '预算结余', val: '¥410K', sub: '进度可控' }
+          ],
+          rows: [
+            { code: 'PO-1924', text: 'H100 节点备件采购批次 #04', badge: '运输中', tone: 'info' },
+            { code: 'PO-1921', text: '华东机房双路电源模块验收单', badge: '已入库', tone: 'ok' }
+          ]
+        },
+        inventory: {
+          title: '库存流水',
+          path: '/inventory',
+          kpis: [
+            { label: 'SKU 总数', val: '1,420', sub: '98% 充足' },
+            { label: '低库存预警', val: '6', sub: '需补货' },
+            { label: '今日周转', val: '74', sub: '出入库正常' }
+          ],
+          rows: [
+            { code: 'INV-883', text: '工业温湿度传感器 S-20 出库 120 件', badge: '已完成', tone: 'ok' },
+            { code: 'INV-879', text: '安全网关硬件 T-8 低于安全库存线', badge: '预警', tone: 'warn' }
+          ]
+        },
+        audit: {
+          title: '权限审计',
+          path: '/security/audit',
+          kpis: [
+            { label: '今日日志', val: '1,092', sub: '全量签名' },
+            { label: '异常拦截', val: '2', sub: '已自动限流' },
+            { label: '合规评分', val: '99', sub: 'SOC2 就绪' }
+          ],
+          rows: [
+            { code: 'AUD-912', text: '周明慧 导出了 12 月订单结算摘要', badge: '已记录', tone: 'ok' },
+            { code: 'AUD-908', text: '外部 API 密钥轮换策略已生效', badge: '已核验', tone: 'info' }
+          ]
+        }
+      };
+
+      function defaultTabs() {
+        return [
+          { key: 'home', pinned: true, dirty: false },
+          { key: 'orders', pinned: false, dirty: false },
+          { key: 'customers', pinned: false, dirty: false },
+          { key: 'reconcile', pinned: false, dirty: true },
+          { key: 'approvals', pinned: false, dirty: false }
+        ];
+      }
+
+      var tabs = defaultTabs();
+      var activeKey = 'reconcile';
+      var contextKey = 'reconcile';
+
+      var tabTrack = document.getElementById('tabTrack');
+      var addTabBtn = document.getElementById('addTabBtn');
+      var tabActionsBtn = document.getElementById('tabActionsBtn');
+      var addTabMenu = document.getElementById('addTabMenu');
+      var addTabList = document.getElementById('addTabList');
+      var tabContextMenu = document.getElementById('tabContextMenu');
+      var routeBadge = document.getElementById('routeBadge');
+      var paneTitle = document.getElementById('paneTitle');
+      var dirtyPill = document.getElementById('dirtyPill');
+      var toggleDirtyBtn = document.getElementById('toggleDirtyBtn');
+      var refreshPaneBtn = document.getElementById('refreshPaneBtn');
+      var paneBody = document.getElementById('paneBody');
+
+      var ctxRefreshBtn = document.getElementById('ctxRefreshBtn');
+      var ctxPinBtn = document.getElementById('ctxPinBtn');
+      var ctxCloseCurBtn = document.getElementById('ctxCloseCurBtn');
+      var ctxCloseOthersBtn = document.getElementById('ctxCloseOthersBtn');
+      var ctxCloseRightBtn = document.getElementById('ctxCloseRightBtn');
+      var ctxResetBtn = document.getElementById('ctxResetBtn');
+
+      function closeMenus() {
+        addTabMenu.hidden = true;
+        tabContextMenu.hidden = true;
+        addTabBtn.setAttribute('aria-expanded', 'false');
+        tabActionsBtn.setAttribute('aria-expanded', 'false');
+      }
+
+      function getTab(key) {
+        return tabs.find(function (t) { return t.key === key; });
+      }
+
+      function ensureValidActive() {
+        if (!getTab(activeKey) && tabs.length) activeKey = tabs[tabs.length - 1].key;
+      }
+
+      function closeTabByKey(key) {
+        var idx = tabs.findIndex(function (t) { return t.key === key; });
+        if (idx === -1 || tabs[idx].pinned) return;
+        tabs.splice(idx, 1);
+        if (activeKey === key) {
+          var next = tabs[idx] || tabs[idx - 1] || tabs[0];
+          activeKey = next ? next.key : 'home';
+        }
+        renderAll();
+      }
+
+      function renderTabs() {
+        tabTrack.innerHTML = tabs.map(function (t) {
+          var meta = CATALOG[t.key];
+          var isAct = t.key === activeKey;
+          return '<button type="button" role="tab" aria-selected="' + isAct + '" class="ws-tab' + (isAct ? ' active' : '') + (t.pinned ? ' is-pinned' : '') + '" data-tab-key="' + t.key + '">' +
+            (t.pinned ? '<svg class="tab-pin-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>' : '') +
+            '<span class="tab-title">' + meta.title + '</span>' +
+            (t.dirty ? '<span class="tab-dirty-dot" title="未保存更改"></span>' : '') +
+            (!t.pinned ? '<span class="tab-close" data-close-key="' + t.key + '" role="button" aria-label="关闭页签" title="关闭页签">×</span>' : '') +
+          '</button>';
+        }).join('');
+      }
+
+      function renderPane() {
+        ensureValidActive();
+        var t = getTab(activeKey);
+        var meta = CATALOG[activeKey];
+        routeBadge.textContent = meta.path;
+        paneTitle.textContent = meta.title;
+        dirtyPill.hidden = !t.dirty;
+        toggleDirtyBtn.textContent = t.dirty ? '标记已保存' : '模拟编辑';
+
+        paneBody.innerHTML =
+          '<div class="kpi-grid">' +
+            meta.kpis.map(function (k) {
+              return '<div class="kpi-card">' +
+                '<div class="kpi-label">' + k.label + '</div>' +
+                '<div class="kpi-val">' + k.val + '</div>' +
+                '<div class="kpi-sub">' + k.sub + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>' +
+          '<div class="record-card">' +
+            meta.rows.map(function (r) {
+              return '<div class="record-row">' +
+                '<div class="rec-main">' +
+                  '<span class="rec-code">' + r.code + '</span>' +
+                  '<span class="rec-text">' + r.text + '</span>' +
+                '</div>' +
+                '<span class="rec-badge ' + r.tone + '">' + r.badge + '</span>' +
+              '</div>';
+            }).join('') +
+          '</div>';
+      }
+
+      function renderAddMenu() {
+        var openKeys = new Set(tabs.map(function (t) { return t.key; }));
+        var closed = Object.keys(CATALOG).filter(function (k) { return !openKeys.has(k); });
+        if (!closed.length) {
+          addTabList.innerHTML = '<button type="button" class="menu-item" disabled>全部视图已打开</button>';
+          return;
+        }
+        addTabList.innerHTML = closed.map(function (k) {
+          return '<button type="button" class="menu-item" data-open-key="' + k + '">' +
+            '<span>' + CATALOG[k].title + '</span>' +
+            '<span style="font-family:var(--font-mono);font-size:10.5px;color:var(--muted);">+</span>' +
+          '</button>';
+        }).join('');
+      }
+
+      function updateContextMenuLabels() {
+        var idx = tabs.findIndex(function (t) { return t.key === contextKey; });
+        var t = tabs[idx];
+        if (!t) return;
+        ctxPinBtn.textContent = t.pinned ? '取消固定' : '固定页签';
+        ctxCloseCurBtn.disabled = t.pinned;
+        var hasRightClosable = tabs.slice(idx + 1).some(function (x) { return !x.pinned; });
+        ctxCloseRightBtn.disabled = !hasRightClosable;
+        var hasOtherClosable = tabs.some(function (x) { return x.key !== contextKey && !x.pinned; });
+        ctxCloseOthersBtn.disabled = !hasOtherClosable;
+      }
+
+      function openContextMenu(key, rightAligned) {
+        closeMenus();
+        contextKey = key;
+        updateContextMenuLabels();
+        tabContextMenu.style.right = rightAligned ? '10px' : 'auto';
+        if (!rightAligned) {
+          var tabEl = tabTrack.querySelector('[data-tab-key="' + key + '"]');
+          if (tabEl) {
+            var shellRect = document.getElementById('wsShell').getBoundingClientRect();
+            var tr = tabEl.getBoundingClientRect();
+            var left = Math.min(Math.max(8, tr.left - shellRect.left), shellRect.width - 188);
+            tabContextMenu.style.left = left + 'px';
+          }
+        } else {
+          tabContextMenu.style.left = 'auto';
+        }
+        tabContextMenu.hidden = false;
+        tabActionsBtn.setAttribute('aria-expanded', rightAligned ? 'true' : 'false');
+      }
+
+      function triggerRefresh() {
+        paneBody.classList.add('is-refreshing');
+        setTimeout(function () { paneBody.classList.remove('is-refreshing'); }, 220);
+      }
+
+      function renderAll() {
+        renderTabs();
+        renderPane();
+        renderAddMenu();
+      }
+
+      tabTrack.addEventListener('click', function (ev) {
+        var closeEl = ev.target.closest('[data-close-key]');
+        if (closeEl) {
+          ev.stopPropagation();
+          closeTabByKey(closeEl.dataset.closeKey);
+          return;
+        }
+        var tabEl = ev.target.closest('[data-tab-key]');
+        if (tabEl) {
+          activeKey = tabEl.dataset.tabKey;
+          closeMenus();
+          renderAll();
+        }
+      });
+
+      tabTrack.addEventListener('auxclick', function (ev) {
+        if (ev.button !== 1) return;
+        var tabEl = ev.target.closest('[data-tab-key]');
+        if (tabEl) {
+          ev.preventDefault();
+          closeTabByKey(tabEl.dataset.tabKey);
+        }
+      });
+
+      tabTrack.addEventListener('contextmenu', function (ev) {
+        var tabEl = ev.target.closest('[data-tab-key]');
+        if (!tabEl) return;
+        ev.preventDefault();
+        openContextMenu(tabEl.dataset.tabKey, false);
+      });
+
+      addTabBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var willOpen = addTabMenu.hidden;
+        closeMenus();
+        if (willOpen) {
+          renderAddMenu();
+          addTabMenu.hidden = false;
+          addTabBtn.setAttribute('aria-expanded', 'true');
+        }
+      });
+
+      addTabList.addEventListener('click', function (ev) {
+        var btn = ev.target.closest('[data-open-key]');
+        if (!btn) return;
+        var k = btn.dataset.openKey;
+        if (!getTab(k)) tabs.push({ key: k, pinned: false, dirty: false });
+        activeKey = k;
+        closeMenus();
+        renderAll();
+        var el = tabTrack.querySelector('[data-tab-key="' + k + '"]');
+        if (el) el.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+      });
+
+      tabActionsBtn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        var willOpen = tabContextMenu.hidden;
+        closeMenus();
+        if (willOpen) openContextMenu(activeKey, true);
+      });
+
+      ctxRefreshBtn.addEventListener('click', function () {
+        closeMenus();
+        triggerRefresh();
+      });
+
+      ctxPinBtn.addEventListener('click', function () {
+        var t = getTab(contextKey);
+        if (t) {
+          t.pinned = !t.pinned;
+          tabs.sort(function (a, b) { return Number(b.pinned) - Number(a.pinned); });
+        }
+        closeMenus();
+        renderAll();
+      });
+
+      ctxCloseCurBtn.addEventListener('click', function () {
+        closeMenus();
+        closeTabByKey(contextKey);
+      });
+
+      ctxCloseOthersBtn.addEventListener('click', function () {
+        tabs = tabs.filter(function (t) { return t.pinned || t.key === contextKey; });
+        activeKey = contextKey;
+        closeMenus();
+        renderAll();
+      });
+
+      ctxCloseRightBtn.addEventListener('click', function () {
+        var idx = tabs.findIndex(function (t) { return t.key === contextKey; });
+        if (idx !== -1) {
+          tabs = tabs.filter(function (t, i) { return i <= idx || t.pinned; });
+        }
+        closeMenus();
+        renderAll();
+      });
+
+      ctxResetBtn.addEventListener('click', function () {
+        tabs = defaultTabs();
+        activeKey = 'reconcile';
+        closeMenus();
+        renderAll();
+      });
+
+      toggleDirtyBtn.addEventListener('click', function () {
+        var t = getTab(activeKey);
+        if (!t) return;
+        t.dirty = !t.dirty;
+        renderAll();
+      });
+
+      refreshPaneBtn.addEventListener('click', triggerRefresh);
+
+      document.addEventListener('click', function (ev) {
+        if (!ev.target.closest('.tab-menu') && !ev.target.closest('#addTabBtn') && !ev.target.closest('#tabActionsBtn')) {
+          closeMenus();
+        }
+      });
+
+      document.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Escape') closeMenus();
+      });
+
+      renderAll();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
