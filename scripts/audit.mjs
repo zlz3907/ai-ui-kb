@@ -202,6 +202,26 @@ if (missingReg.length) {
   throw new Error(`Missing files referenced in registry.json: ${missingReg.join(', ')}`);
 }
 
+// Validate updatedAt timestamps and latest-batch isNew parity
+if (!registry.latestUpdatedAt || !Number.isFinite(Date.parse(registry.latestUpdatedAt))) {
+  throw new Error(`Invalid or missing registry.latestUpdatedAt: ${registry.latestUpdatedAt}`);
+}
+const latestUpdatedMs = Date.parse(registry.latestUpdatedAt);
+const latestBatchIds = [];
+for (const item of regItems) {
+  if (!item.updatedAt || !Number.isFinite(Date.parse(item.updatedAt))) {
+    throw new Error(`Invalid or missing updatedAt on ${item.id} (${item.file})`);
+  }
+  const matchesLatest = Date.parse(item.updatedAt) === latestUpdatedMs;
+  if (matchesLatest !== Boolean(item.isNew)) {
+    throw new Error(`isNew mismatch on ${item.id}: updatedAt=${item.updatedAt}, latestUpdatedAt=${registry.latestUpdatedAt}, isNew=${item.isNew}`);
+  }
+  if (item.isNew) latestBatchIds.push(item.id);
+}
+if (!latestBatchIds.length || registry.latestBatchCount !== latestBatchIds.length) {
+  throw new Error(`registry.latestBatchCount mismatch: expected ${latestBatchIds.length}, got ${registry.latestBatchCount}`);
+}
+
 // CLI snippets need the demo's controls even when they live outside main.stage.
 const snippetDir = fs.mkdtempSync(path.join(os.tmpdir(), 'ai-ui-kb-snippets-'));
 function snippetMarkup(html) {
@@ -337,6 +357,7 @@ function buildHarness(batchComps, checkIndex) {
 const comps = ${JSON.stringify(batchComps)};
 const checkIndex = ${JSON.stringify(checkIndex)};
 const nonSourceLocales = ${JSON.stringify(nonSrcList)};
+const expectedLatestIds = ${JSON.stringify(latestBatchIds)};
 (async () => {
   const report = [];
   const checkFlagSwatches = (d, issues, prefix = '') => {
@@ -512,8 +533,14 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
         const wallCells = d.querySelectorAll('.wall-cell');
         if (wallCells.length) {
           const firstVp = wallCells[0].querySelector('.wall-viewport');
-          if (!firstVp || firstVp.dataset.route !== 'card:tpl-15-erp-power-grid-workbench') {
-            issues.push({ type: 'overview-featured-default-missing', firstRoute: firstVp ? firstVp.dataset.route : '' });
+          const firstRoute = firstVp ? firstVp.dataset.route : '';
+          const firstId = firstRoute.startsWith('card:') ? firstRoute.slice(5) : '';
+          const firstBadge = wallCells[0].querySelector('.wall-new-badge');
+          if (!firstBadge || firstBadge.textContent.trim() !== 'NEW' || !expectedLatestIds.includes(firstId)) {
+            issues.push({ type: 'overview-updated-default-missing', firstRoute, hasBadge: Boolean(firstBadge) });
+          }
+          if (d.querySelectorAll('.wall-new-badge').length < 1) {
+            issues.push({ type: 'overview-new-badge-missing' });
           }
           for (const cell of wallCells) {
             if (cell.querySelectorAll('.wall-tags .wall-tag').length > 1) {
@@ -546,16 +573,32 @@ const nonSourceLocales = ${JSON.stringify(nonSrcList)};
               }
               try { win.localStorage.removeItem('ai-ui-kb-ov-intro-dismissed'); } catch {}
             }
-            if (!sortBtn) {
+            if (!sortBtn || !d.getElementById('ovSortMenu')) {
               issues.push({ type: 'overview-sort-btn-missing' });
             } else {
-              sortBtn.click();
-              const sortedFirst = d.querySelector('.wall-cell .wall-viewport');
-              const switchedSort = d.getElementById('ovSortBtn');
-              if (!sortedFirst || sortedFirst.dataset.route !== 'card:01-glassmorphism-immersive') {
-                issues.push({ type: 'overview-code-sort-failed', firstRoute: sortedFirst ? sortedFirst.dataset.route : '' });
+              const initialRoute = (d.querySelector('.wall-cell .wall-viewport') || { dataset: {} }).dataset.route || '';
+              const pickSort = (val) => {
+                const btn = d.getElementById('ovSortBtn');
+                if (btn) btn.click();
+                const opt = d.querySelector('[data-osort-opt="' + val + '"]');
+                if (opt) opt.click();
+              };
+              pickSort('featured');
+              const featuredFirst = d.querySelector('.wall-cell .wall-viewport');
+              if (!featuredFirst || featuredFirst.dataset.route !== 'card:tpl-15-erp-power-grid-workbench') {
+                issues.push({ type: 'overview-featured-sort-failed', firstRoute: featuredFirst ? featuredFirst.dataset.route : '' });
               }
-              if (switchedSort) switchedSort.click();
+              pickSort('code');
+              const codeFirst = d.querySelector('.wall-cell .wall-viewport');
+              if (!codeFirst || codeFirst.dataset.route !== 'card:01-glassmorphism-immersive') {
+                issues.push({ type: 'overview-code-sort-failed', firstRoute: codeFirst ? codeFirst.dataset.route : '' });
+              }
+              pickSort('updated');
+              const backCell = d.querySelector('.wall-cell');
+              const backVp = backCell ? backCell.querySelector('.wall-viewport') : null;
+              if (!backVp || backVp.dataset.route !== initialRoute || !backCell.querySelector('.wall-new-badge')) {
+                issues.push({ type: 'overview-updated-sort-restore-failed', firstRoute: backVp ? backVp.dataset.route : '', initialRoute });
+              }
             }
           }
           const loadMoreBtn = d.getElementById('loadMoreBtn');

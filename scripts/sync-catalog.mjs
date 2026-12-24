@@ -6,6 +6,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -384,6 +385,54 @@ function normalizeTokensList(rawList, relFile) {
   return out.length ? out : ['--kb-accent', '--kb-border', '--kb-font-mono'];
 }
 
+function buildFileUpdatedMap() {
+  const committedAt = new Map();
+  const dirtyFiles = new Set();
+  let maxCommittedMs = 0;
+  try {
+    const logOut = execFileSync(
+      'git',
+      ['log', '--format=COMMIT %cI', '--name-only', '--', 'components/', 'templates/'],
+      { cwd: ROOT, encoding: 'utf8', maxBuffer: 20 * 1024 * 1024 }
+    );
+    let curIso = '';
+    let curMs = 0;
+    for (const rawLine of logOut.split('\n')) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      if (line.startsWith('COMMIT ')) {
+        curIso = line.slice(7).trim();
+        curMs = Date.parse(curIso) || 0;
+        if (curMs > maxCommittedMs) maxCommittedMs = curMs;
+      } else if (line.endsWith('.html') && !committedAt.has(line) && curIso) {
+        committedAt.set(line, curIso);
+      }
+    }
+    const statusOut = execFileSync(
+      'git',
+      ['status', '--porcelain', '--', 'components/', 'templates/'],
+      { cwd: ROOT, encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 }
+    );
+    for (const rawLine of statusOut.split('\n')) {
+      if (!rawLine || rawLine.length < 4) continue;
+      let filePart = rawLine.slice(3).trim();
+      if (filePart.includes(' -> ')) filePart = filePart.split(' -> ').pop().trim();
+      if ((filePart.startsWith('"') && filePart.endsWith('"')) || (filePart.startsWith("'") && filePart.endsWith("'"))) {
+        filePart = filePart.slice(1, -1);
+      }
+      if (filePart.endsWith('.html')) dirtyFiles.add(filePart);
+    }
+  } catch {
+    // Fallback gracefully to existing registry timestamps or fs mtime if git is unavailable
+  }
+  const dirtyBatchIso = dirtyFiles.size
+    ? new Date(Math.max(Date.now(), maxCommittedMs + 1000)).toISOString().replace(/\.\d{3}Z$/, 'Z')
+    : '';
+  return { committedAt, dirtyFiles, dirtyBatchIso };
+}
+
+const FILE_UPDATED_INFO = buildFileUpdatedMap();
+
 function normalizeItem(meta, relFile, catId) {
   const base = existingByFile.get(relFile) || {};
   const merged = { ...base, ...meta, file: relFile };
@@ -410,6 +459,12 @@ function normalizeItem(meta, relFile, catId) {
   merged.platforms = tax.platforms;
   merged.density = tax.density;
   merged.aesthetic = tax.aesthetic;
+  merged.updatedAt = FILE_UPDATED_INFO.dirtyFiles.has(relFile)
+    ? FILE_UPDATED_INFO.dirtyBatchIso
+    : (FILE_UPDATED_INFO.committedAt.get(relFile)
+      || base.updatedAt
+      || fs.statSync(path.join(ROOT, relFile)).mtime.toISOString().replace(/\.\d{3}Z$/, 'Z'));
+  delete merged.isNew;
   delete merged.category;
   return merged;
 }
@@ -458,7 +513,22 @@ tplItems.sort((a, b) => {
 
 const totalAll = totalComps + tplItems.length;
 
+const allSyncedItems = [...newCategories.flatMap((c) => c.items), ...tplItems];
+const latestUpdatedMs = Math.max(0, ...allSyncedItems.map((it) => Date.parse(it.updatedAt) || 0));
+const latestUpdatedAt = (allSyncedItems.find((it) => (Date.parse(it.updatedAt) || 0) === latestUpdatedMs) || {}).updatedAt || '';
+let latestBatchCount = 0;
+for (const it of allSyncedItems) {
+  if (latestUpdatedMs > 0 && (Date.parse(it.updatedAt) || 0) === latestUpdatedMs) {
+    it.isNew = true;
+    latestBatchCount++;
+  } else {
+    delete it.isNew;
+  }
+}
+
 existing.schemaVersion = '3.4.0';
+existing.latestUpdatedAt = latestUpdatedAt;
+existing.latestBatchCount = latestBatchCount;
 existing.taxonomy = TAXONOMY;
 const compLayer = existing.architecture.find((x) => x.id === 'components');
 compLayer.label = `组件库（${totalComps} 套）`;
@@ -549,6 +619,7 @@ llmsLines.push(
 fs.writeFileSync(path.join(ROOT, 'llms.txt'), llmsLines.join('\n'), 'utf8');
 
 console.log(`✓ Synced registry.json & llms.txt (v${PKG_VERSION}): ${totalAll} total demos (${totalComps} components across ${newCategories.length} categories + ${tplItems.length} flagship templates) with 5-dim taxonomy`);
+console.log(`  latestUpdatedAt: ${latestUpdatedAt} (${latestBatchCount} NEW)`);
 for (const c of newCategories) {
   console.log(`  - ${c.label.padEnd(10)} (${c.id.padEnd(13)}): ${c.items.length}`);
 }

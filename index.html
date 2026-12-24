@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png?v=auk3" />
   <meta name="theme-color" content="#f8fafc" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)" />
-  <link rel="preload" href="./registry.json?v=3.5.2" as="fetch" crossorigin />
+  <link rel="preload" href="./registry.json?v=3.6.7" as="fetch" crossorigin />
   <link rel="preload" href="./i18n/locales.json?v=3.6.1" as="fetch" crossorigin />
   <link rel="stylesheet" href="./tokens/tokens.css" />
   <style>
@@ -2270,6 +2270,11 @@
       min-width: 0;
       max-width: 100%;
     }
+    .ov-sort-wrap {
+      position: relative;
+      display: inline-flex;
+      flex-shrink: 0;
+    }
     .ov-sort-btn {
       height: 30px;
       padding: 0 10px;
@@ -2293,10 +2298,60 @@
       color: var(--wb-text);
       background: var(--wb-bg-hover);
     }
-    .ov-sort-btn.is-featured {
+    .ov-sort-btn.is-featured,
+    .ov-sort-btn.is-active,
+    .ov-sort-btn[aria-expanded="true"] {
       color: var(--wb-accent);
       border-color: color-mix(in srgb, var(--wb-accent) 32%, var(--wb-border));
       background: color-mix(in srgb, var(--wb-accent) 7%, var(--wb-bg));
+    }
+    .ov-sort-btn[aria-expanded="true"] .ov-cat-chev {
+      transform: rotate(180deg);
+    }
+    .ov-sort-menu {
+      display: none;
+      position: absolute;
+      top: calc(100% + 6px);
+      left: 0;
+      min-width: 164px;
+      max-width: calc(100vw - 32px);
+      padding: 6px;
+      border-radius: var(--kb-radius-sm);
+      background: var(--wb-bg);
+      border: 1px solid var(--wb-border-strong);
+      box-shadow: var(--kb-shadow-lg);
+      z-index: 65;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .ov-sort-menu.open { display: flex; }
+    .ov-sort-menu.align-right { left: auto; right: 0; }
+    .ov-sort-opt {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 9px;
+      border: 0;
+      border-radius: var(--kb-radius-xs);
+      background: transparent;
+      color: var(--wb-text-2);
+      font-family: var(--kb-font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      text-align: left;
+      white-space: nowrap;
+      transition: background 120ms ease, color 120ms ease;
+    }
+    .ov-sort-opt:hover { background: var(--wb-bg-hover); color: var(--wb-text); }
+    .ov-sort-opt.active { background: var(--wb-accent-soft); color: var(--wb-accent); font-weight: 600; }
+    .ov-sort-check {
+      font-family: var(--kb-font-mono);
+      font-size: 11px;
+      color: var(--wb-accent);
+      flex-shrink: 0;
     }
     .ov-intro-strip {
       padding: 10px 20px;
@@ -3022,6 +3077,48 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+    }
+    .wall-new-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 17px;
+      padding: 0 5px;
+      border-radius: 999px;
+      font-family: var(--kb-font-mono);
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: var(--kb-status-success-fg);
+      background: var(--kb-status-success-soft);
+      border: 1px solid var(--kb-status-success-border);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-new-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: 999px;
+      font-family: var(--kb-font-mono);
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      line-height: 1;
+      color: var(--kb-status-success-fg);
+      background: var(--kb-status-success-soft);
+      border: 1px solid var(--kb-status-success-border);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .nav-item-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
     }
     .wall-theme-icon {
       display: inline-flex;
@@ -6332,7 +6429,7 @@
         lang: I18N.getLocale(),
         route: 'home', // home | overview | quickstart | card:<id> | tokens | dtcg-wcag | anti-patterns | standards | interactions | brand | adapters | ai | roadmap:<id>
         overviewCat: 'all',
-        overviewSort: 'featured', // featured | code
+        overviewSort: 'updated', // updated | featured | code
         overviewView: 'wall', // wall | masonry | index
         overviewLimit: 16,
         ovIntroDismissed: initIntroDismissed,
@@ -7557,10 +7654,14 @@
                 scoredList.map(({ item: c }) => {
                   const code = displayCode(c);
                   const pickedDot = state.cart.has(c.id) ? '<span class="nav-picked-dot" title="In Kit"></span>' : '';
+                  const newBadge = c.isNew ? '<span class="nav-new-badge">NEW</span>' : '';
+                  const rightSlot = (newBadge && pickedDot)
+                    ? '<span class="nav-item-badges">' + newBadge + pickedDot + '</span>'
+                    : (newBadge || pickedDot);
                   return itemBtn(
                     'card:' + c.id,
                     '<span class="nav-num">' + escapeHtml(code) + '</span><span class="nav-item-txt">' + highlightMatch(itemTitle(c), q) + '</span>',
-                    pickedDot,
+                    rightSlot,
                     '',
                     code + ' ' + itemFullTitle(c) + (c.en ? ' · ' + c.en : '')
                   );
@@ -7669,10 +7770,14 @@
                   tplScored.map(({ item: c }) => {
                     const code = displayCode(c);
                     const pickedDot = state.cart.has(c.id) ? '<span class="nav-picked-dot" title="In Kit"></span>' : '';
+                    const newBadge = c.isNew ? '<span class="nav-new-badge">NEW</span>' : '';
+                    const rightSlot = (newBadge && pickedDot)
+                      ? '<span class="nav-item-badges">' + newBadge + pickedDot + '</span>'
+                      : (newBadge || pickedDot);
                     return itemBtn(
                       'card:' + c.id,
                       '<span class="nav-num">' + escapeHtml(code) + '</span><span class="nav-item-txt">' + highlightMatch(itemTitle(c), q) + '</span>',
-                      pickedDot,
+                      rightSlot,
                       '',
                       code + ' ' + itemFullTitle(c) + (c.en ? ' · ' + c.en : '')
                     );
@@ -7941,7 +8046,7 @@
       let wallLazyIO = null;
       let wallScrollIO = null;
       let wallPackTimer = null;
-      const THUMB_VER = '3.6.6';
+      const THUMB_VER = '3.6.7';
 
       function getThumbUrl(c, theme) {
         const isDarkOnly = c.themeSupport === 'dark-only' || c.stageTone === 'dark';
@@ -8377,7 +8482,16 @@
         }
         if (q) {
           scoredItems.sort((a, b) => b.res.score - a.res.score);
-        } else if (state.overviewCat === 'all' && state.overviewSort === 'featured' && state.overviewView !== 'index') {
+        } else if (state.overviewSort === 'updated') {
+          scoredItems.sort((a, b) => {
+            const ta = Date.parse(a.item.updatedAt || '') || 0;
+            const tb = Date.parse(b.item.updatedAt || '') || 0;
+            if (tb !== ta) return tb - ta;
+            const ra = FEATURED_RANK.has(a.item.id) ? FEATURED_RANK.get(a.item.id) : 9999;
+            const rb = FEATURED_RANK.has(b.item.id) ? FEATURED_RANK.get(b.item.id) : 9999;
+            return ra - rb;
+          });
+        } else if (state.overviewSort === 'featured') {
           scoredItems.sort((a, b) => {
             const ra = FEATURED_RANK.has(a.item.id) ? FEATURED_RANK.get(a.item.id) : 9999;
             const rb = FEATURED_RANK.has(b.item.id) ? FEATURED_RANK.get(b.item.id) : 9999;
@@ -8413,6 +8527,7 @@
                 '<div class="dir-row-top">' +
                   '<span class="dir-code">' + escapeHtml(code) + '</span>' +
                   '<span class="dir-name">' + highlightMatch(itemTitle(c), q) + '</span>' +
+                  (c.isNew ? '<span class="wall-new-badge">NEW</span>' : '') +
                   (c.en ? '<span class="dir-en">' + highlightMatch(c.en, q) + '</span>' : '') +
                 '</div>' +
                 (descTxt ? '<div class="dir-desc">' + highlightMatch(descTxt, q) + '</div>' : '') +
@@ -8530,6 +8645,7 @@
               '<div class="wall-caption">' +
                 '<div class="wall-cap-head">' +
                   '<div class="wall-title" data-route="card:' + c.id + '"><span class="nav-num">' + escapeHtml(code) + '</span><span class="wall-title-text">' + highlightMatch(itemTitle(c), q) + '</span></div>' +
+                  (c.isNew ? '<span class="wall-new-badge">NEW</span>' : '') +
                   '<span class="wall-theme-icon' + (isDarkOnly ? ' is-dark-only' : '') + '" title="' + escapeHtml(themeLbl) + '" aria-label="' + escapeHtml(themeLbl) + '">' + themeSvg + '</span>' +
                 '</div>' +
                 (reasonTag ? '<div class="wall-sub">' + escapeHtml(reasonTag) + '</div>' : '') +
@@ -8629,7 +8745,15 @@
         const activeCatPfx = activeCatObj ? getCatPrefix(activeCatObj.id, activeCatObj.prefix) : '';
         const catChevSvg = '<svg class="ov-cat-chev" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg>';
 
-        const ovSortSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
+        const ovSortSvg = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M7 12h10"/><path d="M10 18h4"/></svg>';
+        const ovSortLabelKey = state.overviewSort === 'updated'
+          ? 'overview.sortUpdated'
+          : (state.overviewSort === 'featured' ? 'overview.sortFeatured' : 'overview.sortCode');
+        const ovSortOpts = [
+          ['updated', 'overview.sortUpdated'],
+          ['featured', 'overview.sortFeatured'],
+          ['code', 'overview.sortCode']
+        ];
         const introCliShort = 'npx github:zlz3907/ai-ui-kb';
 
         mainPane.innerHTML =
@@ -8700,10 +8824,21 @@
                   }).join('') +
                 '</div>' +
               '</div>' +
-              (state.overviewCat === 'all' && !q && state.overviewView !== 'index'
-                ? '<button type="button" class="ov-sort-btn' + (state.overviewSort === 'featured' ? ' is-featured' : '') + '" id="ovSortBtn" aria-label="' + escapeHtml(t('overview.sortAria')) + '" title="' + escapeHtml(t('overview.sortAria')) + '">' +
-                    ovSortSvg + '<span>' + escapeHtml(t(state.overviewSort === 'featured' ? 'overview.sortFeatured' : 'overview.sortCode')) + '</span>' +
-                  '</button>'
+              (!q
+                ? '<div class="ov-sort-wrap" id="ovSortWrap">' +
+                    '<button type="button" class="ov-sort-btn' + (state.overviewSort !== 'code' ? ' is-active' : '') + '" id="ovSortBtn" aria-haspopup="menu" aria-expanded="false" aria-label="' + escapeHtml(t('overview.sortAria')) + '" title="' + escapeHtml(t('overview.sortAria')) + '">' +
+                      ovSortSvg + '<span>' + escapeHtml(t(ovSortLabelKey)) + '</span>' + catChevSvg +
+                    '</button>' +
+                    '<div class="ov-sort-menu" id="ovSortMenu" role="menu" aria-label="' + escapeHtml(t('overview.sortAria')) + '">' +
+                      ovSortOpts.map(([val, lk]) => {
+                        const isAct = state.overviewSort === val;
+                        return '<button type="button" class="ov-sort-opt' + (isAct ? ' active' : '') + '" data-osort-opt="' + val + '" role="menuitemradio" aria-checked="' + isAct + '">' +
+                          '<span>' + escapeHtml(t(lk)) + '</span>' +
+                          (isAct ? '<span class="ov-sort-check" aria-hidden="true">✓</span>' : '') +
+                        '</button>';
+                      }).join('') +
+                    '</div>' +
+                  '</div>'
                 : '') +
             '</div>' +
             '<div class="overview-tools">' +
@@ -8791,9 +8926,27 @@
           });
         }
         const ovSortBtn = document.getElementById('ovSortBtn');
-        if (ovSortBtn) {
-          ovSortBtn.addEventListener('click', () => {
-            state.overviewSort = state.overviewSort === 'featured' ? 'code' : 'featured';
+        const ovSortMenu = document.getElementById('ovSortMenu');
+        if (ovSortBtn && ovSortMenu) {
+          ovSortBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            closeLangMenus();
+            closeOvCatMenu();
+            const willOpen = !ovSortMenu.classList.contains('open');
+            ovSortMenu.classList.remove('align-right');
+            ovSortMenu.classList.toggle('open', willOpen);
+            ovSortBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+            if (willOpen) {
+              const r = ovSortMenu.getBoundingClientRect();
+              if (r.right > window.innerWidth - 12) ovSortMenu.classList.add('align-right');
+            }
+          });
+          ovSortMenu.addEventListener('click', (e) => {
+            const opt = e.target.closest('[data-osort-opt]');
+            if (!opt) return;
+            e.stopPropagation();
+            const nextSort = opt.dataset.osortOpt || 'updated';
+            state.overviewSort = nextSort;
             state.overviewLimit = 16;
             renderOverview();
           });
@@ -8867,6 +9020,7 @@
           ovCatBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             closeLangMenus();
+            closeOvSortMenu();
             const willOpen = !ovCatMenu.classList.contains('open');
             ovCatMenu.classList.toggle('open', willOpen);
             ovCatBtn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
@@ -11508,6 +11662,16 @@
         if (b) b.setAttribute('aria-expanded', 'false');
       };
 
+      const closeOvSortMenu = () => {
+        const m = document.getElementById('ovSortMenu');
+        const b = document.getElementById('ovSortBtn');
+        if (m) {
+          m.classList.remove('open');
+          m.classList.remove('align-right');
+        }
+        if (b) b.setAttribute('aria-expanded', 'false');
+      };
+
       const closeLangMenus = () => {
         for (const [menuId, btnId] of [['langMenu', 'langBtn'], ['mobileLangMenu', 'mobileLangBtn'], ['stageLangMenu', 'stageLangBtn'], ['miniLangMenu', 'miniLangBtn']]) {
           const m = document.getElementById(menuId);
@@ -11524,6 +11688,7 @@
         const willOpen = !m.classList.contains('open');
         closeLangMenus();
         closeOvCatMenu();
+        closeOvSortMenu();
         if (willOpen) {
           m.classList.add('open');
           if (b) b.setAttribute('aria-expanded', 'true');
@@ -11562,9 +11727,10 @@
       document.addEventListener('click', (e) => {
         if (!e.target.closest('.lang-wrap') && !e.target.closest('#miniLangBtn') && !e.target.closest('#miniLangMenu')) closeLangMenus();
         if (!e.target.closest('.ov-cat-wrap')) closeOvCatMenu();
+        if (!e.target.closest('.ov-sort-wrap')) closeOvSortMenu();
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') { closeLangMenus(); closeOvCatMenu(); }
+        if (e.key === 'Escape') { closeLangMenus(); closeOvCatMenu(); closeOvSortMenu(); }
       });
 
       try {
