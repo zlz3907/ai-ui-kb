@@ -336,7 +336,7 @@ async function main() {
         [['登录', '权限', 'rbac', '密钥', 'webhook', '审计', '配额', '计费', '空态', '骨架屏', '通知矩阵', '订阅偏好', '会话', '设备', 'statuspage', '服务状态'], ['st-01', 'st-03', 'st-04', 'st-05', 'st-06', 'st-07', 'st-08', 'st-09', 'st-14', 'st-15', 'st-16']],
         [['编辑器', '代码', 'markdown', 'json', 'sql', '流程', '公式', '批注', 'rest', 'api', '调试', 'playground', 'invoice'], ['ed-', 'cm-15']],
         [['电商', '支付', '订阅', '发票', '结算', '钱包', '价格', '席位', 'invoice', 'billing'], ['cm-']],
-        [['协作', '看板', '日历', '聊天', 'okr', '投票', '工单', '文件', '版本历史', '快照', 'diff', '值班', '排班', 'on-call'], ['cl-', 'cd-17']]
+        [['协作', '看板', '日历', '聊天', 'okr', '投票', '工单', '文件', '版本历史', '快照', 'diff', '值班', '排班', 'on-call', '客服', '收件箱', 'sla'], ['cl-', 'cd-17', 'tpl-17']]
       ];
       for (const [kws, ids] of pairs) {
         if (kws.some((k) => qLower.includes(k)) && ids.some((prefix) => it.id.startsWith(prefix))) {
