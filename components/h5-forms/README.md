@@ -1,6 +1,6 @@
-# 表单与日期输入组件库（`components/h5-forms/` · 25 套）
+# 表单与日期输入组件库（`components/h5-forms/` · 26 套）
 
-本目录收录 **25 套零依赖单文件 Forms & Date Pickers 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **26 套零依赖单文件 Forms & Date Pickers 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -31,3 +31,4 @@
 | **FM-23** | `23-tree-filter-editor-builder.html` | **树状嵌套高级筛选编辑器（Filter Editor）**<br>Tree Visual Filter Editor (16 Operators) | `linear-minimal` | 明暗双态 | ERP 单据多条件组合高级筛选器、风控与财务审计规则树编排、多字段区间/枚举/空值混合条件查询 | 点击彩色药丸切换逻辑组（And/Or/Not And/Not Or）、字段与 16 种企业级运算符、在任意分组节点递归添加条件行或嵌套子条件组，支持单行/整组删除与预设模板切换 |
 | **FM-24** | `24-multi-file-queue-uploader.html` | **多文件队列上传与断点重试管理器**<br>Multi-File Queue Uploader | `linear-minimal` | 明暗双态 | 中后台附件与合同资料批量上传、AI 知识库文档批量入库队列、媒体资产与大文件断点续传管理 | 拖拽区域与真实多文件选择器，支持一键模拟入队体验、同步展示已完成、上传中、失败重试与等待中四态队列 |
 | **FM-25** | `25-keyboard-shortcut-recorder-field.html` | **快捷键录制与冲突检测表单控件**<br>Keyboard Shortcut Recorder & Conflict Field | `linear-minimal` | 明暗双态 | SaaS 偏好设置键盘快捷键自定义录制、IDE / 效率工具跨平台（macOS / Windows）键帽切换、全局热键冲突检测与强制覆盖确认 | 切换 macOS / Windows 自动转换 ⌘/⌥ 与 Ctrl/Alt 键帽、点击「录制」后直接按下键盘组合键完成绑定（支持触屏快捷测试按钮） |
+| **FM-26** | `26-ip-cidr-allowlist-editor.html` | **IP 与 CIDR 访问白名单编辑器**<br>IP / CIDR Allowlist Rule Editor | `linear-minimal` | 明暗双态 | 企业云控制台与网关管理后台的来源 IP / CIDR 访问控制、API 密钥与数据库实例的允许网段快速增删与启停、安全管理员批量维护办公出口与灾备专线规则 | 输入 IPv4 地址或 CIDR 网段并实时校验段值范围、掩码及重复规则、一键点击快速预设胶囊添加常见出口或灾备网段 |

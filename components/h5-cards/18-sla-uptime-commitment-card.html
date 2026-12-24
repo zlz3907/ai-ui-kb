@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CD-18 · 企业级 SLA 可用性承诺与赔付卡 — Enterprise SLA Uptime &amp; Credit Guarantee Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cd-18-sla-uptime-commitment-card",
+    "num": "CD-18",
+    "category": "h5-cards",
+    "name": "企业级 SLA 可用性承诺与赔付卡",
+    "en": "Enterprise SLA Uptime & Credit Guarantee Card",
+    "layout": "wide",
+    "stageBg": "#eef1f5",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-fintech",
+    "scenarios": ["B2B SaaS 企业版采购与安全评审页 SLA 承诺展示", "云服务与支付网关可用性等级与月度抵扣赔付说明", "合同附件与定价对比页中透明化 P1 响应时限"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["在标准版、企业版与金融专享三档 SLA 等级间切换", "实时刷新可用性目标、月度允许中断与 P1 响应时限三联指标", "点击 30 天可用性竖条查看单日运行率读数", "一键复制当前等级 SLA 摘要用于商务报价或合同附件"],
+    "bestFor": "B2B 企业官网、信任中心与商务报价单中的 SLA 服务承诺卡片",
+    "avoidWhen": "实时故障公告与维护时间线（建议改用 ST-15）",
+    "pairsWith": ["CM-16", "ST-15", "CD-16"],
+    "reusableParts": ["SLA 三联指标带 (.metric-grid)", "30 天可用性微柱条 (.uptime-strip)", "赔付抵扣阶梯表 (.tier-table)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef1f5);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .card {
+      width: 100%;
+      max-width: 660px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .head-title { font-size: 15.5px; font-weight: 700; color: var(--ink); }
+    .head-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+    .tier-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 27px;
+      padding: 0 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .tab-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+    }
+
+    .card-body { padding: 16px 20px 14px; display: grid; gap: 14px; }
+
+    .metric-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .metric-tile {
+      padding: 12px 13px;
+      border-radius: 11px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 4px;
+    }
+    .metric-label { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .metric-val {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .strip-box {
+      padding: 12px 14px;
+      border-radius: 11px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 8px;
+    }
+    .strip-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .strip-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--ok-fg);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .uptime-strip {
+      display: grid;
+      grid-template-columns: repeat(30, minmax(0, 1fr));
+      gap: 3px;
+      height: 24px;
+    }
+    .up-tick {
+      appearance: none;
+      border: 0;
+      border-radius: 3px;
+      background: var(--ok-fg);
+      opacity: 0.84;
+      cursor: pointer;
+      transition: transform 120ms ease, opacity 120ms ease;
+    }
+    .up-tick[data-dip="true"] { background: var(--warn-fg); }
+    .up-tick:hover, .up-tick[aria-pressed="true"] { opacity: 1; transform: scaleY(1.12); }
+
+    .tier-table {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+    .tier-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 9px 14px;
+      font-size: 12.5px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tier-row:last-child { border-bottom: 0; }
+    .tier-range { font-family: var(--font-mono); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .credit-pill {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+    }
+    .foot-note { font-size: 12px; color: var(--muted); }
+    .btn-copy {
+      appearance: none;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .btn-copy:not(:disabled) { color: #090b10; }
+    .btn-copy:hover { opacity: 0.92; }
+
+    @media (max-width: 520px) {
+      .metric-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card" aria-label="企业级 SLA 可用性承诺与赔付卡">
+    <header class="card-head">
+      <div>
+        <div class="head-title">SLA 服务可用性承诺</div>
+        <div class="head-sub">按自然月核算运行时间，未达标自动计入账单抵扣</div>
+      </div>
+      <div class="tier-tabs" role="tablist" aria-label="选择服务等级">
+        <button type="button" class="tab-btn" role="tab" data-tier="std" aria-selected="false">标准版</button>
+        <button type="button" class="tab-btn" role="tab" data-tier="ent" aria-selected="true">企业版</button>
+        <button type="button" class="tab-btn" role="tab" data-tier="fin" aria-selected="false">金融专享</button>
+      </div>
+    </header>
+
+    <div class="card-body">
+      <div class="metric-grid">
+        <div class="metric-tile">
+          <span class="metric-label">年度可用性目标</span>
+          <span class="metric-val" id="slaTarget">99.95%</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">月度允许中断</span>
+          <span class="metric-val" id="slaDown">21.9 min</span>
+        </div>
+        <div class="metric-tile">
+          <span class="metric-label">P1 故障响应</span>
+          <span class="metric-val" id="slaResp">15 min</span>
+        </div>
+      </div>
+
+      <div class="strip-box">
+        <div class="strip-head">
+          <span>近 30 天实际可用性记录</span>
+          <span class="strip-val" id="dayReadout">100.00%</span>
+        </div>
+        <div class="uptime-strip" id="uptimeStrip" role="group" aria-label="30 天可用性柱条"></div>
+      </div>
+
+      <div class="tier-table" role="region" aria-label="月度赔付抵扣阶梯">
+        <div class="tier-row">
+          <span class="tier-range" id="r1Label">99.00% – 99.94%</span>
+          <span class="credit-pill" id="r1Credit">10% 抵扣</span>
+        </div>
+        <div class="tier-row">
+          <span class="tier-range" id="r2Label">95.00% – 98.99%</span>
+          <span class="credit-pill" id="r2Credit">25% 抵扣</span>
+        </div>
+        <div class="tier-row">
+          <span class="tier-range" id="r3Label">&lt; 95.00%</span>
+          <span class="credit-pill" id="r3Credit">50% 抵扣</span>
+        </div>
+      </div>
+    </div>
+
+    <footer class="card-foot">
+      <span class="foot-note" id="footNote" role="status" aria-live="polite">适用范围：核心 API 网关与控制台 · 每季度出具审计报告</span>
+      <button type="button" class="btn-copy" id="copyBtn">复制 SLA 摘要</button>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const TIERS = {
+        std: {
+          name: '标准版', target: '99.90%', down: '43.8 min', resp: '30 min',
+          rows: [['99.00% – 99.89%', '10% 抵扣'], ['95.00% – 98.99%', '20% 抵扣'], ['< 95.00%', '30% 抵扣']]
+        },
+        ent: {
+          name: '企业版', target: '99.95%', down: '21.9 min', resp: '15 min',
+          rows: [['99.00% – 99.94%', '10% 抵扣'], ['95.00% – 98.99%', '25% 抵扣'], ['< 95.00%', '50% 抵扣']]
+        },
+        fin: {
+          name: '金融专享', target: '99.99%', down: '4.3 min', resp: '5 min',
+          rows: [['99.50% – 99.98%', '15% 抵扣'], ['98.00% – 99.49%', '35% 抵扣'], ['< 98.00%', '100% 抵扣']]
+        }
+      };
+      const DAYS = Array.from({ length: 30 }, (_, i) => (i === 11 ? '99.92%' : i === 22 ? '99.96%' : '100.00%'));
+
+      let current = 'ent';
+      let selectedDay = 29;
+
+      const strip = document.getElementById('uptimeStrip');
+      const dayReadout = document.getElementById('dayReadout');
+      const copyBtn = document.getElementById('copyBtn');
+      const footNote = document.getElementById('footNote');
+      const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+      function renderDays() {
+        strip.innerHTML = '';
+        DAYS.forEach((pct, i) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'up-tick';
+          btn.dataset.dip = String(pct !== '100.00%');
+          btn.setAttribute('aria-pressed', String(i === selectedDay));
+          btn.setAttribute('aria-label', `D-${29 - i} ${pct}`);
+          btn.addEventListener('click', () => {
+            selectedDay = i;
+            dayReadout.textContent = `D-${29 - i} · ${pct}`;
+            renderDays();
+          });
+          strip.appendChild(btn);
+        });
+      }
+
+      function render(key) {
+        current = key;
+        const t = TIERS[key];
+        tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tier === key)));
+        document.getElementById('slaTarget').textContent = t.target;
+        document.getElementById('slaDown').textContent = t.down;
+        document.getElementById('slaResp').textContent = t.resp;
+        document.getElementById('r1Label').textContent = t.rows[0][0];
+        document.getElementById('r1Credit').textContent = t.rows[0][1];
+        document.getElementById('r2Label').textContent = t.rows[1][0];
+        document.getElementById('r2Credit').textContent = t.rows[1][1];
+        document.getElementById('r3Label').textContent = t.rows[2][0];
+        document.getElementById('r3Credit').textContent = t.rows[2][1];
+      }
+
+      tabBtns.forEach((b) => b.addEventListener('click', () => render(b.dataset.tier)));
+
+      copyBtn.addEventListener('click', () => {
+        const t = TIERS[current];
+        const summary = `SLA ${t.target} | Max downtime ${t.down}/mo | P1 ${t.resp}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(summary).catch(() => {});
+        }
+        copyBtn.textContent = '已复制';
+        footNote.textContent = '已复制当前 SLA 服务承诺摘要';
+        setTimeout(() => { copyBtn.textContent = '复制 SLA 摘要'; }, 1600);
+      });
+
+      renderDays();
+      render('ent');
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-# 表格与数据可视化组件库（`components/data-viz/` · 30 套）
+# 表格与数据可视化组件库（`components/data-viz/` · 31 套）
 
-本目录收录 **30 套零依赖单文件 Tables & Data-Viz 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **31 套零依赖单文件 Tables & Data-Viz 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -36,3 +36,4 @@
 | **DV-28** | `28-dual-axis-combo-chart.html` | **双轴组合图（柱状营收 + 折线同比）**<br>Dual-Axis Bar & Line Combo Chart | `linear-minimal` | 明暗双态 | 高管月度/季度营收与增速复盘、BI 经营分析柱线组合双轴报表、财务预算达成与同比环比看板 | 月度与季度双周期切换，支持同比/环比折线指标切换、可一键显隐预算目标虚线基准线与各数据序列图例 |
 | **DV-29** | `29-drilldown-donut-breakdown.html` | **可钻取环形分布图（Donut Breakdown）**<br>Drilldown Donut Breakdown Chart | `swiss-editorial` | 明暗双态 | 集团业务线收入结构占比下钻、云资源成本分类逐级拆解、渠道转化与客户分层分布面板 | 点击或键盘 Enter/Space 钻取环形扇区与明细行至二级构成、面包屑与返回总览按钮即时回溯上层结构 |
 | **DV-30** | `30-regional-breakdown-bar-card.html` | **大区业绩排行与占比分布卡片**<br>Regional Breakdown & Share Ranking Card | `stripe-fintech` | 明暗双态 | 经营分析驾驶舱大区业绩排行、SaaS 区域销售份额占比与下钻对比、多市场（国内 / 亚太）营收与客户数切换卡 | 切换「中国大区 / 亚太海外」与「营收金额 / 活跃客户数」实时重绘堆叠占比条、点击顶部占比条任意分段或排行行联动刷新右侧下钻详情 |
+| **DV-31** | `31-sla-error-budget-burn-card.html` | **SLO 错误预算消耗与燃尽卡**<br>SLO Error Budget & Burn-Rate Card | `braun-industrial` | 明暗双态 | SRE 与平台工程团队的月度 SLO 错误预算监控、CI/CD 发布门禁与燃尽率超标自动冻结策略看板、关键业务服务 1h / 6h / 24h 多窗口告警倍率追踪 | 在支付核心网关、统一认证 SSO 与报表查询集群三个服务间切换、实时刷新剩余预算百分比、可用错误分钟数与状态标签 |

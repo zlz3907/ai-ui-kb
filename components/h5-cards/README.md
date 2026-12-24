@@ -1,6 +1,6 @@
-# 流行风格卡片组件库（`components/h5-cards/` · 17 套）
+# 流行风格卡片组件库（`components/h5-cards/` · 18 套）
 
-本目录收录 **17 套零依赖单文件 H5 Cards 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **18 套零依赖单文件 H5 Cards 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -23,6 +23,7 @@
 | **CD-15** | `15-saas-landing-hero-bento.html` | **非对称工程风产品首屏与交互预览**<br>Asymmetric Product Hero & Live Preview | `linear-minimal` | 明暗双态 | 开发者工具与组件库官网首屏、B2B SaaS 产品发布页分栏 Hero、带可操作沙盒的技术平台着陆页 | 左文右沙盒非对称布局，含一键复制 CLI 命令条、右侧实时预览窗口支持表格密度、令牌色板、对比度门禁三页签与方向键切换 |
 | **CD-16** | `16-feature-comparison-faq-matrix.html` | **版本功能对比矩阵与 FAQ 手风琴**<br>Feature Comparison Matrix & FAQ Accordion | `linear-minimal` | 明暗双态 | SaaS 定价页多版本权益对比矩阵、售前与采购常见问题可搜索手风琴、企业版选型与合规能力评审表 | 月付/年付 (-20%) 实时切换并同步更新表头套餐报价、分组功能矩阵支持「仅看差异」过滤与显示项实时计数 |
 | **CD-17** | `17-executive-okr-quarter-card.html` | **高管季度 OKR 进度与信心度卡片**<br>Executive Quarter OKR & Confidence Card | `swiss-editorial` | 明暗双态 | 高管经营周报与季度 OKR 进度复盘卡、部门目标达成率与信心度红黄绿跟踪、管理层快速 Check-in 进度微调卡片 | 切换 2026 Q4 / Q3 目标周期并实时更新 SVG 环形达成率、点击各 KR 信心度徽标在「正常 / 关注 / 风险」间循环切换 |
+| **CD-18** | `18-sla-uptime-commitment-card.html` | **企业级 SLA 可用性承诺与赔付卡**<br>Enterprise SLA Uptime & Credit Guarantee Card | `stripe-fintech` | 明暗双态 | B2B SaaS 企业版采购与安全评审页 SLA 承诺展示、云服务与支付网关可用性等级与月度抵扣赔付说明、合同附件与定价对比页中透明化 P1 响应时限 | 在标准版、企业版与金融专享三档 SLA 等级间切换、实时刷新可用性目标、月度允许中断与 P1 响应时限三联指标 |
 
 ---
 

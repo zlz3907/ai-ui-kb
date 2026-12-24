@@ -9,7 +9,7 @@
 
 [中文文档](./README.md) · [Browse demos](https://zlz3907.github.io/ai-ui-kb/?lang=en#overview) · [Agent Skill](./skills/ai-ui-kb/SKILL.md) · [llms.txt](./llms.txt) · [Brand guidelines](./TRADEMARKS.md)
 
-**Give your coding agent a working example and a test it can run.** Pick from 251 component demos and 21 full-page templates. Inspect the HTML or adapt the logic to your existing app.
+**Give your coding agent a working example and a test it can run.** Pick from 255 component demos and 21 full-page templates. Inspect the HTML or adapt the logic to your existing app.
 
 ### Try it in your browser — find four out-of-stock items
 
@@ -26,7 +26,7 @@ Copy this prompt into a coding agent with GitHub access
 ---
 
 ## Key Highlights
-- **272 running examples** across 13 component categories and 21 full-page templates. Most support light and dark themes. Some dashboards use a fixed dark theme.
+- **276 running examples** across 13 component categories and 21 full-page templates. Most support light and dark themes. Some dashboards use a fixed dark theme.
 - **5-Dimension Controlled Taxonomy**: Every demo in [`registry.json`](./registry.json) is tagged by **`industries` (8)** × **`audiences` (5)** × **`platforms` (4)** × **`density` (3)** × **`aesthetics` (8)**, plus `bestFor`, `avoidWhen`, `pairsWith`, and `reusableParts`.
 - **DevExpress-Grade Modern ERP Suite**: High-density enterprise benchmarks including **`TPL-15`** (ERP Power Grid Workbench), **`DV-25`** (N-level drag-to-group, cell merge, inline edit & dynamic `SUM/AVG/COUNT/MAX/MIN` summary grid), **`DV-26`** (compact accounting/category tree), and **`FM-23`** (16-operator recursive tree Filter Editor).
 - **W3C DTCG 2025.10 Tokens + Headless Ecosystem Standards**: Strict [W3C DTCG 2025.10](https://www.designtokens.org/tr/2025.10/format/) 3-tier `--kb-*` tokens ([`tokens/design-tokens.json`](./tokens/design-tokens.json) compiled via `npm run tokens` into [`tokens/tokens.css`](./tokens/tokens.css)) paired with curated headless engine standards (`TanStack Table v8`, `vxe-table v4`, `AG Grid Enterprise`, `Reka UI / Radix`, `Zod`, `Tabler / Lucide / Phosphor Icons`).
@@ -34,15 +34,15 @@ Copy this prompt into a coding agent with GitHub access
 
 ---
 
-## Catalog Overview (272 Demos)
+## Catalog Overview (276 Demos)
 
 | Prefix | Category | Count | Signature Benchmarks |
 | :---: | --- | ---: | --- |
-| **`DV`** | **Tables & Data-Viz** (`components/data-viz/`) | **30** | N-Level Drag-Grouping Power Grid (`DV-25`), Compact Account/Category Tree (`DV-26`), Inline Pivot Table (`DV-4`), Sticky Financial Ledger (`DV-7`), Funnel, Cohort Heatmap, Sankey, Gantt, OHLC, Box-Plot, Dual-Axis Combo (`DV-28`), Donut Drilldown (`DV-29`), Regional Breakdown (`DV-30`) |
-| **`FM`** | **Forms & Date Pickers** (`components/h5-forms/`) | **25** | Cross-Year/Month Date Range Picker (`FM-5`), 16-Operator Tree Filter Editor (`FM-23`), Masked Card/Luhn (`FM-7`), Color Token Picker (`FM-9`), Cron Builder (`FM-10`), Signature & Seal Pad (`FM-13`), KYC Stepper (`FM-22`), Batch Import Queue (`FM-24`), Shortcut Recorder (`FM-25`) |
+| **`DV`** | **Tables & Data-Viz** (`components/data-viz/`) | **31** | N-Level Drag-Grouping Power Grid (`DV-25`), Compact Account/Category Tree (`DV-26`), Inline Pivot Table (`DV-4`), Sticky Financial Ledger (`DV-7`), Funnel, Cohort Heatmap, Sankey, Gantt, OHLC, Box-Plot, Dual-Axis Combo (`DV-28`), Donut Drilldown (`DV-29`), Regional Breakdown (`DV-30`), SLO Error Budget (`DV-31`) |
+| **`FM`** | **Forms & Date Pickers** (`components/h5-forms/`) | **26** | Cross-Year/Month Date Range Picker (`FM-5`), 16-Operator Tree Filter Editor (`FM-23`), Masked Card/Luhn (`FM-7`), Color Token Picker (`FM-9`), Cron Builder (`FM-10`), Signature & Seal Pad (`FM-13`), KYC Stepper (`FM-22`), Batch Import Queue (`FM-24`), Shortcut Recorder (`FM-25`), IP/CIDR Allowlist (`FM-26`) |
 | **`FX`** | **Trending Motion & FX** (`components/motion-fx/`) | **21** | Spotlight Bento, ⌘K Command Palette, Odometer, Liquid Glass, BlurText Stream, 3D Swipe Deck, Infinite Marquee, macOS Dock, Before/After Curtain, Multiplayer Cursors, Split-Flap Display, Kinetic Benchmark Bars (`FX-21`) |
-| **`AI`** | **AI-Native UI** (`components/h5-ai/`) | **20** | Thinking Stream, Multimodal Composer, Diff Hunk Reviewer, Tool-Call Trace, Multi-Model Arena, Artifact Split Preview, Token Budget Bar, Multi-Agent Swarm Graph, RAG Citation Drawer, Voice Orb, Multi-Session Chat (`AI-19`), RAG Chunk Manager (`AI-20`) |
-| **`CD`** | **Visual Style Cards** (`components/h5-cards/`) | **17** | Glassmorphism, Editorial Magazine, Soft Bento, Tactile Ceramic, Ticket Stub, Obsidian Gold VIP, Neo-Brutalist, Pricing Switcher, KPI Spark Strip, Virtual Card, Changelog, SaaS Landing Hero (`CD-15`), Comparison & FAQ (`CD-16`), Executive OKR Card (`CD-17`) |
+| **`AI`** | **AI-Native UI** (`components/h5-ai/`) | **21** | Thinking Stream, Multimodal Composer, Diff Hunk Reviewer, Tool-Call Trace, Multi-Model Arena, Artifact Split Preview, Token Budget Bar, Multi-Agent Swarm Graph, RAG Citation Drawer, Voice Orb, Multi-Session Chat (`AI-19`), RAG Chunk Manager (`AI-20`), PII Redaction Guardrail (`AI-21`) |
+| **`CD`** | **Visual Style Cards** (`components/h5-cards/`) | **18** | Glassmorphism, Editorial Magazine, Soft Bento, Tactile Ceramic, Ticket Stub, Obsidian Gold VIP, Neo-Brutalist, Pricing Switcher, KPI Spark Strip, Virtual Card, Changelog, SaaS Landing Hero (`CD-15`), Comparison & FAQ (`CD-16`), Executive OKR Card (`CD-17`), SLA Uptime Guarantee (`CD-18`) |
 | **`NV`** | **Navigation & Layout** (`components/h5-navigation/`) | **18** | Floating Safe Dock, Scroll-Reveal Header, Capsule TabBar, Linear Collapsible Rail, Overflow Breadcrumbs, Approval Stepper, Resizable Split Pane, Multi-Tab Bar (`NV-13`), Settings Shell (`NV-14`), Mega Menu (`NV-15`), Docs Reader (`NV-16`), Context View Header (`NV-17`), Onboarding Progress Rail (`NV-18`) |
 | **`ST`** | **States, Auth & Admin** (`components/h5-states/`) | **18** | Empty States, Editorial 403/404/500, Skeleton Pack, Passkey/SSO Auth, Audit Trail Feed, RBAC Matrix, API Key Vault, Webhook Inspector, Detail Header (`ST-13`), Notification Matrix (`ST-14`), Service Status Page (`ST-15`), Active Sessions & Devices (`ST-16`), Feature Flags Console (`ST-17`), Data Retention & Privacy (`ST-18`) |
 | **`CM`** | **Commerce & Billing** (`components/h5-commerce/`) | **17** | Seat Pricing Calculator, Proration Diff, Stripe Checkout, Fulfillment Tracker, Multi-Currency FX Wallet, Swiss Tax Invoice, Tiered Rate Card, Refund Resolver, A4 Invoice (`CM-13`), SKU Matrix (`CM-14`), Billing History (`CM-15`), Quote Sign-Off (`CM-16`), Credits Top-Up & Auto-Recharge (`CM-17`) |
@@ -94,7 +94,7 @@ npx github:zlz3907/ai-ui-kb init --stack vanilla
 ```
 
 ### 3. Interactive Workbench
-Explore all 272 live demos with 5-dimension filtering, instant Light/Dark toggle, 375px phone frame preview, and 1-click AI Blueprint Cart:
+Explore all 276 live demos with 5-dimension filtering, instant Light/Dark toggle, 375px phone frame preview, and 1-click AI Blueprint Cart:
 - **English Workbench**: https://zlz3907.github.io/ai-ui-kb/?lang=en
 - **中文工作台**: https://zlz3907.github.io/ai-ui-kb/?lang=zh
 

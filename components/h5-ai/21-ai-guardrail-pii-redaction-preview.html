@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>AI-21 · AI 护栏与敏感信息脱敏预览器 — AI Guardrail &amp; PII Redaction Inspector | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ai-21-ai-guardrail-pii-redaction-preview",
+    "num": "AI-21",
+    "category": "h5-ai",
+    "name": "AI 护栏与敏感信息脱敏预览器",
+    "en": "AI Guardrail & PII Redaction Inspector",
+    "layout": "wide",
+    "stageBg": "#eef1f5",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["企业 LLM 网关送模前 PII 敏感实体自动识别与脱敏", "客服工单、合同与 HR 数据接入 RAG 前的隐私合规检查", "安全团队演示不同脱敏规则策略对 Prompt 上下文的影响"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["切换客服工单、财务合同与人事入职三组真实语料场景", "按手机号、银行卡号、邮箱地址与证件号四类实体开关实时重算脱敏", "左右双栏同步高亮原始敏感片段与替换后的标准占位令牌", "实时汇总拦截数量并支持一键复制脱敏后安全提示词"],
+    "bestFor": "AI 应用安全网关、隐私合规审查与 Prompt 预处理对比预览",
+    "avoidWhen": "仅展示静态文本 Diff（建议改用 AI-5）",
+    "pairsWith": ["AI-12", "AI-20", "ST-18"],
+    "reusableParts": ["实体策略开关胶囊栏 (.policy-bar)", "双栏脱敏对比视图 (.split-grid)", "安全占位令牌样式 (.tok-safe)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef1f5);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.16));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.18));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .card {
+      width: 100%;
+      max-width: 780px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .head-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .scene-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 26px;
+      padding: 0 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .tab-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+    }
+
+    .policy-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .pill-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .policy-pill {
+      appearance: none;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .policy-pill[aria-pressed="true"] {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .hit-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      min-width: 0;
+    }
+    .pane {
+      padding: 15px 18px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      min-width: 0;
+    }
+    .pane:first-child { border-right: 1px solid var(--border); }
+    .pane-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .pane-text {
+      flex: 1;
+      padding: 12px 13px;
+      border-radius: 11px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      line-height: 1.75;
+      color: var(--ink-2);
+      overflow-wrap: anywhere;
+    }
+    .tok-raw {
+      display: inline-block;
+      padding: 0 5px;
+      border-radius: 5px;
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      font-family: var(--font-mono);
+      font-size: 11.8px;
+      font-weight: 600;
+    }
+    .tok-safe {
+      display: inline-block;
+      padding: 0 6px;
+      border-radius: 5px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+    }
+    .foot-note { font-size: 12px; color: var(--muted); }
+    .btn-copy {
+      appearance: none;
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    html[data-theme="dark"] .btn-copy:not(:disabled) { color: #090b10; }
+    .btn-copy:hover { opacity: 0.92; }
+
+    @media (max-width: 640px) {
+      .split-grid { grid-template-columns: minmax(0, 1fr); }
+      .pane:first-child { border-right: 0; border-bottom: 1px solid var(--border); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card" aria-label="AI 护栏与敏感信息脱敏预览器">
+    <header class="card-head">
+      <div class="head-title">AI 提示词敏感信息脱敏护栏</div>
+      <div class="scene-tabs" role="tablist" aria-label="选择语料场景">
+        <button type="button" class="tab-btn" role="tab" data-scene="ticket" aria-selected="true">客服工单</button>
+        <button type="button" class="tab-btn" role="tab" data-scene="contract" aria-selected="false">财务合同</button>
+        <button type="button" class="tab-btn" role="tab" data-scene="hr" aria-selected="false">人事入职</button>
+      </div>
+    </header>
+
+    <div class="policy-bar">
+      <div class="pill-row" role="group" aria-label="脱敏实体策略开关">
+        <button type="button" class="policy-pill" data-kind="phone" aria-pressed="true">手机号</button>
+        <button type="button" class="policy-pill" data-kind="card" aria-pressed="true">银行卡号</button>
+        <button type="button" class="policy-pill" data-kind="email" aria-pressed="true">邮箱地址</button>
+        <button type="button" class="policy-pill" data-kind="id" aria-pressed="true">证件号</button>
+      </div>
+      <span class="hit-badge" id="hitBadge">3 处已拦截</span>
+    </div>
+
+    <div class="split-grid">
+      <section class="pane" aria-label="原始输入上下文">
+        <div class="pane-label">
+          <span>原始输入上下文</span>
+          <span style="font-family:var(--font-mono);">RAW</span>
+        </div>
+        <div class="pane-text" id="rawBox"></div>
+      </section>
+      <section class="pane" aria-label="脱敏后安全提示词">
+        <div class="pane-label">
+          <span>脱敏后安全提示词</span>
+          <span style="font-family:var(--font-mono);color:var(--ok-fg);">SAFE</span>
+        </div>
+        <div class="pane-text" id="safeBox"></div>
+      </section>
+    </div>
+
+    <footer class="card-foot">
+      <span class="foot-note" id="footNote" role="status" aria-live="polite">仅在本地规则引擎完成替换，原始敏感信息不会送入模型</span>
+      <button type="button" class="btn-copy" id="copyBtn">复制脱敏文本</button>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const SCENES = {
+        ticket: [
+          { t: '客户反映订单扣款异常，联系电话 ' },
+          { kind: 'phone', v: '138-0000-4821', tok: '[PHONE]' },
+          { t: '，请核对尾号对应的对账邮箱 ' },
+          { kind: 'email', v: 'ops.lin@linyuan-corp.cn', tok: '[EMAIL]' },
+          { t: ' 并在处理后原路退回卡号 ' },
+          { kind: 'card', v: '6222-0200-0018-9941', tok: '[CARD]' },
+          { t: '。' }
+        ],
+        contract: [
+          { t: '结算账户指定为 ' },
+          { kind: 'card', v: '6214-8300-1129-3304', tok: '[CARD]' },
+          { t: '，电子专票推送至 ' },
+          { kind: 'email', v: 'ap@hedong.io', tok: '[EMAIL]' },
+          { t: '，财务复核人联系手机 ' },
+          { kind: 'phone', v: '139-0000-7712', tok: '[PHONE]' },
+          { t: '。' }
+        ],
+        hr: [
+          { t: '新员工已提交背景核验材料，证件编号 ' },
+          { kind: 'id', v: '31010119920101001X', tok: '[ID_CARD]' },
+          { t: '，个人联系邮箱 ' },
+          { kind: 'email', v: 'su.hr@linyuan-corp.cn', tok: '[EMAIL]' },
+          { t: '，紧急联系电话 ' },
+          { kind: 'phone', v: '137-0000-2094', tok: '[PHONE]' },
+          { t: '。' }
+        ]
+      };
+
+      const enabled = { phone: true, card: true, email: true, id: true };
+      let current = 'ticket';
+      let plainSafe = '';
+
+      const rawBox = document.getElementById('rawBox');
+      const safeBox = document.getElementById('safeBox');
+      const hitBadge = document.getElementById('hitBadge');
+      const copyBtn = document.getElementById('copyBtn');
+      const footNote = document.getElementById('footNote');
+      const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+      const pillBtns = Array.from(document.querySelectorAll('.policy-pill'));
+
+      function render() {
+        tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.scene === current)));
+        pillBtns.forEach((b) => b.setAttribute('aria-pressed', String(enabled[b.dataset.kind])));
+        rawBox.innerHTML = '';
+        safeBox.innerHTML = '';
+        let hits = 0;
+        plainSafe = '';
+
+        SCENES[current].forEach((seg) => {
+          if (seg.t !== undefined) {
+            rawBox.appendChild(document.createTextNode(seg.t));
+            safeBox.appendChild(document.createTextNode(seg.t));
+            plainSafe += seg.t;
+          } else if (enabled[seg.kind]) {
+            hits += 1;
+            const r = document.createElement('span');
+            r.className = 'tok-raw';
+            r.textContent = seg.v;
+            rawBox.appendChild(r);
+
+            const s = document.createElement('span');
+            s.className = 'tok-safe';
+            s.textContent = seg.tok;
+            safeBox.appendChild(s);
+            plainSafe += seg.tok;
+          } else {
+            rawBox.appendChild(document.createTextNode(seg.v));
+            safeBox.appendChild(document.createTextNode(seg.v));
+            plainSafe += seg.v;
+          }
+        });
+        hitBadge.textContent = `${hits} 处已拦截`;
+      }
+
+      tabBtns.forEach((b) => b.addEventListener('click', () => {
+        current = b.dataset.scene;
+        render();
+      }));
+
+      pillBtns.forEach((b) => b.addEventListener('click', () => {
+        const k = b.dataset.kind;
+        enabled[k] = !enabled[k];
+        render();
+      }));
+
+      copyBtn.addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(plainSafe).catch(() => {});
+        }
+        copyBtn.textContent = '已复制';
+        footNote.textContent = '已复制脱敏后的安全提示词';
+        setTimeout(() => { copyBtn.textContent = '复制脱敏文本'; }, 1600);
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

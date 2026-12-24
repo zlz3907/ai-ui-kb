@@ -1,6 +1,6 @@
-# AI 专属组件组件库（`components/h5-ai/` · 20 套）
+# AI 专属组件组件库（`components/h5-ai/` · 21 套）
 
-本目录收录 **20 套零依赖单文件 AI-Native UI 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **21 套零依赖单文件 AI-Native UI 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -26,3 +26,4 @@
 | **AI-18** | `18-eval-rubric-scorecard.html` | **AI 模型评测评分卡与回归门禁**<br>AI Eval Rubric Scorecard | `linear-minimal` | 明暗双态 | Candidate 与 Baseline 模型多维基准对比、忠实度/结构化格式/P95 延迟/单千次成本门禁校验、多候选快照切换与上线阻断原因定位 | 切换 3 个候选模型快照查看 PASS 与 BLOCKED 门禁结论变化、对比 Faithfulness / Format / Latency / Cost 四维基线差值 |
 | **AI-19** | `19-ai-multi-session-chat-shell.html` | **多会话 AI 对话工作台壳层**<br>Multi-Session AI Chat Workspace | `linear-minimal` | 明暗双态 | 企业级 AI Copilot 独立对话应用、研发排查与运维诊断助手工作台、多任务并发对话与会话历史管理 | 真实分块流式输出与随时停止生成（支持 prefers-reduced-motion）、左侧会话实时检索、置顶/删除与 5 秒撤销恢复条 |
 | **AI-20** | `20-rag-knowledge-chunk-manager.html` | **RAG 知识库文档切片与索引管理台**<br>RAG Knowledge Ingestion & Chunk Manager | `linear-minimal` | 明暗双态 | 企业私有知识库文档导入与向量化监控、RAG 切片粒度（Chunk Size / Overlap）调优台、召回质量排查与低质切片手动禁用 | 切换 Chunk 大小（512 / 1024）与重叠窗口（64 / 128）动态重算切片数量、左侧文档列表支持选中切换、模拟导入新文档与重建索引状态推进 |
+| **AI-21** | `21-ai-guardrail-pii-redaction-preview.html` | **AI 护栏与敏感信息脱敏预览器**<br>AI Guardrail & PII Redaction Inspector | `linear-minimal` | 明暗双态 | 企业 LLM 网关送模前 PII 敏感实体自动识别与脱敏、客服工单、合同与 HR 数据接入 RAG 前的隐私合规检查、安全团队演示不同脱敏规则策略对 Prompt 上下文的影响 | 切换客服工单、财务合同与人事入职三组真实语料场景、按手机号、银行卡号、邮箱地址与证件号四类实体开关实时重算脱敏 |

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-31 · SLO 错误预算消耗与燃尽卡 — SLO Error Budget &amp; Burn-Rate Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-31-sla-error-budget-burn-card",
+    "num": "DV-31",
+    "category": "data-viz",
+    "name": "SLO 错误预算消耗与燃尽卡",
+    "en": "SLO Error Budget & Burn-Rate Card",
+    "layout": "wide",
+    "stageBg": "#eef1f5",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "braun-industrial",
+    "scenarios": ["SRE 与平台工程团队的月度 SLO 错误预算监控", "CI/CD 发布门禁与燃尽率超标自动冻结策略看板", "关键业务服务 1h / 6h / 24h 多窗口告警倍率追踪"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["在支付核心网关、统一认证 SSO 与报表查询集群三个服务间切换", "实时刷新剩余预算百分比、可用错误分钟数与状态标签", "比对 1h / 6h / 24h 三窗口燃尽率倍率", "内联 SVG 折线图同步呈现 14 天预算燃尽轨迹与 15% 冻结红线"],
+    "bestFor": "需要精准展示错误预算余量、多窗口燃尽率与发布门禁策略的可观测卡片",
+    "avoidWhen": "仅展示静态单指标数字（建议改用 CD-09）",
+    "pairsWith": ["TPL-09", "TPL-12", "ST-15"],
+    "reusableParts": ["预算余量与状态头栏 (.budget-head)", "三窗口燃尽率指标带 (.burn-grid)", "14 天燃尽轨迹折线图 (.svg-wrap)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef1f5);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .card {
+      width: 100%;
+      max-width: 680px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .svc-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 27px;
+      padding: 0 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .tab-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+    }
+
+    .state-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .state-pill[data-tone="warn"] { background: var(--warn-bg); color: var(--warn-fg); }
+    .state-pill[data-tone="err"] { background: var(--err-bg); color: var(--err-fg); }
+
+    .card-body { padding: 16px 20px 14px; display: grid; gap: 14px; }
+
+    .budget-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .big-num {
+      font-family: var(--font-mono);
+      font-size: 30px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.05;
+    }
+    .budget-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
+    .budget-meta {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar-track {
+      height: 10px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 74%;
+      border-radius: 999px;
+      background: var(--ok-fg);
+      transition: width 220ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms ease;
+    }
+    .bar-fill[data-tone="warn"] { background: var(--warn-fg); }
+    .bar-fill[data-tone="err"] { background: var(--err-fg); }
+
+    .burn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .burn-tile {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: grid;
+      gap: 4px;
+    }
+    .burn-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .burn-label { font-size: 11px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+    .burn-val {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .svg-wrap {
+      width: 100%;
+      height: 148px;
+      border-radius: 11px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 8px 10px 4px;
+    }
+    .svg-wrap svg { width: 100%; height: 100%; display: block; }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .foot-policy {
+      font-weight: 600;
+      color: var(--ink-2);
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    @media (max-width: 520px) {
+      .burn-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card" aria-label="SLO 错误预算消耗与燃尽卡">
+    <header class="card-head">
+      <div class="svc-tabs" role="tablist" aria-label="选择监控服务">
+        <button type="button" class="tab-btn" role="tab" data-svc="pay" aria-selected="true">支付核心网关</button>
+        <button type="button" class="tab-btn" role="tab" data-svc="sso" aria-selected="false">统一认证 SSO</button>
+        <button type="button" class="tab-btn" role="tab" data-svc="bi" aria-selected="false">报表查询集群</button>
+      </div>
+      <span class="state-pill" id="statePill" data-tone="ok">预算健康</span>
+    </header>
+
+    <div class="card-body">
+      <div>
+        <div class="budget-head">
+          <div>
+            <div class="big-num" id="remPct">74.2%</div>
+            <div class="budget-sub">剩余错误预算（SLO 目标 99.95% · 30 天滚动）</div>
+          </div>
+          <div class="budget-meta">
+            <div id="remMin">剩余 16.0 分钟</div>
+            <div style="color:var(--muted);">总预算 21.6 分钟</div>
+          </div>
+        </div>
+        <div class="bar-track" style="margin-top:10px;">
+          <div class="bar-fill" id="barFill" data-tone="ok"></div>
+        </div>
+      </div>
+
+      <div class="burn-grid">
+        <div class="burn-tile">
+          <div class="burn-top">
+            <span class="burn-label">1h 燃尽率</span>
+            <span class="state-pill" id="b1Tag" data-tone="ok">正常</span>
+          </div>
+          <div class="burn-val" id="b1Val">0.6×</div>
+        </div>
+        <div class="burn-tile">
+          <div class="burn-top">
+            <span class="burn-label">6h 燃尽率</span>
+            <span class="state-pill" id="b6Tag" data-tone="ok">正常</span>
+          </div>
+          <div class="burn-val" id="b6Val">0.9×</div>
+        </div>
+        <div class="burn-tile">
+          <div class="burn-top">
+            <span class="burn-label">24h 燃尽率</span>
+            <span class="state-pill" id="b24Tag" data-tone="ok">正常</span>
+          </div>
+          <div class="burn-val" id="b24Val">1.1×</div>
+        </div>
+      </div>
+
+      <div class="svg-wrap" id="svgWrap"></div>
+    </div>
+
+    <footer class="card-foot">
+      <span class="foot-policy" id="policyText">允许正常发布 · 无需人工审批冻结</span>
+      <span style="font-family:var(--font-mono);font-size:11px;white-space:nowrap;">FREEZE &lt; 15%</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const SERVICES = {
+        pay: {
+          pct: 74.2, min: '剩余 16.0 分钟', tone: 'ok', state: '预算健康',
+          b1: ['0.6×', '正常', 'ok'], b6: ['0.9×', '正常', 'ok'], b24: ['1.1×', '正常', 'ok'],
+          policy: '允许正常发布 · 无需人工审批冻结',
+          pts: [100, 98, 96, 95, 92, 90, 88, 86, 85, 82, 80, 78, 76, 74.2]
+        },
+        sso: {
+          pct: 28.6, min: '剩余 6.2 分钟', tone: 'warn', state: '燃尽预警',
+          b1: ['3.8×', '偏高', 'warn'], b6: ['2.4×', '预警', 'warn'], b24: ['1.9×', '偏高', 'warn'],
+          policy: '建议限制非紧急变更 · 加强灰度观察',
+          pts: [100, 96, 91, 84, 78, 70, 64, 58, 52, 47, 42, 37, 32, 28.6]
+        },
+        bi: {
+          pct: 6.4, min: '剩余 1.4 分钟', tone: 'err', state: '已冻结发布',
+          b1: ['9.2×', '超标', 'err'], b6: ['6.4×', '超标', 'err'], b24: ['4.1×', '超标', 'err'],
+          policy: '已自动冻结常规发布 · 仅放行稳定性修复',
+          pts: [100, 92, 84, 72, 61, 50, 42, 34, 27, 21, 16, 12, 9, 6.4]
+        }
+      };
+
+      const statePill = document.getElementById('statePill');
+      const remPct = document.getElementById('remPct');
+      const remMin = document.getElementById('remMin');
+      const barFill = document.getElementById('barFill');
+      const policyText = document.getElementById('policyText');
+      const svgWrap = document.getElementById('svgWrap');
+      const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+      function renderChart(s) {
+        const W = 620;
+        const H = 132;
+        const padL = 8;
+        const padR = 8;
+        const padT = 10;
+        const padB = 22;
+        const iw = W - padL - padR;
+        const ih = H - padT - padB;
+        const xOf = (i) => padL + (iw / (s.pts.length - 1)) * i;
+        const yOf = (v) => padT + ih * (1 - v / 100);
+        const linePts = s.pts.map((v, i) => `${xOf(i).toFixed(1)},${yOf(v).toFixed(1)}`).join(' ');
+        const areaPts = `${padL},${padT + ih} ${linePts} ${padL + iw},${padT + ih}`;
+        const fy = yOf(15).toFixed(1);
+        const colorVar = s.tone === 'err' ? 'var(--err-fg)' : s.tone === 'warn' ? 'var(--warn-fg)' : 'var(--ok-fg)';
+
+        svgWrap.innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="14 天错误预算燃尽折线图">
+          <line x1="${padL}" y1="${fy}" x2="${W - padR}" y2="${fy}" stroke="var(--err-fg)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.7" />
+          <polygon points="${areaPts}" fill="${colorVar}" opacity="0.14" />
+          <polyline points="${linePts}" fill="none" stroke="${colorVar}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" />
+          <circle cx="${xOf(s.pts.length - 1).toFixed(1)}" cy="${yOf(s.pts[s.pts.length - 1]).toFixed(1)}" r="4" fill="${colorVar}" />
+          <text x="${padL}" y="${H - 5}" fill="var(--muted)" font-family="var(--font-mono)" font-size="10">D-13</text>
+          <text x="${(W / 2).toFixed(0)}" y="${H - 5}" fill="var(--muted)" font-family="var(--font-mono)" font-size="10" text-anchor="middle">D-7</text>
+          <text x="${W - padR}" y="${H - 5}" fill="var(--muted)" font-family="var(--font-mono)" font-size="10" text-anchor="end">TODAY</text>
+        </svg>`;
+      }
+
+      function render(key) {
+        const s = SERVICES[key];
+        tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.svc === key)));
+        statePill.textContent = s.state;
+        statePill.dataset.tone = s.tone;
+        remPct.textContent = `${s.pct.toFixed(1)}%`;
+        remMin.textContent = s.min;
+        barFill.style.width = `${s.pct}%`;
+        barFill.dataset.tone = s.tone;
+        document.getElementById('b1Val').textContent = s.b1[0];
+        document.getElementById('b1Tag').textContent = s.b1[1];
+        document.getElementById('b1Tag').dataset.tone = s.b1[2];
+        document.getElementById('b6Val').textContent = s.b6[0];
+        document.getElementById('b6Tag').textContent = s.b6[1];
+        document.getElementById('b6Tag').dataset.tone = s.b6[2];
+        document.getElementById('b24Val').textContent = s.b24[0];
+        document.getElementById('b24Tag').textContent = s.b24[1];
+        document.getElementById('b24Tag').dataset.tone = s.b24[2];
+        policyText.textContent = s.policy;
+        renderChart(s);
+      }
+
+      tabBtns.forEach((b) => b.addEventListener('click', () => render(b.dataset.svc)));
+      render('pay');
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
