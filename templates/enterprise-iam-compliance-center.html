@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-19 · 企业身份安全、SSO 与合规审计中台 — Enterprise IAM, SSO &amp; Compliance Center | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-19-enterprise-iam-compliance-center",
+    "num": "TPL-19",
+    "category": "templates",
+    "name": "企业身份安全、SSO 与合规审计中台",
+    "en": "Enterprise IAM, SSO & Compliance Center",
+    "layout": "wide",
+    "stageBg": "#f6f7f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["企业级 SOC 2 / ISO 27001 / 等保三级合规控制台", "SSO / SCIM 身份目录同步状态与全员 MFA 覆盖率监控", "合规控制项风险处置、安全策略开关与实时审计事件流"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-sm","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["切换 SOC 2 Type II / ISO 27001 / 等保三级合规框架动态更新控制项与达成率", "按全部 / 待处置 / 已通过筛选控制项并点击标记已修复实时重算 KPI", "切换 MFA 强制策略、SSO 独占登录与闲置令牌吊销开关并写入审计流", "按全部 / 认证 / 权限过滤实时安全审计日志并一键导出审计包"],
+    "bestFor": "Vanta / WorkOS / Linear 风格的企业身份安全、合规进度与审计追踪中台",
+    "avoidWhen": "面向 C 端用户的单页登录表单（建议改用 ST-1）",
+    "pairsWith": ["ST-16", "ST-7", "TPL-18", "ED-14"],
+    "reusableParts": ["合规达成率 KPI 遥测条 (.kpi-grid)", "可处置风险控制清单 (.ctrl-pane)", "策略开关与实时安全审计流 (.side-col)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f6f7f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+      --shadow-lg: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.16));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.35));
+      --shadow-lg: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      padding: 18px 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .app {
+      width: 100%;
+      max-width: 1180px;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+    .brand-ico {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand h1 { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .score-pill {
+      height: 22px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .fw-tabs {
+      display: inline-flex;
+      gap: 2px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 27px;
+      padding: 0 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .tab-btn:hover { color: var(--ink); }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .tab-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.09);
+      box-shadow: none;
+    }
+
+    .btn-export {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 33px;
+      padding: 0 12px;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease;
+    }
+    .btn-export:hover { background: var(--hover); }
+    .btn-export.is-done { background: var(--ok-bg); color: var(--ok-fg); border-color: transparent; }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+    .kpi-label { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .kpi-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .tone-ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .tone-warn { background: var(--warn-bg); color: var(--warn-fg); }
+    .tone-err { background: var(--err-bg); color: var(--err-fg); }
+    .tone-accent { background: var(--accent-soft); color: var(--accent); }
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 21px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.82fr);
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 0;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .panel-title { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+    .panel-count { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    .ctrl-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 9px 16px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+    }
+    .seg-sm { display: inline-flex; gap: 2px; padding: 2px; border-radius: 8px; background: var(--surface); border: 1px solid var(--border); }
+    .seg-sm .tab-btn { height: 24px; padding: 0 9px; font-size: 11px; }
+
+    .ctrl-list {
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex: 1;
+    }
+    .ctrl-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      min-width: 0;
+    }
+    .ctrl-info { display: flex; align-items: flex-start; gap: 9px; min-width: 0; flex: 1; }
+    .ctrl-dot { width: 8px; height: 8px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+    .ctrl-dot.is-pass { background: var(--ok-fg); }
+    .ctrl-dot.is-open { background: var(--warn-fg); }
+    .ctrl-dot.is-high { background: var(--err-fg); }
+    .ctrl-text { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .ctrl-name { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.35; }
+    .ctrl-meta { font-family: var(--font-mono); font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .ctrl-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .btn-fix {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      height: 27px;
+      padding: 0 9px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .btn-fix:hover { background: var(--accent-soft); color: var(--accent); border-color: transparent; }
+
+    .panel-foot {
+      margin-top: auto;
+      padding: 11px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .dir-status { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); font-weight: 600; }
+    .dir-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok-fg); }
+
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .policy-list { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+    .policy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      min-width: 0;
+    }
+    .policy-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .policy-name { font-size: 12px; font-weight: 600; color: var(--ink); }
+    .policy-desc { font-size: 11px; color: var(--muted); }
+    .switch-btn {
+      appearance: none;
+      width: 36px;
+      height: 20px;
+      border-radius: 999px;
+      border: 0;
+      background: var(--border-strong);
+      position: relative;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 150ms ease;
+    }
+    .switch-btn::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+      transition: transform 150ms ease;
+    }
+    .switch-btn[aria-checked="true"] { background: var(--accent); }
+    html[data-theme="dark"] .switch-btn[aria-checked="true"] { background: #4f46e5; }
+    .switch-btn[aria-checked="true"]::after { transform: translateX(16px); }
+
+    .audit-panel { flex: 1; }
+    .audit-list {
+      padding: 10px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      max-height: 248px;
+      overflow-y: auto;
+      list-style: none;
+    }
+    .audit-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+    .audit-time {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .audit-msg { font-size: 12px; color: var(--ink-2); line-height: 1.4; min-width: 0; flex: 1; }
+    .audit-tag {
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 920px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 780px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 460px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+      .ctrl-row { flex-direction: column; align-items: flex-start; }
+      .ctrl-right { align-self: flex-end; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-ico" aria-hidden="true">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
+        </span>
+        <h1>企业身份安全与合规中心</h1>
+        <span class="score-pill" id="scorePill" role="status" aria-live="polite">83% 已达标</span>
+      </div>
+      <div class="top-actions">
+        <div class="fw-tabs" role="tablist" aria-label="合规框架切换">
+          <button type="button" class="tab-btn" role="tab" aria-selected="true" data-fw="soc2">SOC 2 Type II</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-fw="iso">ISO 27001</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-fw="mlps">等保三级</button>
+        </div>
+        <button type="button" class="btn-export" id="exportBtn" aria-label="导出审计包">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span id="exportLabel">导出审计包</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="安全与合规核心指标">
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">合规控制项</span>
+          <span class="kpi-badge tone-warn" id="kpiPendingBadge">待处置 2 项</span>
+        </div>
+        <div class="kpi-val" id="kpiCtrlVal">4 / 6</div>
+        <span class="kpi-sub" id="kpiCtrlSub">当前框架检查点汇总</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">MFA 覆盖率</span>
+          <span class="kpi-badge tone-ok">健康</span>
+        </div>
+        <div class="kpi-val">98.4%</div>
+        <span class="kpi-sub">186 / 189 人已绑定硬件或验证器</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">SSO / SCIM 同步</span>
+          <span class="kpi-badge tone-ok">正常同步</span>
+        </div>
+        <div class="kpi-val">189</div>
+        <span class="kpi-sub">3 分钟前完成目录增量同步</span>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">高危风险项</span>
+          <span class="kpi-badge tone-err" id="kpiRiskBadge">高危</span>
+        </div>
+        <div class="kpi-val" id="kpiRiskVal">1</div>
+        <span class="kpi-sub" id="kpiRiskSub">需在复审前完成闭环</span>
+      </div>
+    </section>
+
+    <div class="workspace">
+      <section class="panel" aria-label="合规控制项与风险处置">
+        <header class="panel-head">
+          <span class="panel-title">合规控制项与风险处置</span>
+          <span class="panel-count" id="ctrlCount" aria-live="polite">共 6 项</span>
+        </header>
+        <div class="ctrl-toolbar">
+          <div class="seg-sm" role="tablist" aria-label="控制项状态筛选">
+            <button type="button" class="tab-btn" role="tab" aria-selected="true" data-cfilter="all">全部</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-cfilter="open">待处置</button>
+            <button type="button" class="tab-btn" role="tab" aria-selected="false" data-cfilter="pass">已通过</button>
+          </div>
+          <span class="panel-count" id="fwNote">SOC 2 Type II</span>
+        </div>
+        <div class="ctrl-list" id="ctrlList"></div>
+        <footer class="panel-foot">
+          <span class="dir-status"><span class="dir-dot" aria-hidden="true"></span><span>Okta SAML 2.0 · SCIM 189 席位</span></span>
+          <span>下次复审 2027-01-15</span>
+        </footer>
+      </section>
+
+      <div class="side-col">
+        <section class="panel" aria-label="身份与访问策略">
+          <header class="panel-head">
+            <span class="panel-title">身份与访问策略</span>
+            <span class="panel-count">3 项基线</span>
+          </header>
+          <div class="policy-list" id="policyList"></div>
+        </section>
+
+        <section class="panel audit-panel" aria-label="实时安全审计流">
+          <header class="panel-head">
+            <span class="panel-title">实时安全审计流</span>
+            <div class="seg-sm" role="tablist" aria-label="审计事件筛选">
+              <button type="button" class="tab-btn" role="tab" aria-selected="true" data-afilter="all">全部</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-afilter="auth">认证</button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-afilter="perm">权限</button>
+            </div>
+          </header>
+          <ul class="audit-list" id="auditList" aria-live="polite"></ul>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      const FRAMEWORKS = {
+        soc2: {
+          label: 'SOC 2 Type II',
+          controls: [
+            { id: 'c1', code: 'CC6.1', owner: '沈墨涵', title: '强制全员通过企业 SSO 单点登录访问生产后台', status: 'pass', sev: 'norm' },
+            { id: 'c2', code: 'CC6.2', owner: '顾知微', title: '特权账号启用 FIDO2 硬件密钥双重校验', status: 'pass', sev: 'norm' },
+            { id: 'c3', code: 'CC6.3', owner: '许承泽', title: '离职成员 SCIM 账号 15 分钟内自动吊销', status: 'pass', sev: 'norm' },
+            { id: 'c4', code: 'CC6.6', owner: '沈墨涵', title: '清理 3 个超过 90 天未轮换的 API 访问密钥', status: 'open', sev: 'high' },
+            { id: 'c5', code: 'CC7.2', owner: '顾知微', title: '为财务导出接口补充异地登录二次核验规则', status: 'open', sev: 'norm' },
+            { id: 'c6', code: 'CC8.1', owner: '许承泽', title: '生产权限变更强制留痕并绑定审批工单号', status: 'pass', sev: 'norm' }
+          ]
+        },
+        iso: {
+          label: 'ISO 27001',
+          controls: [
+            { id: 'i1', code: 'A.9.2', owner: '沈墨涵', title: '季度角色权限盘点与最小权限基线核对', status: 'pass', sev: 'norm' },
+            { id: 'i2', code: 'A.9.4', owner: '许承泽', title: '管理控制台启用会话空闲 30 分钟自动登出', status: 'pass', sev: 'norm' },
+            { id: 'i3', code: 'A.10.1', owner: '顾知微', title: '敏感凭证静态加密密钥按 180 天周期轮转', status: 'open', sev: 'high' },
+            { id: 'i4', code: 'A.12.4', owner: '沈墨涵', title: '安全审计日志集中归档并保留满 365 天', status: 'pass', sev: 'norm' },
+            { id: 'i5', code: 'A.13.1', owner: '顾知微', title: '办公网与数据库运维跳板机完成隔离校验', status: 'pass', sev: 'norm' },
+            { id: 'i6', code: 'A.16.1', owner: '许承泽', title: '异常登录告警联动值班升级通道演练', status: 'pass', sev: 'norm' }
+          ]
+        },
+        mlps: {
+          label: '等保三级',
+          controls: [
+            { id: 'm1', code: 'IAM-01', owner: '沈墨涵', title: '实行三员分立账号体系并禁止共用管理员身份', status: 'pass', sev: 'norm' },
+            { id: 'm2', code: 'IAM-02', owner: '顾知微', title: '核心业务网关开启连续 5 次密码错误锁定策略', status: 'pass', sev: 'norm' },
+            { id: 'm3', code: 'AUD-03', owner: '许承泽', title: '审计日志防篡改签名校验与异地双活备份', status: 'pass', sev: 'norm' },
+            { id: 'm4', code: 'KEY-04', owner: '沈墨涵', title: '补齐 HSM 密钥托管应急恢复演练报告', status: 'open', sev: 'norm' },
+            { id: 'm5', code: 'NET-05', owner: '顾知微', title: '关闭测试环境遗留公网 SSH 22 端口直连规则', status: 'open', sev: 'high' },
+            { id: 'm6', code: 'OPS-06', owner: '许承泽', title: '堡垒机录像审计与高危命令实时阻断测试', status: 'pass', sev: 'norm' }
+          ]
+        }
+      };
+
+      const policies = [
+        { id: 'mfa', name: '强制全员开启 MFA', desc: '新入职成员 24 小时内完成绑定', on: true },
+        { id: 'sso', name: '仅允许企业 SSO 登录', desc: '禁用本地密码直接访问控制台', on: true },
+        { id: 'idle', name: '自动吊销闲置访问令牌', desc: '超过 30 天未调用的 API Token 失效', on: false }
+      ];
+
+      const auditEvents = [
+        { time: '05:18:42', cat: 'auth', tag: '认证', msg: '顾知微通过 Okta SAML 2.0 登录安全控制台' },
+        { time: '04:52:10', cat: 'perm', tag: '权限', msg: 'SCIM 自动同步 2 名新成员至研发组角色' },
+        { time: '04:15:03', cat: 'auth', tag: '认证', msg: '拦截 1 次来自未知设备的弱口令登录尝试' },
+        { time: '03:40:19', cat: 'perm', tag: '权限', msg: '许承泽批准了财务对账只读权限临时申请' },
+        { time: '02:11:55', cat: 'auth', tag: '认证', msg: '完成每日证书链与硬件密钥有效性巡检' }
+      ];
+
+      let activeFw = 'soc2';
+      let ctrlFilter = 'all';
+      let auditFilter = 'all';
+
+      const scorePill = document.getElementById('scorePill');
+      const kpiPendingBadge = document.getElementById('kpiPendingBadge');
+      const kpiCtrlVal = document.getElementById('kpiCtrlVal');
+      const kpiRiskBadge = document.getElementById('kpiRiskBadge');
+      const kpiRiskVal = document.getElementById('kpiRiskVal');
+      const kpiRiskSub = document.getElementById('kpiRiskSub');
+      const ctrlCount = document.getElementById('ctrlCount');
+      const fwNote = document.getElementById('fwNote');
+      const ctrlList = document.getElementById('ctrlList');
+      const policyList = document.getElementById('policyList');
+      const auditList = document.getElementById('auditList');
+      const exportBtn = document.getElementById('exportBtn');
+      const exportLabel = document.getElementById('exportLabel');
+
+      function nowTime() {
+        const d = new Date();
+        return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(':');
+      }
+
+      function renderControls() {
+        const fw = FRAMEWORKS[activeFw];
+        const total = fw.controls.length;
+        const passed = fw.controls.filter((c) => c.status === 'pass').length;
+        const pending = total - passed;
+        const highOpen = fw.controls.filter((c) => c.status === 'open' && c.sev === 'high').length;
+        const pct = Math.round((passed / total) * 100);
+
+        scorePill.textContent = `${pct}% 已达标`;
+        kpiCtrlVal.textContent = `${passed} / ${total}`;
+        kpiPendingBadge.textContent = pending ? `待处置 ${pending} 项` : '全部达标';
+        kpiPendingBadge.className = 'kpi-badge ' + (pending ? 'tone-warn' : 'tone-ok');
+        kpiRiskVal.textContent = String(highOpen);
+        kpiRiskBadge.textContent = highOpen ? '高危' : '已清零';
+        kpiRiskBadge.className = 'kpi-badge ' + (highOpen ? 'tone-err' : 'tone-ok');
+        kpiRiskSub.textContent = highOpen ? '需在复审前完成闭环' : '无阻塞性高危风险';
+        fwNote.textContent = fw.label;
+
+        const visible = ctrlFilter === 'all' ? fw.controls : fw.controls.filter((c) => c.status === ctrlFilter);
+        ctrlCount.textContent = `共 ${visible.length} 项`;
+        ctrlList.innerHTML = visible.map((c) => {
+          const isPass = c.status === 'pass';
+          const dotCls = isPass ? 'is-pass' : (c.sev === 'high' ? 'is-high' : 'is-open');
+          const pillCls = isPass ? 'tone-ok' : (c.sev === 'high' ? 'tone-err' : 'tone-warn');
+          const pillTxt = isPass ? '已通过' : (c.sev === 'high' ? '高危' : '待处置');
+          return `<div class="ctrl-row">` +
+            `<div class="ctrl-info">` +
+              `<span class="ctrl-dot ${dotCls}" aria-hidden="true"></span>` +
+              `<div class="ctrl-text">` +
+                `<span class="ctrl-name">${c.title}</span>` +
+                `<span class="ctrl-meta">${c.code} · 负责人：${c.owner}</span>` +
+              `</div>` +
+            `</div>` +
+            `<div class="ctrl-right">` +
+              `<span class="kpi-badge ${pillCls}">${pillTxt}</span>` +
+              (isPass ? '' : `<button type="button" class="btn-fix" data-fix="${c.id}">标记已修复</button>`) +
+            `</div>` +
+          `</div>`;
+        }).join('');
+
+        ctrlList.querySelectorAll('.btn-fix').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const target = fw.controls.find((c) => c.id === btn.dataset.fix);
+            if (!target) return;
+            target.status = 'pass';
+            auditEvents.unshift({ time: nowTime(), cat: 'perm', tag: '权限', msg: `${target.code} 已标记完成并等待复核` });
+            renderControls();
+            renderAudit();
+          });
+        });
+      }
+
+      function renderPolicies() {
+        policyList.innerHTML = policies.map((p) =>
+          `<div class="policy-row">` +
+            `<div class="policy-text">` +
+              `<span class="policy-name">${p.name}</span>` +
+              `<span class="policy-desc">${p.desc}</span>` +
+            `</div>` +
+            `<button type="button" class="switch-btn" role="switch" aria-checked="${p.on}" aria-label="${p.name}" data-pol="${p.id}"></button>` +
+          `</div>`
+        ).join('');
+
+        policyList.querySelectorAll('.switch-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const p = policies.find((x) => x.id === btn.dataset.pol);
+            if (!p) return;
+            p.on = !p.on;
+            auditEvents.unshift({ time: nowTime(), cat: 'perm', tag: '权限', msg: `安全策略已变更：${p.name}` });
+            renderPolicies();
+            renderAudit();
+          });
+        });
+      }
+
+      function renderAudit() {
+        const list = auditFilter === 'all' ? auditEvents : auditEvents.filter((e) => e.cat === auditFilter);
+        auditList.innerHTML = list.slice(0, 6).map((e) =>
+          `<li class="audit-item">` +
+            `<span class="audit-time">${e.time}</span>` +
+            `<span class="audit-msg">${e.msg}</span>` +
+            `<span class="audit-tag ${e.cat === 'auth' ? 'tone-accent' : 'tone-warn'}">${e.tag}</span>` +
+          `</li>`
+        ).join('');
+      }
+
+      document.querySelectorAll('[data-fw]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeFw = btn.dataset.fw;
+          document.querySelectorAll('[data-fw]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          renderControls();
+        });
+      });
+
+      document.querySelectorAll('[data-cfilter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          ctrlFilter = btn.dataset.cfilter;
+          document.querySelectorAll('[data-cfilter]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          renderControls();
+        });
+      });
+
+      document.querySelectorAll('[data-afilter]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          auditFilter = btn.dataset.afilter;
+          document.querySelectorAll('[data-afilter]').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+          renderAudit();
+        });
+      });
+
+      let expTimer = null;
+      exportBtn.addEventListener('click', () => {
+        exportBtn.classList.add('is-done');
+        exportLabel.textContent = '已生成审计包';
+        auditEvents.unshift({ time: nowTime(), cat: 'perm', tag: '权限', msg: `已导出 ${FRAMEWORKS[activeFw].label} 合规审计包` });
+        renderAudit();
+        clearTimeout(expTimer);
+        expTimer = setTimeout(() => {
+          exportBtn.classList.remove('is-done');
+          exportLabel.textContent = '导出审计包';
+        }, 1800);
+      });
+
+      renderControls();
+      renderPolicies();
+      renderAudit();
+    })();
+  </script>
+  <script src="../i18n/demo-i18n.js"></script>
+</body>
+</html>

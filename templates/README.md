@@ -1,6 +1,6 @@
-# 旗舰整页业务模板（`templates/` · 18 套）
+# 旗舰整页业务模板（`templates/` · 19 套）
 
-18 套具备高视觉辨识度、零 AI 塑料味的真实业务整页样板，全部通过无头 Chrome 明暗双态、WCAG 2.1 AA 焦点/动效/无障碍与 320px/373px 窄屏零溢出质检。
+19 套具备高视觉辨识度、零 AI 塑料味的真实业务整页样板，全部通过无头 Chrome 明暗双态、WCAG 2.1 AA 焦点/动效/无障碍与 320px/373px 窄屏零溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -24,3 +24,4 @@
 | **TPL-16** | `ai-agent-ops-eval-console.html` | **AI Agent 编排评测与链路追踪中台**<br>AI Agent Ops, Traces & Eval Console | `linear-minimal` | 明暗双态 | 多 Agent 生产链路 Span 瀑布流追踪与延迟定位、Prompt / 模型版本回归评测矩阵与一键发布基线、AI 护栏策略命中监控与人工复核标注闭环 |
 | **TPL-17** | `customer-support-sla-inbox.html` | **企业客服工单收件箱与 SLA 响应台**<br>Customer Support Inbox & SLA Desk | `linear-minimal` | 明暗双态 | B2B SaaS 三栏客服工单收件箱与 SLA 倒计时盯盘、对外回复与内部协作备注双态编辑器及 AI 草稿填充、右侧客户 ARR 档案、优先级流转与一键升级研发宏动作 |
 | **TPL-18** | `enterprise-procurement-approval-hub.html` | **企业采购审批与预算控制中台**<br>Enterprise Procurement & Spend Approval Hub | `stripe-fintech` | 明暗双态 | B2B 企业采购申请队列与预算红线预警审批、审批前后部门预算占用率可视化对比与多级签核链、比价明细核验与一键批准/驳回实时重算待办金额 |
+| **TPL-19** | `enterprise-iam-compliance-center.html` | **企业身份安全、SSO 与合规审计中台**<br>Enterprise IAM, SSO & Compliance Center | `linear-minimal` | 明暗双态 | 企业级 SOC 2 / ISO 27001 / 等保三级合规控制台、SSO / SCIM 身份目录同步状态与全员 MFA 覆盖率监控、合规控制项风险处置、安全策略开关与实时审计事件流 |
