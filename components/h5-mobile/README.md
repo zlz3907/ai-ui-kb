@@ -1,6 +1,6 @@
-# 移动 H5 原生手势组件库（`components/h5-mobile/` · 16 套）
+# 移动 H5 原生手势组件库（`components/h5-mobile/` · 17 套）
 
-本目录收录 **16 套零依赖单文件 Mobile H5 Native 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **17 套零依赖单文件 Mobile H5 Native 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -22,3 +22,4 @@
 | **MB-14** | `14-wecom-checkin-attendance-card.html` | **企微外勤定位打卡与考勤卡**<br>WeCom Field Check-In Card | `apple-bento` | 明暗双态 | 企业微信工区围栏上下班打卡、销售与售后人员外勤 GPS 拜访签到、移动端月度考勤统计摘要卡 | 切换「工区围栏打卡 / 外勤拜访打卡」并更新地理围栏校验提示、点击圆形打卡按钮实时记录下班时间并更新考勤卡槽状态 |
 | **MB-15** | `15-mobile-live-delivery-tracker-sheet.html` | **移动端实时物流追踪与骑手联络卡**<br>Mobile Live Delivery & Courier Tracker | `apple-bento` | 明暗双态 | 同城即时配送与快递实时 ETA 追踪、骑手一键联络与收货偏好指令切换、移动端订单履约时间轴状态卡 | 点击「推进进度」模拟配送节点从派件中切换至已送达、点击电话 / 消息图标触发骑手联络状态提示 |
 | **MB-16** | `16-mobile-expense-reimbursement-card.html` | **移动端报销票据识别与提交卡**<br>Mobile Expense Receipt & Claim Card | `apple-bento` | 明暗双态 | 企业差旅费移动端拍照 OCR 票据识别报销、企微/钉钉审批流发起前的发票验真与科目归类、员工快速提交高铁票、酒店水单与餐费报销单 | 切换高铁票 / 差旅酒店 / 商务餐费实时更新 OCR 识别字段、点选费用科目与成本中心胶囊即时绑定归属部门 |
+| **MB-17** | `17-mobile-split-bill-settlement-sheet.html` | **移动端多人分账与结算单**<br>Mobile Split-Bill & Settlement Sheet | `apple-bento` | 明暗双态 | 差旅团队聚餐与招待费用移动端快速 AA 分账、共享采购与活动物料多成员按份数分摊结算、企业微信或钉钉群内发起账单分摊收款通知 | 在均摊、按份数与固定额三种分账模式间切换、均摊模式下点选参与人自动按分精度重算且总和零误差 |

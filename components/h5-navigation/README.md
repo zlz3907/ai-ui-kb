@@ -1,6 +1,6 @@
-# 导航与布局容器组件库（`components/h5-navigation/` · 17 套）
+# 导航与布局容器组件库（`components/h5-navigation/` · 18 套）
 
-本目录收录 **17 套零依赖单文件 Navigation & Layout 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **18 套零依赖单文件 Navigation & Layout 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -23,3 +23,4 @@
 | **NV-15** | `15-topnav-mega-menu-bar.html` | **顶部主导航与多列 Mega Menu 面板**<br>Top Navbar & Multi-Column Mega Menu | `linear-minimal` | 明暗双态 | SaaS 产品官网与开发者门户顶栏、多产品线企业云平台全局导航、文档站与控制台统一顶部导航栏 | 点击或悬停顶栏触发器无缝切换多列 Mega Menu 面板、左侧双列功能矩阵与右侧专题推荐卡联动展示 |
 | **NV-16** | `16-docs-three-column-reader.html` | **文档站三栏阅读器壳层（Docs Reader）**<br>Three-Column Docs Reader Shell | `linear-minimal` | 明暗双态 | 开发者 SDK 与 API 文档站、企业内部工程规范与设计系统手册、长篇 SOP 与架构评审阅读页 | 左栏支持关键字检索与分组章节切换并同步更新面包屑和阅读时长、正文内置真实 Scroll-Spy 联动右侧本页大纲高亮与平滑跳转 |
 | **NV-17** | `17-workspace-context-view-header.html` | **工作空间上下文顶栏与多视图切换器**<br>Workspace Context Header & View Switcher | `linear-minimal` | 明暗双态 | SaaS 项目空间顶部面包屑与成员协同栏、列表 / 看板 / 排期 / 统计多视图统一导航头、高频筛选胶囊与密度切换组合工具条 | 点击空间选择器在「供应链中台 / 财资对账 / AI 研发平台」间切换并刷新内容、切换列表 / 看板 / 排期 / 统计四组视图模式 |
+| **NV-18** | `18-stepped-onboarding-progress-rail.html` | **分步初始化引导侧轨与任务卡**<br>Stepped Onboarding Progress Rail | `linear-minimal` | 明暗双态 | B2B SaaS 新租户首次工作空间初始化引导、开发者接入 SDK / API 密钥与回调的分步清单、企业安全合规配置向导与实时进度追踪侧轨 | 点击左侧 5 个引导步骤自由切换右侧配置任务详情、点击标记已完成实时更新完成计数与顶部进度条 |

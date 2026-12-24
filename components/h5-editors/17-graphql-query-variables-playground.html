@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ED-17 · GraphQL 查询与变量调试面板 — GraphQL Query &amp; Variables Playground | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ed-17-graphql-query-variables-playground",
+    "num": "ED-17",
+    "category": "h5-editors",
+    "name": "GraphQL 查询与变量调试面板",
+    "en": "GraphQL Query & Variables Playground",
+    "layout": "wide",
+    "stageBg": "#eef1f5",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["开放平台与开发者控制台的 GraphQL 接口在线联调", "企业内部中台查询模板预览与 JSON 变量校验", "API 文档页内嵌可交互 Query 与响应查看器"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["在订单台账、租户配额与审计流三套查询预设间切换", "编辑 JSON 变量并点击格式化自动美化缩进", "变量 JSON 格式错误时执行查询会返回 400 Bad Request 提示", "执行查询刷新延迟与响应体积并支持一键复制结果 JSON"],
+    "bestFor": "需要同时编辑 GraphQL 查询、JSON 变量与实时检视响应的开发者调试面板",
+    "avoidWhen": "仅展示静态 REST cURL 示例（建议改用 ED-2）",
+    "pairsWith": ["ED-13", "ED-16", "ED-3"],
+    "reusableParts": ["查询预设与端点顶栏 (.pg-head)", "查询与变量双段编辑窗 (.editor-col)", "状态与 JSON 响应视图 (.resp-col)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef1f5);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --code-bg: #f8fafc;
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --code-bg: #0c1017;
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button, textarea):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .pg-shell {
+      width: 100%;
+      max-width: 820px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .pg-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .endpoint-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-2);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .method-tag {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .preset-tabs {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 3px;
+    }
+    .tab-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .tab-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .tab-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+    }
+
+    .head-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 0 0 auto;
+    }
+    .btn-ghost, .btn-run {
+      appearance: none;
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 140ms ease, opacity 140ms ease, border-color 140ms ease;
+    }
+    .btn-ghost {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+    }
+    .btn-ghost:hover { background: var(--hover); color: var(--ink); }
+    .btn-run {
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .btn-run:not(:disabled) { color: #090b10; }
+    .btn-run:hover { opacity: 0.92; }
+
+    .pg-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+      min-width: 0;
+    }
+
+    .editor-col {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr) auto 98px;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+    .pane-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 14px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--muted);
+    }
+    .pane-bar.mid { border-top: 1px solid var(--border); }
+    .pane-hint {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .code-area {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      resize: none;
+      background: var(--code-bg);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.58;
+      padding: 12px 14px;
+      tab-size: 2;
+    }
+    #queryInput { min-height: 210px; }
+
+    .resp-col {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-width: 0;
+      background: var(--code-bg);
+    }
+    .resp-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 7px 14px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .resp-meta {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+    .status-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .status-chip[data-err="true"] {
+      background: var(--err-bg);
+      color: var(--err-fg);
+    }
+    .stat-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      height: 25px;
+      padding: 0 9px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .copy-btn:hover { background: var(--hover); color: var(--ink); }
+
+    .resp-pre {
+      margin: 0;
+      padding: 12px 14px;
+      font-family: var(--font-mono);
+      font-size: 11.8px;
+      line-height: 1.56;
+      color: var(--ink);
+      overflow: auto;
+      max-height: 356px;
+      min-width: 0;
+    }
+    .resp-pre[data-err="true"] { color: var(--err-fg); }
+
+    @media (max-width: 680px) {
+      .pg-body { grid-template-columns: minmax(0, 1fr); }
+      .editor-col { border-right: 0; border-bottom: 1px solid var(--border); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="pg-shell" aria-label="GraphQL 查询与变量调试面板">
+    <header class="pg-head">
+      <div class="head-left">
+        <span class="endpoint-pill"><span class="method-tag">POST</span> /graphql</span>
+        <div class="preset-tabs" role="tablist" aria-label="查询预设模板">
+          <button type="button" class="tab-btn" role="tab" data-preset="orders" aria-selected="true">订单台账</button>
+          <button type="button" class="tab-btn" role="tab" data-preset="quota" aria-selected="false">租户配额</button>
+          <button type="button" class="tab-btn" role="tab" data-preset="audit" aria-selected="false">审计流</button>
+        </div>
+      </div>
+      <div class="head-actions">
+        <button type="button" class="btn-ghost" id="formatBtn">格式化</button>
+        <button type="button" class="btn-run" id="runBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"/></svg>
+          <span>执行查询</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="pg-body">
+      <section class="editor-col" aria-label="查询与变量编辑器">
+        <div class="pane-bar">
+          <span>查询文档</span>
+          <span class="pane-hint">GraphQL</span>
+        </div>
+        <textarea class="code-area" id="queryInput" spellcheck="false" aria-label="GraphQL 查询语句"></textarea>
+
+        <div class="pane-bar mid">
+          <span>请求变量</span>
+          <span class="pane-hint">JSON</span>
+        </div>
+        <textarea class="code-area" id="varsInput" spellcheck="false" aria-label="GraphQL 变量 JSON"></textarea>
+      </section>
+
+      <section class="resp-col" aria-label="查询响应结果">
+        <div class="resp-bar">
+          <div class="resp-meta">
+            <span class="status-chip" id="statusChip" data-err="false">200 OK</span>
+            <span class="stat-text" id="latencyText">38 ms</span>
+            <span class="stat-text" id="sizeText">0.4 KB</span>
+          </div>
+          <button type="button" class="copy-btn" id="copyBtn">复制响应</button>
+        </div>
+        <pre class="resp-pre" id="respPre" data-err="false" role="region" aria-live="polite" aria-label="JSON 响应正文"></pre>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const PRESETS = {
+        orders: {
+          query: `query RecentOrders($limit: Int!) {\n  orders(limit: $limit, status: SETTLED) {\n    id\n    customer\n    amountCny\n    status\n    updatedAt\n  }\n}`,
+          vars: `{\n  "limit": 2,\n  "status": "SETTLED"\n}`,
+          latency: 38,
+          response: (v) => ({
+            data: {
+              orders: [
+                { id: 'ORD-9421', customer: 'Linyuan Retail', amountCny: 48600, status: v.status || 'SETTLED', updatedAt: '2026-12-25T05:12:00Z' },
+                { id: 'ORD-9418', customer: 'Hedong Logistics', amountCny: 19240, status: v.status || 'SETTLED', updatedAt: '2026-12-25T04:48:00Z' },
+                { id: 'ORD-9415', customer: 'Korsakov Lab', amountCny: 73500, status: v.status || 'SETTLED', updatedAt: '2026-12-25T03:20:00Z' }
+              ].slice(0, Math.max(1, Math.min(3, Number(v.limit) || 3)))
+            }
+          })
+        },
+        quota: {
+          query: `query TenantQuota($tenantId: ID!) {\n  tenant(id: $tenantId) {\n    plan\n    seatsUsed\n    seatsLimit\n    apiCallsMonthly\n    softCapAlert\n  }\n}`,
+          vars: `{\n  "tenantId": "org_78a2f"\n}`,
+          latency: 26,
+          response: (v) => ({
+            data: {
+              tenant: {
+                id: v.tenantId || 'org_78a2f',
+                plan: 'ENTERPRISE',
+                seatsUsed: 142,
+                seatsLimit: 200,
+                apiCallsMonthly: 4829100,
+                softCapAlert: true
+              }
+            }
+          })
+        },
+        audit: {
+          query: `query SecurityEvents($severity: String!, $take: Int) {\n  auditLogs(severity: $severity, take: $take) {\n    eventId\n    actor\n    action\n    region\n  }\n}`,
+          vars: `{\n  "severity": "HIGH",\n  "take": 2\n}`,
+          latency: 51,
+          response: (v) => ({
+            data: {
+              auditLogs: [
+                { eventId: 'evt_3091', actor: 'sso-gateway', action: 'SAML_CERT_ROTATED', region: 'cn-shanghai' },
+                { eventId: 'evt_3088', actor: 'sec-admin', action: 'IP_ALLOWLIST_UPDATED', region: 'cn-beijing' }
+              ].slice(0, Math.max(1, Math.min(2, Number(v.take) || 2)))
+            }
+          })
+        }
+      };
+
+      let current = 'orders';
+      let runSeq = 0;
+
+      const queryInput = document.getElementById('queryInput');
+      const varsInput = document.getElementById('varsInput');
+      const respPre = document.getElementById('respPre');
+      const statusChip = document.getElementById('statusChip');
+      const latencyText = document.getElementById('latencyText');
+      const sizeText = document.getElementById('sizeText');
+      const formatBtn = document.getElementById('formatBtn');
+      const runBtn = document.getElementById('runBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+
+      function renderResponse(isErr, obj, ms) {
+        const text = JSON.stringify(obj, null, 2);
+        respPre.textContent = text;
+        respPre.dataset.err = String(isErr);
+        statusChip.dataset.err = String(isErr);
+        statusChip.textContent = isErr ? '400 Bad Request' : '200 OK';
+        latencyText.textContent = `${ms} ms`;
+        const kb = (new Blob([text]).size / 1024).toFixed(2);
+        sizeText.textContent = `${kb} KB`;
+      }
+
+      function execute() {
+        runSeq += 1;
+        const p = PRESETS[current];
+        const jitter = (runSeq % 4) * 5;
+        let parsedVars = {};
+        try {
+          parsedVars = JSON.parse(varsInput.value.trim() || '{}');
+          if (parsedVars === null || Array.isArray(parsedVars) || typeof parsedVars !== 'object') {
+            throw new Error('Variables root must be a JSON object');
+          }
+        } catch (err) {
+          renderResponse(true, {
+            errors: [{
+              message: String(err.message || 'Invalid JSON variables'),
+              extensions: { code: 'INVALID_VARIABLES' }
+            }]
+          }, 9);
+          return;
+        }
+        renderResponse(false, p.response(parsedVars), p.latency + jitter);
+      }
+
+      function loadPreset(key) {
+        current = key;
+        tabBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.preset === key)));
+        queryInput.value = PRESETS[key].query;
+        varsInput.value = PRESETS[key].vars;
+        execute();
+      }
+
+      tabBtns.forEach((b) => b.addEventListener('click', () => loadPreset(b.dataset.preset)));
+      runBtn.addEventListener('click', execute);
+
+      formatBtn.addEventListener('click', () => {
+        try {
+          const parsed = JSON.parse(varsInput.value.trim() || '{}');
+          varsInput.value = JSON.stringify(parsed, null, 2);
+        } catch (err) {
+          execute();
+        }
+      });
+
+      copyBtn.addEventListener('click', () => {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(respPre.textContent || '').catch(() => {});
+        }
+        copyBtn.textContent = '已复制';
+        setTimeout(() => { copyBtn.textContent = '复制响应'; }, 1600);
+      });
+
+      loadPreset('orders');
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

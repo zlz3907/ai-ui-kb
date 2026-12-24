@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MB-17 · 移动端多人分账与结算单 — Mobile Split-Bill &amp; Settlement Sheet | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "mb-17-mobile-split-bill-settlement-sheet",
+    "num": "MB-17",
+    "category": "h5-mobile",
+    "name": "移动端多人分账与结算单",
+    "en": "Mobile Split-Bill & Settlement Sheet",
+    "layout": "card",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-bento",
+    "scenarios": ["差旅团队聚餐与招待费用移动端快速 AA 分账", "共享采购与活动物料多成员按份数分摊结算", "企业微信或钉钉群内发起账单分摊收款通知"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["在均摊、按份数与固定额三种分账模式间切换", "均摊模式下点选参与人自动按分精度重算且总和零误差", "按份数与固定额模式通过步进按钮实时调整每人应收金额", "点击发起收款通知进入已提醒状态并支持一键撤回重置"],
+    "bestFor": "移动端社交聚餐、团建报销与多方费用分摊场景的紧凑结算卡",
+    "avoidWhen": "多币种对公发票对账单（建议改用 CM-13）",
+    "pairsWith": ["MB-16", "CM-05", "MB-12"],
+    "reusableParts": ["账单总额与日期头栏 (.bill-head)", "分账模式分段栏 (.mode-tabs)", "实时重算成员分摊行 (.member-list)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #2563eb);
+      --accent-soft: var(--kb-accent-soft, rgba(37, 99, 235, 0.1));
+      --focus: var(--kb-focus-ring, #2563eb);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #60a5fa);
+      --accent-soft: var(--kb-accent-soft, rgba(96, 165, 250, 0.16));
+      --focus: var(--kb-focus-ring, #60a5fa);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 14px 12px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html.is-embed body { padding: 8px; }
+    html.is-phone body { padding: 6px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .sheet {
+      width: 100%;
+      max-width: 372px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .bill-head {
+      padding: 14px 16px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .bill-left { min-width: 0; }
+    .bill-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .bill-total {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--ink);
+      margin-top: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+    .date-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 3px 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sheet-body { padding: 12px 14px; display: grid; gap: 11px; }
+
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 3px;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .mode-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 29px;
+      border-radius: 7px;
+      cursor: pointer;
+      white-space: nowrap;
+      touch-action: manipulation;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .mode-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .mode-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+    }
+
+    .member-list { display: grid; gap: 6px; }
+    .member-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+    .member-row[data-active="false"] { opacity: 0.52; }
+
+    .m-left {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+    }
+    .av-btn {
+      appearance: none;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid transparent;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      touch-action: manipulation;
+    }
+    .av-btn[aria-pressed="true"] { border-color: var(--accent); }
+    .av-btn[data-tone="ok"] { background: var(--ok-bg); color: var(--ok-fg); }
+    .av-btn[data-tone="ok"][aria-pressed="true"] { border-color: var(--ok-fg); }
+
+    .m-meta { min-width: 0; }
+    .m-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .m-role {
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .m-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 2px;
+    }
+    .step-btn {
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+    }
+    .step-btn:hover { background: var(--hover); color: var(--ink); }
+    .step-val {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 18px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .amt-text {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--ink);
+      min-width: 64px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cta-bar {
+      padding: 11px 14px 13px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: grid;
+      gap: 8px;
+    }
+    .sum-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .sum-status {
+      font-weight: 600;
+      color: var(--ok-fg);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .cta-btn {
+      appearance: none;
+      width: 100%;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #ffffff;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 150ms ease, opacity 140ms ease;
+    }
+    html[data-theme="dark"] .cta-btn:not(:disabled) { color: #090b10; }
+    .cta-btn[data-sent="true"] { background: var(--ok-fg); }
+    html[data-theme="dark"] .cta-btn[data-sent="true"] { color: #090b10; }
+    .cta-btn:hover { opacity: 0.92; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="sheet" aria-label="移动端多人分账与结算单">
+    <header class="bill-head">
+      <div class="bill-left">
+        <div class="bill-title">客户答谢晚宴分账</div>
+        <div class="bill-total">¥648.00</div>
+      </div>
+      <span class="date-pill">12-25</span>
+    </header>
+
+    <div class="sheet-body">
+      <div class="mode-tabs" role="tablist" aria-label="选择分账方式">
+        <button type="button" class="mode-btn" role="tab" data-mode="equal" aria-selected="true">均摊</button>
+        <button type="button" class="mode-btn" role="tab" data-mode="shares" aria-selected="false">按份数</button>
+        <button type="button" class="mode-btn" role="tab" data-mode="custom" aria-selected="false">固定额</button>
+      </div>
+
+      <div class="member-list" id="memberList" role="group" aria-label="分账成员明细"></div>
+    </div>
+
+    <footer class="cta-bar">
+      <div class="sum-row">
+        <span id="sumNote">4 人参与均摊 · 已含服务费</span>
+        <span class="sum-status" id="sumCheck">¥648.00</span>
+      </div>
+      <button type="button" class="cta-btn" id="sendBtn">发起收款通知</button>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const TOTAL_CENTS = 64800;
+      const members = [
+        { id: 'u1', name: '陈明远', init: '陈', role: '发起人', tone: 'ok', active: true, shares: 1, custom: 18000 },
+        { id: 'u2', name: '苏晓琳', init: '苏', role: '待收款', tone: 'accent', active: true, shares: 1, custom: 15600 },
+        { id: 'u3', name: '陆文博', init: '陆', role: '待收款', tone: 'accent', active: true, shares: 1, custom: 15600 },
+        { id: 'u4', name: '林涛', init: '林', role: '待收款', tone: 'accent', active: true, shares: 1, custom: 15600 }
+      ];
+
+      let mode = 'equal';
+      let sent = false;
+
+      const memberList = document.getElementById('memberList');
+      const sumNote = document.getElementById('sumNote');
+      const sumCheck = document.getElementById('sumCheck');
+      const sendBtn = document.getElementById('sendBtn');
+      const modeBtns = Array.from(document.querySelectorAll('.mode-btn'));
+
+      function fmt(cents) {
+        return `¥${(cents / 100).toFixed(2)}`;
+      }
+
+      function computeCents() {
+        const result = {};
+        if (mode === 'custom') {
+          members.forEach((m) => { result[m.id] = m.active ? m.custom : 0; });
+          return result;
+        }
+        const active = members.filter((m) => m.active);
+        if (!active.length) {
+          members.forEach((m) => { result[m.id] = 0; });
+          return result;
+        }
+        const totalWeight = mode === 'equal'
+          ? active.length
+          : active.reduce((s, m) => s + m.shares, 0);
+        let allocated = 0;
+        active.forEach((m, idx) => {
+          const w = mode === 'equal' ? 1 : m.shares;
+          if (idx === active.length - 1) {
+            result[m.id] = TOTAL_CENTS - allocated;
+          } else {
+            const part = Math.floor((TOTAL_CENTS * w) / totalWeight);
+            result[m.id] = part;
+            allocated += part;
+          }
+        });
+        members.forEach((m) => { if (!m.active) result[m.id] = 0; });
+        return result;
+      }
+
+      function render() {
+        modeBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
+        const amounts = computeCents();
+        const activeCount = members.filter((m) => m.active).length;
+        const sum = Object.values(amounts).reduce((a, b) => a + b, 0);
+
+        memberList.innerHTML = '';
+        members.forEach((m) => {
+          const row = document.createElement('div');
+          row.className = 'member-row';
+          row.dataset.active = String(m.active);
+
+          const left = document.createElement('div');
+          left.className = 'm-left';
+
+          const av = document.createElement('button');
+          av.type = 'button';
+          av.className = 'av-btn';
+          av.dataset.tone = m.tone;
+          av.setAttribute('aria-pressed', String(m.active));
+          av.setAttribute('aria-label', m.name);
+          av.textContent = m.init;
+          av.addEventListener('click', () => {
+            if (sent) return;
+            if (m.active && activeCount <= 1) return;
+            m.active = !m.active;
+            render();
+          });
+
+          const meta = document.createElement('div');
+          meta.className = 'm-meta';
+          const nm = document.createElement('div');
+          nm.className = 'm-name';
+          nm.textContent = m.name;
+          const rl = document.createElement('div');
+          rl.className = 'm-role';
+          rl.textContent = m.active ? m.role : '未参与';
+          meta.append(nm, rl);
+          left.append(av, meta);
+
+          const right = document.createElement('div');
+          right.className = 'm-right';
+
+          if (mode === 'shares' && m.active) {
+            const st = document.createElement('div');
+            st.className = 'stepper';
+            const minus = document.createElement('button');
+            minus.type = 'button';
+            minus.className = 'step-btn';
+            minus.setAttribute('aria-label', '减少份数');
+            minus.textContent = '−';
+            minus.addEventListener('click', () => {
+              if (sent || m.shares <= 1) return;
+              m.shares -= 1;
+              render();
+            });
+            const val = document.createElement('span');
+            val.className = 'step-val';
+            val.textContent = String(m.shares);
+            const plus = document.createElement('button');
+            plus.type = 'button';
+            plus.className = 'step-btn';
+            plus.setAttribute('aria-label', '增加份数');
+            plus.textContent = '+';
+            plus.addEventListener('click', () => {
+              if (sent || m.shares >= 6) return;
+              m.shares += 1;
+              render();
+            });
+            st.append(minus, val, plus);
+            right.appendChild(st);
+          } else if (mode === 'custom' && m.active) {
+            const st = document.createElement('div');
+            st.className = 'stepper';
+            const minus = document.createElement('button');
+            minus.type = 'button';
+            minus.className = 'step-btn';
+            minus.setAttribute('aria-label', '减少金额');
+            minus.textContent = '−';
+            minus.addEventListener('click', () => {
+              if (sent || m.custom < 1000) return;
+              m.custom -= 1000;
+              render();
+            });
+            const plus = document.createElement('button');
+            plus.type = 'button';
+            plus.className = 'step-btn';
+            plus.setAttribute('aria-label', '增加金额');
+            plus.textContent = '+';
+            plus.addEventListener('click', () => {
+              if (sent) return;
+              m.custom += 1000;
+              render();
+            });
+            st.append(minus, plus);
+            right.appendChild(st);
+          }
+
+          const amt = document.createElement('span');
+          amt.className = 'amt-text';
+          amt.textContent = fmt(amounts[m.id]);
+          right.appendChild(amt);
+
+          row.append(left, right);
+          memberList.appendChild(row);
+        });
+
+        const diff = sum - TOTAL_CENTS;
+        sumCheck.textContent = fmt(sum);
+        if (diff !== 0 && mode === 'custom') {
+          sumNote.textContent = '自定义合计与账单存在差额';
+        } else {
+          sumNote.textContent = sent ? '已向待收款成员发送提醒' : '点击头像切换参与 · 已含服务费';
+        }
+
+        sendBtn.dataset.sent = String(sent);
+        sendBtn.textContent = sent ? '已发送收款提醒（点击撤回）' : '发起收款通知';
+      }
+
+      modeBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          if (sent) return;
+          mode = b.dataset.mode;
+          render();
+        });
+      });
+
+      sendBtn.addEventListener('click', () => {
+        sent = !sent;
+        render();
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ST-18 · 数据留存策略与隐私清理卡 — Data Retention &amp; Privacy Policy Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "st-18-data-retention-privacy-deletion-card",
+    "num": "ST-18",
+    "category": "h5-states",
+    "name": "数据留存策略与隐私清理卡",
+    "en": "Data Retention & Privacy Policy Card",
+    "layout": "wide",
+    "stageBg": "#eef1f5",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["企业租户管理后台的审计日志留存周期与冷归档策略", "GDPR / PIPL 合规场景下的组织数据档案一键导出", "高风险过期快照缓存清理与二次确认防误触保护"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["切换 30天 / 90天 / 365天 / 永久 四档审计日志留存周期", "开关自动脱敏与冷归档策略并实时更新预计清理时间", "点击导出数据档案进入异步任务已创建状态", "过期快照清理采用两步确认防误删交互并在完成后释放空间"],
+    "bestFor": "需要兼顾合规留存周期、数据导出与受保护清理操作的管理设置卡片",
+    "avoidWhen": "仅含单一删除按钮的简易确认弹窗（建议改用 CT-13）",
+    "pairsWith": ["ST-16", "ST-06", "TPL-19"],
+    "reusableParts": ["留存周期分段策略行 (.policy-row)", "数据档案导出操作栏 (.export-box)", "二次确认清理危险区 (.danger-box)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef1f5);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --danger-fg: var(--kb-status-danger-fg, #be123c);
+      --danger-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.09));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --danger-fg: var(--kb-status-danger-fg, #fb7185);
+      --danger-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -20px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.06));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 18px 14px;
+    }
+    html.is-embed body { padding: 10px; }
+    html.is-phone body { padding: 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .card {
+      width: 100%;
+      max-width: 640px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 20px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .head-left { min-width: 0; }
+    .head-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .head-title-row h1 {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .comp-pill {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .head-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .btn-primary, .btn-secondary, .btn-danger {
+      appearance: none;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 9px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, opacity 140ms ease, border-color 140ms ease;
+    }
+    .btn-primary {
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .btn-primary:not(:disabled) { color: #090b10; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-secondary {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+    }
+    .btn-secondary:hover { background: var(--hover); color: var(--ink); }
+    .btn-danger {
+      border: 1px solid var(--danger-fg);
+      background: transparent;
+      color: var(--danger-fg);
+    }
+    .btn-danger[data-armed="true"] {
+      background: var(--danger-fg);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .btn-danger[data-armed="true"] { color: #090b10; }
+    .btn-danger:disabled {
+      border-color: var(--border-strong);
+      color: var(--muted);
+      cursor: default;
+    }
+    html[data-theme="dark"] .btn-danger:disabled { color: var(--muted); }
+
+    .card-body { padding: 16px 20px 18px; display: grid; gap: 14px; }
+
+    .policy-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .row-copy { min-width: 0; flex: 1; }
+    .row-title { font-size: 13px; font-weight: 600; color: var(--ink); }
+    .row-desc { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+
+    .seg-group {
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      flex: 0 0 auto;
+    }
+    .seg-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 11.5px;
+      font-weight: 600;
+      height: 27px;
+      padding: 0 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .seg-btn[aria-pressed="true"] {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .switch {
+      appearance: none;
+      position: relative;
+      width: 38px;
+      height: 22px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 150ms ease, border-color 150ms ease;
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 150ms ease, background 150ms ease;
+    }
+    .switch[aria-checked="true"] { background: var(--accent); border-color: var(--accent); }
+    .switch[aria-checked="true"]::after { transform: translateX(16px); background: #ffffff; }
+    html[data-theme="dark"] .switch[aria-checked="true"]::after { background: #090b10; }
+
+    .export-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      flex-wrap: wrap;
+    }
+
+    .danger-box {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(190, 18, 60, 0.25);
+      background: var(--danger-bg);
+      flex-wrap: wrap;
+    }
+    html[data-theme="dark"] .danger-box {
+      border-color: rgba(251, 113, 133, 0.28);
+    }
+    .danger-title { font-size: 13px; font-weight: 600; color: var(--danger-fg); }
+
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .foot-msg { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .foot-msg[data-ok="true"] { color: var(--ok-fg); font-weight: 600; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="card" aria-label="数据留存策略与隐私清理卡">
+    <header class="card-head">
+      <div class="head-left">
+        <div class="head-title-row">
+          <h1>数据留存与合规治理</h1>
+          <span class="comp-pill">ISO 27001 / PIPL</span>
+        </div>
+        <div class="head-sub">管理审计日志生命周期、自动归档与组织档案导出</div>
+      </div>
+      <button type="button" class="btn-primary" id="saveBtn">保存策略</button>
+    </header>
+
+    <div class="card-body">
+      <section class="policy-row" aria-label="审计日志留存周期">
+        <div class="row-copy">
+          <div class="row-title">审计日志留存周期</div>
+          <div class="row-desc" id="retentionDesc">保留最近 90 天热数据，超期记录按加密策略销毁</div>
+        </div>
+        <div class="seg-group" role="group" aria-label="选择留存周期">
+          <button type="button" class="seg-btn" data-days="30" aria-pressed="false">30 天</button>
+          <button type="button" class="seg-btn" data-days="90" aria-pressed="true">90 天</button>
+          <button type="button" class="seg-btn" data-days="365" aria-pressed="false">365 天</button>
+          <button type="button" class="seg-btn" data-days="forever" aria-pressed="false">永久</button>
+        </div>
+      </section>
+
+      <section class="policy-row" aria-label="自动脱敏与冷归档">
+        <div class="row-copy">
+          <div class="row-title">自动脱敏与冷归档</div>
+          <div class="row-desc" id="archiveDesc">已启用 · 下次归档窗口：周日 03:00 UTC+8</div>
+        </div>
+        <button type="button" class="switch" role="switch" id="archiveSwitch" aria-checked="true" aria-label="开启自动脱敏与冷归档"></button>
+      </section>
+
+      <section class="export-box" aria-label="导出组织数据档案">
+        <div class="row-copy">
+          <div class="row-title">组织数据档案导出</div>
+          <div class="row-desc" id="exportDesc">包含成员权限、审计记录与项目配置（JSON / CSV）</div>
+        </div>
+        <button type="button" class="btn-secondary" id="exportBtn">发起档案导出</button>
+      </section>
+
+      <section class="danger-box" aria-label="清理过期快照缓存">
+        <div class="row-copy">
+          <div class="danger-title">清理过期快照缓存</div>
+          <div class="row-desc" id="purgeDesc">当前检测到 1.8 GB 可回收草稿快照，不影响正式发布版本</div>
+        </div>
+        <button type="button" class="btn-danger" id="purgeBtn" data-armed="false">释放 1.8 GB</button>
+      </section>
+    </div>
+
+    <footer class="card-foot">
+      <div class="foot-msg" id="footMsg" role="status" aria-live="polite">当前策略已生效</div>
+      <span class="comp-pill" id="lastSyncPill">UTC+8</span>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const RETENTION_DESC = {
+        '30': '保留最近 30 天热数据，适合轻量化开发环境',
+        '90': '保留最近 90 天热数据，超期记录按加密策略销毁',
+        '365': '保留完整 365 天记录，满足年度财务审计要求',
+        forever: '永久归档至只读存储桶，禁止手动覆盖或删除'
+      };
+
+      let retention = '90';
+      let archiveOn = true;
+      let exported = false;
+      let purgeState = 'idle'; // idle | armed | done
+
+      const retentionDesc = document.getElementById('retentionDesc');
+      const archiveDesc = document.getElementById('archiveDesc');
+      const archiveSwitch = document.getElementById('archiveSwitch');
+      const exportDesc = document.getElementById('exportDesc');
+      const exportBtn = document.getElementById('exportBtn');
+      const purgeDesc = document.getElementById('purgeDesc');
+      const purgeBtn = document.getElementById('purgeBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const footMsg = document.getElementById('footMsg');
+      const segBtns = Array.from(document.querySelectorAll('.seg-btn'));
+
+      function setFoot(text, ok) {
+        footMsg.textContent = text;
+        footMsg.dataset.ok = ok ? 'true' : 'false';
+      }
+
+      function render() {
+        segBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.days === retention)));
+        retentionDesc.textContent = RETENTION_DESC[retention];
+        archiveSwitch.setAttribute('aria-checked', String(archiveOn));
+        archiveDesc.textContent = archiveOn
+          ? '已启用 · 下次归档窗口：周日 03:00 UTC+8'
+          : '已暂停 · 日志将保留在热存储直到手动归档';
+        if (exported) {
+          exportDesc.textContent = '已生成导出任务 #EXP-409，完成后将发送邮件通知';
+          exportBtn.textContent = '重新发起';
+        }
+        if (purgeState === 'idle') {
+          purgeBtn.disabled = false;
+          purgeBtn.dataset.armed = 'false';
+          purgeBtn.textContent = '释放 1.8 GB';
+        } else if (purgeState === 'armed') {
+          purgeBtn.disabled = false;
+          purgeBtn.dataset.armed = 'true';
+          purgeBtn.textContent = '确认清理';
+          purgeDesc.textContent = '再次点击以永久清除 1.8 GB 过期草稿快照';
+        } else {
+          purgeBtn.disabled = true;
+          purgeBtn.dataset.armed = 'false';
+          purgeBtn.textContent = '已清理';
+          purgeDesc.textContent = '已释放 1.8 GB 过期快照缓存';
+        }
+      }
+
+      segBtns.forEach((b) => {
+        b.addEventListener('click', () => {
+          retention = b.dataset.days;
+          setFoot('留存周期有未保存变更', false);
+          render();
+        });
+      });
+
+      archiveSwitch.addEventListener('click', () => {
+        archiveOn = !archiveOn;
+        setFoot(archiveOn ? '已开启自动脱敏与冷归档' : '已暂停自动脱敏与冷归档', true);
+        render();
+      });
+
+      exportBtn.addEventListener('click', () => {
+        exported = true;
+        setFoot('导出任务 #EXP-409 已加入队列', true);
+        render();
+      });
+
+      purgeBtn.addEventListener('click', () => {
+        if (purgeState === 'idle') {
+          purgeState = 'armed';
+          setFoot('请再次点击确认按钮完成清理', false);
+        } else if (purgeState === 'armed') {
+          purgeState = 'done';
+          setFoot('已清理 1.8 GB 过期快照', true);
+        }
+        render();
+      });
+
+      saveBtn.addEventListener('click', () => {
+        setFoot('留存策略已保存并生效', true);
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
