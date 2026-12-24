@@ -970,8 +970,16 @@ const expectedLatestIds = ${JSON.stringify(latestBatchIds)};
       ifr.style.cssText = 'width:1280px;height:900px;border:0;display:block;';
       ifr.src = '/index.html' + tplHash;
       document.body.appendChild(ifr);
-      await new Promise(r => { ifr.onload = () => setTimeout(r, 420); });
-      const inner = ifr.contentDocument && ifr.contentDocument.querySelector('.stage-canvas iframe');
+      await new Promise(r => { ifr.onload = r; });
+      let inner = null;
+      const deadline = Date.now() + 2000;
+      while (Date.now() < deadline) {
+        inner = ifr.contentDocument && ifr.contentDocument.querySelector('.stage-canvas iframe');
+        const idoc = inner && inner.contentDocument;
+        if (idoc && idoc.readyState === 'complete' && idoc.body && idoc.body.children.length > 0) break;
+        await new Promise(r => setTimeout(r, 40));
+      }
+      await new Promise(r => setTimeout(r, 260));
       const h1 = inner ? Math.round(inner.getBoundingClientRect().height) : 0;
       await new Promise(r => setTimeout(r, 320));
       const h2 = inner ? Math.round(inner.getBoundingClientRect().height) : 0;
