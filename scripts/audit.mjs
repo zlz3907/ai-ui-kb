@@ -438,6 +438,61 @@ console.log(`✓ Boutique craft & WCAG 2.4.7 gates passed (all ${regItems.length
   console.log(`✓ Directory README sync gate passed (${groups.length} READMEs match all ${regItems.length} demos)`);
 }
 
+// 4b. Permanent Thumbnail Completeness & Zero-Orphan Gate
+{
+  const expectedDark = new Set(regItems.map((it) => `${it.id}.webp`));
+  const expectedLight = new Set(
+    regItems.filter((it) => it.themeSupport !== 'dark-only' && it.stageTone !== 'dark').map((it) => `${it.id}.webp`)
+  );
+  const darkDir = path.join(ROOT, 'thumbs', 'dark');
+  const lightDir = path.join(ROOT, 'thumbs', 'light');
+  const actualDark = new Set(fs.readdirSync(darkDir).filter((f) => f.endsWith('.webp')));
+  const actualLight = new Set(fs.readdirSync(lightDir).filter((f) => f.endsWith('.webp')));
+  const thumbErrors = [];
+  for (const f of expectedDark) {
+    const full = path.join(darkDir, f);
+    if (!actualDark.has(f)) thumbErrors.push(`missing dark thumb: ${f}`);
+    else if (fs.statSync(full).size < 500) thumbErrors.push(`corrupt/tiny dark thumb: ${f}`);
+  }
+  for (const f of expectedLight) {
+    const full = path.join(lightDir, f);
+    if (!actualLight.has(f)) thumbErrors.push(`missing light thumb: ${f}`);
+    else if (fs.statSync(full).size < 500) thumbErrors.push(`corrupt/tiny light thumb: ${f}`);
+  }
+  for (const f of actualDark) {
+    if (!expectedDark.has(f)) thumbErrors.push(`orphan dark thumb: ${f}`);
+  }
+  for (const f of actualLight) {
+    if (!expectedLight.has(f)) thumbErrors.push(`orphan light thumb: ${f}`);
+  }
+  if (thumbErrors.length) {
+    throw new Error(`Thumbnail completeness gate failed:\n  - ${thumbErrors.slice(0, 20).join('\n  - ')}`);
+  }
+  console.log(`✓ Thumbnail completeness gate passed (${expectedDark.size} dark + ${expectedLight.size} light WebP, 0 missing, 0 orphans)`);
+}
+
+// 4c. Permanent Top-Level Docs Count Sync Gate
+{
+  const expectedCount = String(regItems.length);
+  const docFiles = ['package.json', 'README.md', 'README.en.md', 'skills/ai-ui-kb/SKILL.md'];
+  const docErrors = [];
+  for (const rel of docFiles) {
+    const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+    if (!text.includes(expectedCount)) {
+      docErrors.push(`${rel}: missing expected total demo count "${expectedCount}"`);
+    }
+    for (const m of text.matchAll(/(?:Explore|across) all (\d+) (?:live )?demos/gi)) {
+      if (m[1] !== expectedCount) {
+        docErrors.push(`${rel}: stale count phrase "${m[0]}" (expected ${expectedCount})`);
+      }
+    }
+  }
+  if (docErrors.length) {
+    throw new Error(`Top-level docs count sync gate failed:\n  - ${docErrors.join('\n  - ')}`);
+  }
+  console.log(`✓ Top-level docs count sync gate passed (package.json, README.md, README.en.md, SKILL.md match ${regItems.length} demos)`);
+}
+
 console.log(`✓ llms.txt (${llmsPaths.length} links), registry.json (${regFiles.length} demos) & 5-dim taxonomy + ${nonSourceLocales.length} locale metadata pack(s) verified`);
 
 // 5. Real Headless Chrome Multi-Viewport Visual Overflow, Wrap & Dark-Mode Audit
@@ -1093,12 +1148,24 @@ const expectedLatestIds = ${JSON.stringify(latestBatchIds)};
         if (idoc && idoc.readyState === 'complete' && idoc.body && idoc.body.children.length > 0) break;
         await new Promise(r => setTimeout(r, 40));
       }
-      await new Promise(r => setTimeout(r, 260));
+      const idocFinal = inner && inner.contentDocument;
+      if (idocFinal && idocFinal.fonts && idocFinal.fonts.ready) {
+        await Promise.race([idocFinal.fonts.ready, new Promise(r => setTimeout(r, 600))]);
+      }
+      await new Promise(r => setTimeout(r, 280));
       const h1 = inner ? Math.round(inner.getBoundingClientRect().height) : 0;
       await new Promise(r => setTimeout(r, 320));
       const h2 = inner ? Math.round(inner.getBoundingClientRect().height) : 0;
-      if (!inner || h2 < 450 || h2 > 2600 || Math.abs(h2 - h1) > 4) {
-        report.push({ target: 'index.html' + tplHash, issues: [{ type: 'autofit-iframe-runaway-or-collapsed', h1, h2 }] });
+      let finalH = h2;
+      let runaway = Math.abs(h2 - h1) > 4;
+      if (runaway) {
+        await new Promise(r => setTimeout(r, 320));
+        const h3 = inner ? Math.round(inner.getBoundingClientRect().height) : 0;
+        runaway = Math.abs(h3 - h2) > 4;
+        finalH = h3;
+      }
+      if (!inner || finalH < 450 || finalH > 2600 || runaway) {
+        report.push({ target: 'index.html' + tplHash, issues: [{ type: 'autofit-iframe-runaway-or-collapsed', h1, h2: finalH }] });
       }
       ifr.remove();
     }

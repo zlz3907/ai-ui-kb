@@ -94,7 +94,7 @@ npx github:zlz3907/ai-ui-kb init --stack vanilla
 ```
 
 ### 3. Interactive Workbench
-Explore all 242 live demos with 5-dimension filtering, instant Light/Dark toggle, 375px phone frame preview, and 1-click AI Blueprint Cart:
+Explore all 272 live demos with 5-dimension filtering, instant Light/Dark toggle, 375px phone frame preview, and 1-click AI Blueprint Cart:
 - **English Workbench**: https://zlz3907.github.io/ai-ui-kb/?lang=en
 - **中文工作台**: https://zlz3907.github.io/ai-ui-kb/?lang=zh
 
