@@ -9,9 +9,9 @@
 
 [English guide](./README.en.md) · [Live demos in English](https://zlz3907.github.io/ai-ui-kb/?lang=en#overview) · [中文展墙](https://zlz3907.github.io/ai-ui-kb/?lang=zh#overview) · [Agent Skill](./skills/ai-ui-kb/SKILL.md) · [llms.txt](./llms.txt)
 
-**Give your coding agent a working example and a test it can run.** Explore 271 demos, inspect the HTML, and adapt the interactions to your project.
+**Give your coding agent a working example and a test it can run.** Explore 272 demos, inspect the HTML, and adapt the interactions to your project.
 
-选一个可以直接操作的界面，把源码和验收条件一起交给 AI。这里有 251 个组件范例和 20 套整页模板，覆盖企业后台、AI 应用和移动端。
+选一个可以直接操作的界面，把源码和验收条件一起交给 AI。这里有 251 个组件范例和 21 套整页模板，覆盖企业后台、AI 应用和移动端。
 
 ### 试一试，找出库存为零的 4 条记录
 
@@ -29,7 +29,7 @@
 
 ## 核心亮点
 
-- **271 个可运行范例**覆盖 13 类组件和 20 套整页模板。大部分支持明暗切换，部分驾驶舱采用固定暗色主题。可在[快速上手](https://zlz3907.github.io/ai-ui-kb/?lang=zh#quickstart)中按场景试用。
+- **272 个可运行范例**覆盖 13 类组件和 21 套整页模板。大部分支持明暗切换，部分驾驶舱采用固定暗色主题。可在[快速上手](https://zlz3907.github.io/ai-ui-kb/?lang=zh#quickstart)中按场景试用。
 - **5 维行业/受众受控标签体系 & 一句话项目选型**：`registry.json` 内置 **行业领域（8 类）× 受众角色（5 类）× 终端形态（4 类）× 信息密度（3 类）× 视觉流派（8 类）** 标准标签字典及每套组件的 `bestFor / avoidWhen / pairsWith / reusableParts`，支持展墙多维秒筛、CLI `--industry / --audience / --platform` 精准过滤与全局 Agent Skill 一句话选型。
 - **5 层可扩展信息架构**：由 [`registry.json`](./registry.json) 数据驱动，在线工作台支持「去盒化展墙 + 单焦点纯净画布 + 375px 手机真机框 + 一键剥离 `html/body` 纯片段复制」。
 - **Core-First + Thin Adapters**：原生 HTML/CSS3/JS 为唯一视觉真理，同时附带 **Tailwind CSS（v3 / v4）**、**Headless ESM/TS 原语** 与 **Vue 3 Composables / SFC** 轻量适配层。
@@ -65,7 +65,7 @@ ai-ui-kb/
 │   ├── h5-commerce/                     # 17 套计费交易与财资（席位报价/收银台/换汇/发票/账单历史/算力点数充值）
 │   ├── h5-collab/                       # 17 套协同办公与看板（看板/排班/OKR树/值班轮换/会议投票/上线签核清单）
 │   └── h5-mobile/                       # 17 套移动 H5 原生手势（卡叠/PIN键盘/外勤打卡/报销票据/多人分账结算）
-├── templates/                           # 04 Templates：18 套高辨识度旗舰业务整页
+├── templates/                           # 04 Templates：21 套高辨识度旗舰业务整页
 │   ├── fey-financial-cockpit.html       # TPL-1 Fey 精密暗夜金融终端驾驶舱
 │   ├── industrial-telemetry-cockpit.html# TPL-2 德系工业精密仪器驾驶舱（Dieter Rams × Teenage Engineering）
 │   ├── swiss-editorial-bi-sandbox.html  # TPL-3 瑞士金融年报 · What-If 经营沙盘
@@ -85,7 +85,8 @@ ai-ui-kb/
 │   ├── customer-support-sla-inbox.html  # TPL-17 企业客服工单收件箱与 SLA 响应台
 │   ├── enterprise-procurement-approval-hub.html # TPL-18 企业采购审批与预算控制中台
 │   ├── enterprise-iam-compliance-center.html    # TPL-19 企业身份安全、SSO 与合规审计中台
-│   └── recruiting-pipeline-interview-desk.html  # TPL-20 企业招聘管道与面试评估工作台
+│   ├── recruiting-pipeline-interview-desk.html  # TPL-20 企业招聘管道与面试评估工作台
+│   └── api-developer-portal-console.html        # TPL-21 开发者 API 平台与调用遥测中台
 ├── scripts/audit.mjs                    # 自动化语法、链接与无头 Chrome 多断点溢出/对齐质检脚本
 ├── .github/workflows/ci.yml             # GitHub Actions 自动质检 CI
 ├── adapters/                            # 05 Engineering：主流前端框架适配层

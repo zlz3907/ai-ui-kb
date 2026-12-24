@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>TPL-21 · 开发者 API 平台与调用遥测中台 — Developer API Portal &amp; Usage Telemetry Console | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "tpl-21-api-developer-portal-console",
+    "num": "TPL-21",
+    "category": "templates",
+    "name": "开发者 API 平台与调用遥测中台",
+    "en": "Developer API Portal & Usage Telemetry Console",
+    "layout": "wide",
+    "stageBg": "#f6f7f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-fintech",
+    "scenarios": ["Stripe 风格开放平台开发者控制台与 API 调用监控台", "生产与沙箱环境密钥签发、复制、吊销与权限范围管理", "Webhook 事件投递状态筛查与失败回调一键重放"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-sm","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["在生产环境与沙箱环境间切换实时刷新 KPI、趋势图、密钥库与事件日志", "切换 24h / 7d / 30d 时间窗口重绘吞吐柱状图与峰值/均值指标", "点击签发新密钥新增一条脱敏前缀密钥并支持复制与吊销/恢复切换", "按全部/成功/失败筛选 Webhook 投递记录并一键重放 502 失败事件"],
+    "bestFor": "Stripe / Clerk 风格的 SaaS 开放平台开发者中台、API 密钥库与 Webhook 遥测控制台",
+    "avoidWhen": "纯静态 OpenAPI 文档阅读页（建议改用 NV-16）",
+    "pairsWith": ["ED-16", "ED-17", "ST-07"],
+    "reusableParts": ["API 遥测 KPI 指标条 (.kpi-grid)", "时间窗吞吐趋势图卡 (.chart-card)", "API 密钥管理与吊销表 (.keys-card)", "Webhook 事件重放队列 (.wh-card)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f6f7f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(15, 23, 42, 0.05));
+      --shadow-lg: var(--kb-shadow-lg, 0 18px 40px -20px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.15));
+      --shadow-sm: var(--kb-shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.45));
+      --shadow-lg: var(--kb-shadow-lg, 0 22px 48px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      padding: 18px 20px 24px;
+    }
+    html.is-embed body { padding: 14px 16px 18px; }
+    html.is-phone body { padding: 10px 10px 14px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .shell {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: grid;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-sm);
+      flex-wrap: wrap;
+    }
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .monogram {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .title-block { min-width: 0; }
+    .title-block h1 {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .title-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .env-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      flex: 0 0 auto;
+    }
+    .env-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      height: 27px;
+      padding: 0 11px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease;
+    }
+    .env-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .env-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 0 0 auto;
+    }
+    .btn-primary, .btn-ghost {
+      appearance: none;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 9px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 140ms ease, opacity 140ms ease, border-color 140ms ease;
+    }
+    .btn-primary {
+      border: 1px solid transparent;
+      background: var(--accent);
+      color: #ffffff;
+    }
+    html[data-theme="dark"] .btn-primary:not(:disabled) { color: #090b10; }
+    .btn-primary:hover { opacity: 0.92; }
+    .btn-ghost {
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+    }
+    .btn-ghost:hover { background: var(--hover); color: var(--ink); }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .kpi-delta {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+    }
+    .kpi-delta[data-tone="warn"] { background: var(--warn-bg); color: var(--warn-fg); }
+    .kpi-delta[data-tone="accent"] { background: var(--accent-soft); color: var(--accent); }
+    .kpi-val {
+      font-family: var(--font-mono);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi-foot {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.32fr) minmax(0, 0.98fr);
+      gap: 14px;
+      align-items: stretch;
+      min-width: 0;
+    }
+    .left-stack {
+      display: grid;
+      gap: 14px;
+      align-content: start;
+      min-width: 0;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .panel-title-wrap { min-width: 0; }
+    .panel-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .panel-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 1px;
+    }
+
+    .range-tabs {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      flex: 0 0 auto;
+    }
+    .range-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .range-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+    html[data-theme="dark"] .range-btn[aria-selected="true"] {
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: none;
+    }
+
+    .chart-body { padding: 14px 16px 12px; display: grid; gap: 10px; }
+    .chart-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .stat-inline {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+    .stat-inline strong {
+      font-family: var(--font-mono);
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      margin-left: 4px;
+    }
+    .svg-wrap {
+      width: 100%;
+      height: 158px;
+      min-width: 0;
+    }
+    .svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .bar-rect {
+      fill: var(--accent);
+      opacity: 0.72;
+      transition: opacity 150ms ease;
+      cursor: pointer;
+    }
+    .bar-rect:hover, .bar-rect[data-active="true"] { opacity: 1; }
+    .bar-err { fill: var(--err-fg); opacity: 0.85; }
+    .grid-line { stroke: var(--border); stroke-width: 1; }
+    .axis-txt {
+      fill: var(--muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+    }
+
+    .keys-list {
+      padding: 8px 12px 10px;
+      display: grid;
+      gap: 6px;
+    }
+    .key-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+    .key-row[data-revoked="true"] { opacity: 0.56; }
+    .key-info { min-width: 0; flex: 1; }
+    .key-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .key-name {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .scope-chip {
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .scope-chip[data-state="revoked"] {
+      background: var(--err-bg);
+      color: var(--err-fg);
+    }
+    .key-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+      overflow-wrap: anywhere;
+    }
+    .key-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 0 0 auto;
+    }
+    .mini-btn {
+      appearance: none;
+      height: 27px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--font-sans);
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease, border-color 140ms ease;
+    }
+    .mini-btn:hover { background: var(--hover); color: var(--ink); }
+    .mini-btn.danger:hover { border-color: var(--err-fg); color: var(--err-fg); }
+
+    .wh-list {
+      padding: 10px 12px;
+      display: grid;
+      gap: 7px;
+      flex: 1;
+      align-content: start;
+    }
+    .wh-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      min-width: 0;
+    }
+    .wh-left { min-width: 0; flex: 1; }
+    .wh-top {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    .http-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      white-space: nowrap;
+      flex-shrink: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .http-badge[data-err="true"] {
+      background: var(--err-bg);
+      color: var(--err-fg);
+    }
+    .ev-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+    .wh-meta {
+      font-family: var(--font-mono);
+      font-size: 10.8px;
+      color: var(--muted);
+      margin-top: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wh-right {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex: 0 0 auto;
+    }
+    .lat-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .panel-foot {
+      margin-top: auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+    .foot-status {
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .foot-status[data-ok="true"] { color: var(--ok-fg); font-weight: 600; }
+
+    @media (max-width: 960px) {
+      .main-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 860px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 520px) {
+      .kpi-grid { grid-template-columns: minmax(0, 1fr); }
+      .top-actions { width: 100%; }
+      .top-actions .btn-primary { flex: 1; justify-content: center; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="shell" aria-label="开发者 API 平台与调用遥测中台">
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="monogram" aria-hidden="true">DEV</span>
+        <div class="title-block">
+          <h1>开放平台开发者中台</h1>
+          <div class="title-sub">api.linyuan-cloud.cn/v2</div>
+        </div>
+        <div class="env-tabs" role="tablist" aria-label="切换运行环境">
+          <button type="button" class="env-btn" role="tab" data-env="prod" aria-selected="true">生产环境</button>
+          <button type="button" class="env-btn" role="tab" data-env="sandbox" aria-selected="false">沙箱环境</button>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn-ghost" id="resetBtn">重置演示</button>
+        <button type="button" class="btn-primary" id="issueKeyBtn">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+          <span>签发新密钥</span>
+        </button>
+      </div>
+    </header>
+
+    <section class="kpi-grid" aria-label="核心 API 遥测指标">
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">请求总量</span>
+          <span class="kpi-delta" id="kpiReqDelta">+12.4%</span>
+        </div>
+        <div class="kpi-val" id="kpiReqVal">1,482,910</div>
+        <div class="kpi-foot" id="kpiReqSub">较上一周期增加 163k 次调用</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">成功率 (2xx)</span>
+          <span class="kpi-delta" id="kpiOkDelta">SLA 达标</span>
+        </div>
+        <div class="kpi-val" id="kpiOkVal">99.94%</div>
+        <div class="kpi-foot" id="kpiOkSub">过去 24 小时无重大故障</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">P95 响应延迟</span>
+          <span class="kpi-delta" data-tone="accent" id="kpiLatDelta">-11 ms</span>
+        </div>
+        <div class="kpi-val" id="kpiLatVal">84 ms</div>
+        <div class="kpi-foot" id="kpiLatSub">华东与华北双活网关均值</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-top">
+          <span class="kpi-label">限流触发次数</span>
+          <span class="kpi-delta" data-tone="warn" id="kpiRlDelta">0.001%</span>
+        </div>
+        <div class="kpi-val" id="kpiRlVal">18</div>
+        <div class="kpi-foot" id="kpiRlSub">当前配额 2,000 req/s</div>
+      </div>
+    </section>
+
+    <div class="main-grid">
+      <div class="left-stack">
+        <section class="panel" aria-label="请求吞吐趋势图">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <div class="panel-title">API 请求吞吐趋势</div>
+              <div class="panel-sub">按时间分桶展示 2xx 正常调用与异常重试峰值</div>
+            </div>
+            <div class="range-tabs" role="tablist" aria-label="选择统计时间窗">
+              <button type="button" class="range-btn" role="tab" data-range="24h" aria-selected="true">24h</button>
+              <button type="button" class="range-btn" role="tab" data-range="7d" aria-selected="false">7d</button>
+              <button type="button" class="range-btn" role="tab" data-range="30d" aria-selected="false">30d</button>
+            </div>
+          </div>
+          <div class="chart-body">
+            <div class="chart-stats">
+              <div class="stat-inline">
+                <span>峰值 <strong id="peakText">78.4k/h</strong></span>
+                <span>均值 <strong id="avgText">61.8k/h</strong></span>
+              </div>
+              <span id="hoverReadout">点击柱体查看分桶读数</span>
+            </div>
+            <div class="svg-wrap" id="chartWrap"></div>
+          </div>
+        </section>
+
+        <section class="panel" aria-label="API 密钥管理库">
+          <div class="panel-head">
+            <div class="panel-title-wrap">
+              <div class="panel-title">API 密钥库</div>
+              <div class="panel-sub">仅展示脱敏前缀，吊销后即时在边缘网关失效</div>
+            </div>
+            <span class="scope-chip" id="activeKeysPill">3 个有效</span>
+          </div>
+          <div class="keys-list" id="keysList"></div>
+        </section>
+      </div>
+
+      <section class="panel" aria-label="Webhook 事件投递队列">
+        <div class="panel-head">
+          <div class="panel-title-wrap">
+            <div class="panel-title">Webhook 投递队列</div>
+            <div class="panel-sub">支持筛选失败事件并一键重放验证</div>
+          </div>
+          <div class="range-tabs" role="tablist" aria-label="按投递状态筛选">
+            <button type="button" class="range-btn wh-filter" role="tab" data-filter="all" aria-selected="true">全部</button>
+            <button type="button" class="range-btn wh-filter" role="tab" data-filter="ok" aria-selected="false">成功</button>
+            <button type="button" class="range-btn wh-filter" role="tab" data-filter="fail" aria-selected="false">失败</button>
+          </div>
+        </div>
+        <div class="wh-list" id="whList"></div>
+        <div class="panel-foot">
+          <span class="foot-status" id="statusToast" role="status" aria-live="polite">边缘网关已同步 · 密钥与回调策略正常</span>
+          <span class="lat-text" id="whSummary">2 项待重放</span>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const DATA = {
+        prod: {
+          kpis: {
+            req: '1,482,910', reqDelta: '+12.4%', reqSub: '较上一周期增加 163k 次调用',
+            ok: '99.94%', okDelta: 'SLA 达标', okSub: '过去 24 小时无重大故障',
+            lat: '84 ms', latDelta: '-11 ms', latSub: '华东与华北双活网关均值',
+            rl: '18', rlDelta: '0.001%', rlSub: '当前配额 2,000 req/s'
+          },
+          series: {
+            '24h': { peak: '78.4k/h', avg: '61.8k/h', labels: ['00:00', '06:00', '12:00', '18:00', '23:00'], vals: [38, 42, 34, 31, 49, 64, 72, 68, 78, 74, 69, 61, 65, 76, 70, 58], errs: [0, 0, 1, 0, 0, 2, 0, 0, 3, 0, 1, 0, 0, 2, 0, 0] },
+            '7d': { peak: '1.62M/d', avg: '1.38M/d', labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], vals: [62, 74, 70, 81, 79, 54, 58, 66, 77, 83, 75, 69, 52, 60], errs: [1, 0, 2, 0, 1, 0, 0, 0, 1, 2, 0, 1, 0, 0] },
+            '30d': { peak: '48.2M/w', avg: '41.6M/w', labels: ['W1', 'W2', 'W3', 'W4'], vals: [55, 62, 58, 67, 72, 68, 75, 81, 77, 84, 79, 88], errs: [0, 1, 0, 0, 2, 0, 1, 0, 0, 1, 0, 0] }
+          },
+          keys: [
+            { id: 'k1', name: '核心结算服务密钥', prefix: 'sk_live_98a4…3f2c', scope: '全量读写', used: '2 分钟前', revoked: false },
+            { id: 'k2', name: '财务 BI 只读同步', prefix: 'sk_live_4c1d…8a90', scope: '只读报表', used: '14 分钟前', revoked: false },
+            { id: 'k3', name: 'Webhook 验签秘钥', prefix: 'whsec_71e0…d4b2', scope: '事件验签', used: '刚刚', revoked: false }
+          ],
+          webhooks: [
+            { id: 'w1', event: 'invoice.paid', url: '/hooks/billing/invoice', code: 200, ms: '112 ms', time: '06:24:18' },
+            { id: 'w2', event: 'order.settled', url: '/hooks/erp/orders', code: 502, ms: '5,004 ms', time: '06:21:05' },
+            { id: 'w3', event: 'tenant.quota_warning', url: '/hooks/ops/alerts', code: 200, ms: '89 ms', time: '06:18:42' },
+            { id: 'w4', event: 'refund.completed', url: '/hooks/billing/refund', code: 502, ms: '4,890 ms', time: '06:11:30' },
+            { id: 'w5', event: 'key.rotated', url: '/hooks/sec/audit', code: 200, ms: '64 ms', time: '05:57:11' },
+            { id: 'w6', event: 'settlement.batch_ready', url: '/hooks/finance/ledger', code: 200, ms: '138 ms', time: '05:40:09' }
+          ]
+        },
+        sandbox: {
+          kpis: {
+            req: '94,280', reqDelta: '+4.8%', reqSub: '联调测试流量（不计费）',
+            ok: '98.72%', okDelta: '测试正常', okSub: '含 1,206 次模拟异常用例',
+            lat: '52 ms', latDelta: '-4 ms', latSub: '独立沙箱节点响应均值',
+            rl: '3', rlDelta: '0.003%', rlSub: '测试配额 120 req/s'
+          },
+          series: {
+            '24h': { peak: '6.8k/h', avg: '3.9k/h', labels: ['00:00', '06:00', '12:00', '18:00', '23:00'], vals: [18, 22, 16, 28, 44, 52, 48, 39, 55, 62, 49, 41, 36, 45, 33, 27], errs: [0, 1, 0, 2, 0, 1, 0, 0, 2, 1, 0, 0, 1, 0, 0, 0] },
+            '7d': { peak: '18.4k/d', avg: '13.5k/d', labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], vals: [42, 58, 46, 61, 54, 28, 31, 49, 63, 57, 52, 44, 25, 29], errs: [1, 2, 0, 1, 0, 0, 0, 1, 2, 1, 0, 0, 0, 0] },
+            '30d': { peak: '112k/w', avg: '86k/w', labels: ['W1', 'W2', 'W3', 'W4'], vals: [35, 48, 44, 52, 60, 56, 49, 63, 58, 51, 66, 62], errs: [1, 0, 2, 1, 0, 1, 0, 2, 0, 1, 0, 1] }
+          },
+          keys: [
+            { id: 's1', name: 'CI 自动化回归密钥', prefix: 'sk_test_2b7f…90c1', scope: '全量读写', used: '6 分钟前', revoked: false },
+            { id: 's2', name: '联调 Webhook 密钥', prefix: 'whsec_test_19a…7e3', scope: '事件验签', used: '32 分钟前', revoked: false }
+          ],
+          webhooks: [
+            { id: 'sw1', event: 'order.settled', url: '/sandbox/erp/orders', code: 200, ms: '58 ms', time: '06:22:14' },
+            { id: 'sw2', event: 'invoice.paid', url: '/sandbox/billing/mock', code: 502, ms: '3,012 ms', time: '06:16:08' },
+            { id: 'sw3', event: 'key.rotated', url: '/sandbox/sec/events', code: 200, ms: '44 ms', time: '06:09:50' },
+            { id: 'sw4', event: 'refund.completed', url: '/sandbox/billing/refund', code: 200, ms: '71 ms', time: '05:51:22' }
+          ]
+        }
+      };
+
+      const clone = (o) => JSON.parse(JSON.stringify(o));
+      let state = clone(DATA);
+      let env = 'prod';
+      let range = '24h';
+      let whFilter = 'all';
+      let keySeq = 1;
+      let activeBar = -1;
+
+      const envBtns = Array.from(document.querySelectorAll('.env-btn'));
+      const rangeBtns = Array.from(document.querySelectorAll('.range-btn[data-range]'));
+      const whFilterBtns = Array.from(document.querySelectorAll('.wh-filter'));
+      const issueKeyBtn = document.getElementById('issueKeyBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const chartWrap = document.getElementById('chartWrap');
+      const peakText = document.getElementById('peakText');
+      const avgText = document.getElementById('avgText');
+      const hoverReadout = document.getElementById('hoverReadout');
+      const keysList = document.getElementById('keysList');
+      const activeKeysPill = document.getElementById('activeKeysPill');
+      const whList = document.getElementById('whList');
+      const whSummary = document.getElementById('whSummary');
+      const statusToast = document.getElementById('statusToast');
+
+      function setToast(msg, ok) {
+        statusToast.textContent = msg;
+        statusToast.dataset.ok = ok ? 'true' : 'false';
+      }
+
+      function renderKpis() {
+        const k = state[env].kpis;
+        document.getElementById('kpiReqVal').textContent = k.req;
+        document.getElementById('kpiReqDelta').textContent = k.reqDelta;
+        document.getElementById('kpiReqSub').textContent = k.reqSub;
+        document.getElementById('kpiOkVal').textContent = k.ok;
+        document.getElementById('kpiOkDelta').textContent = k.okDelta;
+        document.getElementById('kpiOkSub').textContent = k.okSub;
+        document.getElementById('kpiLatVal').textContent = k.lat;
+        document.getElementById('kpiLatDelta').textContent = k.latDelta;
+        document.getElementById('kpiLatSub').textContent = k.latSub;
+        document.getElementById('kpiRlVal').textContent = k.rl;
+        document.getElementById('kpiRlDelta').textContent = k.rlDelta;
+        document.getElementById('kpiRlSub').textContent = k.rlSub;
+      }
+
+      function renderChart() {
+        const s = state[env].series[range];
+        peakText.textContent = s.peak;
+        avgText.textContent = s.avg;
+
+        const W = 560;
+        const H = 158;
+        const padL = 8;
+        const padR = 8;
+        const padT = 10;
+        const padB = 24;
+        const innerW = W - padL - padR;
+        const innerH = H - padT - padB;
+        const maxV = Math.max(...s.vals) * 1.12;
+        const step = innerW / s.vals.length;
+        const barW = Math.max(10, Math.min(26, step * 0.62));
+
+        let svg = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="吞吐量柱状趋势图">`;
+        for (let i = 0; i <= 3; i++) {
+          const y = padT + (innerH / 3) * i;
+          svg += `<line class="grid-line" x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" />`;
+        }
+        s.vals.forEach((v, idx) => {
+          const bh = Math.max(6, (v / maxV) * innerH);
+          const x = padL + idx * step + (step - barW) / 2;
+          const y = padT + innerH - bh;
+          svg += `<rect class="bar-rect" data-idx="${idx}" data-active="${idx === activeBar}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" />`;
+          const e = s.errs[idx] || 0;
+          if (e > 0) {
+            const eh = Math.min(8, 3 + e * 1.8);
+            svg += `<rect class="bar-err" x="${x.toFixed(1)}" y="${(y - eh - 2).toFixed(1)}" width="${barW.toFixed(1)}" height="${eh.toFixed(1)}" rx="2" />`;
+          }
+        });
+        s.labels.forEach((lbl, idx) => {
+          const x = padL + (innerW / Math.max(1, s.labels.length - 1)) * idx;
+          const anchor = idx === 0 ? 'start' : idx === s.labels.length - 1 ? 'end' : 'middle';
+          svg += `<text class="axis-txt" x="${x.toFixed(1)}" y="${H - 6}" text-anchor="${anchor}">${lbl}</text>`;
+        });
+        svg += '</svg>';
+        chartWrap.innerHTML = svg;
+
+        chartWrap.querySelectorAll('.bar-rect').forEach((el) => {
+          el.addEventListener('click', () => {
+            const idx = Number(el.dataset.idx);
+            activeBar = idx;
+            const errCount = s.errs[idx] || 0;
+            hoverReadout.textContent = `#${idx + 1} · ${s.vals[idx]}% · ${errCount} err`;
+            renderChart();
+          });
+        });
+      }
+
+      function renderKeys() {
+        const list = state[env].keys;
+        const activeCount = list.filter((k) => !k.revoked).length;
+        activeKeysPill.textContent = `${activeCount} 个有效`;
+
+        keysList.innerHTML = '';
+        list.forEach((k) => {
+          const row = document.createElement('div');
+          row.className = 'key-row';
+          row.dataset.revoked = String(k.revoked);
+
+          const info = document.createElement('div');
+          info.className = 'key-info';
+          const top = document.createElement('div');
+          top.className = 'key-top';
+          const nm = document.createElement('span');
+          nm.className = 'key-name';
+          nm.textContent = k.name;
+          const chip = document.createElement('span');
+          chip.className = 'scope-chip';
+          chip.dataset.state = k.revoked ? 'revoked' : 'active';
+          chip.textContent = k.revoked ? '已吊销' : k.scope;
+          top.append(nm, chip);
+
+          const meta = document.createElement('div');
+          meta.className = 'key-meta';
+          meta.textContent = `${k.prefix} · ${k.used}`;
+          info.append(top, meta);
+
+          const actions = document.createElement('div');
+          actions.className = 'key-actions';
+
+          const copyBtn = document.createElement('button');
+          copyBtn.type = 'button';
+          copyBtn.className = 'mini-btn';
+          copyBtn.textContent = '复制';
+          copyBtn.addEventListener('click', () => {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(k.prefix).catch(() => {});
+            }
+            copyBtn.textContent = '已复制';
+            setToast('已复制脱敏密钥前缀', true);
+            setTimeout(() => { copyBtn.textContent = '复制'; }, 1400);
+          });
+
+          const toggleBtn = document.createElement('button');
+          toggleBtn.type = 'button';
+          toggleBtn.className = k.revoked ? 'mini-btn' : 'mini-btn danger';
+          toggleBtn.textContent = k.revoked ? '恢复' : '吊销';
+          toggleBtn.addEventListener('click', () => {
+            k.revoked = !k.revoked;
+            setToast(k.revoked ? '密钥已吊销并在边缘网关失效' : '密钥已恢复可用', !k.revoked);
+            renderKeys();
+          });
+
+          actions.append(copyBtn, toggleBtn);
+          row.append(info, actions);
+          keysList.appendChild(row);
+        });
+      }
+
+      function renderWebhooks() {
+        const all = state[env].webhooks;
+        const failCount = all.filter((w) => w.code >= 400).length;
+        whSummary.textContent = failCount > 0 ? `${failCount} 项待重放` : '全部投递成功';
+
+        const visible = all.filter((w) => {
+          if (whFilter === 'ok') return w.code < 400;
+          if (whFilter === 'fail') return w.code >= 400;
+          return true;
+        });
+
+        whList.innerHTML = '';
+        visible.forEach((w) => {
+          const isErr = w.code >= 400;
+          const row = document.createElement('div');
+          row.className = 'wh-row';
+
+          const left = document.createElement('div');
+          left.className = 'wh-left';
+          const top = document.createElement('div');
+          top.className = 'wh-top';
+          const badge = document.createElement('span');
+          badge.className = 'http-badge';
+          badge.dataset.err = String(isErr);
+          badge.textContent = isErr ? `${w.code} ERR` : '200 OK';
+          const ev = document.createElement('span');
+          ev.className = 'ev-name';
+          ev.textContent = w.event;
+          top.append(badge, ev);
+
+          const meta = document.createElement('div');
+          meta.className = 'wh-meta';
+          meta.textContent = `${w.url} · ${w.time}`;
+          left.append(top, meta);
+
+          const right = document.createElement('div');
+          right.className = 'wh-right';
+          const lat = document.createElement('span');
+          lat.className = 'lat-text';
+          lat.textContent = w.ms;
+          const replayBtn = document.createElement('button');
+          replayBtn.type = 'button';
+          replayBtn.className = 'mini-btn';
+          replayBtn.textContent = isErr ? '重放' : '详情';
+          replayBtn.addEventListener('click', () => {
+            if (isErr) {
+              w.code = 200;
+              w.ms = '96 ms';
+              setToast('事件重放成功 · 返回 200 OK', true);
+              renderWebhooks();
+            } else {
+              setToast('该投递已签收，无需重试', true);
+            }
+          });
+          right.append(lat, replayBtn);
+          row.append(left, right);
+          whList.appendChild(row);
+        });
+      }
+
+      function renderAll() {
+        envBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.env === env)));
+        rangeBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.range === range)));
+        whFilterBtns.forEach((b) => b.setAttribute('aria-selected', String(b.dataset.filter === whFilter)));
+        renderKpis();
+        renderChart();
+        renderKeys();
+        renderWebhooks();
+      }
+
+      envBtns.forEach((b) => b.addEventListener('click', () => {
+        env = b.dataset.env;
+        activeBar = -1;
+        hoverReadout.textContent = '点击柱体查看分桶读数';
+        setToast(env === 'prod' ? '已切换至生产环境' : '已切换至沙箱环境', true);
+        renderAll();
+      }));
+
+      rangeBtns.forEach((b) => b.addEventListener('click', () => {
+        range = b.dataset.range;
+        activeBar = -1;
+        renderAll();
+      }));
+
+      whFilterBtns.forEach((b) => b.addEventListener('click', () => {
+        whFilter = b.dataset.filter;
+        renderWebhooks();
+      }));
+
+      issueKeyBtn.addEventListener('click', () => {
+        const prefix = env === 'prod' ? `sk_live_n${keySeq}c4…7a1${keySeq}` : `sk_test_n${keySeq}d2…9e0${keySeq}`;
+        keySeq += 1;
+        state[env].keys.unshift({
+          id: `nk_${keySeq}`,
+          name: '新建集成密钥',
+          prefix,
+          scope: '全量读写',
+          used: '刚刚签发',
+          revoked: false
+        });
+        setToast('已签发新密钥并同步至网关', true);
+        renderKeys();
+      });
+
+      resetBtn.addEventListener('click', () => {
+        state = clone(DATA);
+        env = 'prod';
+        range = '24h';
+        whFilter = 'all';
+        activeBar = -1;
+        keySeq = 1;
+        hoverReadout.textContent = '点击柱体查看分桶读数';
+        setToast('边缘网关已同步 · 密钥与回调策略正常', false);
+        renderAll();
+      });
+
+      renderAll();
+    })();
+  </script>
+  <script src="../i18n/demo-i18n.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-# 旗舰整页业务模板（`templates/` · 20 套）
+# 旗舰整页业务模板（`templates/` · 21 套）
 
-20 套具备高视觉辨识度、零 AI 塑料味的真实业务整页样板，全部通过无头 Chrome 明暗双态、WCAG 2.1 AA 焦点/动效/无障碍与 320px/373px 窄屏零溢出质检。
+21 套具备高视觉辨识度、零 AI 塑料味的真实业务整页样板，全部通过无头 Chrome 明暗双态、WCAG 2.1 AA 焦点/动效/无障碍与 320px/373px 窄屏零溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -26,3 +26,4 @@
 | **TPL-18** | `enterprise-procurement-approval-hub.html` | **企业采购审批与预算控制中台**<br>Enterprise Procurement & Spend Approval Hub | `stripe-fintech` | 明暗双态 | B2B 企业采购申请队列与预算红线预警审批、审批前后部门预算占用率可视化对比与多级签核链、比价明细核验与一键批准/驳回实时重算待办金额 |
 | **TPL-19** | `enterprise-iam-compliance-center.html` | **企业身份安全、SSO 与合规审计中台**<br>Enterprise IAM, SSO & Compliance Center | `linear-minimal` | 明暗双态 | 企业级 SOC 2 / ISO 27001 / 等保三级合规控制台、SSO / SCIM 身份目录同步状态与全员 MFA 覆盖率监控、合规控制项风险处置、安全策略开关与实时审计事件流 |
 | **TPL-20** | `recruiting-pipeline-interview-desk.html` | **企业招聘管道与面试评估工作台**<br>Recruiting Pipeline & Interview Scorecard Desk | `linear-minimal` | 明暗双态 | Ashby 风格企业级 ATS 招聘管道与候选人评估工作台、多岗位招聘漏斗实时统计与阶段流转推进、四维能力面试记分卡与面试官综合反馈决策面板 |
+| **TPL-21** | `api-developer-portal-console.html` | **开发者 API 平台与调用遥测中台**<br>Developer API Portal & Usage Telemetry Console | `stripe-fintech` | 明暗双态 | Stripe 风格开放平台开发者控制台与 API 调用监控台、生产与沙箱环境密钥签发、复制、吊销与权限范围管理、Webhook 事件投递状态筛查与失败回调一键重放 |
