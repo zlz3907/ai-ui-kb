@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ST-13 · 详情页信息概览头与描述列表 — Detail Page Header &amp; Description List | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "st-13-detail-header-description-list",
+    "num": "ST-13",
+    "category": "h5-states",
+    "name": "详情页信息概览头与描述列表",
+    "en": "Detail Page Header & Description List",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "clean-linear",
+    "scenarios": ["ERP 合同/订单/工单标准详情页", "CRM 大客档案与商机概览页", "云资源实例与财务单据属性检视"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-surface-hover","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["一键复制单据编号并实时反馈已复制状态", "页头内嵌子页签即时切换基本信息、结算条款与关联单据", "3 列等宽键值描述网格自适应移动端单列排布", "支持状态流转演示与主次操作按钮反馈"],
+    "bestFor": "几乎所有 B 端中后台、ERP 与 SaaS 产品的实体详情页顶部摘要与结构化只读属性展示",
+    "avoidWhen": "需要整页行内编辑的复杂表单录入页（建议改用 NV-14 或 FM-6）",
+    "pairsWith": ["NV-13", "OV-13", "NV-5"],
+    "reusableParts": ["面包屑 + 标题 + 状态胶囊 + 操作组详情页头（.detail-head）", "3 列自适应键值描述列表（.desc-grid）", "内联可复制单据编号与人员头像芯片"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.10));
+      --ok: var(--kb-status-success-fg, #059669);
+      --ok-soft: var(--kb-status-success-soft, rgba(5, 150, 105, 0.11));
+      --warn: var(--kb-status-warning-fg, #d97706);
+      --warn-soft: var(--kb-status-warning-soft, rgba(217, 119, 6, 0.12));
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.05));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.15), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #121620);
+      --subtle: var(--kb-card-subtle, #181f2e);
+      --ink: var(--kb-text, #f3f4f6);
+      --ink-2: var(--kb-text-secondary, #b4bccb);
+      --muted: var(--kb-text-muted, #7c8599);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.17));
+      --ok: var(--kb-status-success-fg, #34d399);
+      --ok-soft: var(--kb-status-success-soft, rgba(52, 211, 153, 0.14));
+      --warn: var(--kb-status-warning-fg, #fbbf24);
+      --warn-soft: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.06));
+      --shadow: var(--kb-shadow-lg, 0 24px 56px -24px rgba(0, 0, 0, 0.72));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; place-items: start center; }
+    html.is-embed .hint { display: none; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .stage {
+      width: 100%;
+      min-width: 0;
+      max-width: 960px;
+    }
+
+    .detail-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    /* Header Section */
+    .detail-head {
+      padding: 18px 22px 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    .crumb {
+      font-size: 11.5px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .crumb-code {
+      font-family: var(--font-mono);
+      color: var(--ink-2);
+    }
+
+    .title-row {
+      margin-top: 8px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .title-left {
+      min-width: 0;
+      flex: 1 1 260px;
+    }
+
+    .title-line {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .page-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.02em;
+    }
+
+    .status-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .status-pill.done {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+    .status-pill.pending {
+      background: var(--warn-soft);
+      color: var(--warn);
+    }
+
+    .code-copy-row {
+      margin-top: 6px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .code-pill {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .copy-btn {
+      height: 24px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 120ms ease, border-color 120ms ease;
+    }
+    .copy-btn:hover { background: var(--hover); border-color: var(--border-strong); }
+
+    .head-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .btn {
+      height: 32px;
+      padding: 0 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, opacity 140ms ease;
+    }
+    .btn:hover { background: var(--hover); color: var(--ink); }
+
+    .btn.primary {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: transparent;
+    }
+    .btn.primary:hover { opacity: 0.9; background: var(--ink); color: var(--surface); }
+
+    /* Compact Summary Strip */
+    .summary-strip {
+      margin-top: 16px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .sum-item { min-width: 0; }
+
+    .sum-lbl {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .sum-val {
+      margin-top: 2px;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    /* Sub-nav Tabs */
+    .sub-tabs {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .sub-tabs::-webkit-scrollbar { display: none; }
+
+    .sub-tab {
+      position: relative;
+      height: 36px;
+      padding: 0 12px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: color 140ms ease;
+    }
+    .sub-tab:hover { color: var(--ink); }
+    .sub-tab.active { color: var(--accent); }
+    .sub-tab.active::after {
+      content: "";
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 0;
+      height: 2px;
+      border-radius: 2px 2px 0 0;
+      background: var(--accent);
+    }
+
+    /* Body & Description List */
+    .detail-body {
+      padding: 20px 22px 22px;
+    }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .desc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px 20px;
+    }
+
+    .desc-item {
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .desc-item.is-full {
+      grid-column: 1 / -1;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+    }
+
+    .desc-dt {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .desc-dd {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .desc-dd.is-mono {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .owner-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .avatar {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    /* Linked Records */
+    .link-list {
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      overflow: hidden;
+    }
+
+    .link-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .link-row:last-child { border-bottom: none; }
+    .link-row:hover { background: var(--hover); }
+
+    .link-main {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .link-id {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .link-name {
+      color: var(--ink);
+      font-weight: 550;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .link-tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--ok-soft);
+      color: var(--ok);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .link-tag.warn { background: var(--warn-soft); color: var(--warn); }
+
+    .hint {
+      margin-top: 12px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    @media (max-width: 640px) {
+      .summary-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .desc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 500px) {
+      .detail-head { padding: 14px 14px 0; }
+      .detail-body { padding: 16px 14px; }
+      .desc-grid { grid-template-columns: minmax(0, 1fr); }
+      .link-id { display: none; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', ev.data.theme);
+        }
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <article class="detail-card">
+      <header class="detail-head">
+        <div class="crumb">
+          <span>订单管理</span>
+          <span>/</span>
+          <span>合同台账</span>
+          <span>/</span>
+          <span class="crumb-code">SO-2026-0894</span>
+        </div>
+
+        <div class="title-row">
+          <div class="title-left">
+            <div class="title-line">
+              <h1 class="page-title">星曜智能年度企业版扩容合同</h1>
+              <span class="status-pill" id="statusPill">执行中</span>
+            </div>
+            <div class="code-copy-row">
+              <span class="code-pill" id="contractCode">SO-2026-0894</span>
+              <button type="button" class="copy-btn" id="copyCodeBtn">复制编号</button>
+            </div>
+          </div>
+          <div class="head-actions">
+            <button type="button" class="btn" id="exportBtn">导出 PDF</button>
+            <button type="button" class="btn primary" id="advanceBtn">推进状态</button>
+          </div>
+        </div>
+
+        <div class="summary-strip">
+          <div class="sum-item">
+            <div class="sum-lbl">合同总额</div>
+            <div class="sum-val">¥486,000</div>
+          </div>
+          <div class="sum-item">
+            <div class="sum-lbl">席位规模</div>
+            <div class="sum-val">120 席</div>
+          </div>
+          <div class="sum-item">
+            <div class="sum-lbl">回款进度</div>
+            <div class="sum-val">75%</div>
+          </div>
+          <div class="sum-item">
+            <div class="sum-lbl">签约周期</div>
+            <div class="sum-val">12 个月</div>
+          </div>
+        </div>
+
+        <nav class="sub-tabs" id="subTabs" role="tablist" aria-label="详情内容分组">
+          <button type="button" class="sub-tab active" data-tab="basic" role="tab" aria-selected="true">基本信息</button>
+          <button type="button" class="sub-tab" data-tab="billing" role="tab" aria-selected="false">结算条款</button>
+          <button type="button" class="sub-tab" data-tab="links" role="tab" aria-selected="false">关联单据</button>
+        </nav>
+      </header>
+
+      <div class="detail-body">
+        <div class="tab-panel active" data-panel="basic">
+          <dl class="desc-grid">
+            <div class="desc-item">
+              <dt class="desc-dt">客户主体</dt>
+              <dd class="desc-dd">星曜智能科技有限公司</dd>
+            </div>
+            <div class="desc-item">
+              <dt class="desc-dt">责任人</dt>
+              <dd class="desc-dd">
+                <span class="owner-chip"><span class="avatar">LZ</span><span>林知遥</span></span>
+              </dd>
+            </div>
+            <div class="desc-item">
+              <dt class="desc-dt">所属大区</dt>
+              <dd class="desc-dd">华东 · 上海</dd>
+            </div>
+            <div class="desc-item">
+              <dt class="desc-dt">生效日期</dt>
+              <dd class="desc-dd is-mono">2026-07-01</dd>
+            </div>
+            <div class="desc-item">
+              <dt class="desc-dt">到期日期</dt>
+              <dd class="desc-dd is-mono">2027-06-30</dd>
+            </div>
+            <div class="desc-item">
+              <dt class="desc-dt">计费模式</dt>
+              <dd class="desc-dd">年付席位 + 弹性算力</dd>
+            </div>
+            <div class="desc-item is-full">
+              <dt class="desc-dt">备注说明</dt>
+              <dd class="desc-dd">包含双活边缘集群 SLA 99.98% 保障条款及每季度架构健康巡检服务，尾款将在二期验收通过后 15 个工作日内结清。</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="tab-panel" data-panel="billing">
+          <dl class="desc-grid">
+            <div class="desc-item">
+              <dt class="desc-dt">付款方式</dt>
+              <dd class="desc-dd">对公银行转账</dd>
+            </div>
+            <div class="desc-item">
+              <dt class="desc-dt">开票抬头</dt>
+              <dd class="desc-dd">星曜智能科技有限公司</dd>
+            </div>
+            <div class="desc-item">
+              <dt class="desc-dt">纳税人识别号</dt>
+              <dd class="desc-dd is-mono">91310115MA1K98X42A</dd>
+            </div>
+            <div class="desc-item">
+              <dt class="desc-dt">首期款比例</dt>
+              <dd class="desc-dd is-mono">75%</dd>
+            </div>
+            <div class="desc-item">
+              <dt class="desc-dt">账期天数</dt>
+              <dd class="desc-dd">15 天</dd>
+            </div>
+            <div class="desc-item">
+              <dt class="desc-dt">对账负责人</dt>
+              <dd class="desc-dd">
+                <span class="owner-chip"><span class="avatar">ZM</span><span>周明慧</span></span>
+              </dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="tab-panel" data-panel="links">
+          <div class="link-list">
+            <div class="link-row">
+              <div class="link-main">
+                <span class="link-id">INV-2026-304</span>
+                <span class="link-name">增值税专用发票 · ¥364,500</span>
+              </div>
+              <span class="link-tag">已开票</span>
+            </div>
+            <div class="link-row">
+              <div class="link-main">
+                <span class="link-id">PAY-2026-119</span>
+                <span class="link-name">首期对公银行回款回单</span>
+              </div>
+              <span class="link-tag">已核销</span>
+            </div>
+            <div class="link-row">
+              <div class="link-main">
+                <span class="link-id">APR-2026-082</span>
+                <span class="link-name">二期尾款验收结项审批单</span>
+              </div>
+              <span class="link-tag warn">审批中</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <p class="hint">可一键复制单据编号、推进状态或切换子页签检视基本信息、结算条款与关联单据</p>
+  </main>
+
+  <script>
+    (function () {
+      var STATES = [
+        { label: '执行中', cls: '' },
+        { label: '待验收', cls: 'pending' },
+        { label: '已结项', cls: 'done' }
+      ];
+      var stateIdx = 0;
+      var copyTimer = null;
+      var exportTimer = null;
+
+      var statusPill = document.getElementById('statusPill');
+      var copyCodeBtn = document.getElementById('copyCodeBtn');
+      var exportBtn = document.getElementById('exportBtn');
+      var advanceBtn = document.getElementById('advanceBtn');
+      var tabs = Array.from(document.querySelectorAll('.sub-tab'));
+      var panels = Array.from(document.querySelectorAll('.tab-panel'));
+
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var key = tab.dataset.tab;
+          tabs.forEach(function (t) {
+            var on = t === tab;
+            t.classList.toggle('active', on);
+            t.setAttribute('aria-selected', String(on));
+          });
+          panels.forEach(function (p) {
+            p.classList.toggle('active', p.dataset.panel === key);
+          });
+        });
+      });
+
+      copyCodeBtn.addEventListener('click', function () {
+        var code = document.getElementById('contractCode').textContent.trim();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(code).catch(function () {});
+        }
+        if (copyTimer) clearTimeout(copyTimer);
+        copyCodeBtn.textContent = '已复制 ✓';
+        copyTimer = setTimeout(function () {
+          copyTimer = null;
+          copyCodeBtn.textContent = '复制编号';
+        }, 1200);
+      });
+
+      exportBtn.addEventListener('click', function () {
+        if (exportTimer) clearTimeout(exportTimer);
+        exportBtn.textContent = '已导出 ✓';
+        exportTimer = setTimeout(function () {
+          exportTimer = null;
+          exportBtn.textContent = '导出 PDF';
+        }, 1200);
+      });
+
+      advanceBtn.addEventListener('click', function () {
+        stateIdx = (stateIdx + 1) % STATES.length;
+        var st = STATES[stateIdx];
+        statusPill.textContent = st.label;
+        statusPill.className = 'status-pill' + (st.cls ? ' ' + st.cls : '');
+      });
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
