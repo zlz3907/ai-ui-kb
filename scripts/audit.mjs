@@ -383,8 +383,8 @@ for (const it of regItems) {
     if (!/ai-ui-kb-theme/.test(src)) {
       craftErrors.push(`${it.file}: dual-theme demo missing ai-ui-kb-theme bootstrap hook`);
     }
-    if (/type=["'](?:checkbox|radio)["']|<select\b/i.test(src) && !/color-scheme\s*:\s*dark/i.test(itemStyle)) {
-      craftErrors.push(`${it.file}: dual-theme checkbox/radio/select demo missing color-scheme: dark`);
+    if (/type=["'](?:checkbox|radio|date|time|datetime-local|month|week|range|number|color)["']|<select\b/i.test(src) && !/color-scheme\s*:\s*dark/i.test(itemStyle)) {
+      craftErrors.push(`${it.file}: dual-theme native form control demo missing color-scheme: dark`);
     }
     const nonDarkStyle = itemStyle.replace(/html\[data-theme=["']dark["']\][^{]*\{[^}]*\}/gi, '');
     const haystack = nonDarkStyle + '\n' + src.slice(Math.max(0, src.indexOf('</style>')));
