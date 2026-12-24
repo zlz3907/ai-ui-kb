@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>DV-30 · 大区业绩排行与占比分布卡片 — Regional Breakdown &amp; Share Ranking Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "dv-30-regional-breakdown-bar-card",
+    "num": "DV-30",
+    "category": "data-viz",
+    "name": "大区业绩排行与占比分布卡片",
+    "en": "Regional Breakdown & Share Ranking Card",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-fintech",
+    "scenarios": ["经营分析驾驶舱大区业绩排行", "SaaS 区域销售份额占比与下钻对比", "多市场（国内 / 亚太）营收与客户数切换卡"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-chart-1","--kb-chart-2","--kb-chart-3","--kb-chart-4","--kb-chart-5","--kb-status-success-fg","--kb-status-warning-fg","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["切换「中国大区 / 亚太海外」与「营收金额 / 活跃客户数」实时重绘堆叠占比条", "点击顶部占比条任意分段或排行行联动刷新右侧下钻详情", "右侧实时展示选中区域 KPI 达成率与 Top 3 城市/重点客户占比条"],
+    "bestFor": "需要直观对比区域份额分布、排序并下钻城市/客户贡献的高管 BI 卡片",
+    "avoidWhen": "需要完整地理经纬度气泡投影（建议改用 DV-21）",
+    "pairsWith": ["DV-28", "DV-29", "DV-21"],
+    "reusableParts": ["堆叠比例分布条 (.share-strip)", "可点击区域排行列表 (.rank-list)", "区域下钻 KPI 与 Top 3 明细板 (.drill-pane)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f6f8fb);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.17));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.08));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --c1: var(--kb-chart-1, #2563eb);
+      --c2: var(--kb-chart-2, #059669);
+      --c3: var(--kb-chart-3, #d97706);
+      --c4: var(--kb-chart-4, #7c3aed);
+      --c5: var(--kb-chart-5, #0891b2);
+      --ok: var(--kb-status-success-fg, #047857);
+      --warn: var(--kb-status-warning-fg, #b45309);
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -20px rgba(15, 23, 42, 0.14), 0 1px 2px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.17));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.14));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --c1: var(--kb-chart-1, #60a5fa);
+      --c2: var(--kb-chart-2, #34d399);
+      --c3: var(--kb-chart-3, #fbbf24);
+      --c4: var(--kb-chart-4, #a78bfa);
+      --c5: var(--kb-chart-5, #22d3ee);
+      --ok: var(--kb-status-success-fg, #34d399);
+      --warn: var(--kb-status-warning-fg, #fbbf24);
+      --shadow: 0 28px 60px -24px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 16px;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 960px; min-width: 0; }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 18px 20px;
+      min-width: 0;
+    }
+
+    .head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px 14px;
+      flex-wrap: wrap;
+    }
+    .title-grp { min-width: 0; }
+    h1 { font-size: 16px; font-weight: 700; letter-spacing: -0.02em; }
+    .sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
+    .ctrls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; flex-shrink: 0; }
+    .seg {
+      display: inline-flex;
+      gap: 2px;
+      padding: 2px;
+      border-radius: 7px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      height: 26px;
+      padding: 0 9px;
+      border: 0;
+      border-radius: 5px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .seg-btn.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08); }
+
+    /* Stacked Proportion Bar */
+    .share-strip {
+      margin-top: 14px;
+      display: flex;
+      height: 12px;
+      border-radius: 999px;
+      overflow: hidden;
+      gap: 2px;
+      background: var(--subtle);
+    }
+    .share-seg {
+      border: 0;
+      height: 100%;
+      cursor: pointer;
+      transition: opacity 160ms ease;
+    }
+    .share-seg.is-dim { opacity: 0.35; }
+
+    .layout {
+      margin-top: 16px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .rank-list { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+    .rank-row.kb-card-btn {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .rank-row.kb-card-btn:hover { background: var(--hover); }
+    .rank-row.kb-card-btn[aria-selected="true"] { border-color: var(--accent); background: var(--accent-soft); }
+    .r-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .r-left { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+    .r-idx { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--muted); width: 14px; }
+    .r-dot { width: 8px; height: 8px; border-radius: 3px; flex-shrink: 0; }
+    .r-name { font-size: 13px; font-weight: 650; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .r-right { display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12px; }
+    .r-val { font-weight: 700; color: var(--ink); }
+    .r-pct { color: var(--muted); font-size: 11px; min-width: 36px; text-align: right; }
+    .r-track { height: 5px; border-radius: 999px; background: var(--subtle); overflow: hidden; }
+    .r-fill { height: 100%; border-radius: 999px; }
+
+    /* Drilldown Pane */
+    .drill-pane {
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 15px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+    .drill-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .drill-name { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .yoy-pill { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--ok); font-variant-numeric: tabular-nums; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .kpi-box { background: var(--surface); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+    .kpi-k { font-size: 10.5px; color: var(--muted); font-weight: 600; }
+    .kpi-v { margin-top: 2px; font-family: var(--font-mono); font-size: 14.5px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); }
+    .kpi-v.ok { color: var(--ok); }
+    .kpi-v.warn { color: var(--warn); }
+
+    .city-lbl { font-size: 10.5px; font-weight: 700; color: var(--muted); letter-spacing: 0.04em; }
+    .city-list { display: flex; flex-direction: column; gap: 8px; }
+    .city-item { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+    .city-top { display: flex; justify-content: space-between; gap: 8px; }
+    .city-name { color: var(--ink-2); font-weight: 600; }
+    .city-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink); font-weight: 600; }
+    .city-track { height: 5px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; }
+    .city-fill { height: 100%; border-radius: 999px; }
+
+    @media (max-width: 720px) {
+      .shell { padding: 14px; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="大区营收分布与份额排行">
+      <header class="head">
+        <div class="title-grp">
+          <h1>大区营收分布与份额排行</h1>
+          <p class="sub">2026 Q4 · 点击占比条或排行行下钻重点城市</p>
+        </div>
+        <div class="ctrls">
+          <div class="seg" role="group" aria-label="市场范围">
+            <button type="button" class="seg-btn active" data-scope="cn">中国大区</button>
+            <button type="button" class="seg-btn" data-scope="apac">亚太海外</button>
+          </div>
+          <div class="seg" role="group" aria-label="指标切换">
+            <button type="button" class="seg-btn active" data-metric="rev">营收金额</button>
+            <button type="button" class="seg-btn" data-metric="cust">活跃客户</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="share-strip" id="shareStrip" role="group" aria-label="区域占比分布条"></div>
+
+      <div class="layout">
+        <div class="rank-list" id="rankList" role="listbox" aria-label="区域排行"></div>
+        <aside class="drill-pane" id="drillPane" aria-live="polite"></aside>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)'];
+      var DATA = {
+        cn: [
+          { id: 'east', name: '华东大区', rev: 18.4, cust: 412, att: 114.2, yoy: '+28.4%', arpu: '¥44.7K', cities: [['上海', 8.9], ['杭州', 5.2], ['苏州', 4.3]] },
+          { id: 'south', name: '华南大区', rev: 12.6, cust: 298, att: 106.8, yoy: '+22.1%', arpu: '¥42.3K', cities: [['深圳', 6.8], ['广州', 3.9], ['东莞', 1.9]] },
+          { id: 'north', name: '华北大区', rev: 9.8, cust: 214, att: 98.4, yoy: '+15.6%', arpu: '¥45.8K', cities: [['北京', 6.4], ['天津', 2.0], ['青岛', 1.4]] },
+          { id: 'sw', name: '西南大区', rev: 5.4, cust: 146, att: 102.0, yoy: '+19.3%', arpu: '¥37.0K', cities: [['成都', 3.1], ['重庆', 1.7], ['贵阳', 0.6]] },
+          { id: 'central', name: '华中大区', rev: 3.8, cust: 108, att: 94.5, yoy: '+11.2%', arpu: '¥35.2K', cities: [['武汉', 2.2], ['长沙', 1.1], ['郑州', 0.5]] }
+        ],
+        apac: [
+          { id: 'sg', name: '新加坡', rev: 7.2, cust: 142, att: 118.5, yoy: '+34.6%', arpu: '¥50.7K', cities: [['Marina', 3.6], ['Jurong', 2.1], ['Changi', 1.5]] },
+          { id: 'jp', name: '日本', rev: 5.8, cust: 118, att: 104.2, yoy: '+21.4%', arpu: '¥49.2K', cities: [['Tokyo', 3.8], ['Osaka', 1.4], ['Nagoya', 0.6]] },
+          { id: 'au', name: '澳大利亚', rev: 3.4, cust: 79, att: 97.6, yoy: '+16.8%', arpu: '¥43.0K', cities: [['Sydney', 1.9], ['Melbourne', 1.1], ['Brisbane', 0.4]] },
+          { id: 'kr', name: '韩国', rev: 2.9, cust: 68, att: 101.2, yoy: '+24.0%', arpu: '¥42.6K', cities: [['Seoul', 2.0], ['Busan', 0.6], ['Incheon', 0.3]] },
+          { id: 'my', name: '马来西亚', rev: 1.7, cust: 52, att: 92.8, yoy: '+13.5%', arpu: '¥32.7K', cities: [['Kuala Lumpur', 1.1], ['Penang', 0.4], ['Johor', 0.2]] }
+        ]
+      };
+
+      var scope = 'cn', metric = 'rev', activeIdx = 0;
+      var shareStrip = document.getElementById('shareStrip');
+      var rankList = document.getElementById('rankList');
+      var drillPane = document.getElementById('drillPane');
+
+      function fmtVal(item) {
+        return metric === 'rev' ? ('¥' + item.rev.toFixed(1) + 'M') : String(item.cust);
+      }
+
+      function render() {
+        var list = DATA[scope];
+        if (activeIdx >= list.length) activeIdx = 0;
+        var total = list.reduce(function (s, x) { return s + x[metric]; }, 0);
+        var maxV = Math.max.apply(null, list.map(function (x) { return x[metric]; }));
+
+        shareStrip.innerHTML = list.map(function (item, i) {
+          var pct = (item[metric] / total) * 100;
+          return '<button type="button" class="share-seg' + (i === activeIdx ? '' : ' is-dim') + '" data-i="' + i + '" aria-label="' + item.name + ' ' + pct.toFixed(1) + '%" style="width:' + pct.toFixed(2) + '%;background:' + COLORS[i] + '"></button>';
+        }).join('');
+
+        rankList.innerHTML = list.map(function (item, i) {
+          var pct = (item[metric] / total) * 100;
+          var barW = (item[metric] / maxV) * 100;
+          return '<button type="button" role="option" class="rank-row kb-card-btn" data-i="' + i + '" aria-selected="' + (i === activeIdx ? 'true' : 'false') + '">' +
+            '<div class="r-top">' +
+              '<span class="r-left"><span class="r-idx">' + (i + 1) + '</span><span class="r-dot" style="background:' + COLORS[i] + '"></span><span class="r-name">' + item.name + '</span></span>' +
+              '<span class="r-right"><span class="r-val">' + fmtVal(item) + '</span><span class="r-pct">' + pct.toFixed(1) + '%</span></span>' +
+            '</div>' +
+            '<div class="r-track"><div class="r-fill" style="width:' + barW.toFixed(1) + '%;background:' + COLORS[i] + '"></div></div>' +
+            '</button>';
+        }).join('');
+
+        var sel = list[activeIdx];
+        var cityMax = sel.cities[0][1];
+        drillPane.innerHTML =
+          '<div class="drill-top"><span class="drill-name">' + sel.name + '</span><span class="yoy-pill">YoY ' + sel.yoy + '</span></div>' +
+          '<div class="kpi-grid">' +
+            '<div class="kpi-box"><div class="kpi-k">区域营收</div><div class="kpi-v">¥' + sel.rev.toFixed(1) + 'M</div></div>' +
+            '<div class="kpi-box"><div class="kpi-k">目标达成</div><div class="kpi-v ' + (sel.att >= 100 ? 'ok' : 'warn') + '">' + sel.att.toFixed(1) + '%</div></div>' +
+            '<div class="kpi-box"><div class="kpi-k">活跃客户</div><div class="kpi-v">' + sel.cust + '</div></div>' +
+            '<div class="kpi-box"><div class="kpi-k">客单均值</div><div class="kpi-v">' + sel.arpu + '</div></div>' +
+          '</div>' +
+          '<div class="city-lbl">TOP 3</div>' +
+          '<div class="city-list">' + sel.cities.map(function (c) {
+            return '<div class="city-item">' +
+              '<div class="city-top"><span class="city-name">' + c[0] + '</span><span class="city-val">¥' + c[1].toFixed(1) + 'M</span></div>' +
+              '<div class="city-track"><div class="city-fill" style="width:' + ((c[1] / cityMax) * 100).toFixed(1) + '%;background:' + COLORS[activeIdx] + '"></div></div>' +
+              '</div>';
+          }).join('') + '</div>';
+      }
+
+      shareStrip.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-i]');
+        if (!b) return;
+        activeIdx = Number(b.dataset.i);
+        render();
+      });
+
+      rankList.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-i]');
+        if (!b) return;
+        activeIdx = Number(b.dataset.i);
+        render();
+      });
+
+      document.querySelectorAll('[data-scope]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          scope = b.dataset.scope;
+          activeIdx = 0;
+          document.querySelectorAll('[data-scope]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          render();
+        });
+      });
+
+      document.querySelectorAll('[data-metric]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          metric = b.dataset.metric;
+          document.querySelectorAll('[data-metric]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          render();
+        });
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
