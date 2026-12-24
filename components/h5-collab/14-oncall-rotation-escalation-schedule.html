@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>CL-14 · 团队值班轮换与告警升级排班表 — On-Call Rotation &amp; Escalation Schedule | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "cl-14-oncall-rotation-escalation-schedule",
+    "num": "CL-14",
+    "category": "h5-collab",
+    "name": "团队值班轮换与告警升级排班表",
+    "en": "On-Call Rotation & Escalation Schedule",
+    "layout": "wide",
+    "stageBg": "#f6f7f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "scenarios": ["SRE 与平台研发团队周值班轮换排班", "临时换班与紧急测试寻呼演练", "多级告警未响应自动升级策略展示"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["点击「临时换班」一键互换今日主值班与备班人员", "点击排班表任意日期槽位轮换当班负责人", "点击「发送测试寻呼」触发实时寻呼通知状态反馈"],
+    "bestFor": "PagerDuty / Opsgenie 风格的工程值班与告警升级协同视图",
+    "avoidWhen": "纯日历会议预约或请假审批流（建议改用 CL-2）",
+    "pairsWith": ["TPL-9", "CL-2", "ST-15"],
+    "reusableParts": ["当前当班摘要顶栏 (.head-bar)", "双层周值班轮换矩阵 (.rot-table)", "三阶告警升级策略条 (.esc-grid)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f6f7f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --warn-fg: var(--kb-status-warning-fg, #b45309);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(251, 191, 36, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 16px;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 920px; min-width: 0; }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .head-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .head-left { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1 1 240px; }
+    .title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .sub-line { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      height: 21px;
+      padding: 0 7px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .pill.warn { background: var(--warn-bg); color: var(--warn-fg); }
+
+    .actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; flex-wrap: wrap; }
+    .btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn:hover { background: var(--hover); }
+    .btn.primary { background: var(--ink); border-color: var(--ink); color: var(--surface); }
+
+    .table-wrap { width: 100%; overflow-x: auto; min-width: 0; }
+    .rot-table { width: 100%; border-collapse: collapse; min-width: 620px; font-size: 12px; }
+    .rot-table th {
+      padding: 10px 10px;
+      text-align: center;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      white-space: nowrap;
+    }
+    .rot-table th.tier-col { text-align: left; padding-left: 18px; width: 116px; }
+    .rot-table th.today { color: var(--accent); background: var(--accent-soft); }
+    .rot-table td {
+      padding: 10px 6px;
+      border-bottom: 1px solid var(--border);
+      text-align: center;
+      vertical-align: middle;
+    }
+    .rot-table td.tier-col {
+      text-align: left;
+      padding-left: 18px;
+      font-weight: 700;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .slot-btn {
+      width: 100%;
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+    .slot-btn:hover { border-color: var(--border-strong); background: var(--hover); }
+    .slot-btn.today { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+
+    .note-strip {
+      padding: 9px 18px;
+      font-size: 12px;
+      color: var(--ink-2);
+      border-bottom: 1px solid var(--border);
+      overflow-wrap: anywhere;
+    }
+
+    .esc-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding: 14px 18px;
+      background: var(--subtle);
+    }
+    .esc-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      min-width: 0;
+    }
+    .esc-step {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .esc-role { margin-top: 3px; font-size: 13px; font-weight: 700; color: var(--ink); }
+    .esc-desc { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+
+    @media (max-width: 640px) {
+      .head-bar, .note-strip, .esc-grid { padding-left: 14px; padding-right: 14px; }
+      .esc-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="团队值班轮换与告警升级排班">
+      <header class="head-bar">
+        <div class="head-left">
+          <h1 class="title">值班轮换与告警升级排班表</h1>
+          <div class="sub-line">
+            <span class="pill ok" id="l1Badge">主值班：林知行</span>
+            <span class="pill warn" id="l2Badge">备班：苏晚</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="button" class="btn" id="swapBtn">临时换班</button>
+          <button type="button" class="btn primary" id="pageBtn">发送测试寻呼</button>
+        </div>
+      </header>
+
+      <div class="table-wrap">
+        <table class="rot-table">
+          <thead>
+            <tr>
+              <th class="tier-col">层级</th>
+              <th>周一</th>
+              <th>周二</th>
+              <th>周三</th>
+              <th class="today">周四</th>
+              <th>周五</th>
+              <th>周六</th>
+              <th>周日</th>
+            </tr>
+          </thead>
+          <tbody id="rotBody"></tbody>
+        </table>
+      </div>
+
+      <div class="note-strip" id="noteStrip" aria-live="polite">点击排班表任意日期槽位可轮换当班负责人。</div>
+
+      <div class="esc-grid" aria-label="告警升级策略">
+        <article class="esc-card">
+          <div class="esc-step">0 min</div>
+          <div class="esc-role">L1 主值班</div>
+          <div class="esc-desc">企业微信与短信即时推送</div>
+        </article>
+        <article class="esc-card">
+          <div class="esc-step">5 min 未应答</div>
+          <div class="esc-role">L2 架构备班</div>
+          <div class="esc-desc">自动升级并发起语音电话</div>
+        </article>
+        <article class="esc-card">
+          <div class="esc-step">15 min 未恢复</div>
+          <div class="esc-role">研发值班总监</div>
+          <div class="esc-desc">拉起跨组应急战情频道</div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var PEOPLE = ['林知行', '苏晚', '陈默', '周予'];
+      var DAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
+      var TODAY_IDX = 3;
+      var l1 = ['林知行', '林知行', '陈默', '林知行', '周予', '苏晚', '苏晚'];
+      var l2 = ['苏晚', '陈默', '周予', '苏晚', '林知行', '陈默', '周予'];
+
+      function render() {
+        document.getElementById('l1Badge').textContent = '主值班：' + l1[TODAY_IDX];
+        document.getElementById('l2Badge').textContent = '备班：' + l2[TODAY_IDX];
+
+        var body = document.getElementById('rotBody');
+        var makeRow = function (label, arr, tier) {
+          return '<tr><td class="tier-col">' + label + '</td>' + arr.map(function (name, idx) {
+            return '<td><button type="button" class="slot-btn' + (idx === TODAY_IDX ? ' today' : '') + '" data-tier="' + tier + '" data-day="' + idx + '">' + name + '</button></td>';
+          }).join('') + '</tr>';
+        };
+        body.innerHTML = makeRow('L1 主值班', l1, 'l1') + makeRow('L2 架构备班', l2, 'l2');
+
+        body.querySelectorAll('.slot-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var tier = btn.getAttribute('data-tier');
+            var day = Number(btn.getAttribute('data-day'));
+            var arr = tier === 'l1' ? l1 : l2;
+            var next = PEOPLE[(PEOPLE.indexOf(arr[day]) + 1) % PEOPLE.length];
+            arr[day] = next;
+            document.getElementById('noteStrip').textContent = DAYS[day] + ' ' + (tier === 'l1' ? 'L1 主值班' : 'L2 架构备班') + ' → ' + next;
+            render();
+          });
+        });
+      }
+
+      document.getElementById('swapBtn').addEventListener('click', function () {
+        var tmp = l1[TODAY_IDX];
+        l1[TODAY_IDX] = l2[TODAY_IDX];
+        l2[TODAY_IDX] = tmp;
+        document.getElementById('noteStrip').textContent = '已完成今日主备值班临时互换：' + l1[TODAY_IDX] + ' / ' + l2[TODAY_IDX];
+        render();
+      });
+      document.getElementById('pageBtn').addEventListener('click', function () {
+        document.getElementById('noteStrip').textContent = '已向当前主值班发送测试寻呼：' + l1[TODAY_IDX];
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

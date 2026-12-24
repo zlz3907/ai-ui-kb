@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ST-16 · 登录会话与受信任设备安全管理 — Active Sessions &amp; Device Security | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "st-16-active-sessions-device-security",
+    "num": "ST-16",
+    "category": "h5-states",
+    "name": "登录会话与受信任设备安全管理",
+    "en": "Active Sessions & Device Security",
+    "layout": "wide",
+    "stageBg": "#f4f6f9",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "stripe-fintech",
+    "scenarios": ["企业账号中心活跃会话审计", "丢失设备远程一键下线与撤销", "Passkey / 硬件密钥多因素安全总览"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["单台设备点击「下线」立即注销会话并支持撤销恢复", "点击「注销其他设备」展开内联二次确认条", "顶部实时同步当前在线设备计数"],
+    "bestFor": "Stripe / 金融级企业后台个人安全中心与设备会话管理模块",
+    "avoidWhen": "公开营销页或无需登录态的展示组件",
+    "pairsWith": ["ST-4", "ST-5", "ST-7"],
+    "reusableParts": ["账号安全汇总头 (.sec-head)", "可撤销会话设备行 (.sess-row)", "多因素认证摘要栏 (.factor-grid)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f4f6f9);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.1));
+      --focus: var(--kb-focus-ring, #4f46e5);
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --err-fg: var(--kb-status-danger-fg, #be123c);
+      --err-bg: var(--kb-status-danger-soft, rgba(225, 29, 72, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --hover: var(--kb-surface-hover, rgba(248, 250, 252, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.16));
+      --focus: var(--kb-focus-ring, #818cf8);
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --err-fg: var(--kb-status-danger-fg, #fb7185);
+      --err-bg: var(--kb-status-danger-soft, rgba(251, 113, 133, 0.16));
+      --shadow: var(--kb-shadow-lg, 0 24px 52px -20px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 16px;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 880px; min-width: 0; }
+
+    .shell {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      min-width: 0;
+    }
+
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    .head-left { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; min-width: 0; }
+    .title { font-size: 15px; font-weight: 700; color: var(--ink); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pill.ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .pill.info { background: var(--accent-soft); color: var(--accent); font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+    .btn {
+      height: 32px;
+      padding: 0 11px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .btn:hover { background: var(--hover); }
+    .btn.danger { background: var(--err-bg); border-color: transparent; color: var(--err-fg); }
+    .btn.danger-solid { background: var(--err-fg); border-color: var(--err-fg); color: #ffffff; }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    .confirm-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      background: var(--err-bg);
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--err-fg);
+      font-weight: 600;
+      flex-wrap: wrap;
+    }
+    .confirm-actions { display: inline-flex; gap: 7px; flex-shrink: 0; }
+
+    .sess-list { display: flex; flex-direction: column; padding: 14px 18px; gap: 9px; }
+    .sess-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 14px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .sess-info {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1 1 240px;
+    }
+    .dev-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .sess-text { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .sess-name {
+      font-size: 13px;
+      font-weight: 650;
+      color: var(--ink);
+      overflow-wrap: anywhere;
+    }
+    .sess-meta {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    .toast-bar {
+      margin: 0 18px 14px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--ink-2);
+      flex-wrap: wrap;
+    }
+
+    .factor-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding: 14px 18px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+    }
+    .factor-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      min-width: 0;
+    }
+    .factor-k { font-size: 11px; font-weight: 600; color: var(--muted); }
+    .factor-v { margin-top: 3px; font-size: 13px; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 640px) {
+      .sec-head, .sess-list, .factor-grid { padding-left: 14px; padding-right: 14px; }
+      .toast-bar { margin-left: 14px; margin-right: 14px; }
+      .factor-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="shell" aria-label="登录会话与设备安全管理">
+      <header class="sec-head">
+        <div class="head-left">
+          <h1 class="title">账号安全与登录设备</h1>
+          <span class="pill info" id="countPill">4 台设备</span>
+          <span class="pill ok">Passkey 已验证</span>
+        </div>
+        <button type="button" class="btn danger" id="revokeAllBtn">注销其他设备</button>
+      </header>
+
+      <div class="confirm-bar hidden" id="confirmBar" role="alert">
+        <span>确认注销全部其他设备？</span>
+        <div class="confirm-actions">
+          <button type="button" class="btn danger-solid" id="confirmYes">确认注销</button>
+          <button type="button" class="btn" id="confirmNo">取消</button>
+        </div>
+      </div>
+
+      <div class="sess-list" id="sessList"></div>
+
+      <div class="toast-bar hidden" id="toastBar" aria-live="polite">
+        <span id="toastMsg"></span>
+        <button type="button" class="btn" id="undoBtn">撤销恢复</button>
+      </div>
+
+      <div class="factor-grid" aria-label="多因素认证状态">
+        <div class="factor-card">
+          <div class="factor-k">Passkey 生物识别</div>
+          <div class="factor-v">已启用</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-k">硬件安全密钥</div>
+          <div class="factor-v">2 把已绑定</div>
+        </div>
+        <div class="factor-card">
+          <div class="factor-k">离线恢复码</div>
+          <div class="factor-v">剩余 6 组</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var ICONS = {
+        laptop: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><line x1="2" y1="20" x2="22" y2="20"/></svg>',
+        phone: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>',
+        terminal: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>'
+      };
+
+      var sessions = [
+        { id: 's1', name: 'MacBook Pro · Chrome 131', meta: '上海 · 203.0.113.24 · 当前活跃', icon: 'laptop', current: true },
+        { id: 's2', name: 'iPhone 16 Pro · 企业微信客户端', meta: '上海 · 198.51.100.12 · 18 分钟前', icon: 'phone', current: false },
+        { id: 's3', name: 'ThinkPad X1 · Edge 130', meta: '杭州 · 192.0.2.88 · 昨天 19:40', icon: 'laptop', current: false },
+        { id: 's4', name: 'Ubuntu 24.04 · CLI Token', meta: '新加坡 · 203.0.113.91 · 3 天前', icon: 'terminal', current: false }
+      ];
+      var lastRemoved = [];
+
+      function render() {
+        document.getElementById('countPill').textContent = sessions.length + ' 台设备';
+        var hasOthers = sessions.some(function (s) { return !s.current; });
+        document.getElementById('revokeAllBtn').disabled = !hasOthers;
+
+        var list = document.getElementById('sessList');
+        list.innerHTML = sessions.map(function (s) {
+          return '<article class="sess-row">' +
+            '<div class="sess-info">' +
+              '<span class="dev-icon">' + ICONS[s.icon] + '</span>' +
+              '<div class="sess-text">' +
+                '<div class="sess-name">' + s.name + '</div>' +
+                '<div class="sess-meta">' + s.meta + '</div>' +
+              '</div>' +
+            '</div>' +
+            (s.current
+              ? '<span class="pill ok">当前设备</span>'
+              : '<button type="button" class="btn" data-kill="' + s.id + '">下线</button>') +
+          '</article>';
+        }).join('');
+
+        list.querySelectorAll('[data-kill]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            var id = b.getAttribute('data-kill');
+            var idx = sessions.findIndex(function (x) { return x.id === id; });
+            if (idx === -1) return;
+            lastRemoved = [sessions[idx]];
+            sessions.splice(idx, 1);
+            showToast('已注销设备：' + lastRemoved[0].name);
+            render();
+          });
+        });
+      }
+
+      function showToast(msg) {
+        document.getElementById('toastMsg').textContent = msg;
+        document.getElementById('toastBar').classList.remove('hidden');
+      }
+
+      document.getElementById('revokeAllBtn').addEventListener('click', function () {
+        document.getElementById('confirmBar').classList.remove('hidden');
+      });
+      document.getElementById('confirmNo').addEventListener('click', function () {
+        document.getElementById('confirmBar').classList.add('hidden');
+      });
+      document.getElementById('confirmYes').addEventListener('click', function () {
+        lastRemoved = sessions.filter(function (s) { return !s.current; });
+        sessions = sessions.filter(function (s) { return s.current; });
+        document.getElementById('confirmBar').classList.add('hidden');
+        showToast('已注销全部其他设备。');
+        render();
+      });
+      document.getElementById('undoBtn').addEventListener('click', function () {
+        if (!lastRemoved.length) return;
+        sessions = sessions.concat(lastRemoved);
+        lastRemoved = [];
+        document.getElementById('toastBar').classList.add('hidden');
+        render();
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

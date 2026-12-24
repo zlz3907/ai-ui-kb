@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>MB-14 · 企微外勤定位打卡与考勤卡 — WeCom Field Check-In Card | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "mb-14-wecom-checkin-attendance-card",
+    "num": "MB-14",
+    "category": "h5-mobile",
+    "name": "企微外勤定位打卡与考勤卡",
+    "en": "WeCom Field Check-In Card",
+    "layout": "card",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "apple-bento",
+    "scenarios": ["企业微信工区围栏上下班打卡", "销售与售后人员外勤 GPS 拜访签到", "移动端月度考勤统计摘要卡"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-focus-ring","--kb-status-success-fg","--kb-status-success-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "interactions": ["切换「工区围栏打卡 / 外勤拜访打卡」并更新地理围栏校验提示", "点击圆形打卡按钮实时记录下班时间并更新考勤卡槽状态", "底部展示月度出勤、迟到与外勤次数汇总"],
+    "bestFor": "企微 / 钉钉移动端 H5 考勤打卡与外勤签到场景",
+    "avoidWhen": "桌面端批量排班矩阵管理（建议改用 CL-2 或 CL-14）",
+    "pairsWith": ["MB-11", "MB-12", "NV-12"],
+    "reusableParts": ["打卡模式分段切换 (.seg)", "双槽位上下班记录卡 (.slots)", "圆形物理打卡主按钮 (.punch-btn)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f1f4f8);
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #2563eb);
+      --accent-soft: var(--kb-accent-soft, rgba(37, 99, 235, 0.1));
+      --focus: var(--kb-focus-ring, #2563eb);
+      --punch-bg: #2563eb;
+      --punch-done-bg: #047857;
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 22px 46px -20px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font-sans: var(--kb-font-sans, -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif);
+      --font-mono: var(--kb-font-mono, "SF Mono", ui-monospace, Menlo, Consolas, monospace);
+    }
+
+    html[data-theme="dark"] {
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #161b25);
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #60a5fa);
+      --accent-soft: var(--kb-accent-soft, rgba(96, 165, 250, 0.15));
+      --focus: var(--kb-focus-ring, #60a5fa);
+      --punch-bg: #2563eb;
+      --punch-done-bg: #059669;
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(52, 211, 153, 0.15));
+      --shadow: var(--kb-shadow-lg, 0 26px 56px -22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05));
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { min-height: 100%; }
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      place-items: center;
+      padding: 20px 14px;
+    }
+    html.is-embed body { padding: 12px; }
+    html.is-phone body { padding: 10px 8px; }
+
+    :where(button):focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    .stage { width: 100%; max-width: 372px; min-width: 0; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      height: 32px;
+      border-radius: 8px;
+      border: 0;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg-btn[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .shift-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .shift-title { font-size: 13px; font-weight: 700; color: var(--ink); }
+    .geo-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 24px;
+      padding: 0 9px;
+      border-radius: 999px;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      font-size: 11px;
+      font-weight: 650;
+      max-width: 100%;
+    }
+    .geo-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    .slots {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .slot {
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      padding: 10px 11px;
+      min-width: 0;
+    }
+    .slot-label { font-size: 11px; color: var(--muted); font-weight: 600; }
+    .slot-time {
+      margin-top: 4px;
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .slot-state { margin-top: 2px; font-size: 11px; font-weight: 600; color: var(--ok-fg); }
+    .slot-state.pending { color: var(--muted); }
+
+    .punch-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 0 4px;
+    }
+
+    .punch-btn {
+      width: 136px;
+      height: 136px;
+      border-radius: 50%;
+      border: 4px solid var(--accent-soft);
+      background: var(--punch-bg);
+      color: #ffffff;
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 12px 26px -10px rgba(37, 99, 235, 0.55);
+      transition: transform 140ms ease, background 180ms ease;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+    .punch-btn:active { transform: scale(0.96); }
+    .punch-btn.done {
+      background: var(--punch-done-bg);
+      border-color: var(--ok-bg);
+      box-shadow: 0 12px 26px -10px rgba(5, 150, 105, 0.45);
+    }
+    .punch-main { font-size: 17px; font-weight: 750; letter-spacing: -0.01em; }
+    .punch-clock { font-family: var(--font-mono); font-size: 13px; opacity: 0.92; font-variant-numeric: tabular-nums; }
+
+    .geo-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      text-align: center;
+    }
+    .stat-v {
+      font-family: var(--font-mono);
+      font-size: 15px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      color: var(--ink);
+    }
+    .stat-k { margin-top: 2px; font-size: 11px; color: var(--muted); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+  <script>
+    (function () {
+      var p = new URLSearchParams(location.search);
+      if (p.get('embed') === '1') document.documentElement.classList.add('is-embed');
+      if (p.get('phone') === '1') document.documentElement.classList.add('is-phone');
+      var t = p.get('theme');
+      if (t === 'dark' || t === 'light') document.documentElement.setAttribute('data-theme', t);
+      window.addEventListener('message', function (ev) {
+        if (ev.data && ev.data.type === 'ai-ui-kb-theme') document.documentElement.setAttribute('data-theme', ev.data.theme);
+      });
+    })();
+  </script>
+</head>
+<body>
+  <main class="stage">
+    <section class="card" aria-label="企微定位考勤打卡">
+      <div class="seg" role="tablist" aria-label="打卡模式">
+        <button type="button" role="tab" class="seg-btn" data-mode="office" aria-selected="true">工区围栏打卡</button>
+        <button type="button" role="tab" class="seg-btn" data-mode="field" aria-selected="false">外勤拜访打卡</button>
+      </div>
+
+      <div class="shift-head">
+        <span class="shift-title">标准班次 09:00 – 18:00</span>
+        <span class="geo-pill">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          <span id="geoLabel">已进入考勤围栏</span>
+        </span>
+      </div>
+
+      <div class="slots">
+        <div class="slot">
+          <div class="slot-label">上班打卡</div>
+          <div class="slot-time">08:54</div>
+          <div class="slot-state">正常</div>
+        </div>
+        <div class="slot">
+          <div class="slot-label">下班打卡</div>
+          <div class="slot-time" id="outTime">--:--</div>
+          <div class="slot-state pending" id="outState">待打卡</div>
+        </div>
+      </div>
+
+      <div class="punch-zone">
+        <button type="button" class="punch-btn kb-card-btn" id="punchBtn" aria-live="polite">
+          <span class="punch-main" id="punchLabel">下班打卡</span>
+          <span class="punch-clock" id="punchClock">18:02:14</span>
+        </button>
+        <p class="geo-note" id="geoNote">已进入张江研发中心 200m 围栏</p>
+      </div>
+
+      <div class="stats-row" aria-label="本月考勤统计">
+        <div>
+          <div class="stat-v">18 天</div>
+          <div class="stat-k">出勤</div>
+        </div>
+        <div>
+          <div class="stat-v">0 次</div>
+          <div class="stat-k">迟到</div>
+        </div>
+        <div>
+          <div class="stat-v" id="fieldCount">2 次</div>
+          <div class="stat-k">外勤</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      var mode = 'office';
+      var punched = false;
+      var fieldVisits = 2;
+
+      function render() {
+        document.querySelectorAll('.seg-btn').forEach(function (b) {
+          b.setAttribute('aria-selected', b.getAttribute('data-mode') === mode ? 'true' : 'false');
+        });
+        document.getElementById('geoLabel').textContent = mode === 'office' ? '已进入考勤围栏' : 'GPS 定位已核验';
+        document.getElementById('geoNote').textContent = mode === 'office'
+          ? '已进入张江研发中心 200m 围栏'
+          : '外勤客户现场定位已核验，可附备注提交';
+        var btn = document.getElementById('punchBtn');
+        btn.classList.toggle('done', punched);
+        document.getElementById('punchLabel').textContent = punched ? '已打卡' : (mode === 'office' ? '下班打卡' : '外勤签到');
+        document.getElementById('fieldCount').textContent = fieldVisits + ' 次';
+      }
+
+      document.querySelectorAll('.seg-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          mode = b.getAttribute('data-mode');
+          render();
+        });
+      });
+
+      document.getElementById('punchBtn').addEventListener('click', function () {
+        if (!punched) {
+          punched = true;
+          if (mode === 'field') fieldVisits++;
+          document.getElementById('outTime').textContent = '18:02';
+          var st = document.getElementById('outState');
+          st.textContent = mode === 'office' ? '正常签退' : '外勤已记录';
+          st.classList.remove('pending');
+        } else {
+          document.getElementById('outTime').textContent = '18:05';
+        }
+        render();
+      });
+
+      render();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-# 系统态与管理原语组件库（`components/h5-states/` · 14 套）
+# 系统态与管理原语组件库（`components/h5-states/` · 16 套）
 
-本目录收录 **14 套零依赖单文件 States, Auth & Admin 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **16 套零依赖单文件 States, Auth & Admin 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -20,3 +20,5 @@
 | **ST-12** | `12-offline-sync-status-pill.html` | **离线重连与本地草稿同步状态胶囊**<br>Offline Sync Status Pill | `linear-minimal` | 明暗双态 | 弱网移动端表单本地草稿保活、本地优先（Local-First）协作应用顶栏、离线队列断网重连与冲突解决面板 | 已同步 / 同步中 / 离线暂存 (3条) / 冲突待合并四态模拟切换、实时本地暂存队列明细检视 |
 | **ST-13** | `13-detail-header-description-list.html` | **详情页信息概览头与描述列表**<br>Detail Page Header & Description List | `linear-minimal` | 明暗双态 | ERP 合同/订单/工单标准详情页、CRM 大客档案与商机概览页、云资源实例与财务单据属性检视 | 一键复制单据编号并实时反馈已复制状态、页头内嵌子页签即时切换基本信息、结算条款与关联单据 |
 | **ST-14** | `14-notification-preferences-matrix.html` | **多渠道通知偏好与订阅矩阵**<br>Notification Preferences & Channel Matrix | `linear-minimal` | 明暗双态 | SaaS 账户设置页多渠道通知订阅矩阵、企业审批与运维 P0 告警推送策略配置、免打扰时段与摘要汇总频率管控面板 | 每项事件与渠道组合支持无障碍 switch 开关并实时统计开启项、点击列头渠道名称可批量全开或关闭该渠道所有通知 |
+| **ST-15** | `15-service-status-incident-page.html` | **服务状态与故障公告时间轴**<br>Service Status & Incident Timeline | `linear-minimal` | 明暗双态 | 云平台与 SaaS 公开服务健康状态页、核心接口 30 日可用性监控与 SLA 披露、故障恢复进度与计划维护窗口时间轴 | 切换「模拟降级演练 / 恢复全部正常」实时联动顶部状态横幅与服务状态、切换「订阅状态通知」开关获得即时反馈 |
+| **ST-16** | `16-active-sessions-device-security.html` | **登录会话与受信任设备安全管理**<br>Active Sessions & Device Security | `stripe-fintech` | 明暗双态 | 企业账号中心活跃会话审计、丢失设备远程一键下线与撤销、Passkey / 硬件密钥多因素安全总览 | 单台设备点击「下线」立即注销会话并支持撤销恢复、点击「注销其他设备」展开内联二次确认条 |
