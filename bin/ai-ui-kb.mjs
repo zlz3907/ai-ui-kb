@@ -324,11 +324,12 @@ async function main() {
         if (hay.includes(tk)) score += 3;
       }
       if (it.categoryId === 'templates' && score > 0) score += 2;
-      // Bonus for explicit domain keywords
+      // Bonus for explicit domain keywords ([keywords, idPrefixes, optionalWeight])
       const pairs = [
         [['bi', '看板', '驾驶舱', '营收', '资金', '财务', 'ceo', 'cfo', '财资', '账单', '发票', '区域', 'okr'], ['tpl-01', 'tpl-03', 'tpl-04', 'tpl-06', 'tpl-10', 'tpl-13', 'dv-07', 'dv-09', 'dv-17', 'dv-30', 'cm-15', 'cd-17', 'fm-05']],
         [['工业', '硬件', 'gpu', '算力', '运维', '工厂', 'iot', '监控', 'sla', '故障', '告警', 'grafana', '音频', '波形', '值班', '状态页', '错误预算', 'slo'], ['tpl-02', 'tpl-07', 'tpl-09', 'tpl-12', 'dv-03', 'dv-01', 'dv-14', 'dv-20', 'dv-24', 'dv-31', 'ct-02', 'ct-15', 'nv-11', 'st-15', 'cl-14', 'cd-18']],
-        [['erp', '台账', '审批', '预算', '表格', '中后台', 'crm', '商机', '研发', '迭代', '知识库', 'wiki', 'devexpress', 'dev', '分组', '汇总', '合并', '科目', '树', '筛选器', '列设置', '固定列', '工作空间', '视图切换', '通知偏好', '采购'], ['tpl-15', 'tpl-18', 'dv-25', 'dv-26', 'fm-23', 'tpl-05', 'tpl-08', 'tpl-11', 'dv-05', 'dv-04', 'dv-06', 'fm-02', 'fm-05', 'ov-04', 'fx-02', 'st-06', 'st-14', 'nv-17']],
+        [['erp', '进销存', '单据', '凭证', '台账', '审批', '采购', '库存', '物料', '科目', '套打', '打印预览', '批量导入', '主从', '账套', 'devexpress', '分组', '汇总', '合并', '树', '筛选器', '列设置', '固定列', '多页签', 'mdi'], ['tpl-22', 'tpl-15', 'tpl-18', 'fm-27', 'dv-25', 'dv-26', 'dv-05', 'fm-23', 'fm-05', 'ov-19', 'ov-20', 'ov-04', 'nv-04', 'nv-13', 'st-06', 'st-05'], 8],
+        [['crm', '商机', '研发', '迭代', '知识库', 'wiki', '工作空间', '视图切换', '通知偏好'], ['tpl-05', 'tpl-08', 'tpl-11', 'nv-17', 'st-14']],
         [['企微', '企业微信', '手机', 'h5', '移动', '相册', '拍照', '上传', '打卡', '考勤', '外勤', '物流', '骑手', '报销', '票据', 'ocr', '分账', 'aa'], ['ai-04', 'dv-03', 'nv-01', 'nv-12', 'ov-01', 'ov-03', 'mb-']],
         [['ai', '智能', 'agent', '对话', '思考', '模型', '提示词', '评测', 'diff', 'rag', '切片', '向量', 'raycast', '脱敏', '护栏', 'pii'], ['tpl-14', 'tpl-16', 'ai-01', 'ai-02', 'ai-04', 'ai-05', 'ai-06', 'ai-07', 'ai-09', 'ai-13', 'ai-14', 'ai-15', 'ai-20', 'ai-21', 'fx-05']],
         [['表单', 'input', 'radio', 'checkbox', '上传', '日期', '日历', '筛选', '标签', '签名', 'cron', '预约', '快捷键', '录制', '白名单', 'cidr'], ['fm-01', 'fm-02', 'fm-03', 'fm-04', 'fm-05', 'fm-06', 'fm-10', 'fm-12', 'fm-13', 'fm-15', 'fm-25', 'fm-26']],
@@ -338,9 +339,14 @@ async function main() {
         [['电商', '支付', '订阅', '发票', '结算', '钱包', '价格', '席位', 'invoice', 'billing', '报价单', '签署', '充值', '算力点数', '自动续充', '席位增购', '增值模块'], ['cm-']],
         [['协作', '看板', '日历', '聊天', 'okr', '投票', '工单', '文件', '版本历史', '快照', 'diff', '值班', '排班', 'on-call', '客服', '收件箱', 'sla', '更新日志', 'changelog', '发布说明', '会议投票', '时间投票', '招聘', '候选人', '面试', 'ats', 'offer', 'hr', '上线门禁', '就绪度', '签核清单', '代码评审', 'pr', '合并门禁'], ['cl-', 'cd-17', 'tpl-17', 'tpl-20']]
       ];
-      for (const [kws, ids] of pairs) {
+      for (const [kws, ids, weight = 5] of pairs) {
         if (kws.some((k) => qLower.includes(k)) && ids.some((prefix) => it.id.startsWith(prefix))) {
-          score += 5;
+          score += weight;
+        }
+      }
+      if ((qLower.includes('桌面') || qLower.includes('desktop')) && qLower.includes('erp')) {
+        if ((it.platforms || []).includes('desktop') && (it.industries || []).includes('enterprise-erp')) {
+          score += 3;
         }
       }
       return { it, score };

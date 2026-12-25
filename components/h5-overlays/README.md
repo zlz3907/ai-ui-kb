@@ -1,6 +1,6 @@
-# 手势弹层与反馈组件库（`components/h5-overlays/` · 18 套）
+# 手势弹层与反馈组件库（`components/h5-overlays/` · 20 套）
 
-本目录收录 **18 套零依赖单文件 Overlays & Feedback 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
+本目录收录 **20 套零依赖单文件 Overlays & Feedback 组件**。全部内联完整 HTML / CSS / 原生 JS / SVG，默认适配 `?theme=dark` 与 `postMessage` 明暗双态（标记「暗色专属」除外）、`?embed=1` 紧凑嵌入与 `?phone=1` 移动端适配，并通过 WCAG 2.1 AA 焦点/动效/无障碍与 320px 零横向溢出质检。
 
 > 本文件由 `scripts/sync-catalog.mjs` 根据 `registry.json` 自动生成，请勿手工改动表格行。
 
@@ -24,3 +24,5 @@
 | **OV-16** | `16-import-export-progress-modal.html` | **数据批量导出与任务进度弹层**<br>Batch Export & Job Progress Modal | `linear-minimal` | 明暗双态 | ERP 与财务台账多格式批量导出对话框、后台报表生成与异步压缩下载进度反馈、按字段组精细裁剪导出列并估算文件体积 | 在 CSV / Excel / JSON Lines 三种格式卡片间切换并实时估算文件体积、切换导出范围（当前筛选 / 全部数据）并点选 6 个字段组胶囊 |
 | **OV-17** | `17-share-permissions-access-modal.html` | **文档协作者与链接权限弹窗**<br>Share & Link Permissions Modal | `linear-minimal` | 明暗双态 | 知识库文档与设计稿的协作者邀请及角色分配、企业 SaaS 外部公开链接与过期时间安全管控、报表、项目空间与 BI 看板的只读或编辑权限分享 | 输入邮箱并选择初始角色快速添加协作者、点击协作者角色胶囊在可查看、可编辑与管理者间循环切换或移除 |
 | **OV-18** | `18-cookie-consent-preferences-modal.html` | **隐私与 Cookie 偏好设置弹窗**<br>Privacy & Cookie Preferences Modal | `linear-minimal` | 明暗双态 | B2B SaaS 官网与国际站 GDPR / PIPL 隐私合规授权弹窗、用户随时修改遥测、个性化与归因 Cookie 分类偏好、企业信任中心嵌入透明化数据收集类别开关面板 | 必要安全与会话保持锁定启用态，不可关闭、独立切换产品性能、体验个性化与营销归因三类开关 |
+| **OV-19** | `19-erp-bulk-import-validation-modal.html` | **ERP 批量表格导入与逐行校验向导**<br>ERP Bulk Spreadsheet Import & Row Validation Wizard | `linear-minimal` | 明暗双态 | Excel 期初库存与物料台账三步式导入向导、列标题自动映射与异常单元格高亮定位、行内一键修复负库存与缺失物料编码后执行导入 | 点击顶部步骤条在上传模板、字段映射与逐行校验预览三步间自由切换、开启仅看异常行快速过滤问题数据，或点击行内修正按钮就地修复 |
+| **OV-20** | `20-erp-print-preview-layout-modal.html` | **ERP 单据套打预览与纸张版式弹窗**<br>ERP Voucher Print Preview & Paper Layout Modal | `linear-minimal` | 明暗双态 | 采购入库单 A4 标准版、241×140 针式三联单与 80mm 仓单切换预览、隐去单价金额供仓库收货联使用并支持仅套打数据校准、核对二维码溯源标识、四栏签字区与打印份数后导出 PDF 或直打 | 切换 A4 标准 / 针式三联 / 80mm 仓单及纵横向实时改变纸张画幅与排版密度、拨动 5 项版式开关即时控制价格列、税额汇总、签字栏、溯源二维码与套打底框 |

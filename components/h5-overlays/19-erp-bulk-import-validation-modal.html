@@ -1,0 +1,825 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-19 · ERP 批量表格导入与逐行校验向导 — ERP Bulk Import &amp; Validation Wizard | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-19-erp-bulk-import-validation-modal",
+    "num": "OV-19",
+    "category": "h5-overlays",
+    "name": "ERP 批量表格导入与逐行校验向导",
+    "en": "ERP Bulk Spreadsheet Import & Row Validation Wizard",
+    "layout": "wide",
+    "stageBg": "#eef1f5",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "bestFor": "桌面端 ERP 物料档案、期初库存、往来客户等 Excel 批量导入与逐行纠错校验弹窗",
+    "avoidWhen": "仅需展示上传/导出进度百分比的轻量任务条（建议改用 OV-16）",
+    "scenarios": ["Excel 期初库存与物料台账三步式导入向导", "列标题自动映射与异常单元格高亮定位", "行内一键修复负库存与缺失物料编码后执行导入"],
+    "interactions": ["点击顶部步骤条在上传模板、字段映射与逐行校验预览三步间自由切换", "开启仅看异常行快速过滤问题数据，或点击行内修正按钮就地修复", "切换跳过异常行/整批修正后导入策略并点击确认导入查看结果反馈"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-border-interactive","--kb-accent","--kb-accent-solid","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-success-border","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-status-danger-border","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "pairsWith": ["TPL-15", "OV-16", "FM-27"],
+    "reusableParts": ["三步导入进度头 (.modal-head)", "字段自动映射对照表 (.map-grid)", "逐行校验预览与纠错表 (.val-table)", "策略选择与导入底栏 (.modal-foot)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef1f5);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.08));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --border-input: var(--kb-border-interactive, #cbd5e1);
+      --accent: var(--kb-accent, #2563eb);
+      --accent-solid: var(--kb-accent-solid, #1d4ed8);
+      --accent-soft: var(--kb-accent-soft, rgba(37, 99, 235, 0.1));
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --ok-bd: var(--kb-status-success-border, rgba(16, 185, 129, 0.28));
+      --warn-fg: var(--kb-status-warning-fg, #92400e);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.12));
+      --bad-fg: var(--kb-status-danger-fg, #b91c1c);
+      --bad-bg: var(--kb-status-danger-soft, rgba(239, 68, 68, 0.12));
+      --bad-bd: var(--kb-status-danger-border, rgba(239, 68, 68, 0.28));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font: var(--kb-font-sans, "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+      --mono: var(--kb-font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
+      --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #181d27);
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --border-input: var(--kb-border-interactive, #475569);
+      --accent: var(--kb-accent, #60a5fa);
+      --accent-solid: var(--kb-accent-solid, #2563eb);
+      --accent-soft: var(--kb-accent-soft, rgba(59, 130, 246, 0.16));
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.16));
+      --ok-bd: var(--kb-status-success-border, rgba(16, 185, 129, 0.32));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.16));
+      --bad-fg: var(--kb-status-danger-fg, #f87171);
+      --bad-bg: var(--kb-status-danger-soft, rgba(239, 68, 68, 0.16));
+      --bad-bd: var(--kb-status-danger-border, rgba(239, 68, 68, 0.32));
+      --shadow: 0 24px 52px -18px rgba(0, 0, 0, 0.65);
+      --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 980px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .title-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .head-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .file-pill {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-2);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .step-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+
+    .step-btn .sn {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-family: var(--mono);
+      font-size: 10px;
+      background: var(--subtle);
+      color: var(--muted);
+    }
+
+    .step-btn.is-done {
+      color: var(--ok-fg);
+      border-color: var(--ok-bd);
+    }
+
+    .step-btn.is-done .sn {
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+    }
+
+    .step-btn.is-active {
+      color: var(--accent);
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 600;
+    }
+
+    .step-btn.is-active .sn {
+      background: var(--accent-solid);
+      color: #ffffff;
+    }
+
+    .panel { display: none; padding: 16px 20px; }
+    .panel.is-active { display: block; }
+
+    .upload-box {
+      border: 1.5px dashed var(--border-strong);
+      border-radius: 10px;
+      padding: 28px 20px;
+      text-align: center;
+      background: var(--subtle);
+      margin-bottom: 14px;
+    }
+
+    .upload-title {
+      font-size: 14px;
+      font-weight: 600;
+      margin: 8px 0 4px;
+    }
+
+    .upload-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0 0 14px;
+    }
+
+    .target-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .target-card {
+      text-align: left;
+      padding: 12px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .target-card.is-selected {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .target-card strong { display: block; font-size: 13px; margin-bottom: 3px; }
+    .target-card span { font-size: 11.5px; color: var(--muted); }
+
+    .map-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 8px;
+    }
+
+    .map-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 88px;
+      gap: 10px;
+      align-items: center;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--subtle);
+      font-size: 12px;
+    }
+
+    .map-col {
+      font-family: var(--mono);
+      color: var(--ink-2);
+    }
+
+    .map-arrow { text-align: center; color: var(--muted); }
+
+    .badge-ok {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      border: 1px solid var(--ok-bd);
+      white-space: nowrap;
+    }
+
+    .badge-bad {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bad-bg);
+      color: var(--bad-fg);
+      border: 1px solid var(--bad-bd);
+      white-space: nowrap;
+    }
+
+    .val-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .stats-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 26px;
+      padding: 0 10px;
+      border-radius: 6px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .stat-pill.ok { color: var(--ok-fg); background: var(--ok-bg); border-color: var(--ok-bd); }
+    .stat-pill.bad { color: var(--bad-fg); background: var(--bad-bg); border-color: var(--bad-bd); }
+
+    .val-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--hover); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn.is-on {
+      border-color: var(--bad-bd);
+      background: var(--bad-bg);
+      color: var(--bad-fg);
+    }
+
+    .btn-primary {
+      background: var(--accent-solid);
+      border-color: var(--accent-solid);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) { filter: brightness(1.06); background: var(--accent-solid); }
+
+    .btn-fix {
+      height: 23px;
+      padding: 0 8px;
+      font-size: 11px;
+      border-color: var(--accent);
+      color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .select-ctrl {
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border-input);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 0 28px 0 9px;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: var(--chev);
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      background-size: 12px 12px;
+      cursor: pointer;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 720px;
+      font-size: 12px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 9px 10px;
+      background: var(--subtle);
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr.row-err td { background: rgba(239, 68, 68, 0.04); }
+    html[data-theme="dark"] tbody tr.row-err td { background: rgba(239, 68, 68, 0.08); }
+
+    .cell-err {
+      color: var(--bad-fg);
+      font-weight: 600;
+      background: var(--bad-bg);
+      border-radius: 4px;
+      padding: 1px 6px;
+      display: inline-block;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .num {
+      text-align: right;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-cell {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: nowrap;
+    }
+
+    .modal-foot {
+      padding: 12px 20px;
+      border-top: 1px solid var(--border);
+      background: var(--subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .foot-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .foot-msg {
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .foot-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 680px) {
+      body { padding: 12px; align-items: flex-start; }
+      .target-row { grid-template-columns: minmax(0, 1fr); }
+      .map-row { grid-template-columns: minmax(0, 1fr) 20px minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="modal" aria-label="ERP 批量表格导入与逐行校验向导">
+    <header class="modal-head">
+      <div class="title-group">
+        <span class="head-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3v12"/>
+            <path d="m7 8 5-5 5 5"/>
+            <path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/>
+          </svg>
+        </span>
+        <h1>批量导入期初库存台账</h1>
+        <span class="file-pill">inventory_q4_batch.xlsx · 6 行 · 42 KB</span>
+      </div>
+      <nav class="stepper" role="tablist" aria-label="导入步骤">
+        <button type="button" class="step-btn is-done" role="tab" aria-selected="false" data-step="1">
+          <span class="sn">1</span><span>上传与模板</span>
+        </button>
+        <button type="button" class="step-btn is-done" role="tab" aria-selected="false" data-step="2">
+          <span class="sn">2</span><span>字段列映射</span>
+        </button>
+        <button type="button" class="step-btn is-active" role="tab" aria-selected="true" data-step="3">
+          <span class="sn">3</span><span>逐行校验预览</span>
+        </button>
+      </nav>
+    </header>
+
+    <section class="panel" data-panel="1" role="tabpanel" aria-label="上传与模板">
+      <div class="upload-box">
+        <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent);" aria-hidden="true">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <path d="M14 2v6h6"/>
+          <path d="M8 15h8"/>
+          <path d="M12 11v8"/>
+        </svg>
+        <div class="upload-title">已载入 Excel 文件：inventory_q4_batch.xlsx</div>
+        <p class="upload-sub">支持 .xlsx / .csv 格式，单次最多 5,000 行，系统自动校验编码唯一性与数值边界</p>
+        <button type="button" class="btn" id="tplBtn">下载标准导入模板</button>
+      </div>
+      <div class="target-row">
+        <button type="button" class="target-card is-selected" data-target="stock">
+          <strong>期初库存台账</strong>
+          <span>匹配字段：物料编码、目标仓库、期初数量、含税单价</span>
+        </button>
+        <button type="button" class="target-card" data-target="vendor">
+          <strong>供应商主数据</strong>
+          <span>匹配字段：供应商编码、全称、税号、默认账期</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="panel" data-panel="2" role="tabpanel" aria-label="字段列映射">
+      <div class="map-grid">
+        <div class="map-row">
+          <span class="map-col">A 列：SKU_CODE</span>
+          <span class="map-arrow" aria-hidden="true">→</span>
+          <span>物料编码（必填 · 唯一）</span>
+          <span class="badge-ok">已自动匹配</span>
+        </div>
+        <div class="map-row">
+          <span class="map-col">B 列：ITEM_NAME</span>
+          <span class="map-arrow" aria-hidden="true">→</span>
+          <span>物料名称与规格</span>
+          <span class="badge-ok">已自动匹配</span>
+        </div>
+        <div class="map-row">
+          <span class="map-col">C 列：WAREHOUSE</span>
+          <span class="map-arrow" aria-hidden="true">→</span>
+          <span>入库目标仓库（字典校验）</span>
+          <span class="badge-ok">已自动匹配</span>
+        </div>
+        <div class="map-row">
+          <span class="map-col">D 列：OPEN_QTY</span>
+          <span class="map-arrow" aria-hidden="true">→</span>
+          <span>期初数量（非负整数）</span>
+          <span class="badge-ok">已自动匹配</span>
+        </div>
+        <div class="map-row">
+          <span class="map-col">E 列：UNIT_PRICE</span>
+          <span class="map-arrow" aria-hidden="true">→</span>
+          <span>含税单价（CNY）</span>
+          <span class="badge-ok">已自动匹配</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel is-active" data-panel="3" role="tabpanel" aria-label="逐行校验预览">
+      <div class="val-bar">
+        <div class="stats-row">
+          <span class="stat-pill" id="statTotal">总计 6 行</span>
+          <span class="stat-pill ok" id="statOk">校验通过 4 行</span>
+          <span class="stat-pill bad" id="statErr">存在异常 2 行</span>
+        </div>
+        <div class="val-actions">
+          <button type="button" class="btn" id="filterErrBtn">仅看异常行</button>
+          <select id="policySelect" class="select-ctrl" aria-label="异常行处理策略">
+            <option value="skip">跳过异常行并导入有效数据</option>
+            <option value="strict">全部修正后整批导入</option>
+          </select>
+          <button type="button" class="btn" id="fixAllBtn">一键修正异常</button>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table aria-label="批量导入校验预览表">
+          <thead>
+            <tr>
+              <th style="width: 48px;">行号</th>
+              <th style="width: 112px;">物料编码</th>
+              <th>物料名称与规格</th>
+              <th style="width: 108px;">目标仓库</th>
+              <th style="width: 78px; text-align: right;">数量</th>
+              <th style="width: 96px; text-align: right;">含税单价</th>
+              <th style="width: 210px;">校验结果</th>
+            </tr>
+          </thead>
+          <tbody id="valBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="modal-foot">
+      <div class="foot-left">
+        <button type="button" class="btn" id="prevBtn">上一步</button>
+        <span class="foot-msg" id="footMsg" role="status" aria-live="polite">检测完成：可直接修正异常单元格或跳过异常行导入</span>
+      </div>
+      <div class="foot-actions">
+        <button type="button" class="btn" id="resetBtn">重置示例</button>
+        <button type="button" class="btn btn-primary" id="importBtn">确认导入 4 行有效数据</button>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      const qsTheme = new URLSearchParams(location.search).get('theme');
+      if (qsTheme === 'dark' || qsTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', qsTheme);
+      }
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+
+      const INITIAL_ROWS = [
+        { row: 2, sku: 'SKU-5101', name: '精密直线导轨 MGN12H', wh: '华东中心仓', qty: 240, price: 118.00, err: '' },
+        { row: 3, sku: 'SKU-5102', name: '步进驱动器 DM542T', wh: '华东中心仓', qty: -15, price: 210.50, err: '数量不能为负' },
+        { row: 4, sku: 'SKU-5103', name: '伺服联轴器 D25×30', wh: '华南保税仓', qty: 180, price: 46.00, err: '' },
+        { row: 5, sku: '', name: '耐油聚氨酯气管 8×5mm', wh: '华北分拨仓', qty: 90, price: 38.00, err: '物料编码缺失' },
+        { row: 6, sku: 'SKU-5105', name: '导轨滑块防尘密封塞', wh: '华东中心仓', qty: 620, price: 6.80, err: '' },
+        { row: 7, sku: 'SKU-5106', name: '铝型材直角连接件 4040', wh: '华南保税仓', qty: 300, price: 12.40, err: '' }
+      ];
+
+      let rows = INITIAL_ROWS.map((r) => ({ ...r }));
+      let step = 3;
+      let onlyErr = false;
+      let imported = false;
+
+      const stepBtns = Array.from(document.querySelectorAll('.step-btn'));
+      const panels = Array.from(document.querySelectorAll('.panel'));
+      const valBody = document.getElementById('valBody');
+      const statTotal = document.getElementById('statTotal');
+      const statOk = document.getElementById('statOk');
+      const statErr = document.getElementById('statErr');
+      const filterErrBtn = document.getElementById('filterErrBtn');
+      const policySelect = document.getElementById('policySelect');
+      const fixAllBtn = document.getElementById('fixAllBtn');
+      const prevBtn = document.getElementById('prevBtn');
+      const resetBtn = document.getElementById('resetBtn');
+      const importBtn = document.getElementById('importBtn');
+      const footMsg = document.getElementById('footMsg');
+      const tplBtn = document.getElementById('tplBtn');
+
+      function setStep(s) {
+        step = s;
+        stepBtns.forEach((b) => {
+          const bs = Number(b.dataset.step);
+          b.classList.toggle('is-active', bs === step);
+          b.classList.toggle('is-done', bs < step);
+          b.setAttribute('aria-selected', bs === step ? 'true' : 'false');
+        });
+        panels.forEach((p) => {
+          p.classList.toggle('is-active', Number(p.dataset.panel) === step);
+        });
+        prevBtn.disabled = step <= 1;
+      }
+
+      function fixRow(rowNum) {
+        const target = rows.find((r) => r.row === rowNum);
+        if (!target) return;
+        if (target.qty < 0) target.qty = Math.abs(target.qty);
+        if (!target.sku) target.sku = 'SKU-5104';
+        target.err = '';
+        imported = false;
+        renderTable();
+        footMsg.textContent = '已修正第 ' + rowNum + ' 行异常数据，请复核后导入';
+      }
+
+      function renderTable() {
+        const okCount = rows.filter((r) => !r.err).length;
+        const errCount = rows.length - okCount;
+        statTotal.textContent = '总计 ' + rows.length + ' 行';
+        statOk.textContent = '校验通过 ' + okCount + ' 行';
+        statErr.textContent = '存在异常 ' + errCount + ' 行';
+        filterErrBtn.classList.toggle('is-on', onlyErr);
+        fixAllBtn.disabled = errCount === 0;
+
+        const shown = onlyErr ? rows.filter((r) => Boolean(r.err)) : rows;
+        valBody.innerHTML = shown.length ? shown.map((r) => (
+          '<tr class="' + (r.err ? 'row-err' : '') + '">' +
+            '<td class="mono">' + r.row + '</td>' +
+            '<td class="mono">' + (r.sku ? r.sku : '<span class="cell-err">空值</span>') + '</td>' +
+            '<td>' + r.name + '</td>' +
+            '<td>' + r.wh + '</td>' +
+            '<td class="num">' + (r.qty < 0 ? '<span class="cell-err">' + r.qty + '</span>' : r.qty) + '</td>' +
+            '<td class="num">¥' + r.price.toFixed(2) + '</td>' +
+            '<td>' +
+              (r.err
+                ? '<div class="status-cell"><span class="badge-bad">' + r.err + '</span><button type="button" class="btn btn-fix" data-fix="' + r.row + '">' + (r.qty < 0 ? '改为正数' : '补全编码') + '</button></div>'
+                : '<span class="badge-ok">校验通过</span>') +
+            '</td>' +
+          '</tr>'
+        )).join('') : '<tr><td colspan="7" style="text-align:center;color:var(--ok-fg);padding:20px;">全部数据已通过校验，无异常行</td></tr>';
+
+        const strictBlocked = policySelect.value === 'strict' && errCount > 0;
+        importBtn.disabled = imported || strictBlocked || okCount === 0;
+        importBtn.textContent = imported
+          ? '已完成批量导入'
+          : (strictBlocked ? '需先修正全部异常行' : '确认导入 ' + okCount + ' 行有效数据');
+      }
+
+      stepBtns.forEach((b) => b.addEventListener('click', () => setStep(Number(b.dataset.step))));
+      prevBtn.addEventListener('click', () => { if (step > 1) setStep(step - 1); });
+
+      document.querySelectorAll('.target-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          document.querySelectorAll('.target-card').forEach((c) => c.classList.remove('is-selected'));
+          card.classList.add('is-selected');
+          footMsg.textContent = '已切换导入目标模型';
+        });
+      });
+
+      tplBtn.addEventListener('click', () => {
+        footMsg.textContent = '已生成标准期初库存导入模板（XLSX）';
+      });
+
+      filterErrBtn.addEventListener('click', () => {
+        onlyErr = !onlyErr;
+        renderTable();
+      });
+
+      policySelect.addEventListener('change', renderTable);
+
+      valBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-fix]');
+        if (btn) fixRow(Number(btn.dataset.fix));
+      });
+
+      fixAllBtn.addEventListener('click', () => {
+        rows.forEach((r) => {
+          if (r.qty < 0) r.qty = Math.abs(r.qty);
+          if (!r.sku) r.sku = 'SKU-5104';
+          r.err = '';
+        });
+        onlyErr = false;
+        imported = false;
+        renderTable();
+        footMsg.textContent = '全部异常已修正，6 行数据均已通过校验';
+      });
+
+      importBtn.addEventListener('click', () => {
+        const okCount = rows.filter((r) => !r.err).length;
+        imported = true;
+        renderTable();
+        footMsg.textContent = '已成功写入 ' + okCount + ' 行期初库存记录并生成批次日志';
+      });
+
+      resetBtn.addEventListener('click', () => {
+        rows = INITIAL_ROWS.map((r) => ({ ...r }));
+        onlyErr = false;
+        imported = false;
+        policySelect.value = 'skip';
+        setStep(3);
+        renderTable();
+        footMsg.textContent = '检测完成：可直接修正异常单元格或跳过异常行导入';
+      });
+
+      renderTable();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

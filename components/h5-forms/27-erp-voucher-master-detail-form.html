@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FM-27 · ERP 主从单据录入与表体明细表单 — ERP Master-Detail Voucher Form | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fm-27-erp-voucher-master-detail-form",
+    "num": "FM-27",
+    "category": "h5-forms",
+    "name": "ERP 主从单据录入与表体明细表单",
+    "en": "ERP Master-Detail Voucher & Line-Item Entry Form",
+    "layout": "wide",
+    "stageBg": "#f3f5f8",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "bestFor": "桌面端采购单、销售订单、入库单与报销单等主表头+可编辑明细行 ERP 录单场景",
+    "avoidWhen": "仅包含 2–3 个字段的极简移动端表单（建议改用 FM-1）",
+    "scenarios": ["采购订单主表头字段录入与表体物料明细实时算税", "单据草稿/待审核/已审核状态流转与反审核锁定保护", "表体行复制、新增、删除及自动生成中文金额大写核对"],
+    "interactions": ["修改表体数量、含税单价或表头税率实时重算每行税额、价税合计与合计栏", "点击新增明细行或复制/删除行动态维护采购明细并触发未保存状态提示", "点击审核生效锁定全部表单与表体输入并显示已审核签章，支持反审核解锁"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-border-interactive","--kb-accent","--kb-accent-solid","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-success-border","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-warning-border","--kb-status-danger-fg","--kb-status-danger-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "pairsWith": ["TPL-22", "TPL-15", "OV-20"],
+    "reusableParts": ["单据状态与操作功能条 (.ribbon)", "三列主表头录入栅格 (.header-grid)", "可编辑表体明细算税表 (.grid-wrap)", "合计与中文金额大写汇总底栏 (.voucher-foot)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f3f5f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.08));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --border-input: var(--kb-border-interactive, #cbd5e1);
+      --accent: var(--kb-accent, #2563eb);
+      --accent-solid: var(--kb-accent-solid, #1d4ed8);
+      --accent-soft: var(--kb-accent-soft, rgba(37, 99, 235, 0.1));
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --ok-bd: var(--kb-status-success-border, rgba(16, 185, 129, 0.28));
+      --warn-fg: var(--kb-status-warning-fg, #92400e);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.12));
+      --warn-bd: var(--kb-status-warning-border, rgba(245, 158, 11, 0.28));
+      --bad-fg: var(--kb-status-danger-fg, #b91c1c);
+      --bad-bg: var(--kb-status-danger-soft, rgba(239, 68, 68, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 20px 44px -18px rgba(15, 23, 42, 0.12), 0 2px 6px rgba(15, 23, 42, 0.04));
+      --font: var(--kb-font-sans, "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+      --mono: var(--kb-font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
+      --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #181d27);
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --border-input: var(--kb-border-interactive, #475569);
+      --accent: var(--kb-accent, #60a5fa);
+      --accent-solid: var(--kb-accent-solid, #2563eb);
+      --accent-soft: var(--kb-accent-soft, rgba(59, 130, 246, 0.16));
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.16));
+      --ok-bd: var(--kb-status-success-border, rgba(16, 185, 129, 0.32));
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.16));
+      --warn-bd: var(--kb-status-warning-border, rgba(245, 158, 11, 0.32));
+      --bad-fg: var(--kb-status-danger-fg, #f87171);
+      --bad-bg: var(--kb-status-danger-soft, rgba(239, 68, 68, 0.16));
+      --shadow: 0 24px 52px -18px rgba(0, 0, 0, 0.65);
+      --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .voucher-shell {
+      position: relative;
+      width: 100%;
+      max-width: 1020px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .ribbon {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+    }
+
+    .ribbon-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+      flex-wrap: wrap;
+    }
+
+    .doc-icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .doc-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .doc-no {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-2);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--warn-bd);
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      white-space: nowrap;
+    }
+
+    .status-badge.is-pending {
+      border-color: rgba(59, 130, 246, 0.32);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .status-badge.is-approved {
+      border-color: var(--ok-bd);
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+    }
+
+    .dirty-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--warn-fg);
+      white-space: nowrap;
+    }
+
+    .dirty-pill[hidden] { display: none; }
+
+    .dirty-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--warn-fg);
+    }
+
+    .ribbon-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--hover); }
+    .btn:disabled { opacity: 0.48; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent-solid);
+      border-color: var(--accent-solid);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.06);
+      background: var(--accent-solid);
+    }
+
+    .btn-approve {
+      border-color: var(--ok-bd);
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+    }
+
+    .header-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 11px 16px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .req { color: var(--bad-fg); }
+
+    .ctrl {
+      width: 100%;
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--border-input);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      padding: 0 9px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    select.ctrl {
+      appearance: none;
+      -webkit-appearance: none;
+      padding-right: 28px;
+      background-image: var(--chev);
+      background-repeat: no-repeat;
+      background-position: right 9px center;
+      background-size: 12px 12px;
+      cursor: pointer;
+    }
+
+    .ctrl:disabled {
+      background-color: var(--subtle);
+      color: var(--ink-2);
+      cursor: not-allowed;
+    }
+
+    .stamp-mark {
+      position: absolute;
+      top: 12px;
+      right: 22px;
+      padding: 3px 10px;
+      border: 2px solid var(--ok-fg);
+      border-radius: 6px;
+      color: var(--ok-fg);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      transform: rotate(-8deg);
+      background: var(--ok-bg);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 180ms ease;
+    }
+
+    .voucher-shell.is-approved .stamp-mark { opacity: 1; }
+
+    .section-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .section-hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .grid-wrap {
+      overflow-x: auto;
+      padding: 0 18px 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      font-size: 12px;
+    }
+
+    th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      padding: 9px 8px;
+      border-bottom: 1px solid var(--border-strong);
+      background: var(--subtle);
+      white-space: nowrap;
+    }
+
+    td {
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    tbody tr:hover td { background: var(--hover); }
+
+    .num {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--mono);
+      font-size: 11.5px;
+    }
+
+    .sku-code {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-2);
+      white-space: nowrap;
+    }
+
+    .cell-input {
+      width: 100%;
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid var(--border-input);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 0 7px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .cell-input:disabled {
+      background: var(--subtle);
+      color: var(--ink-2);
+      border-color: var(--border);
+    }
+
+    .cell-text {
+      width: 100%;
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      padding: 0 5px;
+    }
+
+    .cell-text:hover:not(:disabled) { border-color: var(--border-strong); }
+    .cell-text:focus:not(:disabled) {
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .row-ops {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .icon-btn {
+      width: 24px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .icon-btn:hover:not(:disabled) {
+      background: var(--hover);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .icon-btn.del:hover:not(:disabled) {
+      background: var(--bad-bg);
+      color: var(--bad-fg);
+      border-color: transparent;
+    }
+
+    .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+    .voucher-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 18px;
+      background: var(--subtle);
+      border-top: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+
+    .words-box {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+
+    .words-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .words-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .totals-strip {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tot-item {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .tot-label {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .tot-val {
+      font-family: var(--mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tot-val.grand {
+      font-size: 16px;
+      color: var(--accent);
+    }
+
+    .toast-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 7px 18px;
+      border-top: 1px solid var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      background: var(--surface);
+    }
+
+    .toast-msg {
+      color: var(--ink-2);
+      font-weight: 500;
+    }
+
+    @media (max-width: 760px) {
+      body { padding: 12px; align-items: flex-start; }
+      .header-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .voucher-foot { flex-direction: column; align-items: flex-start; }
+      .tot-item { align-items: flex-start; }
+    }
+
+    @media (max-width: 520px) {
+      .header-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="voucher-shell" id="voucherShell" aria-label="ERP 采购订单主从录入表单">
+    <header class="ribbon">
+      <div class="ribbon-left">
+        <span class="doc-icon" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <path d="M14 2v6h6"/>
+            <path d="M8 13h8"/>
+            <path d="M8 17h5"/>
+          </svg>
+        </span>
+        <h1 class="doc-title">采购订单录入</h1>
+        <span class="doc-no">PO-20261225-0184</span>
+        <span class="status-badge" id="statusBadge" role="status" aria-live="polite">草稿</span>
+        <span class="dirty-pill" id="dirtyPill" hidden>
+          <span class="dirty-dot" aria-hidden="true"></span>
+          <span>未保存修改</span>
+        </span>
+      </div>
+      <div class="ribbon-actions">
+        <button type="button" class="btn" id="addRowBtn">新增明细行</button>
+        <button type="button" class="btn" id="saveBtn">保存草稿</button>
+        <button type="button" class="btn btn-primary" id="submitBtn">提交审核</button>
+        <button type="button" class="btn btn-approve" id="approveBtn">审核生效</button>
+      </div>
+    </header>
+
+    <section class="header-grid" aria-label="单据主表头信息">
+      <div class="stamp-mark" aria-hidden="true">已审核</div>
+      <div class="field">
+        <label for="supplierSelect">往来供应商 <span class="req">*</span></label>
+        <select id="supplierSelect" class="ctrl">
+          <option value="ks">昆山精密器件有限公司</option>
+          <option value="sz">苏州工业传感科技有限公司</option>
+          <option value="nb">宁波恒力紧固件制造厂</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="docDate">单据日期 <span class="req">*</span></label>
+        <input id="docDate" class="ctrl" type="date" value="2026-12-25" />
+      </div>
+      <div class="field">
+        <label for="taxRateSelect">币种与开票税率 <span class="req">*</span></label>
+        <select id="taxRateSelect" class="ctrl">
+          <option value="0.13">CNY · 13% 增值税专票</option>
+          <option value="0.09">CNY · 9% 增值税专票</option>
+          <option value="0.06">CNY · 6% 现代服务专票</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="warehouseSelect">入库目标仓库 <span class="req">*</span></label>
+        <select id="warehouseSelect" class="ctrl">
+          <option value="east">华东中心仓（上海嘉定）</option>
+          <option value="south">华南保税仓（东莞松山湖）</option>
+          <option value="north">华北分拨仓（天津滨海）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="buyerInput">经办采购员</label>
+        <input id="buyerInput" class="ctrl" type="text" value="林致远（工号 0842）" />
+      </div>
+      <div class="field">
+        <label for="termsSelect">付款结算条件</label>
+        <select id="termsSelect" class="ctrl">
+          <option value="net30">月结 30 天</option>
+          <option value="cod">货到验收付款</option>
+          <option value="pre30">预付 30% + 尾款月结</option>
+        </select>
+      </div>
+    </section>
+
+    <div class="section-bar">
+      <span class="section-title">采购物料明细</span>
+      <span class="section-hint">含税单价自动反算不含税金额与增值税额</span>
+    </div>
+
+    <div class="grid-wrap">
+      <table aria-label="采购订单明细表格">
+        <thead>
+          <tr>
+            <th style="width: 34px;">#</th>
+            <th style="width: 112px;">物料编码</th>
+            <th>物料名称与规格</th>
+            <th style="width: 56px;">单位</th>
+            <th style="width: 86px; text-align: right;">数量</th>
+            <th style="width: 108px; text-align: right;">含税单价</th>
+            <th style="width: 98px; text-align: right;">税额</th>
+            <th style="width: 114px; text-align: right;">价税合计</th>
+            <th style="width: 68px; text-align: center;">操作</th>
+          </tr>
+        </thead>
+        <tbody id="linesBody"></tbody>
+      </table>
+    </div>
+
+    <footer class="voucher-foot">
+      <div class="words-box">
+        <span class="words-label">人民币价税合计大写</span>
+        <span class="words-value" id="amountWords">零元整</span>
+      </div>
+      <div class="totals-strip">
+        <div class="tot-item">
+          <span class="tot-label">合计数量</span>
+          <span class="tot-val" id="totQty">0</span>
+        </div>
+        <div class="tot-item">
+          <span class="tot-label">不含税金额</span>
+          <span class="tot-val" id="totNet">¥0.00</span>
+        </div>
+        <div class="tot-item">
+          <span class="tot-label">增值税额</span>
+          <span class="tot-val" id="totTax">¥0.00</span>
+        </div>
+        <div class="tot-item">
+          <span class="tot-label">价税合计</span>
+          <span class="tot-val grand" id="totGross">¥0.00</span>
+        </div>
+      </div>
+    </footer>
+
+    <div class="toast-bar">
+      <span class="toast-msg" id="toastMsg" role="status" aria-live="polite">当前为草稿状态，修改数量或单价可实时核验税额与大写金额</span>
+      <span id="metaStats">共 4 行明细</span>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const qsTheme = new URLSearchParams(location.search).get('theme');
+      if (qsTheme === 'dark' || qsTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', qsTheme);
+      }
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+
+      const shell = document.getElementById('voucherShell');
+      const statusBadge = document.getElementById('statusBadge');
+      const dirtyPill = document.getElementById('dirtyPill');
+      const linesBody = document.getElementById('linesBody');
+      const taxRateSelect = document.getElementById('taxRateSelect');
+      const totQtyEl = document.getElementById('totQty');
+      const totNetEl = document.getElementById('totNet');
+      const totTaxEl = document.getElementById('totTax');
+      const totGrossEl = document.getElementById('totGross');
+      const amountWordsEl = document.getElementById('amountWords');
+      const toastMsg = document.getElementById('toastMsg');
+      const metaStats = document.getElementById('metaStats');
+      const addRowBtn = document.getElementById('addRowBtn');
+      const saveBtn = document.getElementById('saveBtn');
+      const submitBtn = document.getElementById('submitBtn');
+      const approveBtn = document.getElementById('approveBtn');
+
+      const headerCtrls = Array.from(document.querySelectorAll('.header-grid .ctrl'));
+
+      let seq = 4025;
+      let status = 'draft'; // draft | pending | approved
+      let dirty = false;
+
+      let rows = [
+        { sku: 'SKU-4021', name: 'CNC 精加工铝合金支架 6061-T6', unit: '件', qty: 120, price: 245.00 },
+        { sku: 'SKU-4022', name: '不锈钢沉头内六角螺栓 M6×20', unit: '盒', qty: 85, price: 68.50 },
+        { sku: 'SKU-4023', name: '工业级光电接近传感器 NPN', unit: '只', qty: 40, price: 192.00 },
+        { sku: 'SKU-4024', name: '高柔性屏蔽动力电缆 4×1.5mm²', unit: '卷', qty: 18, price: 420.00 }
+      ];
+
+      function fmtMoney(n) {
+        return '¥' + n.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function toChineseCurrency(num) {
+        if (!isFinite(num) || num <= 0) return '零元整';
+        const digits = ['零', '壹', '贰', '叁', '肆', '伍', '陆', '柒', '捌', '玖'];
+        const radices = ['', '拾', '佰', '仟'];
+        const bigRadices = ['', '万', '亿'];
+        const fixed = Math.round(num * 100);
+        const intPart = Math.floor(fixed / 100);
+        const decPart = fixed % 100;
+        const jiao = Math.floor(decPart / 10);
+        const fen = decPart % 10;
+        let out = '';
+        if (intPart > 0) {
+          let zeroCount = 0;
+          const str = String(intPart);
+          for (let i = 0; i < str.length; i++) {
+            const p = str.length - i - 1;
+            const d = Number(str[i]);
+            const q = Math.floor(p / 4);
+            const m = p % 4;
+            if (d === 0) {
+              zeroCount++;
+            } else {
+              if (zeroCount > 0) out += digits[0];
+              zeroCount = 0;
+              out += digits[d] + radices[m];
+            }
+            if (m === 0 && zeroCount < 4) out += bigRadices[q];
+          }
+          out += '元';
+        }
+        if (decPart === 0) {
+          out += '整';
+        } else {
+          if (jiao > 0) out += digits[jiao] + '角';
+          else if (intPart > 0) out += '零';
+          if (fen > 0) out += digits[fen] + '分';
+        }
+        return out || '零元整';
+      }
+
+      function setDirty(val) {
+        dirty = val;
+        dirtyPill.hidden = !dirty;
+      }
+
+      function syncStatusUI() {
+        const locked = status === 'approved';
+        shell.classList.toggle('is-approved', locked);
+        statusBadge.classList.remove('is-pending', 'is-approved');
+        if (status === 'draft') {
+          statusBadge.textContent = '草稿';
+          approveBtn.textContent = '审核生效';
+          submitBtn.disabled = false;
+          saveBtn.disabled = false;
+          addRowBtn.disabled = false;
+        } else if (status === 'pending') {
+          statusBadge.textContent = '待审核';
+          statusBadge.classList.add('is-pending');
+          approveBtn.textContent = '审核生效';
+          submitBtn.disabled = true;
+          saveBtn.disabled = false;
+          addRowBtn.disabled = false;
+        } else {
+          statusBadge.textContent = '已审核';
+          statusBadge.classList.add('is-approved');
+          approveBtn.textContent = '反审核';
+          submitBtn.disabled = true;
+          saveBtn.disabled = true;
+          addRowBtn.disabled = true;
+        }
+        headerCtrls.forEach((c) => { c.disabled = locked; });
+      }
+
+      function recalcTotals() {
+        const rate = parseFloat(taxRateSelect.value) || 0.13;
+        let sumQty = 0;
+        let sumGross = 0;
+        let sumNet = 0;
+        rows.forEach((r, idx) => {
+          const qty = Math.max(0, Number(r.qty) || 0);
+          const price = Math.max(0, Number(r.price) || 0);
+          const gross = qty * price;
+          const net = gross / (1 + rate);
+          const tax = gross - net;
+          sumQty += qty;
+          sumGross += gross;
+          sumNet += net;
+          const tr = linesBody.children[idx];
+          if (tr) {
+            tr.querySelector('[data-role="tax"]').textContent = fmtMoney(tax);
+            tr.querySelector('[data-role="gross"]').textContent = fmtMoney(gross);
+          }
+        });
+        const sumTax = sumGross - sumNet;
+        totQtyEl.textContent = sumQty.toLocaleString('zh-CN');
+        totNetEl.textContent = fmtMoney(sumNet);
+        totTaxEl.textContent = fmtMoney(sumTax);
+        totGrossEl.textContent = fmtMoney(sumGross);
+        amountWordsEl.textContent = toChineseCurrency(sumGross);
+        metaStats.textContent = '共 ' + rows.length + ' 行明细';
+      }
+
+      function renderRows() {
+        const locked = status === 'approved';
+        linesBody.innerHTML = rows.map((r, i) => (
+          '<tr>' +
+            '<td class="sku-code">' + (i + 1) + '</td>' +
+            '<td class="sku-code">' + r.sku + '</td>' +
+            '<td><input type="text" class="cell-text" data-idx="' + i + '" data-field="name" value="' + r.name.replace(/"/g, '&quot;') + '" aria-label="物料名称第 ' + (i + 1) + ' 行"' + (locked ? ' disabled' : '') + ' /></td>' +
+            '<td>' + r.unit + '</td>' +
+            '<td><input type="number" min="0" step="1" class="cell-input" data-idx="' + i + '" data-field="qty" value="' + r.qty + '" aria-label="数量第 ' + (i + 1) + ' 行"' + (locked ? ' disabled' : '') + ' /></td>' +
+            '<td><input type="number" min="0" step="0.01" class="cell-input" data-idx="' + i + '" data-field="price" value="' + r.price.toFixed(2) + '" aria-label="含税单价第 ' + (i + 1) + ' 行"' + (locked ? ' disabled' : '') + ' /></td>' +
+            '<td class="num" data-role="tax">¥0.00</td>' +
+            '<td class="num" data-role="gross">¥0.00</td>' +
+            '<td style="text-align:center;">' +
+              '<span class="row-ops">' +
+                '<button type="button" class="icon-btn" data-act="dup" data-idx="' + i + '" title="复制明细行" aria-label="复制第 ' + (i + 1) + ' 行"' + (locked ? ' disabled' : '') + '>' +
+                  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+                '</button>' +
+                '<button type="button" class="icon-btn del" data-act="del" data-idx="' + i + '" title="删除明细行" aria-label="删除第 ' + (i + 1) + ' 行"' + (locked || rows.length <= 1 ? ' disabled' : '') + '>' +
+                  '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>' +
+                '</button>' +
+              '</span>' +
+            '</td>' +
+          '</tr>'
+        )).join('');
+        recalcTotals();
+      }
+
+      headerCtrls.forEach((ctrl) => {
+        ctrl.addEventListener('change', () => {
+          setDirty(true);
+          recalcTotals();
+          toastMsg.textContent = '表头参数已更新，金额与税额已自动重算';
+        });
+      });
+
+      linesBody.addEventListener('input', (e) => {
+        const el = e.target;
+        const idx = Number(el.dataset.idx);
+        const field = el.dataset.field;
+        if (!Number.isInteger(idx) || !field || !rows[idx]) return;
+        rows[idx][field] = field === 'name' ? el.value : parseFloat(el.value) || 0;
+        setDirty(true);
+        recalcTotals();
+      });
+
+      linesBody.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        if (btn.dataset.act === 'dup') {
+          const src = rows[idx];
+          rows.splice(idx + 1, 0, { ...src, sku: 'SKU-' + (seq++) });
+          setDirty(true);
+          renderRows();
+          toastMsg.textContent = '已复制并插入新明细行';
+        } else if (btn.dataset.act === 'del' && rows.length > 1) {
+          rows.splice(idx, 1);
+          setDirty(true);
+          renderRows();
+          toastMsg.textContent = '已删除指定明细行并重算汇总';
+        }
+      });
+
+      addRowBtn.addEventListener('click', () => {
+        rows.push({
+          sku: 'SKU-' + (seq++),
+          name: '工业密封圈 FKM 耐高温规格',
+          unit: '件',
+          qty: 20,
+          price: 85.00
+        });
+        setDirty(true);
+        renderRows();
+        toastMsg.textContent = '已新增采购明细行';
+      });
+
+      saveBtn.addEventListener('click', () => {
+        setDirty(false);
+        toastMsg.textContent = '草稿已保存至本地账套队列';
+      });
+
+      submitBtn.addEventListener('click', () => {
+        status = 'pending';
+        setDirty(false);
+        syncStatusUI();
+        renderRows();
+        toastMsg.textContent = '采购单已提交至部门审批流';
+      });
+
+      approveBtn.addEventListener('click', () => {
+        if (status === 'approved') {
+          status = 'draft';
+          syncStatusUI();
+          renderRows();
+          toastMsg.textContent = '已反审核并恢复可编辑状态';
+        } else {
+          status = 'approved';
+          setDirty(false);
+          syncStatusUI();
+          renderRows();
+          toastMsg.textContent = '单据已审核生效并锁定全部输入项';
+        }
+      });
+
+      syncStatusUI();
+      renderRows();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

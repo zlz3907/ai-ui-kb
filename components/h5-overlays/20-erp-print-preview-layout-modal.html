@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-20 · ERP 单据套打预览与纸张版式弹窗 — ERP Voucher Print Preview Modal | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-20-erp-print-preview-layout-modal",
+    "num": "OV-20",
+    "category": "h5-overlays",
+    "name": "ERP 单据套打预览与纸张版式弹窗",
+    "en": "ERP Voucher Print Preview & Paper Layout Modal",
+    "layout": "wide",
+    "stageBg": "#eef1f5",
+    "stageBgDark": "#090b10",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "bestFor": "桌面端 ERP 入库单、出库单、对账单、送货单等 A4/针式三联/热敏套打预览弹窗",
+    "avoidWhen": "只需下载原始 CSV 表格数据的场景（建议改用 OV-16）",
+    "scenarios": ["采购入库单 A4 标准版、241×140 针式三联单与 80mm 仓单切换预览", "隐去单价金额供仓库收货联使用并支持仅套打数据校准", "核对二维码溯源标识、四栏签字区与打印份数后导出 PDF 或直打"],
+    "interactions": ["切换 A4 标准 / 针式三联 / 80mm 仓单及纵横向实时改变纸张画幅与排版密度", "拨动 5 项版式开关即时控制价格列、税额汇总、签字栏、溯源二维码与套打底框", "调节打印份数并触发导出 PDF 或发送至默认打印机状态反馈"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-solid","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "pairsWith": ["FM-27", "TPL-22", "OV-16"],
+    "reusableParts": ["仿真纸张套打预览舞台 (.preview-stage)", "多规格纸张与份数配置区 (.cfg-panel)", "版式要素即时开关组 (.toggle-list)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #eef1f5);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f4f6f9);
+      --stage: #e2e8f0;
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.045));
+      --ink: var(--kb-text, #0f172a);
+      --ink-2: var(--kb-text-secondary, #334155);
+      --muted: var(--kb-text-muted, #64748b);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.16));
+      --accent: var(--kb-accent, #2563eb);
+      --accent-solid: var(--kb-accent-solid, #1d4ed8);
+      --accent-soft: var(--kb-accent-soft, rgba(37, 99, 235, 0.1));
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.12));
+      --shadow: var(--kb-shadow-lg, 0 22px 48px -18px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.05));
+      --font: var(--kb-font-sans, "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+      --mono: var(--kb-font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--kb-bg, #090b10);
+      --surface: var(--kb-card, #11151d);
+      --subtle: var(--kb-card-subtle, #181d27);
+      --stage: #151a24;
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.05));
+      --ink: var(--kb-text, #f1f5f9);
+      --ink-2: var(--kb-text-secondary, #cbd5e1);
+      --muted: var(--kb-text-muted, #94a3b8);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.09));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.18));
+      --accent: var(--kb-accent, #60a5fa);
+      --accent-solid: var(--kb-accent-solid, #2563eb);
+      --accent-soft: var(--kb-accent-soft, rgba(59, 130, 246, 0.16));
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.16));
+      --shadow: 0 24px 52px -18px rgba(0, 0, 0, 0.65);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .modal {
+      width: 100%;
+      max-width: 1020px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      flex-wrap: wrap;
+    }
+
+    .head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .head-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .paper-meta {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--muted);
+    }
+
+    .split-body {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(272px, 308px);
+    }
+
+    .preview-stage {
+      background: var(--stage);
+      padding: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 452px;
+      border-right: 1px solid var(--border);
+      overflow: auto;
+    }
+
+    /* Always realistic white paper sheet even in dark mode */
+    .paper-sheet {
+      width: 100%;
+      max-width: 560px;
+      background: #ffffff;
+      color: #0f172a;
+      border-radius: 4px;
+      padding: 22px 24px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      transition: max-width 180ms ease, padding 180ms ease;
+    }
+
+    .paper-sheet.is-dot {
+      max-width: 590px;
+      padding: 16px 20px;
+      border-left: 8px dotted #cbd5e1;
+      border-right: 8px dotted #cbd5e1;
+    }
+
+    .paper-sheet.is-receipt {
+      max-width: 300px;
+      padding: 16px 14px;
+    }
+
+    .paper-sheet.is-landscape { max-width: 610px; }
+
+    .p-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 10px;
+      margin-bottom: 10px;
+    }
+
+    .p-org {
+      font-size: 11px;
+      color: #475569;
+      margin-bottom: 2px;
+    }
+
+    .p-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      margin: 0;
+      color: #0f172a;
+    }
+
+    .paper-sheet.is-receipt .p-title { font-size: 14px; letter-spacing: 0.04em; }
+
+    .p-qr {
+      flex-shrink: 0;
+      width: 48px;
+      height: 48px;
+      border: 1px solid #cbd5e1;
+      padding: 2px;
+      border-radius: 2px;
+      background: #ffffff;
+    }
+
+    .paper-sheet.hide-qr .p-qr { display: none; }
+
+    .p-meta {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 4px 12px;
+      font-size: 11px;
+      color: #334155;
+      margin-bottom: 10px;
+    }
+
+    .paper-sheet.is-receipt .p-meta { grid-template-columns: minmax(0, 1fr); }
+
+    .p-meta span strong { color: #0f172a; font-weight: 600; }
+
+    .p-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 11px;
+      color: #0f172a;
+      margin-bottom: 10px;
+    }
+
+    .p-table th, .p-table td {
+      border: 1px solid #475569;
+      padding: 6px 6px;
+      text-align: left;
+    }
+
+    .p-table th {
+      background: #f1f5f9;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .p-num {
+      text-align: right;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .paper-sheet.hide-price .col-price { display: none; }
+    .paper-sheet.hide-tax .p-total { display: none; }
+    .paper-sheet.hide-sign .p-sign { display: none; }
+
+    .p-total {
+      display: flex;
+      justify-content: flex-end;
+      gap: 16px;
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 6px 2px 10px;
+      font-family: var(--mono);
+      color: #0f172a;
+      border-bottom: 1px dashed #94a3b8;
+      margin-bottom: 10px;
+    }
+
+    .p-sign {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      font-size: 10.5px;
+      color: #334155;
+      padding-top: 4px;
+    }
+
+    .paper-sheet.is-receipt .p-sign { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .p-sign div {
+      border-bottom: 1px solid #94a3b8;
+      padding-bottom: 14px;
+    }
+
+    /* Overlay / pre-printed mode */
+    .paper-sheet.is-overlay .p-head,
+    .paper-sheet.is-overlay .p-table th,
+    .paper-sheet.is-overlay .p-table td {
+      border-color: rgba(148, 163, 184, 0.35);
+      border-style: dashed;
+      background: transparent;
+    }
+
+    .paper-sheet.is-overlay .p-org,
+    .paper-sheet.is-overlay .p-title,
+    .paper-sheet.is-overlay .p-table th,
+    .paper-sheet.is-overlay .p-sign {
+      opacity: 0.25;
+    }
+
+    .paper-sheet.is-overlay .p-data {
+      color: #1d4ed8;
+      font-weight: 600;
+    }
+
+    .cfg-panel {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      background: var(--surface);
+    }
+
+    .cfg-group {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .cfg-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    .seg-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .seg-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+    .seg-btn {
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      padding: 0 6px;
+      white-space: nowrap;
+    }
+
+    .seg-btn.is-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .stepper-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4px 6px;
+      background: var(--subtle);
+    }
+
+    .step-op {
+      width: 26px;
+      height: 24px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-size: 14px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .copies-val {
+      font-family: var(--mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      border-top: 1px solid var(--border);
+      padding-top: 12px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .sw {
+      position: relative;
+      width: 34px;
+      height: 19px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      cursor: pointer;
+      flex-shrink: 0;
+      padding: 0;
+      transition: background 140ms ease, border-color 140ms ease;
+    }
+
+    .sw::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: var(--muted);
+      transition: transform 140ms ease, background 140ms ease;
+    }
+
+    .sw[aria-checked="true"] {
+      background: var(--accent-solid);
+      border-color: var(--accent-solid);
+    }
+
+    .sw[aria-checked="true"]::after {
+      transform: translateX(15px);
+      background: #ffffff;
+    }
+
+    .cfg-foot {
+      margin-top: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .foot-btns {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .btn {
+      height: 32px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--hover); }
+
+    .btn-primary {
+      background: var(--accent-solid);
+      border-color: var(--accent-solid);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover { filter: brightness(1.06); background: var(--accent-solid); }
+
+    .toast {
+      font-size: 11px;
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .toast.is-ok { color: var(--ok-fg); font-weight: 500; }
+
+    @media (max-width: 820px) {
+      .split-body { grid-template-columns: minmax(0, 1fr); }
+      .preview-stage { border-right: none; border-bottom: 1px solid var(--border); min-height: 340px; padding: 14px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="modal" aria-label="ERP 单据套打预览与纸张版式弹窗">
+    <header class="modal-head">
+      <div class="head-left">
+        <span class="head-icon" aria-hidden="true">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9V2h12v7"/>
+            <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+            <rect x="6" y="14" width="12" height="8"/>
+          </svg>
+        </span>
+        <h1>单据套打预览与版式校准</h1>
+      </div>
+      <span class="paper-meta" id="paperMeta">A4 标准（210×297 mm） · 纵向 · 2 份</span>
+    </header>
+
+    <div class="split-body">
+      <div class="preview-stage">
+        <article class="paper-sheet" id="paperSheet" aria-label="采购入库单打印预览">
+          <div class="p-head">
+            <div>
+              <div class="p-org">华东智造供应链有限公司</div>
+              <h2 class="p-title">采购入库单</h2>
+            </div>
+            <svg class="p-qr" viewBox="0 0 36 36" fill="#0f172a" aria-label="溯源核验二维码">
+              <rect x="2" y="2" width="10" height="10" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <rect x="5" y="5" width="4" height="4"/>
+              <rect x="24" y="2" width="10" height="10" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <rect x="27" y="5" width="4" height="4"/>
+              <rect x="2" y="24" width="10" height="10" fill="none" stroke="#0f172a" stroke-width="2"/>
+              <rect x="5" y="27" width="4" height="4"/>
+              <rect x="16" y="3" width="3" height="3"/><rect x="16" y="9" width="3" height="3"/>
+              <rect x="15" y="15" width="6" height="6"/><rect x="3" y="16" width="4" height="3"/>
+              <rect x="24" y="16" width="3" height="3"/><rect x="30" y="16" width="4" height="4"/>
+              <rect x="16" y="25" width="3" height="4"/><rect x="22" y="24" width="4" height="3"/>
+              <rect x="29" y="24" width="4" height="4"/><rect x="22" y="30" width="6" height="3"/>
+            </svg>
+          </div>
+          <div class="p-meta">
+            <span><strong>单号：</strong><em class="p-data" style="font-style:normal;font-family:var(--mono);">IN-20261225-0092</em></span>
+            <span><strong>入库日期：</strong><em class="p-data" style="font-style:normal;font-family:var(--mono);">2026-12-25</em></span>
+            <span><strong>目标仓库：</strong><em class="p-data" style="font-style:normal;">华东中心仓</em></span>
+            <span><strong>供应商：</strong><em class="p-data" style="font-style:normal;">昆山精密器件有限公司</em></span>
+          </div>
+          <table class="p-table">
+            <thead>
+              <tr>
+                <th style="width:28px;">序</th>
+                <th>编码</th>
+                <th>名称规格</th>
+                <th class="p-num">数量</th>
+                <th class="p-num col-price">单价</th>
+                <th class="p-num col-price">金额</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="p-data">1</td>
+                <td class="p-data" style="font-family:var(--mono);">SKU-4021</td>
+                <td class="p-data">CNC 铝合金支架</td>
+                <td class="p-num p-data">120</td>
+                <td class="p-num p-data col-price">245.00</td>
+                <td class="p-num p-data col-price">29,400.00</td>
+              </tr>
+              <tr>
+                <td class="p-data">2</td>
+                <td class="p-data" style="font-family:var(--mono);">SKU-4022</td>
+                <td class="p-data">不锈钢沉头螺栓</td>
+                <td class="p-num p-data">85</td>
+                <td class="p-num p-data col-price">68.50</td>
+                <td class="p-num p-data col-price">5,822.50</td>
+              </tr>
+              <tr>
+                <td class="p-data">3</td>
+                <td class="p-data" style="font-family:var(--mono);">SKU-4023</td>
+                <td class="p-data">光电接近传感器</td>
+                <td class="p-num p-data">40</td>
+                <td class="p-num p-data col-price">192.00</td>
+                <td class="p-num p-data col-price">7,680.00</td>
+              </tr>
+              <tr>
+                <td class="p-data">4</td>
+                <td class="p-data" style="font-family:var(--mono);">SKU-4024</td>
+                <td class="p-data">屏蔽动力电缆</td>
+                <td class="p-num p-data">18</td>
+                <td class="p-num p-data col-price">420.00</td>
+                <td class="p-num p-data col-price">7,560.00</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="p-total p-data">
+            <span>税额：¥5,805.33</span>
+            <span>合计：¥50,462.50</span>
+          </div>
+          <div class="p-sign">
+            <div>制单人</div>
+            <div>仓管员</div>
+            <div>财务审核</div>
+            <div>供应商签收</div>
+          </div>
+        </article>
+      </div>
+
+      <aside class="cfg-panel" aria-label="打印版式设置">
+        <div class="cfg-group">
+          <span class="cfg-label">纸张规格</span>
+          <div class="seg-grid" role="group" aria-label="纸张规格">
+            <button type="button" class="seg-btn is-active" data-size="a4">A4 标准</button>
+            <button type="button" class="seg-btn" data-size="dot">针式三联</button>
+            <button type="button" class="seg-btn" data-size="receipt">80mm 仓单</button>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <span class="cfg-label">纸张方向</span>
+          <div class="seg-grid two" role="group" aria-label="纸张方向">
+            <button type="button" class="seg-btn is-active" data-orient="portrait">纵向</button>
+            <button type="button" class="seg-btn" data-orient="landscape">横向</button>
+          </div>
+        </div>
+
+        <div class="cfg-group">
+          <span class="cfg-label">打印份数</span>
+          <div class="stepper-row">
+            <button type="button" class="step-op" id="minusBtn" aria-label="减少份数">−</button>
+            <span class="copies-val" id="copiesVal">2 份</span>
+            <button type="button" class="step-op" id="plusBtn" aria-label="增加份数">+</button>
+          </div>
+        </div>
+
+        <div class="toggle-list">
+          <div class="toggle-row">
+            <span>显示单价与金额</span>
+            <button type="button" class="sw" role="switch" aria-checked="true" aria-label="显示单价与金额" data-opt="price"></button>
+          </div>
+          <div class="toggle-row">
+            <span>显示税额汇总</span>
+            <button type="button" class="sw" role="switch" aria-checked="true" aria-label="显示税额汇总" data-opt="tax"></button>
+          </div>
+          <div class="toggle-row">
+            <span>显示底部签字栏</span>
+            <button type="button" class="sw" role="switch" aria-checked="true" aria-label="显示底部签字栏" data-opt="sign"></button>
+          </div>
+          <div class="toggle-row">
+            <span>显示溯源二维码</span>
+            <button type="button" class="sw" role="switch" aria-checked="true" aria-label="显示溯源二维码" data-opt="qr"></button>
+          </div>
+          <div class="toggle-row">
+            <span>仅套打数据（隐藏底框）</span>
+            <button type="button" class="sw" role="switch" aria-checked="false" aria-label="仅套打数据" data-opt="overlay"></button>
+          </div>
+        </div>
+
+        <div class="cfg-foot">
+          <div class="foot-btns">
+            <button type="button" class="btn" id="pdfBtn">导出 PDF</button>
+            <button type="button" class="btn btn-primary" id="printBtn">直接打印</button>
+          </div>
+          <span class="toast" id="toast" role="status" aria-live="polite">本地打印服务已就绪</span>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const qsTheme = new URLSearchParams(location.search).get('theme');
+      if (qsTheme === 'dark' || qsTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', qsTheme);
+      }
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+
+      const sheet = document.getElementById('paperSheet');
+      const paperMeta = document.getElementById('paperMeta');
+      const copiesVal = document.getElementById('copiesVal');
+      const toast = document.getElementById('toast');
+
+      const SIZE_LABELS = {
+        a4: 'A4 标准（210×297 mm）',
+        dot: '针式三联（241×140 mm）',
+        receipt: '热敏仓单（80 mm）'
+      };
+
+      let size = 'a4';
+      let orient = 'portrait';
+      let copies = 2;
+
+      function syncSheet() {
+        sheet.classList.toggle('is-dot', size === 'dot');
+        sheet.classList.toggle('is-receipt', size === 'receipt');
+        sheet.classList.toggle('is-landscape', orient === 'landscape' && size !== 'receipt');
+        paperMeta.textContent = SIZE_LABELS[size] + ' · ' + (orient === 'portrait' ? '纵向' : '横向') + ' · ' + copies + ' 份';
+        copiesVal.textContent = copies + ' 份';
+      }
+
+      document.querySelectorAll('[data-size]').forEach((b) => {
+        b.addEventListener('click', () => {
+          size = b.dataset.size;
+          document.querySelectorAll('[data-size]').forEach((x) => x.classList.toggle('is-active', x === b));
+          syncSheet();
+        });
+      });
+
+      document.querySelectorAll('[data-orient]').forEach((b) => {
+        b.addEventListener('click', () => {
+          orient = b.dataset.orient;
+          document.querySelectorAll('[data-orient]').forEach((x) => x.classList.toggle('is-active', x === b));
+          syncSheet();
+        });
+      });
+
+      document.getElementById('minusBtn').addEventListener('click', () => {
+        if (copies > 1) { copies--; syncSheet(); }
+      });
+
+      document.getElementById('plusBtn').addEventListener('click', () => {
+        if (copies < 5) { copies++; syncSheet(); }
+      });
+
+      document.querySelectorAll('.sw[data-opt]').forEach((sw) => {
+        sw.addEventListener('click', () => {
+          const next = sw.getAttribute('aria-checked') !== 'true';
+          sw.setAttribute('aria-checked', next ? 'true' : 'false');
+          const opt = sw.dataset.opt;
+          if (opt === 'price') sheet.classList.toggle('hide-price', !next);
+          if (opt === 'tax') sheet.classList.toggle('hide-tax', !next);
+          if (opt === 'sign') sheet.classList.toggle('hide-sign', !next);
+          if (opt === 'qr') sheet.classList.toggle('hide-qr', !next);
+          if (opt === 'overlay') sheet.classList.toggle('is-overlay', next);
+        });
+      });
+
+      document.getElementById('pdfBtn').addEventListener('click', () => {
+        toast.textContent = '已生成入库单 IN-20261225-0092 PDF 文件';
+        toast.classList.add('is-ok');
+      });
+
+      document.getElementById('printBtn').addEventListener('click', () => {
+        toast.textContent = '已下发 ' + copies + ' 份打印任务至默认打印机';
+        toast.classList.add('is-ok');
+      });
+
+      syncSheet();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
