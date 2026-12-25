@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FX-22 · 桌面端应用冷启动动画与模块预热屏 — 2027 Desktop App Launch Splash | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "fx-22-desktop-app-launch-splash",
+    "num": "FX-22",
+    "category": "motion-fx",
+    "name": "桌面端应用冷启动动画与模块预热屏",
+    "en": "2027 Desktop App Launch Splash & Boot Sequence",
+    "layout": "wide",
+    "stageBg": "#f7f7f8",
+    "stageBgDark": "#090a0d",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "bestFor": "桌面端 ERP / Electron / Tauri 客户端的极简冷启动动画与四阶段模块预热遥测闪屏",
+    "avoidWhen": "轻量静态网页或无需本地守护进程预热的落地页",
+    "scenarios": ["桌面端客户端冷启动品牌矢量绘制与激光细线进度扫光", "可视化展示密钥校验、账套同步、索引预热与套打服务挂载耗时", "弱网断连重试恢复状态及极简图标闪屏模式切换"],
+    "interactions": ["点击重播冷启动动画触发完整的四阶段时序预热与矢量绘制动画", "点击模拟弱网恢复演示重连退避与平滑恢复完成状态", "一键在详细遥测闪屏与超紧凑极简闪屏之间切换"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-status-success-fg","--kb-status-warning-fg","--kb-font-sans","--kb-font-mono"],
+    "pairsWith": ["ST-19", "TPL-22", "OV-21"],
+    "reusableParts": ["无边框闪屏舞台 (.splash-win)", "SVG 描边冷启动徽标 (.boot-emblem)", "2px 激光细线进度光束 (.beam-track)", "四阶段耗时遥测清单 (.boot-steps)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f7f7f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f2f3f5);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #111318);
+      --ink-2: var(--kb-text-secondary, #404652);
+      --muted: var(--kb-text-muted, #6e7482);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.08));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.14));
+      --accent: var(--kb-accent, #4f46e5);
+      --cta-bg: #111318;
+      --cta-fg: #ffffff;
+      --ok-dot: #10b981;
+      --warn-dot: #f59e0b;
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --warn-fg: var(--kb-status-warning-fg, #92400e);
+      --sheen: radial-gradient(ellipse 70% 55% at 50% 0%, rgba(17, 19, 24, 0.055), transparent 70%);
+      --win-shadow: 0 30px 70px -24px rgba(15, 23, 42, 0.18), 0 2px 8px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --font: var(--kb-font-sans, "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+      --mono: var(--kb-font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--kb-bg, #090a0d);
+      --surface: var(--kb-card, #13161e);
+      --subtle: var(--kb-card-subtle, #0d0f15);
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.06));
+      --ink: var(--kb-text, #f4f5f7);
+      --ink-2: var(--kb-text-secondary, #b5bac7);
+      --muted: var(--kb-text-muted, #7f8696);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.08));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.16));
+      --accent: var(--kb-accent, #818cf8);
+      --cta-bg: #f4f5f7;
+      --cta-fg: #0b0d12;
+      --ok-dot: #34d399;
+      --warn-dot: #fbbf24;
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --sheen: radial-gradient(ellipse 70% 55% at 50% 0%, rgba(255, 255, 255, 0.075), transparent 70%);
+      --win-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), 0 36px 80px -24px rgba(0, 0, 0, 0.85);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .splash-win {
+      position: relative;
+      width: 100%;
+      max-width: 680px;
+      border-radius: 18px;
+      background-color: var(--surface);
+      background-image: var(--sheen);
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--win-shadow);
+      padding: 24px 32px 26px;
+      overflow: hidden;
+      transition: max-width 240ms cubic-bezier(0.22, 1, 0.36, 1), padding 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .splash-win.is-compact {
+      max-width: 420px;
+      padding: 36px 28px 30px;
+    }
+
+    .splash-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 26px;
+    }
+
+    .win-dots { display: inline-flex; gap: 6px; }
+    .win-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--border-strong); display: block; }
+
+    .ver-pill {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 9px;
+    }
+
+    .hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .boot-emblem {
+      width: 64px;
+      height: 64px;
+      border-radius: 16px;
+      background: var(--cta-bg);
+      color: var(--cta-fg);
+      display: grid;
+      place-items: center;
+      box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+      transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .splash-win.is-booting .boot-emblem {
+      transform: scale(0.92);
+    }
+
+    .boot-path {
+      stroke-dasharray: 120;
+      stroke-dashoffset: 0;
+    }
+
+    .splash-win.is-booting .boot-path {
+      animation: drawLogo 780ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes drawLogo {
+      from { stroke-dashoffset: 120; }
+      to { stroke-dashoffset: 0; }
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 23px;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-sub {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Laser-Thin 2px Progress Beam */
+    .beam-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+
+    .beam-track {
+      position: relative;
+      height: 2px;
+      width: 100%;
+      border-radius: 999px;
+      background: var(--border-strong);
+      overflow: hidden;
+    }
+
+    .beam-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, var(--ink), var(--accent));
+      transform-origin: left center;
+      transform: scaleX(1);
+      transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .beam-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    /* 4-Stage Boot Telemetry */
+    .boot-steps {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .splash-win.is-compact .boot-steps { display: none; }
+
+    .step-card {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11.5px;
+      transition: border-color 180ms ease, background 180ms ease;
+    }
+
+    .step-left {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .step-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .step-card.is-done .step-dot { background: var(--ok-dot); }
+    .step-card.is-warn .step-dot { background: var(--warn-dot); }
+    .step-card.is-run .step-dot {
+      background: var(--accent);
+      box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.18);
+    }
+
+    .step-name {
+      color: var(--ink-2);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .step-ms {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .step-card.is-done .step-ms { color: var(--ok-fg); }
+    .step-card.is-warn .step-ms { color: var(--warn-fg); }
+
+    /* Control Dock */
+    .dock {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      box-shadow: 0 10px 26px -14px rgba(0, 0, 0, 0.22);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .dock-btn {
+      height: 30px;
+      padding: 0 13px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .dock-btn:hover { background: var(--hover); color: var(--ink); }
+
+    .dock-btn.is-primary {
+      background: var(--cta-bg);
+      color: var(--cta-fg);
+      font-weight: 600;
+    }
+
+    .dock-btn.is-primary:hover { opacity: 0.92; background: var(--cta-bg); color: var(--cta-fg); }
+
+    @media (max-width: 600px) {
+      .splash-win { padding: 20px 18px; }
+      .boot-steps { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="splash-win" id="splashWin" aria-label="桌面端应用冷启动动画与模块预热屏">
+    <div class="splash-top">
+      <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span class="ver-pill">v4.2.0 · ARM64</span>
+    </div>
+
+    <div class="hero">
+      <div class="boot-emblem" aria-hidden="true">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+          <path class="boot-path" d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/>
+          <path class="boot-path" d="M12 12 20 7.5M12 12v9M12 12 4 7.5"/>
+        </svg>
+      </div>
+      <h1>华东智造 ERP</h1>
+      <p class="hero-sub">桌面端供应链与财务工作台</p>
+    </div>
+
+    <div class="beam-wrap">
+      <div class="beam-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" id="bootProgress">
+        <div class="beam-fill" id="beamFill"></div>
+      </div>
+      <div class="beam-meta">
+        <span id="bootStatus" role="status" aria-live="polite">全部模块预热完成 · 就绪</span>
+        <span id="bootTotal">220 ms</span>
+      </div>
+    </div>
+
+    <div class="boot-steps" id="bootSteps">
+      <div class="step-card is-done" data-idx="0">
+        <span class="step-left"><span class="step-dot" aria-hidden="true"></span><span class="step-name">校验本地硬件密钥环</span></span>
+        <span class="step-ms">18 ms</span>
+      </div>
+      <div class="step-card is-done" data-idx="1">
+        <span class="step-left"><span class="step-dot" aria-hidden="true"></span><span class="step-name">同步账套 CN-01 元数据</span></span>
+        <span class="step-ms">46 ms</span>
+      </div>
+      <div class="step-card is-done" data-idx="2">
+        <span class="step-left"><span class="step-dot" aria-hidden="true"></span><span class="step-name">预热单据与物料索引引擎</span></span>
+        <span class="step-ms">64 ms</span>
+      </div>
+      <div class="step-card is-done" data-idx="3">
+        <span class="step-left"><span class="step-dot" aria-hidden="true"></span><span class="step-name">挂载本地套打守护服务</span></span>
+        <span class="step-ms">92 ms</span>
+      </div>
+    </div>
+  </main>
+
+  <nav class="dock" aria-label="启动动画控制台">
+    <button type="button" class="dock-btn is-primary" id="replayBtn">重播冷启动动画</button>
+    <button type="button" class="dock-btn" id="retryBtn">模拟弱网恢复</button>
+    <button type="button" class="dock-btn" id="compactBtn">切换紧凑闪屏</button>
+  </nav>
+
+  <script>
+    (function () {
+      const qsTheme = new URLSearchParams(location.search).get('theme');
+      if (qsTheme === 'dark' || qsTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', qsTheme);
+      }
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+
+      const win = document.getElementById('splashWin');
+      const beamFill = document.getElementById('beamFill');
+      const bootProgress = document.getElementById('bootProgress');
+      const bootStatus = document.getElementById('bootStatus');
+      const bootTotal = document.getElementById('bootTotal');
+      const cards = Array.from(document.querySelectorAll('.step-card'));
+      const MS = ['18 ms', '46 ms', '64 ms', '92 ms'];
+      const LABELS = ['校验本地硬件密钥环', '同步账套 CN-01 元数据', '预热单据与物料索引引擎', '挂载本地套打守护服务'];
+      let timers = [];
+
+      function clearTimers() {
+        timers.forEach(clearTimeout);
+        timers = [];
+      }
+
+      function runSequence(slowNet) {
+        clearTimers();
+        win.classList.remove('is-booting');
+        void win.offsetWidth;
+        win.classList.add('is-booting');
+        beamFill.style.transform = 'scaleX(0.08)';
+        bootProgress.setAttribute('aria-valuenow', '8');
+        bootStatus.textContent = slowNet ? '检测网络波动，正在握手节点' : '正在初始化桌面运行环境';
+        bootTotal.textContent = '0 ms';
+        cards.forEach((c) => {
+          c.className = 'step-card';
+          c.querySelector('.step-ms').textContent = '等待中';
+        });
+
+        let elapsed = 0;
+        const stepDelay = slowNet ? 480 : 340;
+        const totals = [18, 64, 128, 220];
+
+        cards.forEach((c, idx) => {
+          timers.push(setTimeout(() => {
+            if (slowNet && idx === 1) {
+              c.className = 'step-card is-warn';
+              c.querySelector('.step-ms').textContent = '重试中';
+              bootStatus.textContent = '华东节点响应缓慢，切换备线';
+            } else {
+              c.className = 'step-card is-run';
+              c.querySelector('.step-ms').textContent = '预热中';
+              bootStatus.textContent = LABELS[idx];
+            }
+            const pct = Math.round(((idx + 0.5) / cards.length) * 100);
+            beamFill.style.transform = 'scaleX(' + (pct / 100) + ')';
+            bootProgress.setAttribute('aria-valuenow', String(pct));
+          }, elapsed));
+
+          elapsed += stepDelay;
+          timers.push(setTimeout(() => {
+            c.className = 'step-card is-done';
+            c.querySelector('.step-ms').textContent = slowNet && idx === 1 ? '124 ms' : MS[idx];
+            bootTotal.textContent = (slowNet ? totals[idx] + 78 : totals[idx]) + ' ms';
+            const pct = Math.round(((idx + 1) / cards.length) * 100);
+            beamFill.style.transform = 'scaleX(' + (pct / 100) + ')';
+            bootProgress.setAttribute('aria-valuenow', String(pct));
+            if (idx === cards.length - 1) {
+              win.classList.remove('is-booting');
+              bootStatus.textContent = slowNet ? '已从弱网恢复 · 全部就绪' : '全部模块预热完成 · 就绪';
+            }
+          }, elapsed));
+          elapsed += 80;
+        });
+      }
+
+      document.getElementById('replayBtn').addEventListener('click', () => runSequence(false));
+      document.getElementById('retryBtn').addEventListener('click', () => runSequence(true));
+      document.getElementById('compactBtn').addEventListener('click', (e) => {
+        const compact = win.classList.toggle('is-compact');
+        e.currentTarget.textContent = compact ? '展开遥测详情' : '切换紧凑闪屏';
+      });
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

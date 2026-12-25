@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>ST-19 · 桌面端 ERP 建筑感登录与账套接入窗 — 2027 Desktop ERP Sign-In Window | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "st-19-desktop-erp-auth-workspace-login",
+    "num": "ST-19",
+    "category": "h5-states",
+    "name": "桌面端 ERP 建筑感登录与账套接入窗",
+    "en": "2027 Desktop ERP Sign-In & Workspace Auth Window",
+    "layout": "wide",
+    "stageBg": "#f7f7f8",
+    "stageBgDark": "#090a0d",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "bestFor": "桌面端 ERP 与企业工作台的无边框登录窗口，支持账套预选、集群延迟检测、工号密码、Passkey 与企业扫码",
+    "avoidWhen": "面向 C 端消费者的社交媒体快捷登录弹层",
+    "scenarios": ["桌面应用冷启动后的无边框建筑感身份核验与账套接入窗", "在工号密码、硬件 Passkey 与企业扫码三种安全登录模式间切换", "登录前直选目标生产/沙箱节点与近期账套并保留可信设备状态"],
+    "interactions": ["切换顶部服务节点实时更新集群延迟读数", "点击左侧近期账套快捷卡片自动绑定目标企业账套", "切换工号密码 / Passkey 密钥 / 企业扫码标签页并完成登录验证与重置演示"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-danger-fg","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
+    "pairsWith": ["FX-22", "TPL-22", "ST-4"],
+    "reusableParts": ["无边框桌面窗口顶栏 (.win-chrome)", "建筑感点阵身份面板 (.brand-pane)", "三模安全登录选项卡 (.auth-pane)", "触感键帽提交底栏 (.auth-foot)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f7f7f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f2f3f5);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #111318);
+      --ink-2: var(--kb-text-secondary, #404652);
+      --muted: var(--kb-text-muted, #6e7482);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.075));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.14));
+      --accent: var(--kb-accent, #4f46e5);
+      --accent-soft: var(--kb-accent-soft, rgba(79, 70, 229, 0.09));
+      --cta-bg: #111318;
+      --cta-fg: #ffffff;
+      --cta-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(0, 0, 0, 0.16);
+      --ok-dot: #10b981;
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.1));
+      --bad-fg: var(--kb-status-danger-fg, #b91c1c);
+      --dot-color: rgba(17, 19, 24, 0.08);
+      --wash: radial-gradient(circle at 22% 0%, rgba(17, 19, 24, 0.045), transparent 62%);
+      --win-shadow: 0 28px 64px -24px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --font: var(--kb-font-sans, "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+      --mono: var(--kb-font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
+      --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236e7482' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--kb-bg, #090a0d);
+      --surface: var(--kb-card, #14171f);
+      --subtle: var(--kb-card-subtle, #0e1016);
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.05));
+      --ink: var(--kb-text, #f4f5f7);
+      --ink-2: var(--kb-text-secondary, #b5bac7);
+      --muted: var(--kb-text-muted, #7f8696);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.08));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.15));
+      --accent: var(--kb-accent, #818cf8);
+      --accent-soft: var(--kb-accent-soft, rgba(129, 140, 248, 0.14));
+      --cta-bg: #f4f5f7;
+      --cta-fg: #0b0d12;
+      --cta-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 6px rgba(0, 0, 0, 0.45);
+      --ok-dot: #34d399;
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.14));
+      --bad-fg: var(--kb-status-danger-fg, #f87171);
+      --dot-color: rgba(255, 255, 255, 0.07);
+      --wash: radial-gradient(circle at 22% 0%, rgba(255, 255, 255, 0.055), transparent 62%);
+      --win-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 32px 72px -24px rgba(0, 0, 0, 0.82);
+      --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%237f8696' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .win {
+      width: 100%;
+      max-width: 940px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: var(--win-shadow);
+      overflow: hidden;
+    }
+
+    /* Frameless Desktop Window Chrome */
+    .win-chrome {
+      height: 40px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+    }
+
+    .chrome-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .win-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .win-dots i {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--border-strong);
+      display: block;
+    }
+
+    .chrome-title {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      letter-spacing: 0.01em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .node-select {
+      height: 24px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background-color: var(--surface);
+      color: var(--ink-2);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 0 22px 0 9px;
+      appearance: none;
+      -webkit-appearance: none;
+      background-image: var(--chev);
+      background-repeat: no-repeat;
+      background-position: right 7px center;
+      background-size: 11px 11px;
+      cursor: pointer;
+    }
+
+    /* Split Body */
+    .auth-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+    }
+
+    .brand-pane {
+      position: relative;
+      padding: 34px 32px;
+      border-right: 1px solid var(--border);
+      background-color: var(--subtle);
+      background-image: var(--wash), radial-gradient(var(--dot-color) 1px, transparent 1px);
+      background-size: 100% 100%, 18px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .emblem {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--cta-bg);
+      color: var(--cta-fg);
+      display: grid;
+      place-items: center;
+      box-shadow: var(--cta-shadow);
+      margin-bottom: 18px;
+    }
+
+    .brand-title {
+      margin: 0 0 8px;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.025em;
+      line-height: 1.28;
+    }
+
+    .brand-sub {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+
+    .trust-list {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 22px;
+    }
+
+    .trust-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--ok-dot);
+      flex-shrink: 0;
+    }
+
+    .book-label {
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .book-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .book-btn {
+      width: 100%;
+      text-align: left;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .book-btn:hover { background: var(--hover); }
+    .book-btn.is-active {
+      border-color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+
+    .book-meta strong { display: block; font-size: 12px; font-weight: 600; }
+    .book-meta span { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+
+    .book-check {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .book-btn.is-active .book-check {
+      background: var(--cta-bg);
+      border-color: var(--cta-bg);
+      color: var(--cta-fg);
+    }
+
+    /* Right Auth Pane */
+    .auth-pane {
+      padding: 30px 34px 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .pane-head h2 {
+      margin: 0 0 4px;
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .pane-head p {
+      margin: 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .seg-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 3px;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+    }
+
+    .seg-tab {
+      height: 29px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 140ms ease;
+    }
+
+    .seg-tab.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .mode-panel { display: none; flex-direction: column; gap: 14px; }
+    .mode-panel.is-active { display: flex; }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field label {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: var(--ink-2);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .ctrl {
+      width: 100%;
+      height: 38px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--subtle);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      padding: 0 12px;
+      transition: border-color 140ms ease, background 140ms ease;
+    }
+
+    .ctrl:hover { border-color: var(--border-strong); }
+    .ctrl:focus {
+      background: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .eye-btn {
+      position: absolute;
+      right: 8px;
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .eye-btn:hover { color: var(--ink); background: var(--hover); }
+
+    .opt-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--ink-2);
+    }
+
+    .chk-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .chk-label input[type="checkbox"] {
+      accent-color: var(--cta-bg);
+      width: 14px;
+      height: 14px;
+      cursor: pointer;
+    }
+
+    .cta-btn {
+      width: 100%;
+      height: 40px;
+      border-radius: 9px;
+      border: none;
+      background: var(--cta-bg);
+      color: var(--cta-fg);
+      box-shadow: var(--cta-shadow);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: opacity 140ms ease, transform 120ms ease;
+    }
+
+    .cta-btn:hover { opacity: 0.92; }
+    .cta-btn:active { transform: translateY(1px); }
+
+    .ghost-btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .ghost-btn:hover { background: var(--hover); }
+
+    kbd {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid rgba(128, 128, 128, 0.35);
+      background: rgba(128, 128, 128, 0.14);
+      color: inherit;
+    }
+
+    /* Passkey Panel */
+    .pk-box {
+      padding: 26px 18px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+    }
+
+    .pk-ring {
+      width: 58px;
+      height: 58px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 0 0 8px var(--hover);
+    }
+
+    .pk-box p { margin: 0; font-size: 12px; color: var(--muted); max-width: 280px; }
+
+    /* QR Panel */
+    .qr-box {
+      padding: 18px;
+      border-radius: 12px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .qr-frame {
+      padding: 10px;
+      border-radius: 10px;
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .qr-ops { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+
+    .status-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 9px;
+      background: var(--ok-bg);
+      border: 1px solid rgba(16, 185, 129, 0.25);
+      color: var(--ok-fg);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .status-banner.is-show { display: flex; }
+
+    .err-msg {
+      min-height: 16px;
+      font-size: 11.5px;
+      color: var(--bad-fg);
+    }
+
+    .auth-foot {
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    @media (max-width: 760px) {
+      body { padding: 12px; }
+      .auth-grid { grid-template-columns: minmax(0, 1fr); }
+      .brand-pane { border-right: none; border-bottom: 1px solid var(--border); padding: 22px 20px; }
+      .auth-pane { padding: 22px 20px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="win" aria-label="桌面端 ERP 安全登录窗口">
+    <div class="win-chrome">
+      <div class="chrome-left">
+        <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="chrome-title">华东智造 Desktop · v4.2</span>
+      </div>
+      <select id="nodeSelect" class="node-select" aria-label="选择服务集群节点">
+        <option value="prod">华东生产集群 · 12ms</option>
+        <option value="sandbox">沙箱演练节点 · 18ms</option>
+      </select>
+    </div>
+
+    <div class="auth-grid">
+      <section class="brand-pane" aria-label="企业工作空间身份">
+        <div>
+          <div class="emblem" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/>
+              <path d="M12 12 20 7.5"/>
+              <path d="M12 12v9"/>
+              <path d="M12 12 4 7.5"/>
+            </svg>
+          </div>
+          <h1 class="brand-title">企业经营与供应链桌面中枢</h1>
+          <p class="brand-sub">面向采购、仓储与财务团队的新一代高密度桌面工作台，支持离线草稿加密与硬件级验签。</p>
+          <div class="trust-list">
+            <div class="trust-item"><span class="dot" aria-hidden="true"></span><span>国密 TLS 1.3 加密信道已验证</span></div>
+            <div class="trust-item"><span class="dot" aria-hidden="true"></span><span>本地加密草稿库与索引就绪</span></div>
+            <div class="trust-item"><span class="dot" aria-hidden="true"></span><span>硬件 Passkey 凭证已绑定本机</span></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="book-label">近期访问账套</div>
+          <div class="book-list" role="radiogroup" aria-label="选择接入账套">
+            <button type="button" class="book-btn is-active" role="radio" aria-checked="true" data-book="CN-01 华东主账套">
+              <span class="book-meta">
+                <strong>华东智造主账套</strong>
+                <span>CN-01 · 2026年第12期</span>
+              </span>
+              <span class="book-check" aria-hidden="true">
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m20 6-11 11-5-5"/></svg>
+              </span>
+            </button>
+            <button type="button" class="book-btn" role="radio" aria-checked="false" data-book="CN-02 华南子公司">
+              <span class="book-meta">
+                <strong>华南研发子公司</strong>
+                <span>CN-02 · 2026年第12期</span>
+              </span>
+              <span class="book-check" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section class="auth-pane" aria-label="身份认证表单">
+        <div style="display:flex;flex-direction:column;gap:18px;">
+          <div class="pane-head">
+            <h2>接入企业工作台</h2>
+            <p id="targetHint">目标账套：CN-01 华东主账套</p>
+          </div>
+
+          <div class="seg-tabs" role="tablist" aria-label="登录方式">
+            <button type="button" class="seg-tab is-active" role="tab" aria-selected="true" data-mode="pwd">工号密码</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-mode="pk">Passkey 密钥</button>
+            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-mode="qr">企业扫码</button>
+          </div>
+
+          <div class="status-banner" id="okBanner" role="status" aria-live="polite">
+            <span id="okText">认证通过，正在载入工作台上下文</span>
+            <button type="button" class="ghost-btn" id="resetBtn">重新演示</button>
+          </div>
+
+          <form class="mode-panel is-active" id="panelPwd" data-panel="pwd" novalidate>
+            <div class="field">
+              <label for="acctInput">企业工号或邮箱</label>
+              <input id="acctInput" class="ctrl" type="text" value="0842@hd-mfg.cn" autocomplete="username" />
+            </div>
+            <div class="field">
+              <label for="pwdInput">登录密码</label>
+              <div class="input-wrap">
+                <input id="pwdInput" class="ctrl" type="password" value="••••••••••••" autocomplete="current-password" style="padding-right:38px;" />
+                <button type="button" class="eye-btn" id="eyeBtn" aria-label="显示或隐藏密码">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="opt-row">
+              <label class="chk-label">
+                <input id="trustChk" type="checkbox" checked />
+                <span>信任当前桌面设备 30 天</span>
+              </label>
+              <span style="font-size:11.5px;color:var(--muted);">忘记密码请联系管理员</span>
+            </div>
+            <div class="err-msg" id="errMsg" role="alert"></div>
+            <button type="submit" class="cta-btn">
+              <span>进入工作台</span>
+              <kbd>↵</kbd>
+            </button>
+          </form>
+
+          <div class="mode-panel" data-panel="pk">
+            <div class="pk-box">
+              <div class="pk-ring" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+                  <path d="M2 12a10 10 0 0 1 18-6"/>
+                  <path d="M2 16h.01"/>
+                  <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+                  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+                  <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+                  <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+                </svg>
+              </div>
+              <strong style="font-size:13.5px;">已检测到本机生物识别密钥</strong>
+              <p>使用 Touch ID、Windows Hello 或硬件安全密钥免密验签接入当前账套。</p>
+              <button type="button" class="cta-btn" id="pkBtn">使用 Passkey 快速验证</button>
+            </div>
+          </div>
+
+          <div class="mode-panel" data-panel="qr">
+            <div class="qr-box">
+              <div class="qr-frame">
+                <svg width="112" height="112" viewBox="0 0 36 36" fill="#111318" aria-label="企业移动端扫码登录二维码">
+                  <rect x="2" y="2" width="10" height="10" fill="none" stroke="#111318" stroke-width="2"/>
+                  <rect x="5" y="5" width="4" height="4"/>
+                  <rect x="24" y="2" width="10" height="10" fill="none" stroke="#111318" stroke-width="2"/>
+                  <rect x="27" y="5" width="4" height="4"/>
+                  <rect x="2" y="24" width="10" height="10" fill="none" stroke="#111318" stroke-width="2"/>
+                  <rect x="5" y="27" width="4" height="4"/>
+                  <rect x="16" y="3" width="3" height="3"/><rect x="15" y="9" width="5" height="3"/>
+                  <rect x="14" y="15" width="7" height="6"/><rect x="3" y="16" width="4" height="3"/>
+                  <rect x="24" y="16" width="3" height="3"/><rect x="30" y="16" width="4" height="4"/>
+                  <rect x="16" y="25" width="3" height="4"/><rect x="22" y="24" width="4" height="3"/>
+                  <rect x="29" y="24" width="4" height="4"/><rect x="22" y="30" width="6" height="3"/>
+                </svg>
+              </div>
+              <span style="font-size:12px;color:var(--muted);" id="qrHint">请使用企业协作客户端扫描确认</span>
+              <div class="qr-ops">
+                <button type="button" class="ghost-btn" id="qrRefreshBtn">刷新二维码</button>
+                <button type="button" class="ghost-btn" id="qrConfirmBtn">模拟授权确认</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="auth-foot">
+          <span>支持 SSO 单点登录与本地脱机验签</span>
+          <span style="font-family:var(--mono);" id="nodeStatus">华东生产集群 · TLS 1.3</span>
+        </footer>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const qsTheme = new URLSearchParams(location.search).get('theme');
+      if (qsTheme === 'dark' || qsTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', qsTheme);
+      }
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+
+      const targetHint = document.getElementById('targetHint');
+      const nodeStatus = document.getElementById('nodeStatus');
+      const okBanner = document.getElementById('okBanner');
+      const okText = document.getElementById('okText');
+      const errMsg = document.getElementById('errMsg');
+      const pwdInput = document.getElementById('pwdInput');
+      const acctInput = document.getElementById('acctInput');
+      const qrHint = document.getElementById('qrHint');
+
+      let activeBook = 'CN-01 华东主账套';
+
+      document.querySelectorAll('.book-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          activeBook = btn.dataset.book;
+          document.querySelectorAll('.book-btn').forEach((b) => {
+            const on = b === btn;
+            b.classList.toggle('is-active', on);
+            b.setAttribute('aria-checked', on ? 'true' : 'false');
+            b.querySelector('.book-check').innerHTML = on
+              ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m20 6-11 11-5-5"/></svg>'
+              : '';
+          });
+          targetHint.textContent = '目标账套：' + activeBook;
+        });
+      });
+
+      document.getElementById('nodeSelect').addEventListener('change', (e) => {
+        nodeStatus.textContent = e.target.value === 'prod'
+          ? '华东生产集群 · TLS 1.3'
+          : '沙箱演练节点 · TLS 1.3';
+      });
+
+      document.querySelectorAll('.seg-tab').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          const mode = tab.dataset.mode;
+          document.querySelectorAll('.seg-tab').forEach((t) => {
+            const on = t === tab;
+            t.classList.toggle('is-active', on);
+            t.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          document.querySelectorAll('.mode-panel').forEach((p) => {
+            p.classList.toggle('is-active', p.dataset.panel === mode);
+          });
+          errMsg.textContent = '';
+        });
+      });
+
+      document.getElementById('eyeBtn').addEventListener('click', () => {
+        pwdInput.type = pwdInput.type === 'password' ? 'text' : 'password';
+      });
+
+      function succeed(msg) {
+        errMsg.textContent = '';
+        okText.textContent = msg;
+        okBanner.classList.add('is-show');
+      }
+
+      document.getElementById('panelPwd').addEventListener('submit', (e) => {
+        e.preventDefault();
+        if (!acctInput.value.trim()) {
+          errMsg.textContent = '请输入企业工号或邮箱';
+          return;
+        }
+        succeed('工号验签通过，正在进入 ' + activeBook);
+      });
+
+      document.getElementById('pkBtn').addEventListener('click', () => {
+        succeed('Passkey 硬件验签通过，已接入 ' + activeBook);
+      });
+
+      document.getElementById('qrRefreshBtn').addEventListener('click', () => {
+        qrHint.textContent = '二维码已刷新，有效期 120 秒';
+      });
+
+      document.getElementById('qrConfirmBtn').addEventListener('click', () => {
+        succeed('移动端扫码已确认，正在进入 ' + activeBook);
+      });
+
+      document.getElementById('resetBtn').addEventListener('click', () => {
+        okBanner.classList.remove('is-show');
+        errMsg.textContent = '';
+        qrHint.textContent = '请使用企业协作客户端扫描确认';
+      });
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>

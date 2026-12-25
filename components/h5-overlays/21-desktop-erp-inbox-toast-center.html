@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>OV-21 · 桌面端 ERP 消息收件箱与实时浮窗通知 — 2027 Desktop ERP Inbox &amp; Toast Stack | ai-ui-kb</title>
+  <!-- AI_UI_KB_META
+  {
+    "id": "ov-21-desktop-erp-inbox-toast-center",
+    "num": "OV-21",
+    "category": "h5-overlays",
+    "name": "桌面端 ERP 消息收件箱与实时浮窗通知",
+    "en": "2027 Desktop ERP Notification Inbox & Live Toast Stack",
+    "layout": "wide",
+    "stageBg": "#f7f7f8",
+    "stageBgDark": "#090a0d",
+    "stageTone": "light",
+    "themeSupport": "dual",
+    "aesthetic": "linear-minimal",
+    "bestFor": "桌面端 ERP 集中式消息收件箱与系统托盘实时浮窗卡片，支持行内审批、补货触发与免打扰控制",
+    "avoidWhen": "仅需展示单条临时操作成功提示的场景（建议改用 OV-3）",
+    "scenarios": ["审批待办、低库存预警、结账提醒与批处理完成通知的分渠道收件箱", "桌面端右下角多层玻璃镜面浮窗通知栈实时预览", "消息行内直接执行批准、退回、生成补货单并同步未读计数"],
+    "interactions": ["在全部、待办审批、库存预警与系统通知之间切换过滤消息流", "点击消息行内批准/退回/生成补货单即时处理任务并扣减未读数", "点击右侧推送按钮模拟实时审批或库存预警浮窗弹入并支持单条关闭"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-status-success-fg","--kb-status-warning-fg","--kb-status-danger-fg","--kb-font-sans","--kb-font-mono"],
+    "pairsWith": ["TPL-22", "ST-14", "OV-9"],
+    "reusableParts": ["分渠道 ERP 消息收件箱 (.inbox-card)", "行内可执行审批通知条目 (.msg-row)", "桌面端实时浮窗通知栈 (.toast-stage)"]
+  }
+  -->
+  <style>
+    :root {
+      --bg: var(--kb-bg, #f7f7f8);
+      --surface: var(--kb-card, #ffffff);
+      --subtle: var(--kb-card-subtle, #f2f3f5);
+      --hover: var(--kb-surface-hover, rgba(15, 23, 42, 0.04));
+      --ink: var(--kb-text, #111318);
+      --ink-2: var(--kb-text-secondary, #404652);
+      --muted: var(--kb-text-muted, #6e7482);
+      --border: var(--kb-border, rgba(15, 23, 42, 0.075));
+      --border-strong: var(--kb-border-strong, rgba(15, 23, 42, 0.14));
+      --accent: var(--kb-accent, #4f46e5);
+      --cta-bg: #111318;
+      --cta-fg: #ffffff;
+      --ok-dot: #10b981;
+      --warn-dot: #f59e0b;
+      --bad-dot: #ef4444;
+      --ok-fg: var(--kb-status-success-fg, #047857);
+      --shadow: 0 22px 48px -20px rgba(15, 23, 42, 0.14), 0 2px 6px rgba(15, 23, 42, 0.04);
+      --toast-bg: rgba(255, 255, 255, 0.94);
+      --font: var(--kb-font-sans, "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
+      --mono: var(--kb-font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
+    }
+
+    html[data-theme="dark"] {
+      color-scheme: dark;
+      --bg: var(--kb-bg, #090a0d);
+      --surface: var(--kb-card, #14171f);
+      --subtle: var(--kb-card-subtle, #0e1016);
+      --hover: var(--kb-surface-hover, rgba(255, 255, 255, 0.05));
+      --ink: var(--kb-text, #f4f5f7);
+      --ink-2: var(--kb-text-secondary, #b5bac7);
+      --muted: var(--kb-text-muted, #7f8696);
+      --border: var(--kb-border, rgba(255, 255, 255, 0.08));
+      --border-strong: var(--kb-border-strong, rgba(255, 255, 255, 0.15));
+      --accent: var(--kb-accent, #818cf8);
+      --cta-bg: #f4f5f7;
+      --cta-fg: #0b0d12;
+      --ok-dot: #34d399;
+      --warn-dot: #fbbf24;
+      --bad-dot: #f87171;
+      --ok-fg: var(--kb-status-success-fg, #34d399);
+      --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 28px 60px -22px rgba(0, 0, 0, 0.8);
+      --toast-bg: rgba(24, 28, 38, 0.92);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; }
+    body {
+      font-family: var(--font);
+      background: var(--bg);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .layout {
+      width: 100%;
+      max-width: 1000px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(290px, 340px);
+      gap: 16px;
+      align-items: stretch;
+    }
+
+    /* Left Inbox Card */
+    .inbox-card {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .inbox-head {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .head-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .quiet-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    .quiet-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+    .head-ops {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--ink-2);
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: background 140ms ease, color 140ms ease;
+    }
+
+    .btn:hover { background: var(--hover); color: var(--ink); }
+
+    .btn-ink {
+      background: var(--cta-bg);
+      border-color: var(--cta-bg);
+      color: var(--cta-fg);
+      font-weight: 600;
+    }
+
+    .btn-ink:hover { opacity: 0.9; background: var(--cta-bg); color: var(--cta-fg); }
+
+    .dnd-btn.is-on {
+      background: var(--subtle);
+      border-color: var(--ink);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .tabs-bar {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--subtle);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      height: 27px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tab-btn.is-active {
+      background: var(--surface);
+      border-color: var(--border-strong);
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .msg-list {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+
+    .msg-row {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr);
+      gap: 11px;
+      padding: 13px 18px;
+      border-bottom: 1px solid var(--border);
+      transition: background 140ms ease;
+    }
+
+    .msg-row:last-child { border-bottom: none; }
+    .msg-row:hover { background: var(--hover); }
+
+    .msg-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      color: var(--ink-2);
+      display: grid;
+      place-items: center;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .unread-pip {
+      position: absolute;
+      top: -2px;
+      right: -2px;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 1.5px solid var(--surface);
+    }
+
+    .msg-row.is-read .unread-pip { display: none; }
+
+    .msg-body { min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+
+    .msg-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .msg-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .msg-row.is-read .msg-title { font-weight: 500; color: var(--ink-2); }
+
+    .msg-time {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .msg-desc {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .msg-ops {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 4px;
+      flex-wrap: wrap;
+    }
+
+    .done-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      color: var(--ok-fg);
+      font-weight: 500;
+    }
+
+    .done-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok-dot); }
+
+    /* Right Floating Desktop Toast Stage */
+    .toast-stage {
+      background: var(--subtle);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .stage-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+
+    .stage-sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+    }
+
+    .toast-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      flex: 1;
+      justify-content: flex-end;
+    }
+
+    .toast-card {
+      background: var(--toast-bg);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 12px 13px;
+      box-shadow: 0 14px 32px -12px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      animation: slideIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .toast-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .toast-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+
+    .sdot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+    .sdot.warn { background: var(--warn-dot); }
+    .sdot.bad { background: var(--bad-dot); }
+    .sdot.ok { background: var(--ok-dot); }
+
+    .t-close {
+      width: 20px;
+      height: 20px;
+      border-radius: 5px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      cursor: pointer;
+    }
+
+    .t-close:hover { background: var(--hover); color: var(--ink); }
+
+    .toast-desc {
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .sim-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 7px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sim-strip .btn-wide { grid-column: 1 / -1; }
+
+    @media (max-width: 820px) {
+      body { padding: 12px; align-items: flex-start; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <main class="layout" aria-label="桌面端 ERP 消息收件箱与实时浮窗通知">
+    <section class="inbox-card" aria-label="ERP 消息收件箱">
+      <header class="inbox-head">
+        <div class="head-left">
+          <h1>消息与审批收件箱</h1>
+          <span class="quiet-pill" id="unreadBadge" role="status" aria-live="polite">
+            <span class="quiet-dot" aria-hidden="true"></span>
+            <span id="unreadText">3 条未读</span>
+          </span>
+        </div>
+        <div class="head-ops">
+          <button type="button" class="btn dnd-btn" id="dndBtn" aria-pressed="false">免打扰</button>
+          <button type="button" class="btn" id="markAllBtn">全部已读</button>
+        </div>
+      </header>
+
+      <div class="tabs-bar" role="tablist" aria-label="消息渠道筛选">
+        <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-ch="all">全部</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ch="approval">待办审批</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ch="inventory">库存预警</button>
+        <button type="button" class="tab-btn" role="tab" aria-selected="false" data-ch="system">系统通知</button>
+      </div>
+
+      <div class="msg-list" id="msgList"></div>
+    </section>
+
+    <aside class="toast-stage" aria-label="桌面端实时浮窗通知预览">
+      <div class="stage-head">
+        <span class="stage-title">实时浮窗通知预览</span>
+        <span class="stage-sub" id="dndStatus">托盘已启用</span>
+      </div>
+
+      <div class="toast-stack" id="toastStack"></div>
+
+      <div class="sim-strip">
+        <button type="button" class="btn btn-ink" id="pushApprBtn">推送审批提醒</button>
+        <button type="button" class="btn" id="pushInvBtn">推送库存预警</button>
+        <button type="button" class="btn btn-wide" id="restoreBtn">恢复演示消息</button>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    (function () {
+      const qsTheme = new URLSearchParams(location.search).get('theme');
+      if (qsTheme === 'dark' || qsTheme === 'light') {
+        document.documentElement.setAttribute('data-theme', qsTheme);
+      }
+      window.addEventListener('message', (e) => {
+        if (e.data && e.data.type === 'ai-ui-kb-theme') {
+          document.documentElement.setAttribute('data-theme', e.data.theme === 'dark' ? 'dark' : 'light');
+        }
+      });
+
+      const INIT_MSGS = [
+        {
+          id: 1, ch: 'approval', unread: true, done: '', time: '2 分钟前',
+          title: '采购订单 PO-2026-0184 待您终审',
+          desc: '昆山精密器件有限公司 · 价税合计 ¥50,462.50，预算占用 62.5%。',
+          actions: [['approve', '批准'], ['reject', '退回']]
+        },
+        {
+          id: 2, ch: 'inventory', unread: true, done: '', time: '14 分钟前',
+          title: '低库存预警：CNC 铝合金支架 (SKU-4021)',
+          desc: '华东中心仓当前可用 18 件，低于安全水位 60 件。',
+          actions: [['restock', '生成补货单']]
+        },
+        {
+          id: 3, ch: 'approval', unread: true, done: '', time: '42 分钟前',
+          title: '月度结账提醒：2 张暂估凭证待核',
+          desc: '2026 年第 12 期尚余 JV-1208 等 2 张暂估凭证未复核。',
+          actions: [['read', '标记已核']]
+        },
+        {
+          id: 4, ch: 'system', unread: false, done: '', time: '今天 10:15',
+          title: '批量导入 inventory_q4_batch.xlsx 已完成',
+          desc: '成功写入 4 行有效记录，2 行异常已隔离待修正。',
+          actions: []
+        },
+        {
+          id: 5, ch: 'system', unread: false, done: '', time: '昨天 18:40',
+          title: '本地套打守护服务已更新至 v2.4',
+          desc: '优化 241×140 针式三联套打偏移校准与 PDF 导出速度。',
+          actions: []
+        }
+      ];
+
+      const INIT_TOASTS = [
+        { id: 101, tone: 'warn', title: 'PO-2026-0184 待终审', desc: '林致远提交采购单 · ¥50,462.50' },
+        { id: 102, tone: 'bad', title: 'SKU-4021 低于安全水位', desc: '华东中心仓可用库存仅余 18 件' }
+      ];
+
+      const ICONS = {
+        approval: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+        inventory: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/></svg>',
+        system: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2.5 2.5"/></svg>'
+      };
+
+      let msgs = INIT_MSGS.map((m) => ({ ...m }));
+      let toasts = INIT_TOASTS.map((t) => ({ ...t }));
+      let ch = 'all';
+      let dnd = false;
+      let tSeq = 200;
+
+      const msgList = document.getElementById('msgList');
+      const unreadText = document.getElementById('unreadText');
+      const toastStack = document.getElementById('toastStack');
+      const dndBtn = document.getElementById('dndBtn');
+      const dndStatus = document.getElementById('dndStatus');
+
+      function renderMsgs() {
+        const unread = msgs.filter((m) => m.unread).length;
+        unreadText.textContent = unread + ' 条未读';
+        const shown = ch === 'all' ? msgs : msgs.filter((m) => m.ch === ch);
+        msgList.innerHTML = shown.map((m) => (
+          '<article class="msg-row' + (m.unread ? '' : ' is-read') + '" data-id="' + m.id + '">' +
+            '<span class="msg-icon">' + ICONS[m.ch] + '<span class="unread-pip" aria-hidden="true"></span></span>' +
+            '<div class="msg-body">' +
+              '<div class="msg-top">' +
+                '<span class="msg-title">' + m.title + '</span>' +
+                '<span class="msg-time">' + m.time + '</span>' +
+              '</div>' +
+              '<div class="msg-desc">' + m.desc + '</div>' +
+              (m.done
+                ? '<div class="msg-ops"><span class="done-tag"><span class="done-dot" aria-hidden="true"></span>' + m.done + '</span></div>'
+                : (m.actions.length
+                  ? '<div class="msg-ops">' + m.actions.map(([act, lbl], idx) => (
+                      '<button type="button" class="btn' + (idx === 0 ? ' btn-ink' : '') + '" data-act="' + act + '" data-mid="' + m.id + '">' + lbl + '</button>'
+                    )).join('') + '</div>'
+                  : '')) +
+            '</div>' +
+          '</article>'
+        )).join('');
+      }
+
+      function renderToasts() {
+        toastStack.innerHTML = toasts.length ? toasts.map((t) => (
+          '<div class="toast-card">' +
+            '<div class="toast-top">' +
+              '<span class="toast-label"><span class="sdot ' + t.tone + '" aria-hidden="true"></span>' + t.title + '</span>' +
+              '<button type="button" class="t-close" data-dismiss="' + t.id + '" aria-label="关闭通知">×</button>' +
+            '</div>' +
+            '<div class="toast-desc">' + t.desc + '</div>' +
+          '</div>'
+        )).join('') : '<div style="text-align:center;font-size:11.5px;color:var(--muted);padding:24px 0;">暂无实时浮窗</div>';
+      }
+
+      function pushToast(tone, title, desc) {
+        if (dnd) {
+          dndStatus.textContent = '免打扰拦截 1 条';
+          return;
+        }
+        toasts.unshift({ id: ++tSeq, tone, title, desc });
+        if (toasts.length > 3) toasts.pop();
+        renderToasts();
+      }
+
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.addEventListener('click', () => {
+          ch = b.dataset.ch;
+          document.querySelectorAll('.tab-btn').forEach((x) => {
+            const on = x === b;
+            x.classList.toggle('is-active', on);
+            x.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          renderMsgs();
+        });
+      });
+
+      msgList.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-act]');
+        if (!btn) return;
+        const m = msgs.find((x) => x.id === Number(btn.dataset.mid));
+        if (!m) return;
+        m.unread = false;
+        const act = btn.dataset.act;
+        if (act === 'approve') m.done = '已批准终审';
+        else if (act === 'reject') m.done = '已退回经办';
+        else if (act === 'restock') m.done = '已生成补货单';
+        else m.done = '已标记复核';
+        renderMsgs();
+        pushToast('ok', '操作已同步', m.done);
+      });
+
+      toastStack.addEventListener('click', (e) => {
+        const c = e.target.closest('button[data-dismiss]');
+        if (!c) return;
+        toasts = toasts.filter((t) => t.id !== Number(c.dataset.dismiss));
+        renderToasts();
+      });
+
+      dndBtn.addEventListener('click', () => {
+        dnd = !dnd;
+        dndBtn.classList.toggle('is-on', dnd);
+        dndBtn.setAttribute('aria-pressed', dnd ? 'true' : 'false');
+        dndStatus.textContent = dnd ? '免打扰已开启' : '托盘已启用';
+      });
+
+      document.getElementById('markAllBtn').addEventListener('click', () => {
+        msgs.forEach((m) => { m.unread = false; });
+        renderMsgs();
+      });
+
+      document.getElementById('pushApprBtn').addEventListener('click', () => {
+        pushToast('warn', 'SO-2026-0417 待复核', '无锡智能装备制造 · ¥128,500.00');
+      });
+
+      document.getElementById('pushInvBtn').addEventListener('click', () => {
+        pushToast('bad', 'SKU-4023 低于安全水位', '华南保税仓当前可用 12 件');
+      });
+
+      document.getElementById('restoreBtn').addEventListener('click', () => {
+        msgs = INIT_MSGS.map((m) => ({ ...m }));
+        toasts = INIT_TOASTS.map((t) => ({ ...t }));
+        dnd = false;
+        dndBtn.classList.remove('is-on');
+        dndBtn.setAttribute('aria-pressed', 'false');
+        dndStatus.textContent = '托盘已启用';
+        renderMsgs();
+        renderToasts();
+      });
+
+      renderMsgs();
+      renderToasts();
+    })();
+  </script>
+  <script src="../../i18n/demo-i18n.js"></script>
+</body>
+</html>
