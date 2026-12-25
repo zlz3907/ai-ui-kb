@@ -149,10 +149,12 @@ for (const jsf of [
   'i18n/demo-i18n.js',
   'bin/ai-ui-kb.mjs',
   'adapters/headless/interactions.js',
+  'adapters/headless/auth-flow-engine.js',
   'adapters/tailwind/tailwind.preset.js',
   'scripts/audit.mjs',
   'scripts/build-tokens.mjs',
   'scripts/sync-catalog.mjs',
+  'scripts/test-auth-flow.mjs',
 ]) {
   if (fs.existsSync(path.join(ROOT, jsf))) {
     execFileSync(process.execPath, ['--check', path.join(ROOT, jsf)], { stdio: 'pipe' });

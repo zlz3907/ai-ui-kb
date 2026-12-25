@@ -3,27 +3,27 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>ST-19 · 桌面端 ERP 建筑感登录与账套接入窗 — 2027 Desktop ERP Sign-In Window | ai-ui-kb</title>
+  <title>ST-19 · 桌面端认证中枢：登录、注册、找回密码与 MFA — 2027 Enterprise Auth Suite | ai-ui-kb</title>
   <!-- AI_UI_KB_META
   {
     "id": "st-19-desktop-erp-auth-workspace-login",
     "num": "ST-19",
     "category": "h5-states",
-    "name": "桌面端 ERP 建筑感登录与账套接入窗",
-    "en": "2027 Desktop ERP Sign-In & Workspace Auth Window",
+    "name": "桌面端认证中枢：登录·注册·找回密码·MFA 套件",
+    "en": "2027 Enterprise Auth Suite: Login, Register, Recovery & MFA",
     "layout": "wide",
     "stageBg": "#f7f7f8",
     "stageBgDark": "#090a0d",
     "stageTone": "light",
     "themeSupport": "dual",
     "aesthetic": "linear-minimal",
-    "bestFor": "桌面端 ERP 与企业工作台的无边框登录窗口，支持账套预选、集群延迟检测、工号密码、Passkey 与企业扫码",
-    "avoidWhen": "面向 C 端消费者的社交媒体快捷登录弹层",
-    "scenarios": ["桌面应用冷启动后的无边框建筑感身份核验与账套接入窗", "在工号密码、硬件 Passkey 与企业扫码三种安全登录模式间切换", "登录前直选目标生产/沙箱节点与近期账套并保留可信设备状态"],
-    "interactions": ["切换顶部服务节点实时更新集群延迟读数", "点击左侧近期账套快捷卡片自动绑定目标企业账套", "切换工号密码 / Passkey 密钥 / 企业扫码标签页并完成登录验证与重置演示"],
-    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-danger-fg","--kb-shadow-lg","--kb-font-sans","--kb-font-mono"],
-    "pairsWith": ["FX-22", "TPL-22", "ST-4"],
-    "reusableParts": ["无边框桌面窗口顶栏 (.win-chrome)", "建筑感点阵身份面板 (.brand-pane)", "三模安全登录选项卡 (.auth-pane)", "触感键帽提交底栏 (.auth-foot)"]
+    "bestFor": "需要完整工程化身份认证状态机的桌面 ERP / SaaS 应用（配套 headless auth-flow-engine 与 Vue 3 Composable，含登录、2 步注册、3 步找回密码、MFA 2FA 与防爆破锁定）",
+    "avoidWhen": "仅含单按钮社交授权跳转的极简营销页",
+    "scenarios": ["四模登录（密码/验证码/Passkey/扫码）配实时账号类型识别、大写锁定提醒与 5 次失败锁定倒计时", "两步企业工作台注册（实时 4 段密码强度条 + 规则清单 -> 实时账套预览与 6 格 OTP 核验）", "三步忘记密码找回（账号核验 -> 6 格键盘/粘贴 OTP -> 强密码重置并回填登录）与强制 MFA 二次验证"],
+    "interactions": ["切换顶部风控策略模拟器体验标准通行、强制 2FA、密码错误防爆破锁定与弱网超时重试", "在登录、注册、找回密码之间无缝切换，左侧建筑感面板随当前流程与输入内容实时联动", "在 6 格验证码框中支持自动跳格、退格回退、方向键导航与整串粘贴自动填充，注册与改密结果真实写入会话状态"],
+    "tokens": ["--kb-bg","--kb-card","--kb-card-subtle","--kb-surface-hover","--kb-text","--kb-text-secondary","--kb-text-muted","--kb-border","--kb-border-strong","--kb-accent","--kb-accent-soft","--kb-status-success-fg","--kb-status-success-soft","--kb-status-warning-fg","--kb-status-warning-soft","--kb-status-danger-fg","--kb-status-danger-soft","--kb-font-sans","--kb-font-mono"],
+    "pairsWith": ["FX-22", "TPL-22", "ST-6"],
+    "reusableParts": ["无边框策略仿真顶栏 (.win-chrome)", "状态联动左侧身份画布 (.brand-pane)", "6 格键盘/粘贴 OTP 组件 (.otp-row)", "实时密码强度与规则清单 (.pwd-meter)", "防爆破与会话回执卡 (.receipt-card)"]
   }
   -->
   <style>
@@ -45,9 +45,14 @@
       --ok-dot: #10b981;
       --ok-fg: var(--kb-status-success-fg, #047857);
       --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.1));
+      --warn-dot: #f59e0b;
+      --warn-fg: var(--kb-status-warning-fg, #92400e);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.12));
+      --bad-dot: #ef4444;
       --bad-fg: var(--kb-status-danger-fg, #b91c1c);
+      --bad-bg: var(--kb-status-danger-soft, rgba(239, 68, 68, 0.1));
       --dot-color: rgba(17, 19, 24, 0.08);
-      --wash: radial-gradient(circle at 22% 0%, rgba(17, 19, 24, 0.045), transparent 62%);
+      --phase-glow: rgba(17, 19, 24, 0.045);
       --win-shadow: 0 28px 64px -24px rgba(15, 23, 42, 0.16), 0 2px 8px rgba(15, 23, 42, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.9);
       --font: var(--kb-font-sans, "Inter", -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif);
       --mono: var(--kb-font-mono, "JetBrains Mono", ui-monospace, SFMono-Regular, monospace);
@@ -73,9 +78,14 @@
       --ok-dot: #34d399;
       --ok-fg: var(--kb-status-success-fg, #34d399);
       --ok-bg: var(--kb-status-success-soft, rgba(16, 185, 129, 0.14));
+      --warn-dot: #fbbf24;
+      --warn-fg: var(--kb-status-warning-fg, #fbbf24);
+      --warn-bg: var(--kb-status-warning-soft, rgba(245, 158, 11, 0.14));
+      --bad-dot: #f87171;
       --bad-fg: var(--kb-status-danger-fg, #f87171);
+      --bad-bg: var(--kb-status-danger-soft, rgba(239, 68, 68, 0.14));
       --dot-color: rgba(255, 255, 255, 0.07);
-      --wash: radial-gradient(circle at 22% 0%, rgba(255, 255, 255, 0.055), transparent 62%);
+      --phase-glow: rgba(255, 255, 255, 0.055);
       --win-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 32px 72px -24px rgba(0, 0, 0, 0.82);
       --chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%237f8696' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
     }
@@ -90,18 +100,15 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      padding: 18px;
       -webkit-font-smoothing: antialiased;
     }
 
-    :focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
-    }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     .win {
       width: 100%;
-      max-width: 940px;
+      max-width: 960px;
       background: var(--surface);
       border: 1px solid var(--border-strong);
       border-radius: 16px;
@@ -109,7 +116,11 @@
       overflow: hidden;
     }
 
-    /* Frameless Desktop Window Chrome */
+    .win[data-phase="mfa"], .win[data-phase="forgot"] { --phase-glow: rgba(99, 102, 241, 0.14); }
+    .win[data-phase="success"] { --phase-glow: rgba(16, 185, 129, 0.14); }
+    .win[data-phase="locked"] { --phase-glow: rgba(239, 68, 68, 0.14); }
+
+    /* Desktop Chrome */
     .win-chrome {
       height: 40px;
       padding: 0 14px;
@@ -121,46 +132,33 @@
       background: var(--subtle);
     }
 
-    .chrome-left {
+    .chrome-left, .chrome-right {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       min-width: 0;
     }
 
-    .win-dots {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex-shrink: 0;
-    }
-
-    .win-dots i {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--border-strong);
-      display: block;
-    }
+    .win-dots { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .win-dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--border-strong); display: block; }
 
     .chrome-title {
       font-family: var(--mono);
       font-size: 11px;
       color: var(--muted);
-      letter-spacing: 0.01em;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
 
-    .node-select {
+    .pill-select {
       height: 24px;
       border-radius: 999px;
       border: 1px solid var(--border);
       background-color: var(--surface);
       color: var(--ink-2);
-      font-family: var(--mono);
-      font-size: 10.5px;
+      font-family: inherit;
+      font-size: 11px;
       padding: 0 22px 0 9px;
       appearance: none;
       -webkit-appearance: none;
@@ -171,40 +169,44 @@
       cursor: pointer;
     }
 
-    /* Split Body */
+    /* Split Layout */
     .auth-grid {
       display: grid;
-      grid-template-columns: minmax(0, 0.94fr) minmax(0, 1.06fr);
+      grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
     }
 
+    /* Left Dynamic Architectural Canvas */
     .brand-pane {
       position: relative;
-      padding: 34px 32px;
+      padding: 28px 28px 24px;
       border-right: 1px solid var(--border);
       background-color: var(--subtle);
-      background-image: var(--wash), radial-gradient(var(--dot-color) 1px, transparent 1px);
+      background-image:
+        radial-gradient(ellipse 85% 58% at 24% 0%, var(--phase-glow), transparent 68%),
+        radial-gradient(var(--dot-color) 1px, transparent 1px);
       background-size: 100% 100%, 18px 18px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 28px;
+      gap: 20px;
+      transition: background-image 240ms ease;
     }
 
     .emblem {
-      width: 40px;
-      height: 40px;
+      width: 38px;
+      height: 38px;
       border-radius: 10px;
       background: var(--cta-bg);
       color: var(--cta-fg);
       display: grid;
       place-items: center;
       box-shadow: var(--cta-shadow);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .brand-title {
       margin: 0 0 8px;
-      font-size: 22px;
+      font-size: 21px;
       font-weight: 600;
       letter-spacing: -0.025em;
       line-height: 1.28;
@@ -212,47 +214,35 @@
 
     .brand-sub {
       margin: 0;
-      font-size: 13px;
+      font-size: 12.5px;
       line-height: 1.55;
       color: var(--muted);
     }
 
-    .trust-list {
-      display: flex;
-      flex-direction: column;
-      gap: 9px;
-      margin-top: 22px;
+    .trust-list { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+    .trust-item { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--ink-2); }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--ok-dot); flex-shrink: 0; }
+
+    .left-section { display: none; flex-direction: column; gap: 14px; }
+    .left-section.is-active { display: flex; animation: fadeRise 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+    @keyframes fadeRise {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
-    .trust-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--ink-2);
+    @keyframes shakeX {
+      0%, 100% { transform: translateX(0); }
+      22% { transform: translateX(-5px); }
+      44% { transform: translateX(5px); }
+      66% { transform: translateX(-3px); }
+      88% { transform: translateX(2px); }
     }
 
-    .dot {
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      background: var(--ok-dot);
-      flex-shrink: 0;
-    }
+    .is-shake { animation: shakeX 300ms ease; }
 
-    .book-label {
-      font-size: 10.5px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      color: var(--muted);
-      margin-bottom: 8px;
-    }
-
-    .book-list {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
+    .book-label { font-size: 10.5px; font-weight: 600; letter-spacing: 0.04em; color: var(--muted); margin-bottom: 6px; }
+    .book-list { display: flex; flex-direction: column; gap: 6px; }
 
     .book-btn {
       width: 100%;
@@ -272,11 +262,7 @@
     }
 
     .book-btn:hover { background: var(--hover); }
-    .book-btn.is-active {
-      border-color: var(--ink);
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-    }
-
+    .book-btn.is-active { border-color: var(--ink); }
     .book-meta strong { display: block; font-size: 12px; font-weight: 600; }
     .book-meta span { display: block; font-family: var(--mono); font-size: 10.5px; color: var(--muted); margin-top: 1px; }
 
@@ -289,38 +275,98 @@
       place-items: center;
       flex-shrink: 0;
     }
+    .book-btn.is-active .book-check { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-fg); }
 
-    .book-btn.is-active .book-check {
-      background: var(--cta-bg);
-      border-color: var(--cta-bg);
-      color: var(--cta-fg);
+    /* Left Rail & Provisioning Preview */
+    .rail-list { display: flex; flex-direction: column; gap: 8px; }
+    .rail-step {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 12px;
+      color: var(--muted);
     }
+    .rail-step.is-active { border-color: var(--ink); color: var(--ink); font-weight: 600; }
+    .rail-step.is-done { color: var(--ok-fg); }
+    .rail-num {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--subtle);
+      border: 1px solid var(--border-strong);
+      font-family: var(--mono);
+      font-size: 10px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+    .rail-step.is-active .rail-num { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-fg); }
+    .rail-step.is-done .rail-num { background: var(--ok-bg); border-color: var(--ok-dot); color: var(--ok-fg); }
 
-    /* Right Auth Pane */
+    .preview-card {
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .preview-card span { font-size: 10.5px; color: var(--muted); }
+    .preview-card strong { font-size: 13.5px; color: var(--ink); overflow-wrap: anywhere; }
+    .preview-card code { font-family: var(--mono); font-size: 11px; color: var(--accent); }
+
+    /* Right Auth Workspace */
     .auth-pane {
-      padding: 30px 34px 26px;
+      padding: 26px 32px 22px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 18px;
+      gap: 14px;
+      min-width: 0;
     }
 
-    .pane-head h2 {
-      margin: 0 0 4px;
-      font-size: 17px;
-      font-weight: 600;
-      letter-spacing: -0.02em;
-    }
+    .view-panel { display: none; flex-direction: column; gap: 14px; }
+    .view-panel.is-active { display: flex; animation: fadeRise 200ms cubic-bezier(0.22, 1, 0.36, 1); }
 
-    .pane-head p {
-      margin: 0;
-      font-size: 12.5px;
+    .pane-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+    .pane-head h2 { margin: 0 0 3px; font-size: 17px; font-weight: 600; letter-spacing: -0.02em; }
+    .pane-head p { margin: 0; font-size: 12px; color: var(--muted); }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: none;
+      background: transparent;
       color: var(--muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 2px 0;
+      cursor: pointer;
+    }
+    .back-btn:hover { color: var(--ink); }
+
+    .step-badge {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--ink-2);
+      background: var(--subtle);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+      flex-shrink: 0;
     }
 
     .seg-tabs {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 3px;
       padding: 3px;
       border-radius: 9px;
@@ -329,19 +375,17 @@
     }
 
     .seg-tab {
-      height: 29px;
+      height: 28px;
       border: none;
       border-radius: 6px;
       background: transparent;
       color: var(--muted);
       font-family: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 500;
       cursor: pointer;
       white-space: nowrap;
-      transition: all 140ms ease;
     }
-
     .seg-tab.is-active {
       background: var(--surface);
       color: var(--ink);
@@ -349,49 +393,64 @@
       box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
     }
 
-    .mode-panel { display: none; flex-direction: column; gap: 14px; }
-    .mode-panel.is-active { display: flex; }
+    .method-panel { display: none; flex-direction: column; gap: 11px; }
+    .method-panel.is-active { display: flex; }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
+    .sub-step { display: none; flex-direction: column; gap: 11px; }
+    .sub-step.is-active { display: flex; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .field label { font-size: 11.5px; font-weight: 500; color: var(--ink-2); }
+
+    .kind-pill, .caps-pill {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 1px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--subtle);
+      color: var(--muted);
     }
+    .caps-pill { background: var(--warn-bg); color: var(--warn-fg); border-color: rgba(245, 158, 11, 0.3); }
+    .caps-pill[hidden], .kind-pill[hidden] { display: none; }
 
-    .field label {
+    .link-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font-family: inherit;
       font-size: 11.5px;
       font-weight: 500;
-      color: var(--ink-2);
+      padding: 0;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: var(--border-strong);
+      text-underline-offset: 3px;
     }
+    .link-btn:hover { color: var(--ink); text-decoration-color: var(--ink); }
 
-    .input-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
+    .input-wrap { position: relative; display: flex; align-items: center; }
 
     .ctrl {
       width: 100%;
-      height: 38px;
+      height: 36px;
       border-radius: 8px;
       border: 1px solid transparent;
       background: var(--subtle);
       color: var(--ink);
       font-family: inherit;
-      font-size: 13px;
-      padding: 0 12px;
+      font-size: 12.5px;
+      padding: 0 11px;
       transition: border-color 140ms ease, background 140ms ease;
     }
-
-    .ctrl:hover { border-color: var(--border-strong); }
-    .ctrl:focus {
-      background: var(--surface);
-      border-color: var(--ink);
-    }
+    .ctrl:hover:not(:disabled) { border-color: var(--border-strong); }
+    .ctrl:focus:not(:disabled) { background: var(--surface); border-color: var(--ink); }
+    .ctrl:disabled { opacity: 0.6; cursor: not-allowed; }
 
     .eye-btn {
       position: absolute;
-      right: 8px;
+      right: 7px;
       width: 26px;
       height: 26px;
       border-radius: 6px;
@@ -402,42 +461,92 @@
       place-items: center;
       cursor: pointer;
     }
-
     .eye-btn:hover { color: var(--ink); background: var(--hover); }
 
-    .opt-row {
+    /* Password Strength Meter */
+    .pwd-meter { display: flex; flex-direction: column; gap: 6px; }
+    .meter-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+    .meter-bars i {
+      height: 3px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      display: block;
+      transition: background 180ms ease;
+    }
+    .pwd-meter[data-score="1"] .meter-bars i:nth-child(1) { background: var(--bad-dot); }
+    .pwd-meter[data-score="2"] .meter-bars i:nth-child(-n+2) { background: var(--warn-dot); }
+    .pwd-meter[data-score="3"] .meter-bars i:nth-child(-n+3) { background: var(--accent); }
+    .pwd-meter[data-score="4"] .meter-bars i { background: var(--ok-dot); }
+
+    .meter-meta { display: flex; align-items: center; justify-content: space-between; font-size: 11px; color: var(--muted); }
+    .rule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 10px; font-size: 11px; color: var(--muted); }
+    .rule-item { display: inline-flex; align-items: center; gap: 5px; }
+    .rule-item i { width: 5px; height: 5px; border-radius: 50%; background: var(--border-strong); display: block; }
+    .rule-item.is-ok { color: var(--ok-fg); }
+    .rule-item.is-ok i { background: var(--ok-dot); }
+
+    /* 6-Box OTP Component */
+    .otp-row {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 7px;
+    }
+    .otp-box {
+      width: 100%;
+      height: 44px;
+      border-radius: 9px;
+      border: 1px solid var(--border-strong);
+      background: var(--subtle);
+      color: var(--ink);
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 18px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      transition: border-color 120ms ease, background 120ms ease;
+    }
+    .otp-box:focus { background: var(--surface); border-color: var(--ink); }
+
+    .otp-meta {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 12px;
-      color: var(--ink-2);
+      font-size: 11px;
+      color: var(--muted);
     }
 
-    .chk-label {
-      display: inline-flex;
+    /* Checkboxes */
+    .opt-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink-2); }
+    .chk-label { display: inline-flex; align-items: center; gap: 7px; cursor: pointer; }
+    .chk-label input[type="checkbox"] { accent-color: var(--cta-bg); width: 14px; height: 14px; cursor: pointer; margin: 0; }
+
+    /* Feedback Banners */
+    .banner {
+      display: none;
       align-items: center;
-      gap: 7px;
-      cursor: pointer;
+      gap: 8px;
+      padding: 8px 11px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 500;
+      border: 1px solid var(--border);
     }
+    .banner.is-show { display: flex; }
+    .banner.is-err { background: var(--bad-bg); color: var(--bad-fg); border-color: rgba(239, 68, 68, 0.24); }
+    .banner.is-ok { background: var(--ok-bg); color: var(--ok-fg); border-color: rgba(16, 185, 129, 0.24); }
 
-    .chk-label input[type="checkbox"] {
-      accent-color: var(--cta-bg);
-      width: 14px;
-      height: 14px;
-      cursor: pointer;
-    }
-
+    /* Buttons */
     .cta-btn {
       width: 100%;
-      height: 40px;
+      height: 38px;
       border-radius: 9px;
       border: none;
       background: var(--cta-bg);
       color: var(--cta-fg);
       box-shadow: var(--cta-shadow);
       font-family: inherit;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 600;
       cursor: pointer;
       display: inline-flex;
@@ -446,24 +555,40 @@
       gap: 8px;
       transition: opacity 140ms ease, transform 120ms ease;
     }
-
-    .cta-btn:hover { opacity: 0.92; }
-    .cta-btn:active { transform: translateY(1px); }
+    .cta-btn:hover:not(:disabled) { opacity: 0.92; }
+    .cta-btn:active:not(:disabled) { transform: translateY(1px); }
+    .cta-btn:disabled { opacity: 0.52; cursor: not-allowed; }
 
     .ghost-btn {
-      height: 32px;
-      padding: 0 12px;
+      height: 30px;
+      padding: 0 11px;
       border-radius: 7px;
       border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--ink);
       font-family: inherit;
-      font-size: 12px;
+      font-size: 11.5px;
       font-weight: 500;
       cursor: pointer;
+      white-space: nowrap;
     }
+    .ghost-btn:hover:not(:disabled) { background: var(--hover); }
+    .ghost-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 
-    .ghost-btn:hover { background: var(--hover); }
+    .inline-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+    .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+    .spin {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      border: 2px solid currentColor;
+      border-right-color: transparent;
+      animation: rot 650ms linear infinite;
+      display: inline-block;
+    }
+    .spin[hidden] { display: none; }
+    @keyframes rot { to { transform: rotate(360deg); } }
 
     kbd {
       font-family: var(--mono);
@@ -475,9 +600,9 @@
       color: inherit;
     }
 
-    /* Passkey Panel */
-    .pk-box {
-      padding: 26px 18px;
+    /* Passkey & QR & Receipt */
+    .soft-box {
+      padding: 20px 16px;
       border-radius: 12px;
       background: var(--subtle);
       border: 1px solid var(--border);
@@ -485,69 +610,46 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      gap: 12px;
+      gap: 10px;
     }
-
+    .soft-box p { margin: 0; font-size: 12px; color: var(--muted); max-width: 280px; }
     .pk-ring {
-      width: 58px;
-      height: 58px;
+      width: 50px;
+      height: 50px;
       border-radius: 50%;
       border: 1px solid var(--border-strong);
+      background: var(--surface);
       display: grid;
       place-items: center;
-      background: var(--surface);
       color: var(--ink);
-      box-shadow: 0 0 0 8px var(--hover);
     }
+    .qr-frame { padding: 8px; border-radius: 9px; background: #ffffff; border: 1px solid rgba(15, 23, 42, 0.08); }
 
-    .pk-box p { margin: 0; font-size: 12px; color: var(--muted); max-width: 280px; }
-
-    /* QR Panel */
-    .qr-box {
-      padding: 18px;
-      border-radius: 12px;
+    .receipt-card {
+      padding: 14px;
+      border-radius: 11px;
       background: var(--subtle);
       border: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-      text-align: center;
-    }
-
-    .qr-frame {
-      padding: 10px;
-      border-radius: 10px;
-      background: #ffffff;
-      border: 1px solid rgba(15, 23, 42, 0.08);
-    }
-
-    .qr-ops { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-
-    .status-banner {
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 12px;
-      border-radius: 9px;
-      background: var(--ok-bg);
-      border: 1px solid rgba(16, 185, 129, 0.25);
-      color: var(--ok-fg);
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px 14px;
       font-size: 12px;
-      font-weight: 500;
     }
+    .receipt-card span { display: block; font-size: 10.5px; color: var(--muted); margin-bottom: 2px; }
+    .receipt-card strong { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; }
+    .receipt-card .mono { font-family: var(--mono); font-size: 11px; }
 
-    .status-banner.is-show { display: flex; }
-
-    .err-msg {
-      min-height: 16px;
-      font-size: 11.5px;
-      color: var(--bad-fg);
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--muted);
     }
 
     .auth-foot {
-      padding-top: 12px;
+      padding-top: 10px;
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -558,11 +660,15 @@
       flex-wrap: wrap;
     }
 
-    @media (max-width: 760px) {
-      body { padding: 12px; }
+    @media (max-width: 780px) {
+      body { padding: 12px; align-items: flex-start; }
+      .win-chrome { flex-wrap: wrap; height: auto; padding: 8px 12px; }
+      .chrome-right { flex-wrap: wrap; width: 100%; }
       .auth-grid { grid-template-columns: minmax(0, 1fr); }
-      .brand-pane { border-right: none; border-bottom: 1px solid var(--border); padding: 22px 20px; }
-      .auth-pane { padding: 22px 20px; }
+      .brand-pane { border-right: none; border-bottom: 1px solid var(--border); padding: 20px 18px; }
+      .auth-pane { padding: 20px 18px; }
+      .seg-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .two-col, .receipt-card, .rule-grid { grid-template-columns: minmax(0, 1fr); }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -571,159 +677,428 @@
   </style>
 </head>
 <body>
-  <main class="win" aria-label="桌面端 ERP 安全登录窗口">
+  <main class="win" id="authWin" data-phase="login" aria-label="桌面端企业认证中枢">
     <div class="win-chrome">
       <div class="chrome-left">
         <span class="win-dots" aria-hidden="true"><i></i><i></i><i></i></span>
         <span class="chrome-title">华东智造 Desktop · v4.2</span>
       </div>
-      <select id="nodeSelect" class="node-select" aria-label="选择服务集群节点">
-        <option value="prod">华东生产集群 · 12ms</option>
-        <option value="sandbox">沙箱演练节点 · 18ms</option>
-      </select>
+      <div class="chrome-right">
+        <select id="policySelect" class="pill-select" aria-label="风控策略模拟">
+          <option value="normal">策略：标准通行</option>
+          <option value="mfa_required">策略：强制 2FA 验证</option>
+          <option value="wrong_password">策略：密码风控锁定</option>
+          <option value="network_timeout">策略：弱网超时重试</option>
+        </select>
+        <select id="nodeSelect" class="pill-select" aria-label="选择服务集群节点">
+          <option value="prod">华东生产集群 · 12ms</option>
+          <option value="sandbox">沙箱演练节点 · 18ms</option>
+        </select>
+      </div>
     </div>
 
     <div class="auth-grid">
-      <section class="brand-pane" aria-label="企业工作空间身份">
+      <!-- Dynamic Context-Reactive Left Canvas -->
+      <section class="brand-pane" aria-label="认证流程上下文面板">
         <div>
           <div class="emblem" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3Z"/>
-              <path d="M12 12 20 7.5"/>
-              <path d="M12 12v9"/>
-              <path d="M12 12 4 7.5"/>
+              <path d="M12 12 20 7.5M12 12v9M12 12 4 7.5"/>
             </svg>
           </div>
-          <h1 class="brand-title">企业经营与供应链桌面中枢</h1>
-          <p class="brand-sub">面向采购、仓储与财务团队的新一代高密度桌面工作台，支持离线草稿加密与硬件级验签。</p>
-          <div class="trust-list">
+          <h1 class="brand-title" id="leftTitle">企业经营与供应链桌面中枢</h1>
+          <p class="brand-sub" id="leftSub">完整的工程化认证状态机，覆盖登录、注册开户、密码找回、MFA 验证与防爆破锁定。</p>
+        </div>
+
+        <!-- Left: Login Posture + Account Books -->
+        <div class="left-section is-active" id="leftLogin">
+          <div class="trust-list" style="margin-top:0;">
             <div class="trust-item"><span class="dot" aria-hidden="true"></span><span>国密 TLS 1.3 加密信道已验证</span></div>
-            <div class="trust-item"><span class="dot" aria-hidden="true"></span><span>本地加密草稿库与索引就绪</span></div>
-            <div class="trust-item"><span class="dot" aria-hidden="true"></span><span>硬件 Passkey 凭证已绑定本机</span></div>
+            <div class="trust-item"><span class="dot" aria-hidden="true"></span><span>防爆破计数锁定与会话审计就绪</span></div>
+            <div class="trust-item"><span class="dot" aria-hidden="true"></span><span>支持 Passkey 与 6 位安全码双因子</span></div>
+          </div>
+          <div>
+            <div class="book-label">目标接入账套</div>
+            <div class="book-list" role="radiogroup" aria-label="选择接入账套">
+              <button type="button" class="book-btn is-active" role="radio" aria-checked="true" data-book="CN-01" data-book-label="CN-01 华东主账套">
+                <span class="book-meta"><strong>华东智造主账套</strong><span>CN-01 · 2026年第12期</span></span>
+                <span class="book-check" aria-hidden="true"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m20 6-11 11-5-5"/></svg></span>
+              </button>
+              <button type="button" class="book-btn" role="radio" aria-checked="false" data-book="CN-02" data-book-label="CN-02 华南子公司">
+                <span class="book-meta"><strong>华南研发子公司</strong><span>CN-02 · 2026年第12期</span></span>
+                <span class="book-check" aria-hidden="true"></span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <div>
-          <div class="book-label">近期访问账套</div>
-          <div class="book-list" role="radiogroup" aria-label="选择接入账套">
-            <button type="button" class="book-btn is-active" role="radio" aria-checked="true" data-book="CN-01 华东主账套">
-              <span class="book-meta">
-                <strong>华东智造主账套</strong>
-                <span>CN-01 · 2026年第12期</span>
-              </span>
-              <span class="book-check" aria-hidden="true">
-                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m20 6-11 11-5-5"/></svg>
-              </span>
-            </button>
-            <button type="button" class="book-btn" role="radio" aria-checked="false" data-book="CN-02 华南子公司">
-              <span class="book-meta">
-                <strong>华南研发子公司</strong>
-                <span>CN-02 · 2026年第12期</span>
-              </span>
-              <span class="book-check" aria-hidden="true"></span>
-            </button>
+        <!-- Left: Register Live Provisioning -->
+        <div class="left-section" id="leftRegister">
+          <div class="rail-list">
+            <div class="rail-step is-active" id="regRail1"><span class="rail-num">1</span><span>创建账号与高强度密码</span></div>
+            <div class="rail-step" id="regRail2"><span class="rail-num">2</span><span>初始化账套并核验安全码</span></div>
           </div>
+          <div class="preview-card">
+            <span>工作台实时预览</span>
+            <strong id="prevOrgName">新建企业供应链工作台</strong>
+            <code id="prevBookCode">CN-03 · 2026年第12期</code>
+          </div>
+        </div>
+
+        <!-- Left: Forgot 3-Step Rail -->
+        <div class="left-section" id="leftForgot">
+          <div class="rail-list">
+            <div class="rail-step is-active" id="fgRail1"><span class="rail-num">1</span><span>核验绑定邮箱或手机号</span></div>
+            <div class="rail-step" id="fgRail2"><span class="rail-num">2</span><span>输入 6 位安全验证码</span></div>
+            <div class="rail-step" id="fgRail3"><span class="rail-num">3</span><span>设置符合策略的新密码</span></div>
+          </div>
+        </div>
+
+        <!-- Left: MFA Challenge Posture -->
+        <div class="left-section" id="leftMfa">
+          <div class="preview-card">
+            <span>二次核验挑战</span>
+            <strong id="mfaMaskShow">08**@hd-mfg.cn</strong>
+            <code id="mfaChallengeId">CH-ACTIVE · TOTP / 恢复码</code>
+          </div>
+          <div class="trust-item"><span class="dot" aria-hidden="true"></span><span>验证通过后可信任本机 30 天</span></div>
+        </div>
+
+        <!-- Left: Session Verified -->
+        <div class="left-section" id="leftSuccess">
+          <div class="preview-card">
+            <span>会话状态</span>
+            <strong>安全签发完成</strong>
+            <code id="leftTokenCode">SES_ACTIVE</code>
+          </div>
+          <div class="trust-item"><span class="dot" aria-hidden="true"></span><span>工作台令牌已写入加密内存区</span></div>
         </div>
       </section>
 
-      <section class="auth-pane" aria-label="身份认证表单">
-        <div style="display:flex;flex-direction:column;gap:18px;">
-          <div class="pane-head">
-            <h2>接入企业工作台</h2>
-            <p id="targetHint">目标账套：CN-01 华东主账套</p>
-          </div>
+      <!-- Right Multi-View Interactive Auth Workspace -->
+      <section class="auth-pane" aria-label="身份认证操作区">
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div class="banner is-err" id="errBanner" role="alert" aria-live="assertive"></div>
+          <div class="banner is-ok" id="infoBanner" role="status" aria-live="polite"></div>
 
-          <div class="seg-tabs" role="tablist" aria-label="登录方式">
-            <button type="button" class="seg-tab is-active" role="tab" aria-selected="true" data-mode="pwd">工号密码</button>
-            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-mode="pk">Passkey 密钥</button>
-            <button type="button" class="seg-tab" role="tab" aria-selected="false" data-mode="qr">企业扫码</button>
-          </div>
-
-          <div class="status-banner" id="okBanner" role="status" aria-live="polite">
-            <span id="okText">认证通过，正在载入工作台上下文</span>
-            <button type="button" class="ghost-btn" id="resetBtn">重新演示</button>
-          </div>
-
-          <form class="mode-panel is-active" id="panelPwd" data-panel="pwd" novalidate>
-            <div class="field">
-              <label for="acctInput">企业工号或邮箱</label>
-              <input id="acctInput" class="ctrl" type="text" value="0842@hd-mfg.cn" autocomplete="username" />
+          <!-- VIEW 1: LOGIN -->
+          <div class="view-panel is-active" id="viewLogin" data-view="login">
+            <div class="pane-head">
+              <div>
+                <h2>登录企业工作台</h2>
+                <p id="loginTargetHint">目标账套：CN-01 华东主账套</p>
+              </div>
+              <span class="step-badge" id="attemptBadge">剩余 5 次</span>
             </div>
-            <div class="field">
-              <label for="pwdInput">登录密码</label>
-              <div class="input-wrap">
-                <input id="pwdInput" class="ctrl" type="password" value="••••••••••••" autocomplete="current-password" style="padding-right:38px;" />
-                <button type="button" class="eye-btn" id="eyeBtn" aria-label="显示或隐藏密码">
-                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/>
-                    <circle cx="12" cy="12" r="3"/>
+
+            <div class="seg-tabs" role="tablist" aria-label="登录方式">
+              <button type="button" class="seg-tab is-active" role="tab" aria-selected="true" data-method="password">密码</button>
+              <button type="button" class="seg-tab" role="tab" aria-selected="false" data-method="otp">验证码</button>
+              <button type="button" class="seg-tab" role="tab" aria-selected="false" data-method="passkey">Passkey</button>
+              <button type="button" class="seg-tab" role="tab" aria-selected="false" data-method="qr">扫码</button>
+            </div>
+
+            <!-- Password Method -->
+            <form class="method-panel is-active" id="formLoginPwd" data-mpanel="password" novalidate>
+              <div class="field">
+                <div class="label-row">
+                  <label for="loginId">企业邮箱、手机号或工号</label>
+                  <span class="kind-pill" id="loginKindPill">邮箱</span>
+                </div>
+                <input id="loginId" class="ctrl" type="text" value="0842@hd-mfg.cn" placeholder="邮箱、手机号或企业工号" autocomplete="username" />
+              </div>
+              <div class="field">
+                <div class="label-row">
+                  <label for="loginPwd">登录密码</label>
+                  <div style="display:flex;align-items:center;gap:8px;">
+                    <span class="caps-pill" id="capsPillLogin" hidden>大写锁定</span>
+                    <button type="button" class="link-btn" id="goForgotBtn">忘记密码？</button>
+                  </div>
+                </div>
+                <div class="input-wrap">
+                  <input id="loginPwd" class="ctrl" type="password" value="Erp@2027" placeholder="请输入登录密码" autocomplete="current-password" style="padding-right:38px;" />
+                  <button type="button" class="eye-btn" data-toggle-pwd="loginPwd" aria-label="显示或隐藏密码">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="opt-row">
+                <label class="chk-label"><input id="trustChk" type="checkbox" checked /><span>信任当前桌面设备 30 天</span></label>
+                <span style="font-family:var(--mono);font-size:10.5px;color:var(--muted);">演示口令 Erp@2027</span>
+              </div>
+              <button type="submit" class="cta-btn" id="loginPwdBtn">
+                <span class="spin" hidden aria-hidden="true"></span>
+                <span>登录工作台</span>
+                <kbd>↵</kbd>
+              </button>
+            </form>
+
+            <!-- OTP Login Method -->
+            <form class="method-panel" id="formLoginOtp" data-mpanel="otp" novalidate>
+              <div class="field">
+                <label for="otpLoginId">已绑定邮箱或手机号</label>
+                <div class="inline-row">
+                  <input id="otpLoginId" class="ctrl" type="text" value="13800138000" placeholder="输入手机号或邮箱" />
+                  <button type="button" class="ghost-btn" id="sendLoginOtpBtn" style="height:36px;">获取验证码</button>
+                </div>
+              </div>
+              <div class="field">
+                <label>6 位安全验证码</label>
+                <div class="otp-row" data-otp-group="loginOtp"></div>
+                <div class="otp-meta">
+                  <span>支持整串粘贴自动填充</span>
+                  <span style="font-family:var(--mono);">演示码 246810</span>
+                </div>
+              </div>
+              <button type="submit" class="cta-btn" id="loginOtpBtn">
+                <span class="spin" hidden aria-hidden="true"></span>
+                <span>验证并进入工作台</span>
+              </button>
+            </form>
+
+            <!-- Passkey Method -->
+            <div class="method-panel" data-mpanel="passkey">
+              <div class="soft-box">
+                <div class="pk-ring" aria-hidden="true">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+                </div>
+                <strong style="font-size:13px;">已检测到本机生物识别密钥</strong>
+                <p>使用 Touch ID、Windows Hello 或硬件安全密钥完成免密验签。</p>
+                <button type="button" class="cta-btn" id="pkBtn">使用 Passkey 快速验证</button>
+              </div>
+            </div>
+
+            <!-- QR Method -->
+            <div class="method-panel" data-mpanel="qr">
+              <div class="soft-box" style="padding:14px;">
+                <div class="qr-frame">
+                  <svg width="96" height="96" viewBox="0 0 36 36" fill="#111318" aria-label="企业移动端扫码登录二维码">
+                    <rect x="2" y="2" width="10" height="10" fill="none" stroke="#111318" stroke-width="2"/><rect x="5" y="5" width="4" height="4"/>
+                    <rect x="24" y="2" width="10" height="10" fill="none" stroke="#111318" stroke-width="2"/><rect x="27" y="5" width="4" height="4"/>
+                    <rect x="2" y="24" width="10" height="10" fill="none" stroke="#111318" stroke-width="2"/><rect x="5" y="27" width="4" height="4"/>
+                    <rect x="16" y="3" width="3" height="3"/><rect x="15" y="9" width="5" height="3"/><rect x="14" y="15" width="7" height="6"/>
+                    <rect x="3" y="16" width="4" height="3"/><rect x="24" y="16" width="3" height="3"/><rect x="30" y="16" width="4" height="4"/>
+                    <rect x="16" y="25" width="3" height="4"/><rect x="22" y="24" width="4" height="3"/><rect x="29" y="24" width="4" height="4"/><rect x="22" y="30" width="6" height="3"/>
                   </svg>
+                </div>
+                <span style="font-size:11.5px;color:var(--muted);" id="qrHint">请使用企业协作客户端扫描确认</span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                  <button type="button" class="ghost-btn" id="qrRefreshBtn">刷新二维码</button>
+                  <button type="button" class="ghost-btn" id="qrConfirmBtn">模拟授权确认</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="switch-row">
+              <span>还没有企业工作台？</span>
+              <button type="button" class="link-btn" id="goRegisterBtn">注册新账号</button>
+            </div>
+          </div>
+
+          <!-- VIEW 2: REGISTER (2 STEPS) -->
+          <div class="view-panel" id="viewRegister" data-view="register">
+            <div class="pane-head">
+              <div>
+                <button type="button" class="back-btn" data-back-login="1">← 返回登录</button>
+                <h2>注册企业工作台</h2>
+              </div>
+              <span class="step-badge" id="regStepBadge">步骤 1 / 2</span>
+            </div>
+
+            <form class="sub-step is-active" id="regStep1" novalidate>
+              <div class="field">
+                <label for="regId">企业邮箱或手机号</label>
+                <input id="regId" class="ctrl" type="text" placeholder="例如 ops@company.cn" />
+              </div>
+              <div class="field">
+                <div class="label-row">
+                  <label for="regPwd">设置登录密码</label>
+                  <span class="caps-pill" id="capsPillReg" hidden>大写锁定</span>
+                </div>
+                <div class="input-wrap">
+                  <input id="regPwd" class="ctrl" type="password" placeholder="至少 8 位，含大小写与数字" style="padding-right:38px;" />
+                  <button type="button" class="eye-btn" data-toggle-pwd="regPwd" aria-label="显示或隐藏密码">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <div class="pwd-meter" id="regMeter" data-score="0">
+                  <div class="meter-bars"><i></i><i></i><i></i><i></i></div>
+                  <div class="meter-meta"><span>密码强度</span><strong id="regLevel">未输入</strong></div>
+                  <div class="rule-grid">
+                    <span class="rule-item" data-rule="minLen"><i></i>至少 8 个字符</span>
+                    <span class="rule-item" data-rule="case"><i></i>包含大小写字母</span>
+                    <span class="rule-item" data-rule="digit"><i></i>包含数字</span>
+                    <span class="rule-item" data-rule="symbol"><i></i>包含特殊符号</span>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="regConfirm">确认登录密码</label>
+                <input id="regConfirm" class="ctrl" type="password" placeholder="再次输入新密码" />
+              </div>
+              <label class="chk-label" style="font-size:11.5px;color:var(--ink-2);">
+                <input id="regTerms" type="checkbox" checked />
+                <span>我已阅读并同意企业数据安全与隐私协议</span>
+              </label>
+              <button type="submit" class="cta-btn" id="regNextBtn">下一步：初始化企业账套</button>
+            </form>
+
+            <form class="sub-step" id="regStep2" novalidate>
+              <div class="two-col">
+                <div class="field">
+                  <label for="regOrg">企业组织名称</label>
+                  <input id="regOrg" class="ctrl" type="text" placeholder="例如 华东精密制造" value="华东精密制造有限公司" />
+                </div>
+                <div class="field">
+                  <label for="regBook">初始化账套代码</label>
+                  <input id="regBook" class="ctrl" type="text" value="CN-03" style="font-family:var(--mono);" />
+                </div>
+              </div>
+              <div class="field">
+                <div class="label-row">
+                  <label>输入 6 位核验安全码</label>
+                  <button type="button" class="link-btn" id="sendRegOtpBtn">发送验证码</button>
+                </div>
+                <div class="otp-row" data-otp-group="regOtp"></div>
+                <div class="otp-meta"><span id="regMaskHint">验证目标账号</span><span style="font-family:var(--mono);">演示码 246810</span></div>
+              </div>
+              <div class="inline-row">
+                <button type="button" class="ghost-btn" id="regBackStepBtn" style="height:38px;">上一步</button>
+                <button type="submit" class="cta-btn" id="regDoneBtn">
+                  <span class="spin" hidden aria-hidden="true"></span>
+                  <span>完成注册并进入</span>
                 </button>
               </div>
-            </div>
-            <div class="opt-row">
-              <label class="chk-label">
-                <input id="trustChk" type="checkbox" checked />
-                <span>信任当前桌面设备 30 天</span>
-              </label>
-              <span style="font-size:11.5px;color:var(--muted);">忘记密码请联系管理员</span>
-            </div>
-            <div class="err-msg" id="errMsg" role="alert"></div>
-            <button type="submit" class="cta-btn">
-              <span>进入工作台</span>
-              <kbd>↵</kbd>
-            </button>
-          </form>
-
-          <div class="mode-panel" data-panel="pk">
-            <div class="pk-box">
-              <div class="pk-ring" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
-                  <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
-                  <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
-                  <path d="M2 12a10 10 0 0 1 18-6"/>
-                  <path d="M2 16h.01"/>
-                  <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
-                  <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
-                  <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
-                  <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
-                </svg>
-              </div>
-              <strong style="font-size:13.5px;">已检测到本机生物识别密钥</strong>
-              <p>使用 Touch ID、Windows Hello 或硬件安全密钥免密验签接入当前账套。</p>
-              <button type="button" class="cta-btn" id="pkBtn">使用 Passkey 快速验证</button>
-            </div>
+            </form>
           </div>
 
-          <div class="mode-panel" data-panel="qr">
-            <div class="qr-box">
-              <div class="qr-frame">
-                <svg width="112" height="112" viewBox="0 0 36 36" fill="#111318" aria-label="企业移动端扫码登录二维码">
-                  <rect x="2" y="2" width="10" height="10" fill="none" stroke="#111318" stroke-width="2"/>
-                  <rect x="5" y="5" width="4" height="4"/>
-                  <rect x="24" y="2" width="10" height="10" fill="none" stroke="#111318" stroke-width="2"/>
-                  <rect x="27" y="5" width="4" height="4"/>
-                  <rect x="2" y="24" width="10" height="10" fill="none" stroke="#111318" stroke-width="2"/>
-                  <rect x="5" y="27" width="4" height="4"/>
-                  <rect x="16" y="3" width="3" height="3"/><rect x="15" y="9" width="5" height="3"/>
-                  <rect x="14" y="15" width="7" height="6"/><rect x="3" y="16" width="4" height="3"/>
-                  <rect x="24" y="16" width="3" height="3"/><rect x="30" y="16" width="4" height="4"/>
-                  <rect x="16" y="25" width="3" height="4"/><rect x="22" y="24" width="4" height="3"/>
-                  <rect x="29" y="24" width="4" height="4"/><rect x="22" y="30" width="6" height="3"/>
-                </svg>
+          <!-- VIEW 3: FORGOT PASSWORD (3 STEPS) -->
+          <div class="view-panel" id="viewForgot" data-view="forgot">
+            <div class="pane-head">
+              <div>
+                <button type="button" class="back-btn" data-back-login="1">← 返回登录</button>
+                <h2>找回与重置密码</h2>
               </div>
-              <span style="font-size:12px;color:var(--muted);" id="qrHint">请使用企业协作客户端扫描确认</span>
-              <div class="qr-ops">
-                <button type="button" class="ghost-btn" id="qrRefreshBtn">刷新二维码</button>
-                <button type="button" class="ghost-btn" id="qrConfirmBtn">模拟授权确认</button>
-              </div>
+              <span class="step-badge" id="fgStepBadge">步骤 1 / 3</span>
             </div>
+
+            <form class="sub-step is-active" id="fgStep1" novalidate>
+              <div class="field">
+                <label for="fgId">绑定企业邮箱、手机号或工号</label>
+                <input id="fgId" class="ctrl" type="text" value="0842@hd-mfg.cn" placeholder="请输入待找回的账号" />
+              </div>
+              <p style="margin:0;font-size:12px;color:var(--muted);line-height:1.5;">系统将核验账号归属并下发 6 位一次性安全验证码，用于签发重设凭证。</p>
+              <button type="submit" class="cta-btn" id="fgSendBtn">
+                <span class="spin" hidden aria-hidden="true"></span>
+                <span>发送 6 位安全验证码</span>
+              </button>
+            </form>
+
+            <form class="sub-step" id="fgStep2" novalidate>
+              <div class="field">
+                <div class="label-row">
+                  <label>输入 6 位安全验证码</label>
+                  <button type="button" class="link-btn" id="fgResendBtn">重新发送</button>
+                </div>
+                <div class="otp-row" data-otp-group="fgOtp"></div>
+                <div class="otp-meta"><span id="fgMaskHint">已发送至目标账号</span><span style="font-family:var(--mono);">演示码 246810</span></div>
+              </div>
+              <button type="submit" class="cta-btn" id="fgVerifyBtn">
+                <span class="spin" hidden aria-hidden="true"></span>
+                <span>验证并进入重设</span>
+              </button>
+            </form>
+
+            <form class="sub-step" id="fgStep3" novalidate>
+              <div class="field">
+                <div class="label-row">
+                  <label for="fgNewPwd">设置新密码</label>
+                  <span class="caps-pill" id="capsPillFg" hidden>大写锁定</span>
+                </div>
+                <div class="input-wrap">
+                  <input id="fgNewPwd" class="ctrl" type="password" placeholder="至少 8 位，含大小写与数字" style="padding-right:38px;" />
+                  <button type="button" class="eye-btn" data-toggle-pwd="fgNewPwd" aria-label="显示或隐藏密码">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+                <div class="pwd-meter" id="fgMeter" data-score="0">
+                  <div class="meter-bars"><i></i><i></i><i></i><i></i></div>
+                  <div class="meter-meta"><span>密码强度</span><strong id="fgLevel">未输入</strong></div>
+                  <div class="rule-grid">
+                    <span class="rule-item" data-rule="minLen"><i></i>至少 8 个字符</span>
+                    <span class="rule-item" data-rule="case"><i></i>包含大小写字母</span>
+                    <span class="rule-item" data-rule="digit"><i></i>包含数字</span>
+                    <span class="rule-item" data-rule="symbol"><i></i>包含特殊符号</span>
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label for="fgConfirm">确认新密码</label>
+                <input id="fgConfirm" class="ctrl" type="password" placeholder="再次输入新密码" />
+              </div>
+              <button type="submit" class="cta-btn" id="fgResetBtn">
+                <span class="spin" hidden aria-hidden="true"></span>
+                <span>确认重置密码</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- VIEW 4: MFA 2FA CHALLENGE -->
+          <div class="view-panel" id="viewMfa" data-view="mfa">
+            <div class="pane-head">
+              <div>
+                <button type="button" class="back-btn" data-back-login="1">← 返回登录</button>
+                <h2>双因子安全核验</h2>
+                <p id="mfaSub">已触发企业风控策略，请输入动态口令</p>
+              </div>
+              <span class="step-badge">2FA</span>
+            </div>
+
+            <form id="formMfa" style="display:flex;flex-direction:column;gap:12px;" novalidate>
+              <div id="mfaTotpBox" class="field">
+                <label>6 位动态口令 (TOTP)</label>
+                <div class="otp-row" data-otp-group="mfaOtp"></div>
+                <div class="otp-meta"><span>支持整串粘贴</span><span style="font-family:var(--mono);">演示码 246810</span></div>
+              </div>
+              <div id="mfaRecBox" class="field" hidden>
+                <label for="mfaRecInput">备用应急恢复码</label>
+                <input id="mfaRecInput" class="ctrl" type="text" placeholder="REC-XXXX-XXXX" style="font-family:var(--mono);" />
+                <div class="otp-meta"><span>一次性使用</span><span style="font-family:var(--mono);">演示码 REC-8842-9910</span></div>
+              </div>
+              <div class="opt-row">
+                <label class="chk-label"><input id="mfaTrustChk" type="checkbox" checked /><span>30 天内免二次验证</span></label>
+                <button type="button" class="link-btn" id="toggleRecoveryBtn">改用备用恢复码</button>
+              </div>
+              <button type="submit" class="cta-btn" id="mfaSubmitBtn">
+                <span class="spin" hidden aria-hidden="true"></span>
+                <span>验证并进入工作台</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- VIEW 5: SESSION RECEIPT -->
+          <div class="view-panel" id="viewSuccess" data-view="success">
+            <div class="pane-head">
+              <div>
+                <h2>认证通过，会话已签发</h2>
+                <p>令牌已安全写入本地加密上下文，可直接接入主工作台</p>
+              </div>
+              <span class="step-badge" style="color:var(--ok-fg);">已授权</span>
+            </div>
+            <div class="receipt-card">
+              <div><span>登录账号</span><strong id="recAccount">0842@hd-mfg.cn</strong></div>
+              <div><span>目标账套</span><strong id="recWorkspace">CN-01</strong></div>
+              <div><span>认证方式</span><strong id="recMethod">密码验证</strong></div>
+              <div><span>设备信任</span><strong id="recTrust">信任 30 天</strong></div>
+              <div style="grid-column:1/-1;"><span>会话令牌摘要</span><strong class="mono" id="recToken">ses_0842_demo</strong></div>
+            </div>
+            <button type="button" class="cta-btn" id="signOutBtn">切换账号或重新演示</button>
           </div>
         </div>
 
         <footer class="auth-foot">
-          <span>支持 SSO 单点登录与本地脱机验签</span>
+          <span>配套 headless 引擎：auth-flow-engine.js</span>
           <span style="font-family:var(--mono);" id="nodeStatus">华东生产集群 · TLS 1.3</span>
         </footer>
       </section>
@@ -742,20 +1117,284 @@
         }
       });
 
-      const targetHint = document.getElementById('targetHint');
-      const nodeStatus = document.getElementById('nodeStatus');
-      const okBanner = document.getElementById('okBanner');
-      const okText = document.getElementById('okText');
-      const errMsg = document.getElementById('errMsg');
-      const pwdInput = document.getElementById('pwdInput');
-      const acctInput = document.getElementById('acctInput');
-      const qrHint = document.getElementById('qrHint');
+      const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+      const MOBILE_RE = /^1[3-9]\d{9}$/;
+      const EMP_ID_RE = /^[A-Za-z0-9_-]{3,20}$/;
+      const DEMO_OTP = '246810';
+      const DEMO_RECOVERY = 'REC-8842-9910';
 
-      let activeBook = 'CN-01 华东主账套';
+      const accounts = new Map();
+      const seed = {
+        id: '0842@hd-mfg.cn',
+        password: 'Erp@2027',
+        workspace: 'CN-01',
+        org: '华东智造供应链有限公司'
+      };
+      ['0842@hd-mfg.cn', '13800138000', '0842'].forEach((k) => accounts.set(k, seed));
+
+      const state = {
+        view: 'login',
+        method: 'password',
+        policy: 'normal',
+        book: 'CN-01',
+        bookLabel: 'CN-01 华东主账套',
+        regStep: 1,
+        fgStep: 1,
+        attemptsLeft: 5,
+        lockoutSec: 0,
+        otpCooldown: 0,
+        pendingId: '',
+        pendingPwd: '',
+        resetTicket: null,
+        mfaUseRecovery: false,
+        busy: false
+      };
+
+      const win = document.getElementById('authWin');
+      const errBanner = document.getElementById('errBanner');
+      const infoBanner = document.getElementById('infoBanner');
+      const attemptBadge = document.getElementById('attemptBadge');
+
+      function classifyId(raw) {
+        const v = String(raw || '').trim();
+        if (!v) return { valid: false, kind: '', value: '', masked: '' };
+        if (v.includes('@')) {
+          const [l, d] = v.split('@');
+          const m = (l.length <= 2 ? l.slice(0, 1) : l.slice(0, 2)) + '**@' + (d || '');
+          return { valid: EMAIL_RE.test(v), kind: '邮箱', value: v, masked: m };
+        }
+        if (MOBILE_RE.test(v)) return { valid: true, kind: '手机', value: v, masked: v.slice(0, 3) + '****' + v.slice(-4) };
+        if (/^\d{7,}$/.test(v)) return { valid: false, kind: '手机', value: v, masked: '' };
+        if (EMP_ID_RE.test(v)) return { valid: true, kind: '工号', value: v, masked: v.slice(0, 2) + '**' + v.slice(-2) };
+        return { valid: false, kind: '', value: v, masked: '' };
+      }
+
+      function evalPwd(pwd) {
+        const s = String(pwd || '');
+        const rules = {
+          minLen: s.length >= 8,
+          case: /[A-Z]/.test(s) && /[a-z]/.test(s),
+          digit: /\d/.test(s),
+          symbol: /[^A-Za-z0-9]/.test(s)
+        };
+        const passed = Object.values(rules).filter(Boolean).length;
+        let score = 0;
+        if (s.length) {
+          if (passed === 4 && s.length >= 10) score = 4;
+          else if (passed >= 3 && rules.minLen) score = 3;
+          else if (passed >= 2 && rules.minLen) score = 2;
+          else score = 1;
+        }
+        const labels = ['未输入', '弱', '一般', '强', '极强'];
+        return { score, label: labels[score], rules };
+      }
+
+      function showErr(msg, shakeEl) {
+        infoBanner.classList.remove('is-show');
+        errBanner.textContent = msg;
+        errBanner.classList.add('is-show');
+        if (shakeEl) {
+          shakeEl.classList.remove('is-shake');
+          void shakeEl.offsetWidth;
+          shakeEl.classList.add('is-shake');
+        }
+      }
+
+      function showInfo(msg) {
+        errBanner.classList.remove('is-show');
+        infoBanner.textContent = msg;
+        infoBanner.classList.add('is-show');
+      }
+
+      function clearBanners() {
+        errBanner.classList.remove('is-show');
+        infoBanner.classList.remove('is-show');
+      }
+
+      function setBusy(btn, busy) {
+        state.busy = busy;
+        if (!btn) return;
+        btn.disabled = busy;
+        const sp = btn.querySelector('.spin');
+        if (sp) sp.hidden = !busy;
+      }
+
+      function delay(ms) {
+        return new Promise((r) => setTimeout(r, ms));
+      }
+
+      function updateAttemptBadge() {
+        attemptBadge.textContent = state.lockoutSec > 0
+          ? '锁定 ' + state.lockoutSec + 's'
+          : '剩余 ' + state.attemptsLeft + ' 次';
+      }
+
+      function syncCooldownButtons() {
+        const sendBtns = [document.getElementById('sendLoginOtpBtn'), document.getElementById('sendRegOtpBtn'), document.getElementById('fgResendBtn')];
+        sendBtns.forEach((b) => {
+          if (!b) return;
+          if (state.otpCooldown > 0) {
+            b.disabled = true;
+            b.textContent = state.otpCooldown + 's 后重发';
+          } else {
+            b.disabled = false;
+            b.textContent = b.id === 'fgResendBtn' ? '重新发送' : (b.id === 'sendRegOtpBtn' ? '发送验证码' : '获取验证码');
+          }
+        });
+      }
+
+      setInterval(() => {
+        if (state.lockoutSec > 0) {
+          state.lockoutSec = Math.max(0, state.lockoutSec - 1);
+          updateAttemptBadge();
+          if (state.lockoutSec === 0) {
+            state.attemptsLeft = 5;
+            win.dataset.phase = state.view;
+            updateAttemptBadge();
+            clearBanners();
+            showInfo('锁定已解除，可重新尝试登录');
+          }
+        }
+        if (state.otpCooldown > 0) {
+          state.otpCooldown = Math.max(0, state.otpCooldown - 1);
+          syncCooldownButtons();
+        }
+      }, 1000);
+
+      function setView(view) {
+        state.view = view;
+        win.dataset.phase = state.lockoutSec > 0 && view === 'login' ? 'locked' : view;
+        clearBanners();
+        document.querySelectorAll('.view-panel').forEach((p) => p.classList.toggle('is-active', p.dataset.view === view));
+        const leftMap = { login: 'leftLogin', register: 'leftRegister', forgot: 'leftForgot', mfa: 'leftMfa', success: 'leftSuccess' };
+        document.querySelectorAll('.left-section').forEach((s) => s.classList.toggle('is-active', s.id === leftMap[view]));
+        if (view === 'register') setRegStep(1);
+        if (view === 'forgot') setFgStep(1);
+        updateAttemptBadge();
+      }
+
+      function setRegStep(step) {
+        state.regStep = step;
+        document.getElementById('regStepBadge').textContent = '步骤 ' + step + ' / 2';
+        document.getElementById('regStep1').classList.toggle('is-active', step === 1);
+        document.getElementById('regStep2').classList.toggle('is-active', step === 2);
+        document.getElementById('regRail1').className = 'rail-step ' + (step === 1 ? 'is-active' : 'is-done');
+        document.getElementById('regRail2').className = 'rail-step ' + (step === 2 ? 'is-active' : '');
+      }
+
+      function setFgStep(step) {
+        state.fgStep = step;
+        document.getElementById('fgStepBadge').textContent = '步骤 ' + step + ' / 3';
+        [1, 2, 3].forEach((n) => {
+          document.getElementById('fgStep' + n).classList.toggle('is-active', n === step);
+          document.getElementById('fgRail' + n).className = 'rail-step ' + (n === step ? 'is-active' : (n < step ? 'is-done' : ''));
+        });
+      }
+
+      // Build 6-box OTP inputs with full keyboard + paste support
+      const otpValues = {};
+      function buildOtpGroup(container) {
+        const key = container.dataset.otpGroup;
+        otpValues[key] = () => Array.from(container.querySelectorAll('.otp-box')).map((i) => i.value).join('');
+        container.innerHTML = Array.from({ length: 6 }, (_, i) =>
+          '<input class="otp-box" type="text" inputmode="numeric" maxlength="1" aria-label="验证码第 ' + (i + 1) + ' 位" data-oi="' + i + '" />'
+        ).join('');
+        const boxes = Array.from(container.querySelectorAll('.otp-box'));
+        boxes.forEach((box, idx) => {
+          box.addEventListener('input', () => {
+            const d = box.value.replace(/\D/g, '');
+            box.value = d.slice(-1);
+            if (box.value && idx < 5) boxes[idx + 1].focus();
+          });
+          box.addEventListener('keydown', (e) => {
+            if (e.key === 'Backspace' && !box.value && idx > 0) boxes[idx - 1].focus();
+            if (e.key === 'ArrowLeft' && idx > 0) boxes[idx - 1].focus();
+            if (e.key === 'ArrowRight' && idx < 5) boxes[idx + 1].focus();
+          });
+          box.addEventListener('paste', (e) => {
+            e.preventDefault();
+            const txt = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '').slice(0, 6);
+            boxes.forEach((b, k) => { b.value = txt[k] || ''; });
+            const target = Math.min(txt.length, 5);
+            boxes[target].focus();
+          });
+        });
+      }
+      document.querySelectorAll('.otp-row').forEach(buildOtpGroup);
+
+      function clearOtp(key) {
+        const el = document.querySelector('[data-otp-group="' + key + '"]');
+        if (el) el.querySelectorAll('.otp-box').forEach((b) => { b.value = ''; });
+      }
+
+      function bindMeter(inputId, meterId, levelId) {
+        const inp = document.getElementById(inputId);
+        const meter = document.getElementById(meterId);
+        const lvl = document.getElementById(levelId);
+        inp.addEventListener('input', () => {
+          const r = evalPwd(inp.value);
+          meter.dataset.score = String(r.score);
+          lvl.textContent = r.label;
+          meter.querySelectorAll('.rule-item').forEach((el) => {
+            el.classList.toggle('is-ok', Boolean(r.rules[el.dataset.rule]));
+          });
+        });
+      }
+      bindMeter('regPwd', 'regMeter', 'regLevel');
+      bindMeter('fgNewPwd', 'fgMeter', 'fgLevel');
+
+      function bindCaps(inputId, pillId) {
+        const inp = document.getElementById(inputId);
+        const pill = document.getElementById(pillId);
+        const check = (e) => { pill.hidden = !(e.getModifierState && e.getModifierState('CapsLock')); };
+        inp.addEventListener('keydown', check);
+        inp.addEventListener('keyup', check);
+        inp.addEventListener('blur', () => { pill.hidden = true; });
+      }
+      bindCaps('loginPwd', 'capsPillLogin');
+      bindCaps('regPwd', 'capsPillReg');
+      bindCaps('fgNewPwd', 'capsPillFg');
+
+      document.querySelectorAll('[data-toggle-pwd]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const inp = document.getElementById(btn.dataset.togglePwd);
+          inp.type = inp.type === 'password' ? 'text' : 'password';
+        });
+      });
+
+      document.getElementById('loginId').addEventListener('input', (e) => {
+        const c = classifyId(e.target.value);
+        const pill = document.getElementById('loginKindPill');
+        pill.hidden = !c.kind;
+        pill.textContent = c.kind;
+      });
+
+      // Live Register Workspace Preview
+      document.getElementById('regOrg').addEventListener('input', (e) => {
+        document.getElementById('prevOrgName').textContent = e.target.value.trim() || '新建企业供应链工作台';
+      });
+      document.getElementById('regBook').addEventListener('input', (e) => {
+        document.getElementById('prevBookCode').textContent = (e.target.value.trim() || 'CN-03') + ' · 2026年第12期';
+      });
+
+      // Chrome Controls
+      document.getElementById('policySelect').addEventListener('change', (e) => {
+        state.policy = e.target.value;
+        clearBanners();
+        const names = { normal: '标准通行', mfa_required: '强制 2FA 验证', wrong_password: '密码风控锁定', network_timeout: '弱网超时重试' };
+        showInfo('已切换策略：' + names[state.policy]);
+      });
+
+      document.getElementById('nodeSelect').addEventListener('change', (e) => {
+        document.getElementById('nodeStatus').textContent = e.target.value === 'prod'
+          ? '华东生产集群 · TLS 1.3'
+          : '沙箱演练节点 · TLS 1.3';
+      });
 
       document.querySelectorAll('.book-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          activeBook = btn.dataset.book;
+          state.book = btn.dataset.book;
+          state.bookLabel = btn.dataset.bookLabel;
           document.querySelectorAll('.book-btn').forEach((b) => {
             const on = b === btn;
             b.classList.toggle('is-active', on);
@@ -764,67 +1403,261 @@
               ? '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m20 6-11 11-5-5"/></svg>'
               : '';
           });
-          targetHint.textContent = '目标账套：' + activeBook;
+          document.getElementById('loginTargetHint').textContent = '目标账套：' + state.bookLabel;
         });
-      });
-
-      document.getElementById('nodeSelect').addEventListener('change', (e) => {
-        nodeStatus.textContent = e.target.value === 'prod'
-          ? '华东生产集群 · TLS 1.3'
-          : '沙箱演练节点 · TLS 1.3';
       });
 
       document.querySelectorAll('.seg-tab').forEach((tab) => {
         tab.addEventListener('click', () => {
-          const mode = tab.dataset.mode;
+          state.method = tab.dataset.method;
+          clearBanners();
           document.querySelectorAll('.seg-tab').forEach((t) => {
             const on = t === tab;
             t.classList.toggle('is-active', on);
             t.setAttribute('aria-selected', on ? 'true' : 'false');
           });
-          document.querySelectorAll('.mode-panel').forEach((p) => {
-            p.classList.toggle('is-active', p.dataset.panel === mode);
-          });
-          errMsg.textContent = '';
+          document.querySelectorAll('.method-panel').forEach((p) => p.classList.toggle('is-active', p.dataset.mpanel === state.method));
         });
       });
 
-      document.getElementById('eyeBtn').addEventListener('click', () => {
-        pwdInput.type = pwdInput.type === 'password' ? 'text' : 'password';
+      document.getElementById('goRegisterBtn').addEventListener('click', () => setView('register'));
+      document.getElementById('goForgotBtn').addEventListener('click', () => {
+        document.getElementById('fgId').value = document.getElementById('loginId').value;
+        setView('forgot');
       });
+      document.querySelectorAll('[data-back-login]').forEach((b) => b.addEventListener('click', () => setView('login')));
+      document.getElementById('regBackStepBtn').addEventListener('click', () => setRegStep(1));
 
-      function succeed(msg) {
-        errMsg.textContent = '';
-        okText.textContent = msg;
-        okBanner.classList.add('is-show');
+      function finishSession(account, methodLabel, trust) {
+        const token = 'ses_' + Math.random().toString(36).slice(2, 10) + '_' + Date.now().toString(36).slice(-4);
+        document.getElementById('recAccount').textContent = account;
+        document.getElementById('recWorkspace').textContent = state.bookLabel;
+        document.getElementById('recMethod').textContent = methodLabel;
+        document.getElementById('recTrust').textContent = trust ? '信任 30 天' : '仅当前会话';
+        document.getElementById('recToken').textContent = token;
+        document.getElementById('leftTokenCode').textContent = token.toUpperCase();
+        state.attemptsLeft = 5;
+        state.lockoutSec = 0;
+        setView('success');
       }
 
-      document.getElementById('panelPwd').addEventListener('submit', (e) => {
+      function failAttempt(msg, el) {
+        state.attemptsLeft = Math.max(0, state.attemptsLeft - 1);
+        if (state.attemptsLeft === 0) {
+          state.lockoutSec = 30;
+          win.dataset.phase = 'locked';
+          showErr('连续失败 5 次，账号已风控锁定 30 秒', el);
+        } else {
+          showErr(msg + '（剩余 ' + state.attemptsLeft + ' 次尝试）', el);
+        }
+        updateAttemptBadge();
+      }
+
+      // 1. Password Login
+      document.getElementById('formLoginPwd').addEventListener('submit', async (e) => {
         e.preventDefault();
-        if (!acctInput.value.trim()) {
-          errMsg.textContent = '请输入企业工号或邮箱';
+        if (state.busy) return;
+        const form = e.currentTarget;
+        if (state.lockoutSec > 0) {
+          showErr('账号已锁定，请 ' + state.lockoutSec + ' 秒后再试', form);
           return;
         }
-        succeed('工号验签通过，正在进入 ' + activeBook);
+        const idCheck = classifyId(document.getElementById('loginId').value);
+        const pwd = document.getElementById('loginPwd').value;
+        if (!idCheck.valid) { showErr('请输入有效的邮箱、手机号或工号', form); return; }
+        if (!pwd) { showErr('请输入登录密码', form); return; }
+        const btn = document.getElementById('loginPwdBtn');
+        setBusy(btn, true);
+        clearBanners();
+        await delay(220);
+        setBusy(btn, false);
+        if (state.policy === 'network_timeout') {
+          showErr('请求超时，请检查网络或切换备选节点后重试', form);
+          return;
+        }
+        const acct = accounts.get(idCheck.value.toLowerCase());
+        if (state.policy === 'wrong_password' || !acct || acct.password !== pwd) {
+          failAttempt('账号或密码不正确', form);
+          return;
+        }
+        if (state.policy === 'mfa_required') {
+          state.pendingId = acct.id;
+          document.getElementById('mfaMaskShow').textContent = idCheck.masked;
+          document.getElementById('mfaChallengeId').textContent = 'CH_' + Math.random().toString(36).slice(2, 8).toUpperCase() + ' · 2FA';
+          clearOtp('mfaOtp');
+          setView('mfa');
+          showInfo('请输入 6 位动态口令或备用恢复码');
+          return;
+        }
+        finishSession(acct.id, '密码验证', document.getElementById('trustChk').checked);
       });
 
-      document.getElementById('pkBtn').addEventListener('click', () => {
-        succeed('Passkey 硬件验签通过，已接入 ' + activeBook);
+      // 2. OTP Login
+      document.getElementById('sendLoginOtpBtn').addEventListener('click', () => {
+        const c = classifyId(document.getElementById('otpLoginId').value);
+        if (!c.valid) { showErr('请输入有效的邮箱或手机号', document.getElementById('formLoginOtp')); return; }
+        state.otpCooldown = 60;
+        syncCooldownButtons();
+        showInfo('验证码已发送至 ' + c.masked);
       });
 
+      document.getElementById('formLoginOtp').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = otpValues.loginOtp();
+        if (code.length < 6) { showErr('请输入完整的 6 位验证码', e.currentTarget); return; }
+        const btn = document.getElementById('loginOtpBtn');
+        setBusy(btn, true);
+        await delay(180);
+        setBusy(btn, false);
+        if (code !== DEMO_OTP) { failAttempt('验证码错误', e.currentTarget); return; }
+        finishSession(document.getElementById('otpLoginId').value.trim(), '动态验证码', true);
+      });
+
+      // 3. Passkey & QR
+      document.getElementById('pkBtn').addEventListener('click', async () => {
+        await delay(200);
+        finishSession('0842@hd-mfg.cn', 'Passkey 硬件密钥', true);
+      });
       document.getElementById('qrRefreshBtn').addEventListener('click', () => {
-        qrHint.textContent = '二维码已刷新，有效期 120 秒';
+        document.getElementById('qrHint').textContent = '二维码已刷新，有效期 120 秒';
+      });
+      document.getElementById('qrConfirmBtn').addEventListener('click', async () => {
+        await delay(180);
+        finishSession('0842@hd-mfg.cn', '企业移动端扫码', true);
       });
 
-      document.getElementById('qrConfirmBtn').addEventListener('click', () => {
-        succeed('移动端扫码已确认，正在进入 ' + activeBook);
+      // 4. Register (2-Step)
+      document.getElementById('regStep1').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const c = classifyId(document.getElementById('regId').value);
+        const pwd = document.getElementById('regPwd').value;
+        const confirm = document.getElementById('regConfirm').value;
+        if (!c.valid) { showErr('请输入有效的企业邮箱或手机号', e.currentTarget); return; }
+        if (accounts.has(c.value.toLowerCase())) { showErr('该账号已存在，请直接登录或找回密码', e.currentTarget); return; }
+        if (evalPwd(pwd).score < 3) { showErr('密码强度不足，请满足至少 8 位与 3 项字符规则', e.currentTarget); return; }
+        if (pwd !== confirm) { showErr('两次输入的密码不一致', e.currentTarget); return; }
+        if (!document.getElementById('regTerms').checked) { showErr('请先勾选同意企业数据安全协议', e.currentTarget); return; }
+        state.pendingId = c.value;
+        state.pendingPwd = pwd;
+        document.getElementById('regMaskHint').textContent = '目标：' + c.masked;
+        clearBanners();
+        clearOtp('regOtp');
+        setRegStep(2);
       });
 
-      document.getElementById('resetBtn').addEventListener('click', () => {
-        okBanner.classList.remove('is-show');
-        errMsg.textContent = '';
-        qrHint.textContent = '请使用企业协作客户端扫描确认';
+      document.getElementById('sendRegOtpBtn').addEventListener('click', () => {
+        state.otpCooldown = 60;
+        syncCooldownButtons();
+        showInfo('注册验证码已下发');
       });
+
+      document.getElementById('regStep2').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const org = document.getElementById('regOrg').value.trim();
+        const book = document.getElementById('regBook').value.trim() || 'CN-03';
+        const code = otpValues.regOtp();
+        if (!org) { showErr('请填写企业组织名称', e.currentTarget); return; }
+        if (code !== DEMO_OTP) { showErr('验证码错误，演示码为 246810', e.currentTarget); return; }
+        const btn = document.getElementById('regDoneBtn');
+        setBusy(btn, true);
+        await delay(200);
+        setBusy(btn, false);
+        const created = { id: state.pendingId, password: state.pendingPwd, workspace: book, org };
+        accounts.set(state.pendingId.toLowerCase(), created);
+        state.book = book;
+        state.bookLabel = book + ' ' + org;
+        finishSession(state.pendingId, '注册开户', true);
+      });
+
+      // 5. Forgot Password (3-Step)
+      document.getElementById('fgStep1').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const c = classifyId(document.getElementById('fgId').value);
+        if (!c.valid) { showErr('请输入有效的邮箱、手机号或工号', e.currentTarget); return; }
+        if (!accounts.has(c.value.toLowerCase())) { showErr('未找到匹配的企业账号', e.currentTarget); return; }
+        const btn = document.getElementById('fgSendBtn');
+        setBusy(btn, true);
+        await delay(200);
+        setBusy(btn, false);
+        state.pendingId = c.value;
+        state.otpCooldown = 60;
+        syncCooldownButtons();
+        document.getElementById('fgMaskHint').textContent = '已发送至 ' + c.masked;
+        clearOtp('fgOtp');
+        setFgStep(2);
+        showInfo('安全验证码已发送，请查收');
+      });
+
+      document.getElementById('fgResendBtn').addEventListener('click', () => {
+        state.otpCooldown = 60;
+        syncCooldownButtons();
+        showInfo('已重新发送 6 位安全验证码');
+      });
+
+      document.getElementById('fgStep2').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const code = otpValues.fgOtp();
+        if (code.length < 6) { showErr('请输入完整的 6 位验证码', e.currentTarget); return; }
+        const btn = document.getElementById('fgVerifyBtn');
+        setBusy(btn, true);
+        await delay(180);
+        setBusy(btn, false);
+        if (code !== DEMO_OTP) { showErr('验证码错误，请核对后重试', e.currentTarget); return; }
+        state.resetTicket = 'rst_' + Date.now().toString(36);
+        clearBanners();
+        setFgStep(3);
+      });
+
+      document.getElementById('fgStep3').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const np = document.getElementById('fgNewPwd').value;
+        const cf = document.getElementById('fgConfirm').value;
+        if (evalPwd(np).score < 3) { showErr('新密码强度不足，请满足至少 8 位与 3 项字符规则', e.currentTarget); return; }
+        if (np !== cf) { showErr('两次输入的新密码不一致', e.currentTarget); return; }
+        const btn = document.getElementById('fgResetBtn');
+        setBusy(btn, true);
+        await delay(200);
+        setBusy(btn, false);
+        const acct = accounts.get(state.pendingId.toLowerCase());
+        if (acct) acct.password = np;
+        document.getElementById('loginId').value = state.pendingId;
+        document.getElementById('loginPwd').value = '';
+        state.attemptsLeft = 5;
+        state.lockoutSec = 0;
+        setView('login');
+        showInfo('密码已重置，请使用新密码登录');
+      });
+
+      // 6. MFA Challenge
+      document.getElementById('toggleRecoveryBtn').addEventListener('click', (e) => {
+        state.mfaUseRecovery = !state.mfaUseRecovery;
+        document.getElementById('mfaTotpBox').hidden = state.mfaUseRecovery;
+        document.getElementById('mfaRecBox').hidden = !state.mfaUseRecovery;
+        e.currentTarget.textContent = state.mfaUseRecovery ? '改用 6 位动态口令' : '改用备用恢复码';
+      });
+
+      document.getElementById('formMfa').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const ok = state.mfaUseRecovery
+          ? document.getElementById('mfaRecInput').value.trim().toUpperCase() === DEMO_RECOVERY
+          : otpValues.mfaOtp() === DEMO_OTP;
+        if (!ok) {
+          showErr(state.mfaUseRecovery ? '备用恢复码无效' : '动态口令错误', e.currentTarget);
+          return;
+        }
+        const btn = document.getElementById('mfaSubmitBtn');
+        setBusy(btn, true);
+        await delay(180);
+        setBusy(btn, false);
+        finishSession(state.pendingId || '0842@hd-mfg.cn', state.mfaUseRecovery ? '备用恢复码' : 'MFA 双因子', document.getElementById('mfaTrustChk').checked);
+      });
+
+      document.getElementById('signOutBtn').addEventListener('click', () => {
+        setView('login');
+        showInfo('已安全退出当前会话');
+      });
+
+      updateAttemptBadge();
     })();
   </script>
   <script src="../../i18n/demo-i18n.js"></script>
